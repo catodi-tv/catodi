@@ -79,9 +79,6 @@ You need Docker with Compose and a folder of media.
 
 Catodi Music is a second stack with its own Postgres: [`deploy/compose.music.yaml`](deploy/compose.music.yaml).
 
-> [!IMPORTANT]
-> The images are not public yet, so the compose files don't work outside the project for now.
-
 ## Apps
 
 | App | Platforms | Folder |

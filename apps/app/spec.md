@@ -406,15 +406,16 @@ by `tools/app-icons.sh` (librsvg in a throwaway container; run it again when a l
 
 | Build | How | Result |
 |---|---|---|
-| Phone APK | `sh scripts/android.sh phone` in `reactnativecommunity/react-native-android:v22.0` | `dist/native/catodi-phone.apk`, arm64-v8a, release build signed with the template's debug key |
+| Phone APK | `sh scripts/android.sh phone` in `reactnativecommunity/react-native-android:v22.0` | `dist/native/catodi-phone.apk`, arm64-v8a, release build signed with the template's debug key, or with the key in `ANDROID_UPLOAD_*` when set |
 | Android TV APK | `sh scripts/android.sh tv` (`EXPO_TV=1`: `@react-native-tvos/config-tv` adds the leanback launcher entry, the banner, and touchscreen/leanback as not required) | `dist/native/catodi-tv.apk`, armeabi-v7a and arm64-v8a (many TV devices run a 32-bit userland); the script fails when `aapt2 dump badging` shows no leanback launcher entry, or one in the phone APK |
 | iOS | `sh scripts/ios.sh` on macOS with Xcode and CocoaPods (the Mac mini) | `dist/native/Catodi.app`, an unsigned Release simulator build for the ios matrix row; on Linux it only generates `ios/` |
 | TestFlight | `sh tools/mac/testflight.sh app .local/apple/AuthKey_<key id>.p8` from the repo (Mac mini host, Xcode-managed signing with the App Store Connect API key, no EAS) | iPhone and iPad build uploaded to App Store Connect, build number UTC `yyyymmddHHMM`; internal group "Household" |
 
 Both APKs carry the package `tv.catodi.app`, so one device holds one of them. `release.yml` (job `apks`, input
 `apks`) builds them on the `main` runner inside a 6 GB stage and stores them as
-`catodi-app/<sha>/catodi-{phone,tv}.apk` in the Gitea generic packages, next to the matrix results. Release signing
-waits for the owner's keystore: then a `signingConfig` fed from runner secrets replaces the debug key. `native.test.ts`
+`catodi-app/<sha>/catodi-{phone,tv}.apk` in the Gitea generic packages, next to the matrix results,
+debug-signed. The APKs people download are built and signed on GitHub (`.github/workflows/release.yml`), with their
+own key, not Google Play's: a phone that has one must uninstall it before it can install the other. `native.test.ts`
 runs the real prebuild and checks the manifests and the iOS project.
 
 Measured on 25 Nov 2026 through `deploy/ci.sh` (cold Gradle, both APKs): 11 minutes, anonymous memory peak 4.5 GB.

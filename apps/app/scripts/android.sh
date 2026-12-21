@@ -1,12 +1,12 @@
 #!/bin/sh
-# Builds the Android APKs, debug-signed, inside the Android SDK image (reactnativecommunity/react-native-android,
+# Builds the Android APKs inside the Android SDK image (reactnativecommunity/react-native-android,
 # which has the SDK, the NDK, JDK 17 and Node). Run from apps/app after `bun install`:
 #   sh scripts/android.sh phone tv     -> dist/native/catodi-phone.apk, dist/native/catodi-tv.apk
 # phone: arm64-v8a (every phone of the last years). tv: also armeabi-v7a, since many Android TV devices run a 32-bit
 # userland on 64-bit chips. ABIS overrides both (e.g. ABIS=x86_64 for an emulator).
 # Each build is `expo prebuild --clean` (android/ is generated, never committed; app.config.ts is the source) then
-# `gradlew assembleRelease`: the JS bundle is inside, signed with the debug key of the template.
-# ponytail: debug key only; release signing waits for the owner's keystore (a signingConfig fed from CI secrets).
+# `gradlew assembleRelease`: the JS bundle is inside, signed with the template's debug key, or with the key in
+# ANDROID_UPLOAD_* when set (upload-signing.sh; the APKs on GitHub releases).
 set -eu
 cd "$(dirname "$0")/.."
 # BUILD=debug makes a development build instead (…-dev.apk): no bundle inside, it loads the JS from Metro
@@ -17,7 +17,8 @@ build=${BUILD:-release}
 # app, rising with every upload, and blocks a first release from 1970's minutes as "too close to the 2100000000 limit");
 # VERSION_CODE sets the phone's. Grows 5.3 million a year: fine for centuries.
 vc=${VERSION_CODE:-$((($(date -u +%s) - 1796083200) / 60 * 10))}
-[ "${AAB:-}" != 1 ] || { [ "$build" = release ] || exit 2; . ../app/scripts/upload-signing.sh; }
+[ "${AAB:-}" != 1 ] || { [ "$build" = release ] || exit 2; }
+. ../app/scripts/upload-signing.sh
 case $build in release) Task=Release suffix= ;; debug) Task=Debug suffix=-dev ;; *) echo "BUILD is release or debug" >&2; exit 2 ;; esac
 out=dist/native
 mkdir -p "$out"
@@ -48,11 +49,13 @@ for variant in "$@"; do
     check_aab "$out/catodi-$variant.aab" "$tv" $((vc + tv))
     continue
   fi
+  [ -z "${ANDROID_UPLOAD_STORE_FILE:-}" ] || upload_signing
   (cd android && taskset -c "$cpus" ./gradlew "assemble$Task" --no-daemon -q --parallel --build-cache --max-workers="$workers" -PreactNativeArchitectures="$abis")
   apk="$out/catodi-$variant$suffix.apk"
   cp android/app/build/outputs/apk/$build/app-$build.apk "$apk"
   # The bundle's images and fonts, for build-apks.sh JS_ONLY=1 (tools/emu-tour/js-apk.sh checks its own against these).
   [ "$build" = debug ] || (cd android/app/build/generated/res/react/$build && find . -type f | sort | xargs -r sha1sum) >"$out/.catodi-$variant$suffix.res"
+  [ -z "${ANDROID_UPLOAD_STORE_FILE:-}" ] || check_apk "$apk"
   # The launcher entry decides where the APK shows up: the TV build must have the leanback one, the phone build not.
   badging=$("$aapt2" dump badging "$apk")
   if [ "$tv" = 1 ]; then

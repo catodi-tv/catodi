@@ -1,0 +1,134 @@
+name: release
+
+# The apps to install by hand, as a GitHub release: a pushed tag `v1.2.3` on an exported commit builds the Android APKs
+# and the LG packages with that version, tags the server images of the same commit with it, and publishes everything at
+# once. File names never change, so releases/latest/download/<name> always works. Started by hand it is a dry run: the
+# files stay artifacts of the run. For GitHub only, like images.yml.
+# No Samsung package: a retail TV takes only one signed with a Samsung certificate made for that very TV.
+# Secrets: ANDROID_SIDELOAD_KEYSTORE (the PKCS12 keystore in base64, alias `sideload`), ANDROID_SIDELOAD_PASSWORD. Keep
+# the key: with another one no installed app can update.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  android:
+    strategy:
+      matrix:
+        include:
+          - { app: app, variant: phone, file: catodi-android.apk }
+          - { app: app, variant: tv, file: catodi-android-tv.apk }
+          - { app: music, variant: music, file: catodi-music-android.apk }
+    runs-on: ubuntu-latest
+    container: reactnativecommunity/react-native-android:v22.0
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: The signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_SIDELOAD_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_SIDELOAD_PASSWORD }}
+        run: |
+          [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ] || { echo "::error::set the secrets ANDROID_SIDELOAD_KEYSTORE and ANDROID_SIDELOAD_PASSWORD"; exit 1; }
+          base64 -d <<<"$KEYSTORE" >"$RUNNER_TEMP/sideload.jks"
+          keytool -list -keystore "$RUNNER_TEMP/sideload.jks" -storepass:env PASSWORD -alias sideload >/dev/null ||
+            { echo "::error::the keystore does not open with that password"; exit 1; }
+      - name: Install
+        run: npm install -g --silent bun@1.4.5 && bun install --frozen-lockfile
+      - name: The tag's version
+        if: github.ref_type == 'tag'
+        run: bash deploy/app-version.sh "$GITHUB_REF_NAME"
+      - name: Build
+        env:
+          ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_SIDELOAD_PASSWORD }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_SIDELOAD_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: sideload
+        run: |
+          export ANDROID_UPLOAD_STORE_FILE="$RUNNER_TEMP/sideload.jks"
+          cd apps/${{ matrix.app }}
+          sh scripts/android.sh ${{ matrix.variant }}
+          mv dist/native/catodi-${{ matrix.variant }}.apk "$GITHUB_WORKSPACE/${{ matrix.file }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.file }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+
+  lg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install
+        run: npm install -g --silent bun@1.4.5 @webos-tools/cli@3.2.6 && bun install --frozen-lockfile
+      - name: The tag's version
+        if: github.ref_type == 'tag'
+        run: bash deploy/app-version.sh "$GITHUB_REF_NAME"
+      - name: Build
+        run: |
+          bun run --cwd apps/tv-web package:webos
+          mv apps/tv-web/dist/tv.catodi.app_*.ipk catodi-lg-4k.ipk
+          mv apps/tv-web/dist/fullhd/tv.catodi.app_*.ipk catodi-lg-full-hd.ipk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lg
+          path: "*.ipk"
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push'
+    needs: [android, lg]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      # images.yml builds them from the push of the same commit, so they may still be on their way.
+      - name: Tag the server images with the version
+        run: |
+          src=$(git describe --tags --exact-match --match 'src-*') || { echo "::error::tag an exported commit (it has a src-<commit> tag)"; exit 1; }
+          printf %s "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for i in catodi catodi-worker catodi-music; do
+            image=ghcr.io/catodi-tv/$i
+            until docker buildx imagetools inspect "$image:${src#src-}" >/dev/null; do sleep 30; done
+            docker buildx imagetools create -t "$image:${GITHUB_REF_NAME#v}" "$image:${src#src-}"
+          done
+      # The release appears with every file or not at all (gh uploads to a draft first).
+      - name: Publish
+        run: |
+          cd files
+          set -- catodi-android.apk catodi-android-tv.apk catodi-music-android.apk catodi-lg-4k.ipk catodi-lg-full-hd.ipk
+          sha256sum "$@" >SHA256SUMS
+          cat >../notes.md <<'EOF'
+          | File | For |
+          |---|---|
+          | `catodi-android.apk` | Catodi on Android phones and tablets |
+          | `catodi-android-tv.apk` | Catodi on Android TV and Google TV |
+          | `catodi-music-android.apk` | Catodi Music on Android phones and tablets |
+          | `catodi-lg-4k.ipk` | Catodi on LG TVs with a 4K or 8K screen (webOS, Developer Mode) |
+          | `catodi-lg-full-hd.ipk` | Catodi on LG TVs with a Full HD or HD screen (webOS, Developer Mode) |
+
+          These apps don't update themselves: install a newer file over the old one. An app from Google Play has another signature, so uninstall it first.
+          EOF
+          gh release create "$GITHUB_REF_NAME" "$@" SHA256SUMS --verify-tag --latest --title "Catodi ${GITHUB_REF_NAME#v}" --notes-file ../notes.md

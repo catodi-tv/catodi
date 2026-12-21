@@ -1,10 +1,10 @@
 #!/bin/sh
-# Builds the Catodi Music phone APK, debug-signed, inside the Android SDK image (reactnativecommunity/react-native-android:
+# Builds the Catodi Music phone APK inside the Android SDK image (reactnativecommunity/react-native-android:
 # SDK, NDK, JDK 17, Node), like the video app's scripts/android.sh. Run from apps/music after `bun install`:
 #   sh scripts/android.sh          -> dist/native/catodi-music.apk (arm64-v8a; ABIS=x86_64 for an emulator)
 # `expo prebuild --clean` (android/ is generated, never committed; app.config.ts is the source, modules/ is linked)
-# then `gradlew assembleRelease`: the JS bundle is inside, signed with the template's debug key.
-# ponytail: debug key only, as for the video app; release signing waits for the owner's keystore.
+# then `gradlew assembleRelease`: the JS bundle is inside, signed with the template's debug key, or with the key in
+# ANDROID_UPLOAD_* when set, as for the video app.
 set -eu
 cd "$(dirname "$0")/.."
 # BUILD=debug makes a development build instead (…-dev.apk): no bundle inside, it loads the JS from Metro
@@ -14,7 +14,8 @@ build=${BUILD:-release}
 # versionCode: UTC minutes since 1 Dec 2026 times 10, as the video app (+ 1 there for the TV bundle; why not 1970:
 # ../app/scripts/android.sh); VERSION_CODE sets it.
 vc=${VERSION_CODE:-$((($(date -u +%s) - 1796083200) / 60 * 10))}
-[ "${AAB:-}" != 1 ] || { [ "$build" = release ] || exit 2; . ../app/scripts/upload-signing.sh; }
+[ "${AAB:-}" != 1 ] || { [ "$build" = release ] || exit 2; }
+. ../app/scripts/upload-signing.sh
 case $build in release) Task=Release suffix= ;; debug) Task=Debug suffix=-dev ;; *) echo "BUILD is release or debug" >&2; exit 2 ;; esac
 out=dist/native
 mkdir -p "$out"
@@ -36,11 +37,13 @@ if [ "${AAB:-}" = 1 ]; then
   check_aab "$out/catodi-music.aab" 0 "$vc"
   exit 0
 fi
+[ -z "${ANDROID_UPLOAD_STORE_FILE:-}" ] || upload_signing
 (cd android && taskset -c "$cpus" ./gradlew "assemble$Task" --no-daemon -q --parallel --build-cache --max-workers="$workers" -PreactNativeArchitectures="${ABIS:-arm64-v8a}")
 apk="$out/catodi-music$suffix.apk"
 cp android/app/build/outputs/apk/$build/app-$build.apk "$apk"
 # The bundle's images and fonts, for build-apks.sh JS_ONLY=1 (tools/emu-tour/js-apk.sh checks its own against these).
 [ "$build" = debug ] || (cd android/app/build/generated/res/react/$build && find . -type f | sort | xargs -r sha1sum) >"$out/.catodi-music$suffix.res"
+[ -z "${ANDROID_UPLOAD_STORE_FILE:-}" ] || check_apk "$apk"
 badging=$("$aapt2" dump badging "$apk")
 echo "$badging" | grep -q "^launchable-activity:" || { echo "$apk: no launcher entry" >&2; exit 1; }
 echo "$apk: $(wc -c <"$apk") bytes, $(echo "$badging" | sed -n "s/^package: name='\([^']*\)'.*versionName='\([^']*\)'.*/\1 \2/p"), abis ${ABIS:-arm64-v8a}"

@@ -84,7 +84,7 @@ export function siteMarkdown(root: string): Map<string, string> {
 
 > Catodi is a free, self-hosted media server for a household's own films and series; Catodi Music is its sister server for music and podcasts. Both run with Docker Compose and have apps for phones, tablets, TVs and browsers.
 
-- Catodi is in private beta: the server images and the apps are not public yet.
+- The server images are public on ghcr.io. The apps are in private beta (TestFlight, closed testing on Google Play) and not in the stores yet; every browser works right away.
 - Every admin task is also an MCP tool on the household's own server, at \`/mcp\`, with a token its admin makes. There is no hosted Catodi service and no central account.
 - Every page below is Markdown; its HTML page is the same address without \`index.md\`.
 
