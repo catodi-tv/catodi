@@ -1,0 +1,34 @@
+{
+  "name": "@catodi/identity",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@catodi/access": "workspace:*",
+    "@catodi/audit": "workspace:*",
+    "@catodi/contract": "workspace:*",
+    "@catodi/files": "workspace:*",
+    "@catodi/i18n": "workspace:*",
+    "@catodi/ids": "workspace:*",
+    "@catodi/kernel": "workspace:*",
+    "@catodi/mail": "workspace:*",
+    "@catodi/settings": "workspace:*",
+    "@catodi/tokenbox": "workspace:*",
+    "@hono/zod-openapi": "1.6.3",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.19",
+    "oauth4webapi": "3.8.9",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@catodi/fake-oidc": "workspace:*",
+    "postgres": "3.4.9"
+  }
+}

@@ -1,0 +1,127 @@
+/* TV search (search.tsx, board TvSearch): the keyboard left, the hits right. */
+.tvsearch {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 0;
+}
+/* The query and keyboard stay put while the hits scroll beside them (TV-N10). */
+.kbside {
+  position: sticky;
+  top: var(--tv-safe-y);
+  flex: none;
+  width: 660px;
+  margin-right: 104px;
+}
+.typed {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 84px;
+  padding: 0 28px;
+  margin-bottom: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--ink-300);
+  box-shadow: inset 0 0 0 2px var(--line);
+  font-size: 32px;
+  line-height: 40px;
+  word-break: break-all;
+}
+.caret {
+  flex: none;
+  width: 3px;
+  height: 40px;
+  margin-left: 2px;
+  background: var(--glow);
+}
+.kb {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-gap: 14px;
+  margin-bottom: 16px;
+}
+.kb button {
+  min-height: 76px;
+  margin: 0;
+  padding: 0;
+  border-radius: 14px;
+  background: var(--ink-200);
+  font-size: 28px;
+}
+/* A key is 76 px with 14 px between: the default 1.06 scale would touch its neighbours (T20). */
+.kb button:focus {
+  background: var(--glow);
+  transform: scale(1.04);
+}
+.kbrow {
+  display: flex;
+}
+.kbrow button:last-child {
+  margin-right: 0;
+}
+.kbrow .grow {
+  flex: 1;
+}
+.hits {
+  flex: 1;
+  min-width: 0;
+}
+.hitshead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.hitshead h2 {
+  margin-right: 24px;
+}
+/* The first row's focused card grows 26 px upwards and its ring 4 more: room under the heading (T20). */
+.hits .grid {
+  padding-top: 24px;
+}
+.hits .card {
+  width: 214px;
+  margin: 0 24px 32px 0;
+}
+.hits .card .art.poster {
+  width: 214px;
+  height: 321px;
+}
+/* People (one row above the titles, from the same answer): six round photos fit beside the keyboard without
+   scrolling; the photo, or the initials in the same circle, keeps one size so the row never goes ragged. */
+.hits .people {
+  padding-top: 16px;
+}
+.hits .people h3 {
+  margin: 0 0 20px;
+}
+.hits .people .cards {
+  display: flex;
+}
+.hits .people button.cast {
+  width: 140px;
+  margin: 0 20px 8px 0;
+}
+.hits .people .cast .ph {
+  width: 128px;
+  height: 128px;
+  font-size: 32px;
+}
+.hits .people .cast .nm {
+  font-size: 22px;
+  line-height: 28px;
+}
+.hits .people .cast .rl {
+  font-size: 22px;
+  line-height: 28px;
+}
+/* The empty state says what to type and that any language works (it was one bare line). */
+.hits .empty {
+  padding-top: 8px;
+}
+.hits .empty p {
+  max-width: 760px;
+  margin: 0;
+}
+.hits .tvstate {
+  padding-top: 0;
+}

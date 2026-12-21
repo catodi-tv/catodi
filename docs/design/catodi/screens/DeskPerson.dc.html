@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Person · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="width: 1440px; height: 1500px">
+<header class="topnav rel">
+<a href="DeskFilm.dc.html" class="btn glass"><span class="i i-back"></span>Zurück</a>
+<div class="grow"></div>
+<button type="button" class="btn icon glass" aria-label="Suchen (/)"><span class="i i-search"></span></button>
+<button type="button" class="avatar" aria-label="Max: Profil und Einstellungen">M</button>
+</header>
+<div class="rel row as g48" style="padding: 32px 48px 0">
+<div class="cast none" style="width: 220px"><div class="ph ph-1" role="img" aria-label="Foto: Alba Ferri"></div></div>
+<div class="col g16 grow" style="max-width: 760px; padding-top: 24px">
+<p class="over sand">Schauspielerin</p>
+<h1 class="display">Alba Ferri</h1>
+<p class="sand">Geboren 1988 in Turin · 23 Filme und Serien, 4 davon in deiner Mediathek</p>
+<p class="body-lg sand">Ferri begann am Teatro Stabile in Turin und wurde mit „Il treno di notte“ einem breiten Publikum bekannt. Sie spielt auf Italienisch, Französisch und Deutsch.</p>
+<div class="row g12" style="margin-top: 4px"><a href="DeskPlayer.dc.html" class="btn primary"><span class="i i-shuffle"></span>Alle 4 abspielen</a><button type="button" class="btn glass"><span class="i i-share"></span>Teilen</button></div>
+</div>
+</div>
+<section class="rel col g20" style="padding: 56px 48px 0" aria-label="In deiner Mediathek">
+<div class="row sb ac">
+<div class="rowhead"><h2 class="t2">In deiner Mediathek</h2><span class="cap dust">4 Titel</span></div>
+<div class="chips" role="group" aria-label="Zeigen"><button class="chip on" aria-pressed="true">Alle</button><button class="chip" aria-pressed="false">Filme</button><button class="chip" aria-pressed="false">Serien</button></div>
+</div>
+<div class="row g20 as"><div class="card none" style="width: 176px"><a class="cl" href="DeskFilm.dc.html"><div class="art poster a-train"></div><span class="ctitle">Il treno di notte</span><span class="cmeta">2019 · Film</span><span class="why">als Giulia</span></a></div><div class="card none" style="width: 176px"><a class="cl" href="DeskFilm.dc.html"><div class="art poster a-compart"></div><span class="ctitle">Das Abteil</span><span class="cmeta">2021 · Film</span><span class="why">als Vera</span></a></div><div class="card none" style="width: 176px"><a class="cl" href="DeskFilm.dc.html"><div class="art poster a-kumo"><div class="eps"><span class="g"><b>1.293</b> / 1.504</span> <span class="g">Folgen</span></div></div><span class="ctitle">Kumo no Uta</span><span class="cmeta"><span><span class="kind">Serie</span> · 2 Folgen</span></span><span class="why">als Gaststar</span></a></div><div class="card seen none" style="width: 176px"><a class="cl" href="DeskFilm.dc.html"><div class="art poster a-orto"><div class="eps"><span class="g"><b>8</b> / 8</span> <span class="g">Folgen&nbsp;<span class="ck">✓</span></span></div></div><span class="ctitle">Der Garten</span><span class="cmeta"><span><span class="kind">Serie</span> · 8 Folgen</span></span><span class="why">als Elsa</span></a></div></div>
+</section>
+<section class="rel col g20" style="padding: 48px 48px 0" aria-label="Nicht in der Mediathek">
+<div class="rowhead"><h2 class="t2">Nicht in der Mediathek</h2><span class="cap dust">Von TMDB. Wünsch dir, was fehlt.</span></div>
+<div class="row g20 as"><div class="card pending none" style="width: 176px"><div class="art poster">Schnee über Brig</div><span class="ctitle">Schnee über Brig</span><span class="cmeta">2016 · Film · als Nadia</span><button type="button" class="btn outline" style="min-height: 36px; padding: 0 14px; font-size: 14px; color: var(--requested); box-shadow: inset 0 0 0 1.5px var(--requested); align-self: flex-start">Wünschen</button></div><div class="card pending none" style="width: 176px"><div class="art poster">Le Sorelle</div><span class="ctitle">Le Sorelle</span><span class="cmeta">2014 · Serie · als Chiara</span><button type="button" class="btn outline" style="min-height: 36px; padding: 0 14px; font-size: 14px; color: var(--requested); box-shadow: inset 0 0 0 1.5px var(--requested); align-self: flex-start">Wünschen</button></div><div class="card pending none" style="width: 176px"><div class="art poster">Treibgut</div><span class="ctitle">Treibgut</span><span class="cmeta">2012 · Film · als Tochter</span><button type="button" class="btn outline" style="min-height: 36px; padding: 0 14px; font-size: 14px; color: var(--requested); box-shadow: inset 0 0 0 1.5px var(--requested); align-self: flex-start">Wünschen</button></div></div>
+</section>
+<footer class="cap dust" style="position: absolute; left: 48px; right: 48px; bottom: 32px">Personendaten von TMDB.</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

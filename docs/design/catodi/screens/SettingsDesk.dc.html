@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Settings · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk row as" style="height: 1240px">
+<nav class="side" aria-label="Einstellungen" style="height: 1240px">
+<a href="Main.dc.html" class="row g8" style="margin-bottom: 18px"><span class="i i-back"></span>Zurück</a>
+<p class="t2" style="padding: 0 12px 12px">Einstellungen</p>
+<a href="#" class="on"><span class="i i-user"></span>Du</a>
+<a href="#"><span class="i i-sound"></span>Sprachen und Untertitel</a>
+<a href="#"><span class="i i-lock"></span>Sicherheit</a>
+<a href="#"><span class="i i-device"></span>Angemeldete Geräte</a>
+<a href="#"><span class="i i-link"></span>Freigabelinks</a>
+<a href="#"><span class="i i-flag"></span>Deine Problemmeldungen</a>
+<a href="#"><span class="i i-bot"></span>Agenten</a>
+<p class="sect">Haushalt</p>
+<a href="AdminPeople.dc.html"><span class="i i-gear"></span>Verwaltung</a>
+<div class="grow"></div>
+<a href="#" style="color: var(--danger)">Abmelden</a>
+</nav>
+
+<main class="col g40 grow" style="padding: 48px 64px; max-width: 860px">
+<section class="col g16">
+<h2 class="t2">Du</h2>
+<div class="row g16 ae">
+<label class="field grow"><span class="label">Name</span><span class="input">Max</span></label>
+<label class="field grow"><span class="label">Sprache</span><span class="input sb">Deutsch<span class="i i-sm i-down"></span></span></label>
+</div>
+<label class="field"><span class="label">E-Mail für ein vergessenes Passwort</span><span class="input"><span class="ph">optional</span></span><span class="hint">Nur für einen Anmeldelink. Optional.</span></label>
+<div class="row g12 ac"><button type="button" class="btn primary">Speichern</button><span class="cap ok row g6"><span class="i i-sm i-check"></span>Gespeichert.</span></div>
+</section>
+
+<section class="col g16">
+<div class="row g10 ac"><h2 class="t2">Sprachen und Untertitel</h2><span class="badge" style="color: var(--requested)">für das Profil Max</span></div>
+<div class="group">
+<div class="li"><span class="col grow"><span class="b">Ton</span><span class="cap sand">In dieser Reihenfolge, wenn vorhanden</span></span><span class="row g6"><span class="chip on">1 Deutsch</span><span class="chip on">2 Italiano</span><span class="chip">+</span></span></div>
+<div class="li"><span class="col grow"><span class="b">Untertitel</span><span class="cap sand">Nur bei fremder Sprache</span></span><span class="select">Nur bei fremder Sprache<span class="i i-sm i-down"></span></span></div>
+<div class="li"><span class="col grow"><span class="b">Angezeigte Sprachen</span><span class="cap sand">Start und Suche zeigen diese Sprachen zuerst</span></span><span class="row g6"><span class="chip on">Deutsch</span><span class="chip on">Italiano</span></span></div>
+</div>
+</section>
+
+<section class="col g16">
+<h2 class="t2">Sicherheit</h2>
+<div class="group"><div class="li"><span class="i i-lg i-lock glow"></span><span class="col grow"><span class="b">Anmeldung in zwei Schritten</span><span class="cap ok">An. Noch 7 Wiederherstellungscodes.</span></span><a href="#" class="btn outline">Verwalten</a></div></div>
+</section>
+
+<section class="col g16">
+<h2 class="t2">Angemeldete Geräte</h2>
+<div class="group">
+<sc-for list="{{devices}}" as="d" hint-placeholder-count="4">
+<div class="li"><span class="i i-lg {{d.icon}} sand"></span><span class="col grow"><span class="b">{{d.n}}</span><span class="cap sand">{{d.m}}</span></span><sc-if value="{{d.out}}" hint-placeholder-val="{{true}}"><button type="button" class="btn ghost" style="color: var(--danger)">Abmelden</button></sc-if></div>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+return { devices: [
+{ icon: 'i-film', n: 'Firefox auf dem Laptop (dieses Gerät)', m: 'Webbrowser · zuletzt genutzt gerade eben', out: false },
+{ icon: 'i-tv', n: 'LG TV', m: 'LG webOS · zuletzt genutzt gestern, 21:40', out: true },
+{ icon: 'i-device', n: 'Pixel 8', m: 'Android · zuletzt genutzt vor 3 Std.', out: true },
+{ icon: 'i-tv', n: 'Samsung TV', m: 'Samsung Tizen · zuletzt genutzt vor 12 Tagen', out: true }
+] };
+}
+}
+</script>
+</body>
+</html>

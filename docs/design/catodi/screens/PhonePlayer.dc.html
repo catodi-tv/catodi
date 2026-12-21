@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Player · phone landscape</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr" style="width: 844px; height: 390px; background: #000">
+<div class="abs a-compart" role="img" aria-label="Video frame" style="inset: 0"></div>
+<div class="abs" aria-hidden="true" style="inset: 0; background: rgba(0,0,0,0.45)"></div>
+
+<header class="abs row g8" style="left: 44px; right: 44px; top: 14px">
+<a href="PhoneFilm.dc.html" class="btn icon glass" aria-label="Zurück"><span class="i i-back"></span></a>
+<div class="col grow"><span class="b">Il treno di notte</span><span class="cap sand">Deutsch</span></div>
+<button type="button" class="btn icon glass" aria-label="Ton"><span class="i i-sound"></span></button>
+<button type="button" class="btn icon glass" aria-label="Untertitel"><span class="i i-sub"></span></button>
+<button type="button" class="btn icon glass" aria-label="Mehr: Warum es so abspielt, Problem melden"><span class="i i-more"></span></button>
+</header>
+
+<div class="abs row ac jc g40" style="left: 0; right: 0; top: 150px">
+<button type="button" class="btn icon lg glass" aria-label="10 Sekunden zurück" style="width: 60px; min-height: 60px"><span class="i i-lg i-rew"></span></button>
+<button type="button" class="btn icon" aria-label="Pause" style="width: 76px; min-height: 76px; background: var(--cream); color: var(--ink-000)"><span class="i i-xl i-pause"></span></button>
+<button type="button" class="btn icon lg glass" aria-label="30 Sekunden vor" style="width: 60px; min-height: 60px"><span class="i i-lg i-fwd"></span></button>
+</div>
+
+<div class="abs col g8" style="left: 44px; right: 44px; bottom: 22px">
+<div class="scrub" role="slider" aria-label="Position" aria-valuetext="1 Stunde 14 von 1 Stunde 52" tabindex="0"><div class="buf" style="width: 74%"></div><div class="pos" style="width: 66%"></div><div class="thumb" style="left: 66%"></div></div>
+<div class="row sb mono cap sand"><span>1:14:02</span><span>−38:10</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

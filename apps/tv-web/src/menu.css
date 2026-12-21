@@ -1,0 +1,195 @@
+/* The TV menu (menu.tsx, board TvHome): fixed on the safe area's top line, 64px tall; tabs are text toggles that
+   never move between states (no scale, same padding). Chromium 79: margins instead of flex gap. */
+.tvmenu {
+  position: fixed;
+  top: var(--tv-safe-y);
+  left: var(--tv-safe-x);
+  right: var(--tv-safe-x);
+  height: 64px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+}
+/* The solid band behind the menu (all but Home): from the screen's top to 140px, so a scrolled page slides under it. */
+.tvmenu.solid::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--tv-safe-y));
+  left: calc(-1 * var(--tv-safe-x));
+  right: calc(-1 * var(--tv-safe-x));
+  height: 140px;
+  background: var(--ink-000);
+}
+.brandmark {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin-right: 36px;
+}
+.brandmark .wordmark {
+  margin-left: 12px;
+  font-size: 32px;
+  line-height: 40px;
+}
+.tvtabs {
+  display: flex;
+  align-items: center;
+}
+.tvtabs > * + * {
+  margin-left: 8px;
+}
+.tvmenu .grow {
+  flex: 1;
+}
+button.tvtab {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 60px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--sand);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: none;
+}
+button.tvtab.on {
+  color: var(--cream);
+  border-radius: 0;
+  box-shadow: inset 0 -3px 0 var(--glow);
+}
+button.tvtab:focus {
+  color: var(--on-glow);
+  background: var(--glow);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--focus-bloom);
+  transform: none;
+}
+/* On/off chips (menu.tsx `Toggle`, owner 13 Dec 2026): on = cream fill with a check in a dark disc, off = an outline
+   and an empty ring; the same size in both states, so nothing moves. Focus adds the amber ring, bloom and scale on
+   top and keeps the fill, so on and off still read while focused from the sofa. Outlines are inset shadows (no
+   layout). */
+button.tvchip {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 60px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 24px 0 14px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--line);
+  color: var(--sand);
+  font-size: 24px;
+  line-height: 30px;
+  white-space: nowrap;
+}
+button.tvchip .mk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-right: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px var(--dust);
+}
+/* The title page spaces its buttons' icons from their text; the check stays centred in its disc. */
+button.tvchip .mk .ico {
+  margin-right: 0;
+}
+button.tvchip.on {
+  background: var(--cream);
+  color: var(--ink-000);
+  box-shadow: none;
+}
+button.tvchip.on .mk {
+  background: var(--ink-000);
+  color: var(--cream);
+  box-shadow: none;
+}
+button.tvchip:focus {
+  background: var(--ink-300);
+  color: var(--cream);
+  box-shadow: var(--focus-bloom);
+  /* Less than a button's 1.06: a long chip ("Deutsch: 71 of 234 episodes") would reach over its neighbours. */
+  transform: scale(1.04);
+}
+button.tvchip.on:focus {
+  background: var(--cream);
+  color: var(--ink-000);
+}
+.tvmenu .langs > * + * {
+  margin-left: 12px;
+}
+.tvmenu .rule {
+  flex: none;
+  width: 2px;
+  height: 32px;
+  margin: 0 24px;
+  background: var(--line);
+}
+button.tvicon,
+button.tvavatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  transition: none;
+}
+button.tvicon {
+  width: 64px;
+  height: 64px;
+  background: transparent;
+  color: var(--sand);
+}
+button.tvicon:focus {
+  color: var(--on-glow);
+  background: var(--glow);
+  transform: none;
+}
+button.tvavatar {
+  width: 52px;
+  height: 52px;
+  margin-left: 16px;
+  color: var(--on-avatar);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 800;
+}
+button.tvavatar:focus {
+  color: var(--on-avatar);
+  box-shadow:
+    0 0 0 4px var(--glow),
+    var(--focus-bloom);
+  transform: none;
+}
+button.tvavatar.a0,
+button.tvavatar.a0:focus {
+  background: var(--avatar-1);
+}
+button.tvavatar.a1,
+button.tvavatar.a1:focus {
+  background: var(--avatar-2);
+}
+button.tvavatar.a2,
+button.tvavatar.a2:focus {
+  background: var(--avatar-3);
+}
+button.tvavatar.a3,
+button.tvavatar.a3:focus {
+  background: var(--avatar-4);
+}

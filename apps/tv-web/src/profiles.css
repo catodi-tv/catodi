@@ -1,0 +1,187 @@
+/* "Wer schaut?" and the PIN (profiles.tsx, boards TvProfiles and TvPin): centred, the cat above, round avatars of
+   200px that ring amber with the bloom on focus (no scale on the name). Chromium 79: margins instead of flex gap. */
+.who,
+.pinpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.who {
+  padding-top: 150px;
+}
+.who h1 {
+  margin: 28px 0 72px;
+}
+.faces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+button.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 296px;
+  min-height: 0;
+  margin: 0 0 24px;
+  padding: 12px 0;
+  background: transparent;
+  color: var(--cream);
+  transition: none;
+}
+button.face:focus {
+  background: transparent;
+  color: var(--cream);
+  box-shadow: none;
+  transform: none;
+}
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  font-size: 96px;
+  line-height: 100px;
+  font-weight: 800;
+  color: var(--on-avatar);
+  transition: transform 180ms var(--ease);
+}
+.face:focus .avatar {
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 4px var(--glow),
+    var(--focus-bloom);
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar {
+    transition: none;
+  }
+}
+.a0 {
+  background: var(--avatar-1);
+}
+.a1 {
+  background: var(--avatar-2);
+}
+.a2 {
+  background: var(--avatar-3);
+}
+.a3 {
+  background: var(--avatar-4);
+}
+.face .name {
+  margin-top: 36px;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.face .meta {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+  color: var(--sand);
+}
+button.remember {
+  display: inline-flex;
+  align-items: center;
+  min-height: 64px;
+  margin: 40px 0 0;
+  padding: 0 28px;
+  background: transparent;
+  color: var(--sand);
+  font-weight: 400;
+}
+.remember .box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 16px;
+  border-radius: var(--radius-xs);
+  box-shadow: inset 0 0 0 3px var(--dust);
+}
+.remember .box.on {
+  background: var(--glow);
+  color: var(--on-glow);
+  box-shadow: none;
+}
+.remember:focus .box.on {
+  background: var(--on-glow);
+  color: var(--glow);
+}
+.who .hint,
+.pinpad .hint {
+  max-width: 900px;
+  margin: 24px 0 0;
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--dust);
+}
+/* The PIN: avatar 120, the name, the dots, a 3 × 4 keypad of 120 × 96 keys. */
+.pinpad {
+  padding-top: 96px;
+}
+.pinpad .avatar {
+  width: 120px;
+  height: 120px;
+  font-size: 48px;
+  line-height: 52px;
+}
+.pinpad h1 {
+  margin: 28px 0 24px;
+}
+.pinpad .dots {
+  display: flex;
+  margin: 0 0 32px;
+}
+.pinpad .dots span {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  box-sizing: border-box;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--sand);
+}
+.pinpad .dots span + span {
+  margin-left: 28px;
+}
+.pinpad .dots span.on {
+  background: var(--cream);
+  box-shadow: none;
+}
+.pinpad [role="alert"] {
+  margin: -16px 0 16px;
+  color: var(--danger);
+}
+.pinpad .keys {
+  display: grid;
+  grid-template-columns: repeat(3, 120px);
+  grid-gap: 16px;
+}
+button.pinkey {
+  width: 120px;
+  min-height: 96px;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-md);
+  background: var(--ink-200);
+  font-size: 36px;
+  line-height: 44px;
+}
+button.pinkey[data-key="pin/del"],
+button.pinkey[data-key="pin/back"] {
+  font-size: 22px;
+  line-height: 28px;
+}
+button.pinkey:focus {
+  background: var(--glow);
+  color: var(--on-glow);
+  transform: scale(1.12);
+}

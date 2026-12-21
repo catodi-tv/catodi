@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Player · TV, control bar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr tv">
+<div class="abs a-train" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0"></div><div class="abs" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(0deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 40%), linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 22%)"></div><div class="abs col" style="left: 96px; top: 54px"><span class="tv-title">Il treno di notte</span><span class="tv-cap sand">Deutsch · Untertitel aus</span></div>
+<span class="abs tv-label sand" style="right: 96px; top: 60px">21:47</span>
+<section class="abs" style="left: 96px; right: 96px; bottom: 54px">
+<div class="row sb tv-cap"><span class="mono" style="font-size: 24px">1:14:02</span><span class="sand">endet um 22:25</span><span class="mono sand" style="font-size: 24px">−38:12</span></div>
+<div style="position: relative; height: 8px; border-radius: 4px; background: rgba(246,236,221,0.25); margin-top: 14px"><div style="width: 66%; height: 8px; border-radius: 4px; background: var(--glow)"></div><div style="position: absolute; left: 66%; top: -8px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: var(--glow)"></div></div>
+<div class="row" style="margin-top: 32px"><span class="btn icon tvfocus" aria-label="Pause"><span class="i i-pause"></span></span><span class="btn glass" style="margin-left: 32px"><span class="i i-sound"></span>Ton</span><span class="btn glass" style="margin-left: 20px"><span class="i i-sub"></span>Untertitel</span><div class="grow"></div><span class="btn glass"><span class="i i-flag"></span>Problem melden</span></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "@catodi/playback-decision",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./reference": "./reference.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@catodi/lang": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@catodi/i18n": "workspace:*"
+  }
+}

@@ -1,0 +1,934 @@
+/* Plain CSS, no runtime CSS-in-JS (architecture §13), on the design tokens of packages/ui-tv/tokens.css (Cinema,
+   the TV type scale, the fonts and tvfocus/tvf). Motion on transform and opacity only. Nothing below 22px. */
+@import "@catodi/ui-tv/tokens.css";
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--ink-000);
+  color: var(--cream);
+  font-family: var(--font-sans);
+  font-size: 26px;
+  line-height: 36px;
+  -webkit-font-smoothing: antialiased;
+}
+/* Never a scroll bar on a TV (TV rules); the page still scrolls with focus. It also took 15 px from Search's results. */
+::-webkit-scrollbar {
+  display: none;
+}
+main {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: var(--tv-safe-y) var(--tv-safe-x);
+}
+h1 {
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 800;
+  margin: 0 0 24px;
+}
+h2 {
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 700;
+  margin: 0 0 24px;
+}
+h3 {
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 700;
+  margin: 64px 0 0;
+}
+p {
+  font-size: 26px;
+  line-height: 36px;
+  color: var(--sand);
+}
+
+/* Buttons (Button + TvFocus): pills at tv-label size, min 84px; focus is amber with scale and bloom. */
+button {
+  font: inherit;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  color: var(--cream);
+  background: var(--ink-300);
+  border: 0;
+  border-radius: var(--radius-pill);
+  min-height: 84px;
+  padding: 0 40px;
+  margin-right: 24px;
+  transition: transform 180ms var(--ease);
+}
+button:focus {
+  outline: none;
+  background: var(--glow);
+  color: var(--on-glow);
+  box-shadow: var(--focus-bloom);
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .card img,
+  .card .noposter {
+    transition: none;
+  }
+}
+/* Only the focused element animates, and it paints above its neighbours (z-index works on flex items and positioned
+   elements). A card that still eased back as it lost focus made Chromium 79 assume that everything painted after it
+   overlaps it: about 200 layers on every Home key for 180 ms; on the C1 key to frame went from 102 to 61 ms (TV-5). */
+[data-focusable]:not(:focus),
+[data-focusable]:not(:focus) * {
+  transition: none !important;
+}
+[data-focusable]:focus {
+  z-index: 1;
+}
+input {
+  display: block;
+  box-sizing: border-box;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 36px;
+  width: 7em;
+  min-height: 72px;
+  margin-bottom: 24px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--ink-300);
+  color: var(--cream);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 4px var(--glow);
+}
+.pair {
+  display: flex;
+  align-items: center;
+}
+.pair svg {
+  margin-right: 64px;
+  border-radius: var(--radius-md);
+}
+.code {
+  font-family: var(--font-mono);
+  font-size: 96px;
+  line-height: 104px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--cream);
+  margin: 24px 0;
+}
+
+/* Library (library.tsx). The page scrolls itself: focus() brings the focused card into view at once. Screens with
+   the menu (menu.tsx, fixed) start under its band at 160px; screens without it at the safe area; title pages own
+   their whole height. New screens put their styles in their own file, imported by their module after this one. */
+.library {
+  margin: calc(-1 * var(--tv-safe-y)) calc(-1 * var(--tv-safe-x));
+  padding: var(--tv-safe-y) var(--tv-safe-x);
+}
+.library.withmenu {
+  padding-top: 160px;
+}
+.library.bare {
+  padding-top: 0;
+}
+.hero {
+  position: relative;
+  min-height: 480px;
+  margin: 0 calc(-1 * var(--tv-safe-x)) 24px;
+  padding: 0 var(--tv-safe-x);
+}
+/* The picture stops 1px short of its box and the veil reaches 2px past it, so the last row is always solid ink, never
+   the picture's lit edge (the hairline), at any scaling. */
+.backdrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1920px;
+  height: 1079px;
+  object-fit: cover;
+  object-position: center 33%; /* heroFocusY (packages/ui-core/tokens.ts): faces stay in */
+}
+/* The veil (Hero): left and bottom, strong enough for bright art, the bottom fading into solid ink-000. */
+.hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1920px;
+  height: 1082px;
+  background:
+    linear-gradient(90deg, rgba(11, 9, 8, 0.96) 0%, rgba(11, 9, 8, 0.74) 38%, rgba(11, 9, 8, 0) 66%),
+    linear-gradient(0deg, var(--ink-000) 0%, rgba(11, 9, 8, 0.9) 16%, rgba(11, 9, 8, 0) 50%);
+}
+.scrim {
+  position: relative;
+  max-width: 1000px;
+  padding-top: 120px;
+}
+.scrim h2 {
+  font-size: 72px;
+  line-height: 76px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.scrim p {
+  color: var(--sand);
+}
+.tagline {
+  font-style: italic;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+/* Chips (Chip): cream fill when on, never amber at rest. */
+.chip {
+  margin: 0 16px 16px 0;
+  padding: 0 32px;
+}
+.chip.on {
+  background: var(--cream);
+  color: var(--ink-000);
+}
+/* A copy this TV cannot play (the server said playback.unsupported). */
+.chip.off {
+  opacity: var(--disabled);
+}
+/* A row clips what scrolls sideways, and that clip cut the focus bloom into a box (T15): the padding is the room for
+   the ring and the bloom (48 px blur + 8 spread) of a card that grew 8 %, the negative margins give it back. Sideways
+   the clip reaches over the safe area to the screen's edges, so cards slide out to the edge on both sides (rows sit
+   on the safe area; ui-tv slideRow reads the padding). */
+/* Cards keep their own height: a stretched card button centres its content, so a short name pushed its poster down
+   beside a two-line one (TV-N15). */
+.cards {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 72px var(--tv-safe-x);
+  margin: -40px calc(-1 * var(--tv-safe-x));
+}
+/* What moves inside the row: ui-tv's focus() slides it to centre the focused card (a transform, retargeted when the
+   remote's key repeat sends the next card before it arrived). */
+.track {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: inherit;
+  transition: transform 220ms ease-out;
+}
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  padding-top: 16px; /* the focused card grows 29px upwards (scale 1.08): it covered the heading above */
+}
+/* Cards (PosterCard + tvf): the focus lights the art only, never the text. */
+.card {
+  flex: none;
+  width: 240px;
+  min-height: 0;
+  margin: 0 32px 32px 0;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border-radius: var(--radius-md);
+}
+.card:focus {
+  background: none;
+  color: var(--cream);
+  box-shadow: none;
+  transform: none;
+}
+.card img,
+.noposter {
+  display: block;
+  box-sizing: border-box;
+  width: 240px;
+  height: 360px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--ink-100);
+  transition: transform 180ms var(--ease);
+  transform-origin: center bottom;
+}
+/* A card without artwork: a quiet frame with the film glyph; the name is printed once, below (TV rules). */
+.noposter.noart {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--ink-200);
+  color: var(--dust);
+}
+.card:focus img,
+.card:focus .noposter {
+  transform: scale(1.08);
+  box-shadow: var(--focus-bloom);
+}
+.noposter {
+  display: flex;
+  align-items: flex-end;
+  padding: 24px;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+.card .name,
+.card .meta {
+  display: block;
+  padding: 12px 4px 0;
+}
+.card .name {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+.meta,
+.notice,
+.wanted,
+.request,
+.langs {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+  color: var(--sand);
+}
+.request {
+  color: var(--requested);
+}
+.notice {
+  position: relative;
+}
+.missing {
+  opacity: 0.6;
+}
+.overview {
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--sand);
+}
+.more {
+  font-size: 24px;
+  color: var(--sand);
+}
+/* "Catodi verlassen?" (leave.tsx, board TvLeave): a whole screen, the cat, the question, Bleiben first. */
+.exit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 206px;
+  text-align: center;
+}
+.exit h1 {
+  margin: 36px 0 48px;
+  font-size: 72px;
+  line-height: 76px;
+  letter-spacing: -0.02em;
+}
+.exit .actions {
+  display: flex;
+}
+.exit .actions button {
+  margin: 0 20px;
+}
+.exit p {
+  margin: 32px 0 0;
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--dust);
+}
+.tprog {
+  display: flex;
+  align-items: center;
+  max-width: 640px;
+}
+.tprog .track,
+.card .prog {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(246, 236, 221, 0.2);
+  margin-right: 16px;
+}
+.tprog .fill,
+.card .prog .fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--glow);
+}
+.card.wide {
+  width: 400px;
+}
+.card .art {
+  position: relative;
+  display: block;
+}
+.card.wide img,
+.card.wide .noposter {
+  width: 400px;
+  height: 225px;
+}
+.card .prog {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  margin: 0;
+}
+.card.missing {
+  opacity: 0.45;
+}
+/* The browse grid's rows outside its window (grid.ts): a full line of the same height. */
+.grid .spacer {
+  flex: 0 0 100%;
+}
+
+/* ---- Home rhythm and title-page rows (design round of 25 Nov; ui-core rows.tsx on the web): every kind of row
+   its own shape. Focus lights the art (scale + bloom), never the text. Nothing below 22px. ---- */
+/* Section head: an overline and a hairline to the end. */
+.secthead {
+  display: flex;
+  align-items: center;
+  margin: 64px 0 24px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sand);
+}
+.secthead::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-left: 24px;
+  background: var(--line);
+}
+/* Day marks in the "new" row: Heute · Diese Woche · Früher, vertical above a hairline. */
+.daymark {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 40px;
+  margin-right: 32px;
+  padding-top: 4px;
+}
+.daymark span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dust);
+}
+.daymark::after {
+  content: "";
+  flex: 1;
+  width: 1px;
+  margin-top: 12px;
+  background: var(--line);
+}
+/* Arrivals: the viewer's requests that arrived, one panel with a green edge. */
+.arrivals {
+  display: flex;
+  align-items: center;
+  padding: 24px 32px;
+  border-radius: var(--radius-md);
+  background: var(--ink-200);
+  box-shadow: inset 4px 0 0 var(--available);
+}
+.arrivals .stack {
+  display: flex;
+  margin-right: 32px;
+}
+.arrivals .stack img {
+  width: 64px;
+  height: 96px;
+  margin-right: -14px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 4px var(--ink-200);
+}
+.arrivals .text {
+  flex: 1;
+  margin-left: 14px;
+}
+/* Genre tiles: the genre's fixed colour (cream text only), name, count, a peeking poster. */
+button.genre {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 320px;
+  height: 172px;
+  margin: 0 32px 32px 0;
+  padding: 20px 24px;
+  overflow: hidden;
+  text-align: left;
+  border-radius: var(--radius-md);
+  color: var(--cream);
+  transition: transform 180ms var(--ease);
+}
+button.genre:focus {
+  color: var(--cream);
+  transform: scale(1.08);
+  box-shadow: var(--focus-bloom);
+}
+.genre .gn {
+  position: relative;
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 800;
+}
+.genre .gc {
+  position: relative;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+}
+.genre .peek {
+  position: absolute;
+  right: -20px;
+  bottom: -32px;
+  width: 96px;
+  height: 144px;
+  object-fit: cover;
+  border-radius: 10px;
+  transform: rotate(12deg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.cover-plum,
+.cover-plum:focus {
+  background: var(--cover-plum);
+}
+.cover-rust,
+.cover-rust:focus {
+  background: var(--cover-rust);
+}
+.cover-ochre,
+.cover-ochre:focus {
+  background: var(--cover-ochre);
+}
+.cover-slate,
+.cover-slate:focus {
+  background: var(--cover-slate);
+}
+.cover-teal,
+.cover-teal:focus {
+  background: var(--cover-teal);
+}
+.cover-wine,
+.cover-wine:focus {
+  background: var(--cover-wine);
+}
+.cover-indigo,
+.cover-indigo:focus {
+  background: var(--cover-indigo);
+}
+.cover-moss,
+.cover-moss:focus {
+  background: var(--cover-moss);
+}
+/* Genre panel: a tinted block leading a genre row. */
+button.gpanel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 360px;
+  min-height: 360px;
+  margin: 0 32px 32px 0;
+  padding: 32px;
+  text-align: left;
+  border-radius: var(--radius-md);
+  color: var(--cream);
+  transition: transform 180ms var(--ease);
+}
+button.gpanel:focus {
+  color: var(--cream);
+  transform: scale(1.06);
+  box-shadow: var(--focus-bloom);
+}
+.gpanel .gn {
+  font-size: 72px;
+  line-height: 76px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+/* Ranked card: the big outlined number beside the poster card, on the poster's bottom line (its box is the poster's
+   height), not under the card's name. */
+.rank {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+}
+.rank .n {
+  height: 360px;
+  margin-right: -28px;
+  display: flex;
+  align-items: flex-end;
+  font-size: 200px;
+  line-height: 148px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  color: transparent; /* outlined like the app's: over the stage's backdrop a dark fill read as a filled number */
+  -webkit-text-stroke: 3px var(--line);
+}
+.rank .card {
+  position: relative;
+}
+/* Box set: a collection as one card with fanned posters. */
+button.boxset {
+  flex: none;
+  width: 420px;
+  min-height: 0;
+  margin: 0 32px 32px 0;
+  padding: 0;
+  text-align: left;
+  background: none;
+}
+button.boxset:focus {
+  background: none;
+  color: var(--cream);
+  box-shadow: none;
+  transform: none;
+}
+.boxset .fan {
+  display: block;
+  position: relative;
+  height: 280px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--ink-100);
+  transition: transform 180ms var(--ease);
+  transform-origin: center bottom;
+}
+.boxset:focus .fan {
+  transform: scale(1.08);
+  box-shadow: var(--focus-bloom);
+}
+.boxset .fan img {
+  position: absolute;
+  bottom: -12px;
+  width: 156px;
+  height: 234px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+.boxset .fan {
+  --podium-x: 132px;
+  --podium-step: 100px;
+  --podium-tilt: 8deg;
+  --podium-lift: 8px;
+}
+/* Three posters as a podium, the one order for every fan (box set cards, the Home stage of a box set or a genre):
+   poster 1 in the middle, raised and on top, poster 2 on the left, poster 3 on the right. Poster 1 never moves when
+   the others come. Each place sets only the size and the four variables, never the order. */
+.podium img:nth-child(1) {
+  left: var(--podium-x);
+  z-index: 2;
+  transform: translateY(calc(-1 * var(--podium-lift)));
+}
+.podium img:nth-child(2) {
+  left: calc(var(--podium-x) - var(--podium-step));
+  z-index: 1;
+  transform: rotate(calc(-1 * var(--podium-tilt)));
+}
+.podium img:nth-child(3) {
+  left: calc(var(--podium-x) + var(--podium-step));
+  z-index: 1;
+  transform: rotate(var(--podium-tilt));
+}
+.boxset .name,
+.boxset .meta,
+.boxset .why {
+  display: block;
+  padding: 12px 4px 0;
+}
+.boxset .name {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+.boxset .why {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+  color: var(--dust);
+}
+/* Cast: round photo or initials, name, character. */
+button.cast {
+  flex: none;
+  width: 180px;
+  min-height: 0;
+  margin: 0 32px 32px 0;
+  padding: 0;
+  text-align: left;
+  background: none;
+}
+button.cast:focus {
+  background: none;
+  color: var(--cream);
+  box-shadow: none;
+  transform: none;
+}
+.cast .ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 180px;
+  height: 180px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--ink-200);
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--sand);
+  transition: transform 180ms var(--ease);
+}
+.cast .ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cast:focus .ph {
+  transform: scale(1.08);
+  box-shadow: var(--focus-bloom);
+}
+.cast .nm,
+.cast .rl {
+  display: block;
+  padding: 12px 4px 0;
+}
+/* One line each, so every cast member's text ends on the same baseline; the rest is an ellipsis (T11, T19). */
+.cast .nm,
+.cast .rl {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cast .nm {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+.cast .rl {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+  color: var(--sand);
+}
+@media (prefers-reduced-motion: reduce) {
+  button.genre,
+  button.gpanel,
+  .boxset .fan,
+  .cast .ph {
+    transition: none;
+  }
+}
+/* A missing episode fades its picture, never its words (they still have to be read). */
+.title .card.missing {
+  opacity: 1;
+}
+.title .card.missing .art {
+  opacity: 0.4;
+}
+/* ---- Build defaults of the fix round (README "Build defaults"; the app's ui-core has the same parts) ---- */
+/* Glass on TV is solid: no backdrop-filter on the 2021 LG/Tizen. The bar keeps its see-through ink and the line. */
+.glass-bar {
+  background: var(--glass-bar);
+  box-shadow: 0 1px 0 var(--line);
+}
+.glass-layer {
+  background: var(--ink-200);
+}
+/* Back sits on the TV safe area on every view and in the player, so it never jumps. */
+.back {
+  position: absolute;
+  top: var(--tv-safe-y);
+  left: var(--tv-safe-x);
+  z-index: 2;
+}
+/* Hero dots: the current one long and cream; TV follows focus, so the dots only show the position. */
+.dots {
+  display: flex;
+  margin-top: 20px;
+}
+.dots > * + * {
+  margin-left: 8px;
+}
+.dots span {
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(246, 236, 221, 0.3);
+}
+.dots span.on {
+  width: 40px;
+  background: var(--cream);
+}
+/* The wide card without a backdrop: the poster stands inside the 16:9 frame on ink-200; the title stays below. */
+.card .art.nobd {
+  width: 400px;
+  height: 225px;
+  border-radius: var(--radius-md);
+  background: radial-gradient(ellipse 70% 90% at 20% 50%, var(--ink-300), var(--ink-200));
+  transition: transform 180ms var(--ease);
+  transform-origin: center bottom;
+}
+.card:focus .art.nobd {
+  transform: scale(1.08);
+  box-shadow: var(--focus-bloom);
+}
+.card .art.nobd img.inposter {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  width: 123px;
+  height: 173px;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transform: none;
+}
+.card:focus .art.nobd img.inposter {
+  transform: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- Loading and error states (library.tsx Skeleton, Failed) ---- */
+/* Quiet blocks in the content's shape. They fade in after 300 ms, so a quick answer never flashes them, then breathe
+   on opacity: two layers for the whole screen, transform and opacity only (C1). */
+.skel {
+  overflow: hidden;
+  opacity: 0;
+  animation: skelin 240ms 300ms ease-out forwards;
+}
+.skel .skbody {
+  animation: skelbreathe 1.6s 540ms ease-in-out infinite alternate;
+}
+.skel.rows {
+  padding-top: 90px; /* the stage's text starts at 250 (home.css) */
+}
+.skel.page {
+  padding-top: 150px; /* a title's text (title.css) */
+}
+.sk {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: var(--ink-300);
+}
+.sk.over {
+  width: 220px;
+  height: 22px;
+  margin-bottom: 20px;
+}
+.sk.head {
+  width: 640px;
+  height: 56px;
+  margin-bottom: 24px;
+}
+.skel.grid .sk.head {
+  width: 320px;
+  height: 44px;
+}
+.sk.line {
+  width: 860px;
+  height: 24px;
+  margin-bottom: 14px;
+}
+.sk.line.short {
+  width: 520px;
+}
+.skel.grid .sk.line {
+  width: 220px;
+}
+.skbtns {
+  display: flex;
+  margin-top: 30px;
+}
+.sk.pill {
+  width: 260px;
+  height: 84px;
+  margin-right: 24px;
+  border-radius: var(--radius-pill);
+}
+.skrow {
+  display: flex;
+  flex-wrap: wrap;
+  height: 380px;
+  overflow: hidden;
+  margin-top: 96px;
+}
+.skel.grid .skrow {
+  height: auto;
+  max-height: 800px;
+  margin-top: 48px;
+}
+.sk.tile {
+  flex: none;
+  width: 226px;
+  height: 339px;
+  margin: 0 34px 40px 0;
+  border-radius: var(--radius-md);
+  background: var(--ink-200);
+}
+@keyframes skelin {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes skelbreathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel .skbody {
+    animation: none;
+  }
+}
+/* A screen that could not load: the words, then Try again (focused). */
+.tvstate {
+  max-width: 1100px;
+  padding-top: 120px;
+  color: var(--sand);
+}
+.library.bare .tvstate {
+  padding-top: 240px;
+}
+.tvstate .tv-title {
+  margin: 20px 0 8px;
+  color: var(--cream);
+}
+.tvstate p {
+  margin: 0 0 32px;
+}
+.tvstate button {
+  margin-top: 16px;
+}
+/* OK held down (main.tsx): the focused control gives a little until the key comes up; transform only. */
+button.pressed:focus {
+  transform: scale(1.01);
+}
+.card.pressed:focus .art.poster,
+.card.pressed:focus .art,
+.card.wide.pressed:focus .art {
+  transform: scale(1.03);
+}
+.skel:not(.grid) .skrow {
+  flex-wrap: nowrap;
+}

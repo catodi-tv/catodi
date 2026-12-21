@@ -1,0 +1,67 @@
+# music.library
+
+Builder: W7.1. Needs `core.db`, `core.identity`, `core.access`, `core.audit`, `music.scan`. The reads over music.scan's
+tables, cover art, and library health. Contract: `packages/contract/music/library.ts`.
+
+## Viewer
+
+Every read starts with `scope(viewer)`: tracks whose file is present (not missing, not trashed), in a library the
+person may read (core.access), and not explicit on a kids profile. Albums count only
+visible tracks; an album or artist with none is invisible. An agent sees what its owner sees, as a grown-up profile.
+
+## Routes (all signed in)
+
+`listAlbums` (sort title, artist, year, addedAt; artist, genre; one row per release unless `editions`), `getAlbum`,
+`listArtists` (album artists, or everyone with `all`; `genre`: a main credit on a track of it), `getArtist` (albums newest first, appears on), `listTracks`,
+`lookupTracks` (up to 200 IDs, in the order asked, gone or hidden left out), `listGenres`, `searchMusic` (every word
+must start a word of the name, the last may be cut short; accents and case ignored; when nothing matches so, names
+near the typed words by trigrams, closest first), `getTrackCredits`, `listPeople`,
+`listPersonTracks`, `listSoundtracks` (the tags' type first, then MusicBrainz'). Lists are cursor pages (`cursor` is
+an offset). Sorting uses the `C` collation over the normalised sort keys. Unknown or hidden: `404 music.not-found`.
+
+Editions (music.enrich's `album_info`): an album whose primary edition is visible is left out of lists and search and
+the primary carries `versions`; opening an album or an ID someone holds always works.
+
+Copies: two files of one song on one album (same disc, number and title; a second rip in another quality, or the
+same file twice) are one song in `getAlbum` and the album's counts: the best copy stands for it (lossless, then
+resolution, then bitrate). `listTracks`, search and playlists still see each file.
+
+## Art
+
+`Album.art.url` and `Track.art.url` are `/s/{token}/art/<al>` signed with core.share's key (the same day-grid expiry);
+`?w=160|320|640|1280` gives a thumbnail. The handler reads the cover (an image file, or the picture embedded in a
+track through ffmpeg, 10 s and 20 MB caps), resizes it with Bun.Image to JPEG, caches it at
+`$CATODI_DATA/cache/art/<al>/<version>-<w>.jpg` (the version hashes the cover's path and mtime; a new version deletes
+the old files) and records the seed colour (`album_art`). 404 for a bad token or no readable cover, 410 when expired.
+Thumbnails are made on first request (no pre-warm).
+
+Artists: `Artist.art` is the artist's own picture at `/s/{token}/art/<ar>` (same handling, seed colour in
+`artist_art`): a file in its artist folder (music.scan, `artist.image_path`) wins over its Wikimedia Commons photo
+(music.enrich, `artist_info.photo_path`); only one of them is ever served, so the credit shown is the picture's.
+Without either it is the newest visible album's cover. `ArtistDetail.photo` says which (`local`, or `commons` with
+author, licence and the file's Commons page, which the artist page shows as "Photo: author, licence" with the link);
+null when `art` is a cover, and the artist page then draws a 2x2 of the album covers.
+
+## Health (admin)
+
+A query, no table, no job: `untagged` (a file with no title, artist or album tag, as the scan read it), `missing-art`
+(an album without a cover, with its files), `duplicate` (the same audio fingerprint, or two files at the same disc,
+track number and title of one album), `playlist-entry` (music.playlists' `skipped`: an imported playlist file's entries
+that match no track, one issue per file, `detail` the file then its entries; the admin page shows the count when
+there are some). IDs hash the kind and the files, so they stay while the issue does. Paths are
+relative to their library folder. No trash action (D20: the media stays read-only); fixes happen in the files, then a
+scan. The counts come with the free and total bytes of the disk under each library folder (core.files'
+`folderSpace`, the same `statfs` line as video's Health; an unreadable folder is left out). Routes `getMusicHealth`,
+`listMusicHealthIssues`; tool `music_health`.
+
+## MCP
+
+`music_search` (read), `music_browse` (read: an album, an artist or a track's credits), `music_health` (admin.read).
+
+## Tests
+
+`library.test.ts` (fixture library): pages and sorting, album and artist pages, search edge cases, people and
+soundtracks, the viewer filter (kids, library set, missing file), editions, health, art, artist pictures (local over
+Commons over the cover, the credit) and the limiter.
+`servers/music/library.test.ts` runs the whole server: the scan as jobs, HTTP reads, signed art, lyrics, health and
+the tools over `/mcp`.

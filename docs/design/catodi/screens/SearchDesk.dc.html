@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Search · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="height: 900px">
+<header class="topnav" style="box-shadow: inset 0 -1px 0 var(--line)">
+<a href="Main.dc.html" class="row g10" aria-label="Catodi, Start"><svg viewBox="14 7 72 90" width="26" height="33" aria-hidden="true"><path d="M30 34 L32 14 L44 25 Q50 23.5 56 25 L68 14 L70 34 Q72 56 50 56 Q28 56 30 34 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="35" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="35" rx="3" ry="4" fill="#1E1206"></ellipse><rect x="20" y="44" width="60" height="48" rx="10" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></rect><path d="M34 51 Q50 48.5 66 51 Q72 51 72 57 Q74.5 67.5 72 78 Q72 84 66 84 Q50 86.5 34 84 Q28 84 28 78 Q25.5 67.5 28 57 Q28 51 34 51 Z" fill="#F6B648"></path></svg><span class="wordmark" style="font-size: 24px"><span>Cat</span>odi</span></a>
+<nav class="tabs" aria-label="Mediathek"><a href="Main.dc.html">Start</a><a href="DeskBrowse.dc.html">Filme</a><a href="#">Serien</a><a href="#">Listen</a></nav>
+<div class="grow"></div>
+<a href="#" class="btn glass">Wünsche <span class="badge count">2</span></a>
+<button type="button" class="avatar" aria-label="Max: Profil und Einstellungen">M</button>
+</header>
+<main class="col g24" style="padding: 40px 48px">
+<label class="input pill focus-b" style="min-height: 60px; font-size: 20px; padding: 0 24px; gap: 14px"><span class="i i-lg i-search sand"></span><span class="grow">nachtzug</span><span class="btn icon ghost" aria-label="Leeren"><span class="i i-close"></span></span></label>
+<p class="hint" style="margin-top: -12px; padding-left: 24px">Titel in jeder Sprache oder Wörter aus der Handlung</p>
+<div class="row sb ac wrap g16">
+<div class="chips" role="group" aria-label="Angezeigte Sprachen"><button type="button" class="chip on" aria-pressed="true">Deutsch</button><button type="button" class="chip on" aria-pressed="true">Italiano</button><button type="button" class="chip" aria-pressed="false">English</button></div>
+<span class="sand">5 Treffer</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 20px">
+<sc-for list="{{hits}}" as="p" hint-placeholder-count="5">
+<a href="DeskFilm.dc.html" class="card"><div class="art poster {{p.art}}"></div><span class="ctitle">{{p.t}}</span><span class="cmeta">{{p.why}}</span></a>
+</sc-for>
+</div>
+<button type="button" class="btn outline" style="align-self: flex-start"><span class="i i-search"></span>2 Treffer in anderen Sprachen zeigen (English, Français)</button>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { hits: [
+{ art: 'a-train', t: 'Il treno di notte', why: 'Deutscher Titel: Der Nachtzug' },
+{ art: 'a-nebel', t: 'Nebelland', why: 'Handlung: „… der letzte Nachtzug …“' },
+{ art: 'a-hotel', t: 'Moonrise Hotel', why: 'Handlung: „… mit dem Nachtzug …“' },
+{ art: 'a-volpe', t: 'Die Füchsin', why: 'Handlung' },
+{ art: 'a-cucina', t: 'La cucina di Ada', why: 'Handlung' }
+] };
+}
+}
+</script>
+</body>
+</html>

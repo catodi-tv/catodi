@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Native <video> HLS check: serve this folder over http (`bunx serve .` or any static server), open on the TV. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>tv-hls spike</title>
+    <style>
+      body { margin: 0; background: #000; color: #fff; font: 24px system-ui, sans-serif; }
+      video { width: 960px; height: 540px; display: block; }
+      pre { padding: 24px; }
+    </style>
+  </head>
+  <body>
+    <video id="v" src="out/index.m3u8" autoplay muted playsinline></video>
+    <pre id="log"></pre>
+    <script>
+      // ES5 on purpose: runs unbundled on Chromium 79.
+      var v = document.getElementById("v");
+      var out = document.getElementById("log");
+      var result = { canPlayType: v.canPlayType("application/vnd.apple.mpegurl"), events: [] };
+      function log(name) {
+        result.events.push(name + " t=" + v.currentTime.toFixed(2));
+        result.currentTime = v.currentTime;
+        result.size = v.videoWidth + "x" + v.videoHeight;
+        result.error = v.error ? v.error.code + " " + (v.error.message || "") : null;
+        out.textContent = JSON.stringify(result, null, 2);
+        window.spikeResult = result;
+      }
+      ["loadedmetadata", "playing", "seeked", "error", "ended"].forEach(function (e) {
+        v.addEventListener(e, function () { log(e); });
+      });
+      // Seek across a segment boundary once playback started: checks that 6 s fMP4 segments seek cleanly.
+      v.addEventListener("playing", function once() {
+        v.removeEventListener("playing", once);
+        setTimeout(function () { v.currentTime = 31; }, 2000);
+      });
+      log("start");
+    </script>
+  </body>
+</html>

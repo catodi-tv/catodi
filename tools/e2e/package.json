@@ -1,0 +1,42 @@
+{
+  "name": "@catodi/e2e",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "e2e": "bun onboarding.ts",
+    "e2e:image": "bun image.ts",
+    "e2e:library": "CATODI_REAL_TMDB=1 bun library.ts",
+    "e2e:playback": "CATODI_REAL_TMDB=1 bun playback.ts",
+    "e2e:guest": "bun guest.ts",
+    "e2e:signin": "bun signin.ts",
+    "e2e:design": "bun design.ts",
+    "e2e:design-real": "bun design-real.ts",
+    "e2e:tv-budget": "bun tv-budget.ts",
+    "e2e:music": "bun music.ts",
+    "e2e:link-again": "bun link-again.ts"
+  },
+  "dependencies": {
+    "@catodi/fake-oidc": "workspace:*",
+    "@catodi/fake-renderer": "workspace:*",
+    "@catodi/fake-tmdb": "workspace:*",
+    "@catodi/files": "workspace:*",
+    "@catodi/i18n": "workspace:*",
+    "@catodi/identity": "workspace:*",
+    "@catodi/jobs": "workspace:*",
+    "@catodi/kernel": "workspace:*",
+    "@catodi/playback-decision": "workspace:*",
+    "@catodi/request": "workspace:*",
+    "@catodi/server": "workspace:*",
+    "@catodi/share": "workspace:*",
+    "@catodi/testdb": "workspace:*",
+    "@catodi/transcode": "workspace:*",
+    "@catodi/upnp": "workspace:*",
+    "@catodi/video": "workspace:*",
+    "@catodi/worker": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.19"
+  }
+}

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Approval queue · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="height: 1010px">
+<header class="topnav" style="box-shadow: inset 0 -1px 0 var(--line)">
+<a href="Main.dc.html" class="btn glass"><span class="i i-back"></span>Zurück</a>
+<h1 class="t2">Wünsche</h1>
+<div class="seg" role="tablist" aria-label="Wünsche"><button type="button" role="tab" aria-selected="false">Meine Wünsche</button><button type="button" role="tab" aria-selected="true" class="on">Zu entscheiden · 2</button></div>
+<div class="grow"></div>
+<button type="button" class="avatar" aria-label="Max">M</button>
+</header>
+<main class="col g32" style="padding: 40px 48px; max-width: 1100px">
+<section class="col g12">
+<p class="over sand">Wartet auf Freigabe</p>
+<div class="group row g16" style="padding: 16px">
+<div class="art poster none a-kumo" style="width: 64px; border-radius: 8px"></div>
+<div class="col g4 grow"><span class="t3">Moonlight Garden (2019)</span><span class="cap sand">Italiano · Film</span><span class="cap sand">Gewünscht von Luca · vor 2 Std.</span></div>
+<button type="button" class="btn primary">Annehmen</button><button type="button" class="btn">Ablehnen</button>
+</div>
+<div class="group col g12" style="padding: 16px">
+<div class="row g16">
+<div class="art poster none a-light" style="width: 64px; border-radius: 8px"></div>
+<div class="col g4 grow"><span class="t3">Northern Fields (2021)</span><span class="cap sand">Deutsch · Staffeln 3</span><span class="cap sand">Gewünscht von Giulia · gestern</span></div>
+</div>
+<label class="field" style="padding-left: 80px"><span class="label">Grund (sieht, wer es gewünscht hat)</span><span class="input focus-b">Staffel 3 kommt erst im März auf Deutsch.</span></label>
+<div class="row g10" style="padding-left: 80px"><button type="button" class="btn" style="color: var(--danger); box-shadow: inset 0 0 0 1.5px var(--danger); background: transparent">Ablehnen</button><button type="button" class="btn ghost">Abbrechen</button></div>
+</div>
+</section>
+<section class="col g12">
+<p class="over sand">Fehlgeschlagen</p>
+<div class="group row g16" style="padding: 16px">
+<div class="art poster none a-bleu" style="width: 64px; border-radius: 8px"></div>
+<div class="col g4 grow"><span class="t3">Le Bleu d’Arles (2018)</span><span class="cap sand">Deutsch · Gewünscht von Max</span><span class="status danger">Fehlgeschlagen: Der Download-Dienst antwortet nicht.</span></div>
+<button type="button" class="btn outline">Erneut senden</button><button type="button" class="btn ghost">Wunsch zurückziehen</button>
+</div>
+</section>
+<section class="col g12">
+<p class="over sand">Unterwegs</p>
+<div class="group row g16" style="padding: 16px">
+<div class="art poster none a-hotel" style="width: 64px; border-radius: 8px"></div>
+<div class="col g4 grow"><span class="t3">Moonrise Hotel (2024)</span><span class="cap sand">Deutsch · Gewünscht von Max</span><span class="status req">Lädt herunter · 40 %</span></div>
+<button type="button" class="btn ghost">Wunsch zurückziehen</button>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1010}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

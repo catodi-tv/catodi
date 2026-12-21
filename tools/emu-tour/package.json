@@ -1,0 +1,16 @@
+{
+  "name": "@catodi/emu-tour",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "sh build-apks.sh",
+    "tour": "bun tour.ts",
+    "jank": "bun jank.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  }
+}

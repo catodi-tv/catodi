@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Downloads phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone">
+<div class="col g16" style="padding: 52px 16px 0">
+<a href="#" class="row g6 cap sand b" style="min-height: 32px"><span class="i i-sm i-back"></span>Mediathek</a>
+<h1 class="t1" style="font-size: 28px; margin-top: -8px">Downloads</h1>
+<div class="group col g10" style="padding: 16px">
+<div class="row sb"><span class="b">Auf diesem Handy</span><span class="cap sand">5,2 von 8 GB</span></div>
+<div class="row" style="height: 10px; border-radius: 5px; overflow: hidden; background: var(--line)"><span style="display: block; align-self: stretch; width: 48%; background: var(--glow)"></span><span style="display: block; align-self: stretch; width: 17%; background: var(--requested)"></span></div>
+<div class="row g16 cap sand"><span class="row g6"><span style="width: 10px; height: 10px; border-radius: 3px; background: var(--glow)"></span>Musik 3,8 GB</span><span class="row g6"><span style="width: 10px; height: 10px; border-radius: 3px; background: var(--requested)"></span>Podcasts 1,4 GB</span></div>
+<div class="row sb ac"><span class="cap sand">Nur im WLAN laden · Original-Qualität</span><a href="PhoneSettings.dc.html" class="cap b glow">Ändern</a></div>
+</div>
+<p class="over sand">Offline behalten</p>
+<div class="group">
+<sc-for list="{{items}}" as="d" hint-placeholder-count="5">
+<div class="li"><span class="cover {{d.art}}" style="width: 48px; border-radius: 8px"></span><span class="col grow"><span class="b">{{d.t}}</span><span class="cap" style="color: {{d.c}}">{{d.m}}</span></span><button type="button" class="btn icon ghost" aria-label="Entfernen"><span class="i i-trash"></span></button></div>
+</sc-for>
+</div>
+<p class="cap dust">Downloads gehören dem Profil, das gerade hört. Beim Profilwechsel werden sie entfernt.</p>
+</div>
+<nav class="tabbar" aria-label="Catodi Music">
+<a href="PhoneHome.dc.html"><span class="i i-lg i-home"></span>Start</a>
+<a href="#" class="on" aria-current="page"><span class="i i-lg i-list"></span>Mediathek</a>
+<a href="#"><span class="i i-lg i-search"></span>Suche</a>
+<a href="PhoneSettings.dc.html"><span class="i i-lg i-gear"></span>Einstellungen</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { items: [
+{ art: 'a-light', t: 'Salt & Static', m: 'Album · 12 Titel · 486 MB', c: 'var(--sand)' },
+{ art: 'a-glut', t: 'Glasshouse Summer', m: 'Lädt · 7 von 11 Titeln', c: 'var(--requested)' },
+{ art: 'a-kumo', t: 'Sonntagmorgen', m: 'Playlist · 34 Titel · wartet auf WLAN', c: 'var(--sand)' },
+{ art: 'a-cucina', t: 'Küchengespräche · Folge 41', m: 'Podcast · noch 22 Min.', c: 'var(--sand)' },
+{ art: 'a-nebel', t: 'Nebelland', m: 'Laden fehlgeschlagen · erneut versuchen', c: 'var(--danger)' }
+] };
+}
+}
+</script>
+</body>
+</html>

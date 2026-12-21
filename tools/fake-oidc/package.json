@@ -1,0 +1,15 @@
+{
+  "name": "@catodi/fake-oidc",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./link-mail": "./link-mail.ts"
+  },
+  "scripts": {
+    "serve": "bun serve.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -1,0 +1,40 @@
+/* Mockup-only stand-ins for real posters, backdrops and covers. NOT part of the design system: the apps show real artwork. */
+.a-train{background:radial-gradient(ellipse 50% 16% at 58% 68%,rgba(246,182,72,.65),rgba(246,182,72,0) 70%),linear-gradient(170deg,transparent 0 58%,#0e1820 58.3%),linear-gradient(158deg,transparent 0 44%,#1a2c3a 44.3%),linear-gradient(180deg,#0d1a26,#2b4458)}
+.a-fields{background:radial-gradient(circle at 70% 30%,#f2c879 0 7%,rgba(242,200,121,0) 7.5%),linear-gradient(176deg,#3d6c7a 0 48%,#2f5d4f 48.3% 70%,#173229 70.3%)}
+.a-glut{background:radial-gradient(ellipse at 30% 82%,#c8623a 0 30%,transparent 31%),linear-gradient(200deg,#5a2a1e,#25110c)}
+.a-kumo{background:radial-gradient(circle at 40% 38%,#e3b6d0 0 11%,transparent 11.5%),linear-gradient(180deg,#4a2c66,#1a1430)}
+.a-hotel{background:linear-gradient(0deg,#1e1a14 0 22%,transparent 22.3%),radial-gradient(circle at 50% 30%,#f0e2b8 0 9%,transparent 9.5%),linear-gradient(180deg,#23344f,#6a5a7a)}
+.a-ferr{background:radial-gradient(circle at 75% 22%,#ffe3a0 0 13%,transparent 13.5%),linear-gradient(180deg,#e79a4a 0 45%,#2e7c8f 45.3%)}
+.a-salt{background:linear-gradient(180deg,#cfc6b4 0 52%,#e9e2d3 52.3%)}
+.a-kites{background:conic-gradient(from 30deg at 50% 40%,#c94f3d,#e3b04b,#3f6b8f,#c94f3d)}
+.a-bleu{background:linear-gradient(135deg,#1f3e8a 0 50%,#e9c46a 50.2%)}
+.a-orto{background:radial-gradient(circle at 30% 70%,#9cc36b 0 18%,transparent 18.5%),radial-gradient(circle at 70% 60%,#d8573f 0 12%,transparent 12.5%),linear-gradient(180deg,#f2e6c9,#c9b98f)}
+.a-volpe{background:radial-gradient(ellipse at 50% 100%,#d86a2a 0 40%,transparent 40.5%),linear-gradient(180deg,#1b2a22,#33503e)}
+.a-nebel{background:linear-gradient(180deg,#a7b2b5 0%,#5f6d72 60%,#2c3438 100%)}
+.a-rocket{background:radial-gradient(circle at 50% 30%,#fff 0 3%,transparent 3.5%),linear-gradient(0deg,#e04e2f 0 20%,transparent 20.3%),linear-gradient(180deg,#0f1530,#2a2f6b)}
+.a-cucina{background:radial-gradient(circle at 60% 50%,#f3d27a 0 22%,transparent 22.5%),linear-gradient(180deg,#7b2d26,#3a1512)}
+.a-compart{background:radial-gradient(ellipse 30% 40% at 30% 40%,rgba(246,182,72,.55),rgba(246,182,72,0) 70%),linear-gradient(90deg,#1a120c 0 12%,transparent 12.2%),linear-gradient(180deg,transparent 0 62%,#241811 62.2%),radial-gradient(ellipse 22% 30% at 72% 38%,#2b4458,#0d1a26 80%),linear-gradient(180deg,#2a1d14,#120c08)}
+.a-light{background:radial-gradient(circle at 62% 30%,#f2c879 0 4%,rgba(242,200,121,0) 16%),linear-gradient(176deg,#3d6c7a 0 52%,#2f5d4f 52.3% 72%,#173229 72.3%)}
+.a-s1{background:linear-gradient(176deg,#3d6c7a 0 48%,#2f5d4f 48.3%)}
+.a-s2{background:radial-gradient(circle at 30% 40%,#f2c879 0 10%,transparent 10.5%),linear-gradient(180deg,#23344f,#173229)}
+.a-s3{background:linear-gradient(0deg,#173229 0 40%,#5c7f86 40.3%)}
+.a-s4{background:radial-gradient(circle at 70% 60%,#efe5d2 0 6%,transparent 6.5%),linear-gradient(180deg,#1a2c3a,#0d1a26)}
+.a-s5{background:linear-gradient(160deg,#2f5d4f 0 50%,#9aa98f 50.3%)}
+/* stand-in portrait photos */
+.ph.ph-1{background:radial-gradient(circle at 50% 38%,#e3b48f 0 18%,transparent 19%),radial-gradient(ellipse 46% 40% at 50% 100%,#6b3a2a 0 98%,transparent 100%),linear-gradient(160deg,#3a2c24,#1b1410)}
+.ph.ph-2{background:radial-gradient(circle at 50% 38%,#d9a37c 0 18%,transparent 19%),radial-gradient(ellipse 46% 40% at 50% 100%,#2f4b5c 0 98%,transparent 100%),linear-gradient(160deg,#26323a,#12181c)}
+.ph.ph-3{background:radial-gradient(circle at 50% 38%,#f0c9a6 0 18%,transparent 19%),radial-gradient(ellipse 46% 40% at 50% 100%,#7a2f45 0 98%,transparent 100%),linear-gradient(160deg,#3b2430,#1a1015)}
+.ph.ph-4{background:radial-gradient(circle at 50% 38%,#b98462 0 18%,transparent 19%),radial-gradient(ellipse 46% 40% at 50% 100%,#3f5a3a 0 98%,transparent 100%),linear-gradient(160deg,#2a3326,#131811)}
+.ph.ph-5{background:radial-gradient(circle at 50% 38%,#e8bf98 0 18%,transparent 19%),radial-gradient(ellipse 46% 40% at 50% 100%,#5b4a86 0 98%,transparent 100%),linear-gradient(160deg,#2c2640,#14111d)}
+.ph.ph-6{background:radial-gradient(circle at 50% 38%,#c99872 0 18%,transparent 19%),radial-gradient(ellipse 46% 40% at 50% 100%,#8e5a2a 0 98%,transparent 100%),linear-gradient(160deg,#3a2c1c,#1a140c)}
+.a-orbit{background:radial-gradient(circle at 50% 42%,#f4e3c0 0 14%,transparent 14.5%),radial-gradient(circle at 50% 42%,transparent 0 26%,rgba(244,227,192,.35) 26.5% 27.5%,transparent 28%),linear-gradient(180deg,#0e1428,#25204a)}
+.a-harbor{background:radial-gradient(circle at 20% 62%,#f6b648 0 3%,transparent 3.5%),radial-gradient(circle at 62% 66%,#f6b648 0 2.5%,transparent 3%),linear-gradient(180deg,#1a2438 0 60%,#0d1420 60.3%)}
+.a-dune{background:radial-gradient(ellipse 80% 30% at 30% 100%,#c9a26a 0 98%,transparent 100%),radial-gradient(ellipse 70% 26% at 80% 100%,#a8834f 0 98%,transparent 100%),linear-gradient(180deg,#e9c9a0,#d79a6a)}
+.a-reed{background:repeating-linear-gradient(95deg,transparent 0 14px,rgba(32,48,30,.65) 14px 16px),linear-gradient(180deg,#b9c49a,#5f7550)}
+.a-bell{background:radial-gradient(ellipse 22% 28% at 50% 44%,#d9a441 0 96%,transparent 100%),linear-gradient(180deg,#2a1e2e,#120d16)}
+.a-lumen{background:radial-gradient(circle at 50% 50%,#fff3d6 0 6%,rgba(255,243,214,.35) 14%,transparent 34%),linear-gradient(180deg,#1b1b22,#08080c)}
+.a-moos{background:radial-gradient(circle at 30% 75%,#5e7f3a 0 22%,transparent 22.5%),radial-gradient(circle at 75% 80%,#3f5f2b 0 26%,transparent 26.5%),linear-gradient(180deg,#a9b98a,#4d6337)}
+.a-glass{background:linear-gradient(90deg,transparent 0 32%,rgba(255,255,255,.18) 32.5% 33.5%,transparent 34% 66%,rgba(255,255,255,.18) 66.5% 67.5%,transparent 68%),linear-gradient(180deg,#9fc1c4,#3e6a70)}
+.a-cliff{background:linear-gradient(115deg,#2b2b2e 0 38%,transparent 38.3%),linear-gradient(180deg,#cfd8de 0 55%,#3b6b86 55.3%)}
+.a-ember{background:radial-gradient(ellipse 40% 18% at 50% 90%,#ff8a3d 0 60%,transparent 100%),linear-gradient(180deg,#140c0a,#3a1a10)}
+.a-mill{background:linear-gradient(45deg,transparent 0 46%,#2a1f18 46.5% 53.5%,transparent 54%),linear-gradient(-45deg,transparent 0 46%,#2a1f18 46.5% 53.5%,transparent 54%),linear-gradient(180deg,#e7d2a8,#b98d58)}

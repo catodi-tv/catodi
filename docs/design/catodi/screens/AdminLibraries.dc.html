@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Admin libraries · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk row as" style="height: 1000px">
+<nav class="side" aria-label="Verwaltung" style="height: 1000px">
+<a href="SettingsDesk.dc.html" class="row g8" style="margin-bottom: 18px"><span class="i i-back"></span>Zurück</a>
+<p class="t2" style="padding: 0 12px 4px">Verwaltung</p>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="14">
+<sc-if value="{{n.sect}}" hint-placeholder-val="{{false}}"><p class="sect">{{n.sect}}</p></sc-if>
+<sc-if value="{{n.t}}" hint-placeholder-val="{{true}}"><a href="{{n.href}}" class="{{n.on}}"><span class="i {{n.i}}"></span><span class="grow">{{n.t}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{false}}"><span class="badge count">{{n.badge}}</span></sc-if></a></sc-if>
+</sc-for>
+</nav>
+
+<main class="col g24 grow" style="padding: 48px 64px">
+<div class="row sb ae"><div class="col g4"><h1 class="t1">Mediatheken</h1><p class="sand">Deine Mediatheken · 4</p></div><a href="#" class="btn primary"><span class="i i-plus"></span>Bibliothek hinzufügen</a></div>
+<div class="col g12">
+<sc-for list="{{libs}}" as="l" hint-placeholder-count="4">
+<div class="group col g12" style="padding: 20px">
+<div class="row g12"><span class="i i-lg i-folder sand"></span><span class="t3 grow">{{l.n}} <span class="lang" style="margin-left: 6px">{{l.code}}</span></span>
+<button type="button" class="btn outline" style="min-height: 40px; font-size: 14px">{{l.scanBtn}}</button><button type="button" class="btn ghost" style="min-height: 40px; font-size: 14px">Ändern</button><button type="button" class="btn ghost" style="min-height: 40px; font-size: 14px">Duplikate</button><button type="button" class="btn icon ghost" aria-label="Entfernen"><span class="i i-trash"></span></button></div>
+<span class="cap dust mono" style="padding-left: 36px">{{l.path}}</span>
+<span class="cap" style="padding-left: 36px; color: {{l.c}}">{{l.scan}}</span>
+<sc-if value="{{l.pct}}" hint-placeholder-val="{{false}}"><div style="margin-left: 36px; height: 4px; border-radius: 2px; background: var(--line)"><div style="height: 4px; border-radius: 2px; background: var(--requested); width: {{l.pct}}"></div></div></sc-if>
+</div>
+</sc-for>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+var active = 'Mediatheken';
+var items = [
+['Haushalt'], ['Personen', 'i-user', 'AdminPeople.dc.html'], ['Geräte', 'i-device'], ['Agenten', 'i-bot'], ['Anmeldung', 'i-lock'],
+['Mediathek'], ['Mediatheken', 'i-folder', 'AdminLibraries.dc.html'], ['Zuordnen', 'i-search', '', '3'], ['Zustand', 'i-pulse', 'AdminHealth.dc.html'], ['Papierkorb', 'i-trash'], ['Inhaltsmeldungen', 'i-flag', '', '2'],
+['Wiedergabe'], ['Läuft gerade und Berichte', 'i-play', 'AdminPlayback.dc.html'], ['Worker', 'i-cpu'], ['Wünsche: Ziele', 'i-wish']
+];
+return {
+nav: items.map(function (x) { return x.length === 1 ? { sect: x[0], t: '' } : { sect: '', t: x[0], i: x[1], href: x[2] || '#', on: x[0] === active ? 'on' : '', badge: x[3] || '' }; }),
+libs: [
+{ n: 'Filme · Deutsch', code: 'DE', path: '/media/disk1/filme · /media/disk2/filme', scan: 'Wird durchsucht… 1.204 von 3.380 Dateien', c: 'var(--requested)', pct: '36%', scanBtn: 'Jetzt durchsuchen' },
+{ n: 'Serien · Deutsch', code: 'DE', path: '/media/disk1/serien', scan: 'Durchsucht heute, 04:00 · 8.912 Dateien, 14 neu, 2 verschoben, 0 fehlen', c: 'var(--sand)', pct: '', scanBtn: 'Jetzt durchsuchen' },
+{ n: 'Film · Italiano', code: 'IT', path: '/media/disk2/film-it', scan: 'Die Suche vom 24. Nov. ist fehlgeschlagen; der Ordner ist vielleicht nicht erreichbar.', c: 'var(--danger)', pct: '', scanBtn: 'Erneut durchsuchen' },
+{ n: 'Movies · English', code: 'EN', path: '/media/disk3/movies', scan: 'Noch nie durchsucht', c: 'var(--dust)', pct: '', scanBtn: 'Jetzt durchsuchen' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

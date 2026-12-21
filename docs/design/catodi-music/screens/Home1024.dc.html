@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Home at 1024</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr col" style="width: 1024px; height: 768px">
+<div class="row grow" style="min-height: 0; align-items: stretch">
+<nav class="mrail" aria-label="Catodi Music"><a href="Main.dc.html" class="on" aria-current="page" aria-label="Start"><span class="i i-lg i-home"></span></a><a href="#" aria-label="Mediathek"><span class="i i-lg i-list"></span></a><a href="DeskSearch.dc.html" aria-label="Suche"><span class="i i-lg i-search"></span></a><a href="DeskCharts.dc.html" aria-label="Charts"><span class="i i-lg i-pulse"></span></a><a href="DeskRequests.dc.html" aria-label="Wünsche"><span class="i i-lg i-wish"></span></a><a href="TabletDownloads.dc.html" aria-label="Downloads"><span class="i i-lg i-device"></span></a><span class="grow"></span><a href="DeskSettings.dc.html" aria-label="Einstellungen"><span class="i i-lg i-gear"></span></a></nav>
+<div class="col grow" style="min-width: 0">
+<header class="mtop"><button type="button" class="btn icon ghost" aria-label="Zurück" style="color: var(--cream)"><span class="i i-back"></span></button><button type="button" class="btn icon ghost" aria-label="Vor"><span class="i i-next"></span></button><label class="input pill grow" style="max-width: 420px; min-height: 44px"><span class="i i-search sand"></span><span class="ph">Suchen (Taste /)</span></label><span class="grow"></span><button type="button" class="avatar" aria-label="Konto: Max">M</button></header>
+<main class="col g24" style="padding: 24px 28px; overflow: hidden">
+<h1 class="t1" style="font-size: 28px">Guten Abend, Max</h1>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="6"><a href="#" class="group row g12" style="height: 56px"><span class="cover {{q.a}}" style="height: 56px; border-radius: 0"></span><span class="b grow" style="font-size: 14px">{{q.t}}</span></a></sc-for>
+</div>
+<section class="col g12"><h2 class="t2">Für dich gemacht</h2>
+<div class="track"><sc-for list="{{mixes}}" as="m" hint-placeholder-count="5"><span class="cover gen {{m.c}}" style="width: 150px"><small>{{m.k}}</small><span style="font-size: 19px">{{m.t}}</span></span></sc-for></div></section>
+</main>
+</div>
+</div>
+<footer class="pbar" aria-label="Wiedergabe">
+<div class="row g12" style="width: 260px"><span class="cover a-light" style="width: 56px"></span><span class="col grow" style="min-width: 0"><span class="b">Tidewater</span><span class="cap sand">Halden Vey</span></span></div>
+<div class="col ac grow" style="gap: 2px"><div class="row g8"><button type="button" class="btn icon ghost" aria-label="Zurück" style="color: var(--cream); transform: scaleX(-1)"><span class="i i-skip"></span></button><button type="button" class="btn icon" aria-label="Pause" style="background: var(--cream); color: var(--ink-000)"><span class="i i-pause"></span></button><button type="button" class="btn icon ghost" aria-label="Weiter" style="color: var(--cream)"><span class="i i-skip"></span></button></div>
+<div class="scrub" style="height: 3px; width: 280px"><div class="pos" style="width: 38%"></div></div></div>
+<div class="row g8" style="width: 260px; justify-content: flex-end"><a href="PlayOnDesk.dc.html" class="out remote" aria-label="Läuft im Wohnzimmer. Ändern"><span class="i i-sm i-cast"></span>Wohnzimmer</a><button type="button" class="btn icon ghost" aria-label="Warteschlange" style="color: var(--cream)"><span class="i i-queue"></span></button></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":768}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+quick: [{ a: 'a-light', t: 'Salt & Static' }, { a: 'a-glut', t: 'Glasshouse Summer' }, { a: 'a-kumo', t: 'Hollow Kingdom OST' }, { a: 'a-ferr', t: 'Lieblingssongs' }, { a: 'a-nebel', t: 'Nebelland' }, { a: 'a-orto', t: 'Canzoni di Nonna' }],
+mixes: [{ c: 'gen-amber', k: 'Mix 1', t: 'Täglich für dich' }, { c: 'gen-teal', k: 'Mix 2', t: 'Ruhig & akustisch' }, { c: 'gen-plum', k: 'Wiederentdecken', t: 'Lange nicht gehört' }, { c: 'gen-ink', k: 'Radio', t: 'Halden Vey Radio' }, { c: 'gen-rust', k: 'Genre', t: 'Italo-Jazz' }]
+};
+}
+}
+</script>
+</body>
+</html>

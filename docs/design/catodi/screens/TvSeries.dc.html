@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Series page · TV</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr tv">
+<div class="backdrop a-light" role="img" aria-label="Backdrop: Northern Fields" style="height: 1080px"></div>
+<div class="backdrop" aria-hidden="true" style="height: 1080px; background: linear-gradient(90deg, rgba(11,9,8,0.95) 0%, rgba(11,9,8,0.7) 40%, rgba(11,9,8,0.1) 70%), linear-gradient(0deg, var(--ink-000) 0%, rgba(11,9,8,0.9) 30%, rgba(11,9,8,0) 55%)"></div>
+
+<div class="art poster a-light abs" role="img" aria-label="Poster: Northern Fields" style="position: absolute; left: 96px; top: 110px; width: 240px; height: 360px; box-shadow: 0 24px 60px rgba(0,0,0,0.6)"></div>
+<section class="abs col g16" style="left: 392px; top: 110px; width: 980px">
+<h1 class="tv-hero">Northern Fields</h1>
+<p class="tv-cap sand">2021–2024 · FSK 12 · Drama · IMDb 8,1</p>
+<p class="sand" style="max-width: 900px">Auf einer Insel vor der norwegischen Küste versucht Ingrid, den Hof ihres Vaters zu retten.</p>
+<p class="tv-cap sand">Deutsch: 8 von 10 Folgen · English: alle · <span class="req b">Wunsch: Lädt herunter · 40 % (DE)</span></p>
+<div class="row g40" style="margin-top: 16px">
+<button type="button" class="btn tvfocus"><span class="i i-play"></span>S2 · F4 weiterschauen</button>
+<button type="button" class="btn glass"><span class="i i-plus"></span>Auf meine Liste</button>
+</div>
+</section>
+
+<section class="abs col g24" style="left: 96px; right: 0; top: 600px">
+<div class="row g16">
+<span class="tvtab">Staffel 1</span><span class="tvtab on">Staffel 2</span><span class="tvtab">Staffel 3</span><span class="tvtab">Specials</span>
+</div>
+<div class="track">
+<sc-for list="{{eps}}" as="e" hint-placeholder-count="5">
+<div class="card none" style="width: 400px; opacity: {{e.op}}">
+<div class="art wide {{e.art}}"><sc-if value="{{e.p}}" hint-placeholder-val="{{false}}"><div class="prog"><i style="width: {{e.p}}"></i></div></sc-if></div>
+<span class="ctitle">{{e.t}}</span>
+<span class="cmeta">{{e.m}}</span>
+</div>
+</sc-for>
+</div>
+<p class="tv-cap sand row g12"><span class="i i-down"></span>Besetzung, Mehr wie das</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+var e = function (art, t, m, p, v) { return { art: art, t: t, m: m, p: p || '', op: v ? '0.45' : '1' }; };
+return { eps: [
+e('a-s1', '3. Ebbe', 'Gesehen', '100%'),
+e('a-s2', '4. Der Leuchtturm', 'noch 41 Min.', '20%'),
+e('a-s3', '5. Nordwind', '52 Min.'),
+e('a-s4', '6. Das Logbuch', '49 Min. · nur EN'),
+e('a-s5', '7. Ankunft', 'Fehlt auf der Festplatte', '', true)
+] };
+}
+}
+</script>
+</body>
+</html>

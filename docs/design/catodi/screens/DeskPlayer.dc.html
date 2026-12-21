@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Player · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr" style="width: 1440px; height: 810px; background: #000">
+<div class="abs a-compart" role="img" aria-label="Video frame" style="inset: 0"></div>
+<div class="abs" aria-hidden="true" style="inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.85) 100%)"></div>
+
+<header class="abs row g16" style="left: 32px; right: 32px; top: 24px">
+<a href="DeskSeries.dc.html" class="btn glass"><span class="i i-back"></span>Zurück</a>
+<div class="col grow"><span class="b">Northern Fields · Der Leuchtturm</span><span class="cap sand">Staffel 2 · Folge 4 · Deutsch</span></div>
+<button type="button" class="btn icon glass" aria-label="Vollbild"><span class="i i-full"></span></button>
+</header>
+
+<div class="abs col g10" style="left: 32px; right: 32px; bottom: 96px">
+<div class="scrub" role="slider" aria-label="Position" aria-valuetext="19 Minuten 40 von 48 Minuten" tabindex="0"><div class="buf" style="width: 70%"></div><div class="pos" style="width: 41%"></div><div class="thumb" style="left: 41%"></div></div>
+</div>
+
+<div class="abs row g8" style="left: 32px; right: 32px; bottom: 28px">
+<button type="button" class="btn icon lg" aria-label="Pause" style="background: var(--cream); color: var(--ink-000)"><span class="i i-pause"></span></button>
+<button type="button" class="btn icon glass" aria-label="10 Sekunden zurück"><span class="i i-rew"></span></button>
+<button type="button" class="btn icon glass" aria-label="30 Sekunden vor"><span class="i i-fwd"></span></button>
+<span class="mono" style="margin-left: 8px">19:40 / 48:12</span>
+<div class="grow"></div>
+<button type="button" class="btn glass" aria-expanded="true" style="box-shadow: inset 0 0 0 2px var(--cream)"><span class="i i-sound"></span>Ton</button>
+<button type="button" class="btn glass"><span class="i i-sub"></span>Untertitel</button>
+<button type="button" class="btn glass"><span class="i i-skip"></span>Nächste Folge</button>
+<button type="button" class="btn icon glass" aria-label="Warum es so abspielt"><span class="i i-info"></span></button>
+<button type="button" class="btn icon glass" aria-label="Problem melden"><span class="i i-flag"></span></button>
+</div>
+
+<div class="abs menu col" role="radiogroup" aria-label="Ton" style="right: 420px; bottom: 128px; width: 360px">
+<p class="over sand" style="padding: 8px 14px 6px">Ton</p>
+<button type="button" role="radio" aria-checked="true" class="mi on"><span class="ck"><span class="i i-check"></span></span><span class="col grow"><span class="b">Deutsch</span><span class="cap sand">AC3 · 6 ch</span></span></button>
+<button type="button" role="radio" aria-checked="false" class="mi"><span class="ck"></span><span class="col grow"><span class="b">English</span><span class="cap sand">Originalsprache · E-AC3 · 6 ch</span></span></button>
+<button type="button" role="radio" aria-checked="false" class="mi"><span class="ck"></span><span class="col grow"><span class="b">English</span><span class="cap sand">AAC · 2 ch · Commentary</span></span></button>
+<div class="hair" style="margin: 6px 14px"></div>
+<p class="cap dust" style="padding: 4px 14px 8px">Gemerkt für Northern Fields.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":810}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "@catodi/audit",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@catodi/contract": "workspace:*",
+    "@catodi/ids": "workspace:*",
+    "@catodi/kernel": "workspace:*",
+    "@hono/zod-openapi": "1.6.3",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "postgres": "3.4.9"
+  }
+}

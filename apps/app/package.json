@@ -1,0 +1,69 @@
+{
+  "name": "@catodi/app",
+  "version": "0.9.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "main": "index.ts",
+  "scripts": {
+    "start": "bun scripts/fonts.ts && expo start",
+    "web": "bun scripts/fonts.ts && expo start --web",
+    "export:web": "bun scripts/fonts.ts && NODE_OPTIONS=--max-old-space-size=3072 expo export -p web",
+    "postexport:web": "bun ../../tools/route-preload.ts dist && bun ../../tools/precompress.ts dist",
+    "prebuild:tv": "EXPO_TV=1 expo prebuild -p android --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "e2e": "bun e2e/web.ts",
+    "e2e:library": "bun e2e/library.ts",
+    "e2e:player": "bun e2e/player.ts",
+    "e2e:recover": "bun e2e/recover.ts",
+    "e2e:household": "bun e2e/household.ts",
+    "e2e:requests": "bun e2e/requests.ts",
+    "e2e:offline": "bun e2e/offline.ts",
+    "e2e:consent": "bun e2e/consent.ts"
+  },
+  "dependencies": {
+    "@catodi/account": "workspace:*",
+    "@catodi/account-ui": "workspace:*",
+    "@catodi/client": "workspace:*",
+    "@catodi/i18n": "workspace:*",
+    "@catodi/lang": "workspace:*",
+    "@catodi/ui-core": "workspace:*",
+    "@expo/metro-runtime": "~58.0.17",
+    "@react-native-tvos/config-tv": "0.1.7",
+    "@tanstack/react-query": "5.105.0",
+    "@tanstack/react-query-persist-client": "5.105.0",
+    "expo": "~58.0.26",
+    "expo-camera": "~58.0.14",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.8",
+    "expo-file-system": "~58.0.14",
+    "expo-linking": "~58.0.17",
+    "expo-localization": "~58.0.5",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.0.32",
+    "expo-screen-orientation": "~58.0.4",
+    "expo-secure-store": "~58.0.3",
+    "expo-splash-screen": "~58.0.14",
+    "expo-status-bar": "~58.0.5",
+    "expo-video": "~58.0.14",
+    "expo-web-browser": "~58.1.0",
+    "hls.js": "1.7.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "npm:react-native-tvos@0.88.1-0",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1",
+    "react-native-web": "~0.21.4"
+  },
+  "devDependencies": {
+    "@catodi/contract": "workspace:*",
+    "@types/react": "~19.3.0"
+  },
+  "expo": {
+    "autolinking": {
+      "buildFromSource": [
+        "expo-video"
+      ]
+    }
+  }
+}

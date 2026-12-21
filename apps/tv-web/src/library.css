@@ -1,0 +1,384 @@
+/* The TV library screens (browse.tsx, person.tsx, search.tsx; boards TvBrowse, TvMyList, TvCollections,
+   TvCollection, TvPerson, TvSearch). Chromium 79: no flex gap, no inset, no aspect-ratio. Nothing below 22px. */
+
+/* ---- The poster card: the art box has one fixed size per screen, so rows line up; focus scales the art only ---- */
+.card .art.poster {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 240px;
+  height: 360px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--ink-100);
+  transition: transform 180ms var(--ease);
+  transform-origin: center bottom;
+}
+.card .art.poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  transform: none;
+  transition: none;
+}
+.card:focus .art.poster {
+  transform: scale(1.08);
+  box-shadow: var(--focus-bloom);
+}
+.card:focus .art.poster img {
+  transform: none;
+  box-shadow: none;
+}
+/* No artwork: a quiet frame with the film glyph; the name stays below, once. */
+.card .art.noart,
+.fan .art.noart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink-200);
+  color: var(--dust);
+}
+.card.seen .art.poster {
+  opacity: 0.55;
+}
+.card .name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* One line, never a lone "+2" on a second one. */
+.card .meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.meta .kind {
+  font-weight: 700;
+  color: var(--cream);
+}
+/* Quality badges (4K, HDR, DV) on the art, top left, as the app's PosterCard: at most two, never wrapping. */
+.card .badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  white-space: nowrap;
+}
+.card .badges span {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: rgba(10, 9, 8, 0.72);
+  color: var(--cream);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+/* The episode band (README "Films and series apart"): wraps only between its groups, grows upwards. */
+.card .eps {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 44px 16px 14px;
+  background: linear-gradient(0deg, rgba(11, 9, 8, 0.94) 45%, rgba(11, 9, 8, 0));
+  color: var(--sand);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.eps b {
+  color: var(--cream);
+  font-weight: 700;
+}
+.eps .g {
+  white-space: nowrap;
+}
+.eps .new {
+  display: block;
+  color: var(--available);
+  font-weight: 700;
+}
+.eps .dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--available);
+  vertical-align: 1px;
+}
+/* Cards in a wrapping grid start at the top: a button centres its content, which made rows ragged (C1 tour). */
+.grid,
+.lgrid {
+  align-items: flex-start;
+}
+
+/* ---- Pages under the menu: a title, a caption, then the grid ---- */
+.lpage .tv-title,
+.browse .tv-title {
+  margin: 0;
+}
+.lpage .cap,
+.browse .cap,
+.lcollection .cap,
+.person .cap {
+  margin: 4px 0 0;
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--sand);
+}
+.lgrid {
+  display: flex;
+  flex-wrap: wrap;
+  padding-top: 32px;
+}
+.lgrid .card {
+  width: 226px;
+  margin: 0 34px 40px 0;
+}
+.lgrid .card .art.poster {
+  width: 226px;
+  height: 339px;
+}
+/* One line of name, so every row is one height and a second row's facts stay above the safe line (C1-14). Block: in the
+   two-line -webkit-box the ellipsis never draws and the name is cut mid-letter. */
+.lgrid .card .name {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lpage .lgrid {
+  padding-top: 48px;
+}
+.lgrid .spacer {
+  flex: 0 0 100%;
+}
+.lpage .wanted {
+  margin: 0;
+}
+
+/* ---- Filme / Serien (board TvBrowse): the rail stays put at the left, the grid scrolls beside it ---- */
+.browse .rail {
+  position: fixed;
+  left: var(--tv-safe-x);
+  top: 160px;
+  bottom: var(--tv-safe-y);
+  width: 380px;
+  display: flex;
+  flex-direction: column;
+}
+.browse .rail .cap {
+  margin-bottom: 12px;
+}
+/* The list scrolls with focus inside its box (never a scroll bar); the padding is room for the bloom. */
+.railbox {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 -16px;
+  padding: 12px 16px;
+}
+button.railitem {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 0 22px;
+  border-radius: 12px;
+  background: none;
+  color: var(--sand);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  text-align: left;
+}
+.railitem + .railitem {
+  margin-top: 4px;
+}
+/* A long rail fades out at the bottom of its box (tvfade); a short one never reaches it. */
+.browse .rail::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 56px;
+  background: linear-gradient(0deg, var(--ink-000), rgba(11, 9, 8, 0));
+  pointer-events: none;
+}
+/* While focus walks the rail, nothing fades: the focused item may sit at the very bottom. */
+.browse .rail:focus-within::after {
+  opacity: 0;
+}
+.railitem .dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 18px;
+  border-radius: 50%;
+}
+.railitem .dot.all {
+  background: var(--line);
+}
+.railitem .gname {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.railitem .n {
+  margin-left: 12px;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--dust);
+}
+button.railitem.on {
+  background: var(--ink-200);
+  color: var(--cream);
+}
+button.railitem:focus {
+  background: var(--glow);
+  color: var(--on-glow);
+  box-shadow: var(--focus-bloom);
+  transform: none;
+}
+.railitem:focus .n {
+  color: var(--on-glow);
+}
+.railitem.sort {
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.railitem.sort + .railitem {
+  margin-top: 20px; /* Sort first, then the genres */
+}
+.browse .lgrid,
+.browse .lempty {
+  margin-left: 456px;
+}
+/* The last card's right margin hangs past the edge, so five fit in 1272px. */
+.browse .lgrid {
+  padding-top: 10px;
+  margin-right: -34px;
+}
+
+/* ---- Sammlungen (board TvCollections): box sets four a row (the last margin hangs past the edge) ---- */
+.lgrid.boxes {
+  margin-right: -36px;
+}
+.lgrid.boxes .boxset {
+  width: 400px;
+  margin: 0 36px 40px 0;
+}
+.lgrid.boxes .fan {
+  height: 250px;
+}
+.lgrid.boxes .fan img,
+.lgrid.boxes .fan .art.poster {
+  width: 140px;
+  height: 210px;
+}
+/* The podium (style.css) at this size. The fan's box is fixed (400 x 250) and the images sit absolute at their size,
+   so nothing shifts while they load. */
+.lgrid.boxes .fan {
+  --podium-x: 130px;
+  --podium-step: 90px;
+}
+.lgrid.boxes .fan .art.noart {
+  position: absolute;
+  left: 130px;
+  bottom: -12px;
+  border-radius: var(--radius-md);
+}
+.boxset .meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- One Sammlung (board TvCollection): a whole screen on the first title's backdrop ---- */
+.lcollection {
+  position: relative;
+  /* Its own stacking context: the picture at the bottom, the veil over it, the text over both. */
+  z-index: 0;
+  height: 1080px;
+  overflow: hidden;
+  margin: calc(-1 * var(--tv-safe-y)) calc(-1 * var(--tv-safe-x));
+  padding: 150px var(--tv-safe-x) 0;
+  box-sizing: border-box;
+}
+/* The veil is the page's ::before, not an element of its own beside the picture: the design run measures a backdrop's
+   edge with the picture and its ancestors only (backdrop-edge), as on the title page. */
+.cbackdrop,
+.lcollection::before {
+  position: absolute;
+  top: 0;
+  left: 640px;
+  width: 1280px;
+  height: 760px;
+}
+.cbackdrop {
+  object-fit: cover;
+  object-position: center 33%; /* heroFocusY (packages/ui-core/tokens.ts): faces stay in */
+  z-index: -1;
+}
+.lcollection::before {
+  content: "";
+  height: 762px;
+  background:
+    linear-gradient(90deg, var(--ink-000) 0%, rgba(11, 9, 8, 0) 45%),
+    linear-gradient(0deg, var(--ink-000) 0%, rgba(11, 9, 8, 0.85) 20%, rgba(11, 9, 8, 0) 55%);
+}
+.chead {
+  position: relative;
+  width: 900px;
+}
+.chead .over {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sand);
+}
+.chead .tv-hero {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 8px 0 0;
+}
+.chead .cap {
+  margin-top: 12px;
+}
+.cbtns {
+  display: flex;
+  margin-top: 32px;
+}
+/* Screen-wide like every row: the cards slide out to both edges and start on the safe area, under the heading. */
+.lcollection .ctrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 568px;
+  margin: 0;
+}
+.ctrack .card,
+.ptrack .card {
+  width: 200px;
+  margin-right: 32px;
+}
+.ctrack .card .art.poster,
+.ptrack .card .art.poster {
+  width: 200px;
+  height: 300px;
+}

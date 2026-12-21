@@ -1,0 +1,316 @@
+diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
+--- a/android/src/main/java/expo/modules/audio/AudioModule.kt
++++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
+@@ -234,6 +234,8 @@ class AudioModule : Module() {
+       audioFocusRequest = AudioFocusRequest.Builder(requestType).run {
+         setAudioAttributes(
+           AudioAttributes.Builder()
++            // catodi: without a usage the focus is held as USAGE_UNKNOWN; the system and BT stacks treat media alike.
++            .setUsage(AudioAttributes.USAGE_MEDIA)
+             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+             .build()
+         )
+diff --git a/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
+--- a/android/src/main/java/expo/modules/audio/AudioPlayer.kt
++++ b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
+@@ -37,6 +37,9 @@ class AudioPlayer(
+     .setLooper(context.mainLooper)
+     .setAudioAttributes(AudioAttributes.DEFAULT, false)
+     .setHandleAudioBecomingNoisy(true)
++    // catodi: a partial wake lock and a Wi-Fi lock while it plays or buffers, so a stream goes on (and the next track
++    // loads) with the screen off; without them the CPU and the radio may sleep between the audio buffers.
++    .setWakeMode(C.WAKE_MODE_NETWORK)
+     .setSeekForwardIncrementMs(SEEK_JUMP_INTERVAL_MS)
+     .setSeekBackIncrementMs(SEEK_JUMP_INTERVAL_MS)
+     .apply {
+@@ -69,6 +72,14 @@ class AudioPlayer(
+   override var mediaSession: MediaSession = buildBasicMediaSession(context, ref) { requestPlay() }
+   override val serviceConnection = AudioPlaybackServiceConnection(WeakReference(this), appContext)
+ 
++  // catodi: the app keeps its own queue; next/previous on the lock screen, the notification and media keys go to JS.
++  override val supportsNextTrack = true
++  override val supportsPreviousTrack = true
++
++  override fun nextTrack() = emit("remoteTrack", mapOf("next" to true))
++
++  override fun previousTrack() = emit("remoteTrack", mapOf("next" to false))
++
+   override val isLive: Boolean
+     get() = ref.isCurrentMediaItemLive
+ 
+diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+--- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
++++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+@@ -51,8 +51,10 @@ class AudioControlsService : MediaSessionService() {
+   private var currentArtworkUrl: URL? = null
+   private var currentArtwork: Bitmap? = null
+   private var artworkLoadJob: Job? = null
++  // catodi: one id for every player. The app hands the lock screen to its second player at each gapless or crossfaded
++  // track change; an id per player cancelled the foreground notification and posted a new one every time.
+   private val notificationId: Int
+-    get() = currentPlayable?.hashCode() ?: CHANNEL_ID.hashCode()
++    get() = CHANNEL_ID.hashCode()
+ 
+   private var weakContext: WeakReference<AppContext>? = null
+   var appContext: AppContext?
+@@ -419,11 +421,29 @@ class AudioControlsService : MediaSessionService() {
+         seekTo((currentPosition - backwardMs).coerceAtLeast(0))
+       }
+ 
++      // catodi: media keys and headsets ask the player for next/previous; a playable that answers them itself gets them.
++      override fun seekToNext() = if (playable.supportsNextTrack) playable.nextTrack() else super.seekToNext()
++
++      override fun seekToNextMediaItem() = if (playable.supportsNextTrack) playable.nextTrack() else super.seekToNextMediaItem()
++
++      override fun seekToPrevious() = if (playable.supportsPreviousTrack) playable.previousTrack() else super.seekToPrevious()
++
++      override fun seekToPreviousMediaItem() =
++        if (playable.supportsPreviousTrack) playable.previousTrack() else super.seekToPreviousMediaItem()
++
++      override fun isCommandAvailable(command: Int): Boolean = getAvailableCommands().contains(command)
++
+       override fun getAvailableCommands(): Player.Commands {
+         val commands = super.getAvailableCommands().buildUpon()
+         if (isLive) {
+           commands.remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+         }
++        if (playable.supportsNextTrack) {
++          commands.add(Player.COMMAND_SEEK_TO_NEXT).add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
++        }
++        if (playable.supportsPreviousTrack) {
++          commands.add(Player.COMMAND_SEEK_TO_PREVIOUS).add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
++        }
+         return commands.build()
+       }
+     }
+@@ -436,7 +456,8 @@ class AudioControlsService : MediaSessionService() {
+   ) {
+     removePlayerListener()
+     currentPlayable?.isActiveForLockScreen = false
+-    hideNotification()
++    // catodi: a hand-over to another player keeps the notification; the new session updates it in place.
++    if (playable == null) hideNotification()
+ 
+     currentPlayable = playable
+     currentMetadata = metadata
+@@ -446,33 +467,11 @@ class AudioControlsService : MediaSessionService() {
+     playable?.isActiveForLockScreen = true
+ 
+     if (playable != null) {
+-      mediaSession?.release()
+-      sessionMetadataPlayer = null
+-
+       appContext?.mainQueue?.launch {
+-        val context = appContext?.reactContext ?: return@launch
+-        val sessionPlayer = MetadataInjectingPlayer(resolveSessionPlayer(playable, options)).apply {
+-          updateMetadata(metadata)
++        // catodi: a hand-over keeps the session (see showOnSession); only a new one needs the service in foreground.
++        if (showOnSession(playable, metadata, options) ?: return@launch) {
++          postOrStartForegroundNotification(startInForeground = true)
+         }
+-        // Distinguish this lock-screen session from the basic session built in
+-        // `buildBasicMediaSession` (and from sessions for other players); two
+-        // MediaSession instances with the empty default ID throw on construction.
+-        val session = MediaSession.Builder(context, sessionPlayer)
+-          .setId("ExpoAudioLockScreenSession_${playable.player.hashCode()}")
+-          .setCallback(AudioMediaSessionCallback(this@AudioControlsService))
+-          .build()
+-
+-        // Replace the basic media session with a session connected to our playback service.
+-        playable.mediaSession.release()
+-        playable.mediaSession = session
+-
+-        addSession(session)
+-        mediaSession = session
+-        sessionMetadataPlayer = sessionPlayer
+-
+-        updateSessionCustomLayout(playable.player.isPlaying)
+-
+-        postOrStartForegroundNotification(startInForeground = true)
+ 
+         addPlayerListener(playable)
+ 
+@@ -520,6 +519,48 @@ class AudioControlsService : MediaSessionService() {
+     updateMetadataInternal(playable, metadata)
+   }
+ 
++  /**
++   * catodi: puts `playable` on the lock screen's session. The session lives as long as the lock screen: a hand-over to
++   * another player (the app's gapless and crossfade) gives it the new player instead of a new session. Android 16+
++   * (MediaSessionService, enableNotifyingActivityManagerWithMediaSessionStatusChange) takes a media foreground
++   * service out of the foreground once the session its notification links to is destroyed with no other playing
++   * session linked; a new session's startForeground() from the background is then refused. With the screen locked the
++   * app thus lost its foreground service at the first track change, then its network once the phone dozed: the
++   * track playing went on, no next one could load. Returns true when the session is new, null without a context.
++   */
++  private fun showOnSession(
++    playable: LockScreenPlayable,
++    metadata: Metadata?,
++    options: AudioLockScreenOptions?
++  ): Boolean? {
++    val context = appContext?.reactContext ?: return null
++    val sessionPlayer = MetadataInjectingPlayer(resolveSessionPlayer(playable, options)).apply {
++      updateMetadata(metadata)
++    }
++    val kept = mediaSession
++    val session = if (kept != null) {
++      kept.player = sessionPlayer
++      kept
++    } else {
++      // Distinguish this lock-screen session from the basic session built in
++      // `buildBasicMediaSession` (and from sessions for other players); two
++      // MediaSession instances with the empty default ID throw on construction.
++      MediaSession.Builder(context, sessionPlayer)
++        .setId("ExpoAudioLockScreenSession_${playable.player.hashCode()}")
++        .setCallback(AudioMediaSessionCallback(this@AudioControlsService))
++        .build()
++        .also { addSession(it) }
++    }
++    // Replace the player's basic media session with the lock screen's. The player handed over from keeps a reference
++    // to it; the app releases both players together (shortcut: releasing only that one would end the lock screen).
++    if (playable.mediaSession !== session) playable.mediaSession.release()
++    playable.mediaSession = session
++    mediaSession = session
++    sessionMetadataPlayer = sessionPlayer
++    updateSessionCustomLayout(playable.player.isPlaying)
++    return kept == null
++  }
++
+   fun setPlayableOptions(
+     playable: LockScreenPlayable,
+     metadata: Metadata?,
+@@ -530,26 +571,8 @@ class AudioControlsService : MediaSessionService() {
+       currentOptions = options
+       updateArtwork(metadata, postUpdate = false)
+ 
+-      mediaSession?.release()
+-      sessionMetadataPlayer = null
+       appContext?.mainQueue?.launch {
+-        val context = appContext?.reactContext ?: return@launch
+-        val sessionPlayer = MetadataInjectingPlayer(resolveSessionPlayer(playable, options)).apply {
+-          updateMetadata(metadata)
+-        }
+-        val session = MediaSession.Builder(context, sessionPlayer)
+-          .setId("ExpoAudioLockScreenSession_${playable.player.hashCode()}")
+-          .setCallback(AudioMediaSessionCallback(this@AudioControlsService))
+-          .build()
+-
+-        playable.mediaSession.release()
+-        playable.mediaSession = session
+-
+-        addSession(session)
+-        mediaSession = session
+-        sessionMetadataPlayer = sessionPlayer
+-
+-        updateSessionCustomLayout(playable.player.isPlaying)
++        showOnSession(playable, metadata, options) ?: return@launch
+         postOrStartForegroundNotification(startInForeground = false)
+       }
+     } else {
+diff --git a/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt b/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
+--- a/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
++++ b/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
+@@ -3,10 +3,21 @@ package expo.modules.audio.service
+ import android.os.Handler
+ import android.os.Looper
+ import androidx.core.net.toUri
++import androidx.media3.common.AudioAttributes
++import androidx.media3.common.DeviceInfo
+ import androidx.media3.common.FlagSet
+ import androidx.media3.common.ForwardingPlayer
++import androidx.media3.common.MediaItem
+ import androidx.media3.common.MediaMetadata
++import androidx.media3.common.PlaybackException
++import androidx.media3.common.PlaybackParameters
+ import androidx.media3.common.Player
++import androidx.media3.common.Timeline
++import androidx.media3.common.TrackSelectionParameters
++import androidx.media3.common.Tracks
++import androidx.media3.common.VideoSize
++import androidx.media3.common.text.Cue
++import androidx.media3.common.text.CueGroup
+ import androidx.media3.common.util.UnstableApi
+ import expo.modules.audio.Metadata
+ import java.util.IdentityHashMap
+@@ -79,9 +90,57 @@ internal class MetadataInjectingPlayer(
+     }
+   }
+ 
++  // catodi: `by listener` forwards none of Player.Listener's Java default methods, so the session only heard
++  // onEvents and the metadata: a seek while paused never reached the lock screen (a play or pause did only through
++  // the service's own button refresh). Every other callback is forwarded by hand.
++  @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+   private inner class MetadataForwardingListener(
+     private val listener: Player.Listener
+-  ) : Player.Listener by listener {
++  ) : Player.Listener {
++    override fun onTimelineChanged(timeline: Timeline, reason: Int) = listener.onTimelineChanged(timeline, reason)
++    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) =
++      listener.onMediaItemTransition(mediaItem, reason)
++    override fun onTracksChanged(tracks: Tracks) = listener.onTracksChanged(tracks)
++    override fun onPlaylistMetadataChanged(mediaMetadata: MediaMetadata) =
++      listener.onPlaylistMetadataChanged(mediaMetadata)
++    override fun onIsLoadingChanged(isLoading: Boolean) = listener.onIsLoadingChanged(isLoading)
++    override fun onLoadingChanged(isLoading: Boolean) = listener.onLoadingChanged(isLoading)
++    override fun onAvailableCommandsChanged(availableCommands: Player.Commands) =
++      listener.onAvailableCommandsChanged(availableCommands)
++    override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) =
++      listener.onTrackSelectionParametersChanged(parameters)
++    override fun onPlayerStateChanged(playWhenReady: Boolean, playbackState: Int) =
++      listener.onPlayerStateChanged(playWhenReady, playbackState)
++    override fun onPlaybackStateChanged(playbackState: Int) = listener.onPlaybackStateChanged(playbackState)
++    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) =
++      listener.onPlayWhenReadyChanged(playWhenReady, reason)
++    override fun onPlaybackSuppressionReasonChanged(reason: Int) = listener.onPlaybackSuppressionReasonChanged(reason)
++    override fun onIsPlayingChanged(isPlaying: Boolean) = listener.onIsPlayingChanged(isPlaying)
++    override fun onRepeatModeChanged(repeatMode: Int) = listener.onRepeatModeChanged(repeatMode)
++    override fun onShuffleModeEnabledChanged(enabled: Boolean) = listener.onShuffleModeEnabledChanged(enabled)
++    override fun onPlayerError(error: PlaybackException) = listener.onPlayerError(error)
++    override fun onPlayerErrorChanged(error: PlaybackException?) = listener.onPlayerErrorChanged(error)
++    override fun onPositionDiscontinuity(reason: Int) = listener.onPositionDiscontinuity(reason)
++    override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) =
++      listener.onPositionDiscontinuity(old, new, reason)
++    override fun onPlaybackParametersChanged(parameters: PlaybackParameters) =
++      listener.onPlaybackParametersChanged(parameters)
++    override fun onSeekBackIncrementChanged(ms: Long) = listener.onSeekBackIncrementChanged(ms)
++    override fun onSeekForwardIncrementChanged(ms: Long) = listener.onSeekForwardIncrementChanged(ms)
++    override fun onMaxSeekToPreviousPositionChanged(ms: Long) = listener.onMaxSeekToPreviousPositionChanged(ms)
++    override fun onAudioSessionIdChanged(id: Int) = listener.onAudioSessionIdChanged(id)
++    override fun onAudioAttributesChanged(attributes: AudioAttributes) = listener.onAudioAttributesChanged(attributes)
++    override fun onVolumeChanged(volume: Float) = listener.onVolumeChanged(volume)
++    override fun onSkipSilenceEnabledChanged(enabled: Boolean) = listener.onSkipSilenceEnabledChanged(enabled)
++    override fun onDeviceInfoChanged(info: DeviceInfo) = listener.onDeviceInfoChanged(info)
++    override fun onDeviceVolumeChanged(volume: Int, muted: Boolean) = listener.onDeviceVolumeChanged(volume, muted)
++    override fun onVideoSizeChanged(size: VideoSize) = listener.onVideoSizeChanged(size)
++    override fun onSurfaceSizeChanged(width: Int, height: Int) = listener.onSurfaceSizeChanged(width, height)
++    override fun onRenderedFirstFrame() = listener.onRenderedFirstFrame()
++    override fun onCues(cues: List<Cue>) = listener.onCues(cues)
++    override fun onCues(cueGroup: CueGroup) = listener.onCues(cueGroup)
++    override fun onMetadata(metadata: androidx.media3.common.Metadata) = listener.onMetadata(metadata)
++
+     override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+       listener.onMediaMetadataChanged(this@MetadataInjectingPlayer.mediaMetadata)
+     }
+diff --git a/ios/AudioPlayer.swift b/ios/AudioPlayer.swift
+--- a/ios/AudioPlayer.swift
++++ b/ios/AudioPlayer.swift
+@@ -34,6 +34,19 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable, LockScreenPlayable {
+     }
+   }
+   var onRelease: (() -> Void)?
++  // catodi: the app keeps its own queue; next/previous on the lock screen go to JS.
++  var supportsNextTrack: Bool { true }
++  var supportsPreviousTrack: Bool { true }
++
++  func nextTrack() {
++    let payload: [String: Any] = ["next": true]
++    emit(event: "remoteTrack", payload: payload)
++  }
++
++  func previousTrack() {
++    let payload: [String: Any] = ["next": false]
++    emit(event: "remoteTrack", payload: payload)
++  }
+ 
+   var isLooping = false {
+     didSet {

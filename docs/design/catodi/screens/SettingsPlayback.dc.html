@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Settings · desktop, Wiedergabe: Überspringen, Autoplay, Untertitel-Stil</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="width: 1440px; height: 980px; position: relative; overflow: hidden">
+<div class="row as" style="height: 980px"><nav class="side" aria-label="Einstellungen" style="height: 980px">
+<a href="Main.dc.html" class="row g8" style="margin-bottom: 18px"><span class="i i-back"></span>Zurück</a>
+<p class="t2" style="padding: 0 12px 12px">Einstellungen</p>
+<a href="#"><span class="i i-user"></span>Du</a>
+<a href="#"><span class="i i-sound"></span>Sprachen und Untertitel</a>
+<a href="#" class="on"><span class="i i-play"></span>Wiedergabe</a>
+<a href="#"><span class="i i-home"></span>Startseite</a>
+<a href="#"><span class="i i-history"></span>Verlauf</a>
+<a href="#"><span class="i i-lock"></span>Sicherheit</a>
+<a href="#"><span class="i i-device"></span>Angemeldete Geräte</a>
+<a href="#"><span class="i i-link"></span>Freigabelinks</a>
+<a href="#"><span class="i i-flag"></span>Deine Problemmeldungen</a>
+<a href="#"><span class="i i-bot"></span>Agenten</a>
+<p class="sect">Haushalt</p>
+<a href="AdminPeople.dc.html"><span class="i i-gear"></span>Verwaltung</a>
+<div class="grow"></div>
+<a href="#" style="color: var(--danger)">Abmelden</a>
+</nav>
+<main class="col g40 grow" style="padding: 48px 64px; max-width: 900px">
+<section class="col g16">
+<div class="col g4"><h2 class="t2">Überspringen</h2><p class="sand">Was passiert, wenn Catodi einen Vorspann, eine Zusammenfassung oder den Abspann erkennt.</p></div>
+<div class="group">
+<div class="li"><span class="b grow">Vorspann</span><div class="seg"><button type="button">Aus</button><button type="button">Knopf</button><button type="button">Automatisch</button><button type="button" class="on">Auto, außer Folge 1</button></div></div>
+<div class="li"><span class="b grow">Zusammenfassung</span><div class="seg"><button type="button">Aus</button><button type="button" class="on">Knopf</button><button type="button">Automatisch</button><button type="button">Auto, außer Folge 1</button></div></div>
+<div class="li"><span class="b grow">Abspann</span><div class="seg"><button type="button">Aus</button><button type="button" class="on">Knopf</button><button type="button">Automatisch</button><button type="button">Auto, außer Folge 1</button></div></div>
+</div></section>
+<section class="col g16">
+<h2 class="t2">Nächste Folge</h2>
+<div class="group">
+<div class="li"><span class="col grow"><span class="b">Automatisch weiter</span><span class="cap sand">Countdown im Abspann</span></span><div class="seg"><button type="button">Aus</button><button type="button">5 s</button><button type="button" class="on">10 s</button><button type="button">20 s</button></div></div>
+<div class="li"><span class="col grow"><span class="b">„Schaust du noch?“</span><span class="cap sand">Fragt nach so vielen Folgen ohne Tastendruck</span></span><div class="seg"><button type="button">Nie</button><button type="button">2</button><button type="button" class="on">3</button><button type="button">5</button></div></div>
+</div></section>
+<section class="col g16">
+<h2 class="t2">Untertitel-Stil</h2>
+<div class="row g24" style="align-items: flex-start">
+<div class="group grow">
+<div class="li"><span class="b grow">Größe</span><div class="seg"><button type="button">Klein</button><button type="button" class="on">Mittel</button><button type="button">Groß</button></div></div>
+<div class="li"><span class="b grow">Hintergrund</span><div class="seg"><button type="button">Keiner</button><button type="button" class="on">Schatten</button><button type="button">Kasten</button></div></div>
+<div class="li"><span class="b grow">Position</span><div class="seg"><button type="button" class="on">Unten</button><button type="button">Etwas höher</button></div></div>
+<div class="li"><span class="col grow"><span class="b">Für Hörgeschädigte bevorzugen</span><span class="cap sand">SDH, wenn es sie gibt</span></span><span class="switch" role="switch" aria-checked="false"></span></div>
+</div>
+<div class="a-train none col jc" style="width: 280px; height: 158px; border-radius: 14px; justify-content: flex-end; align-items: center; padding-bottom: 14px"><span class="b" style="font-size: 17px; text-shadow: 0 2px 4px #000, 0 0 2px #000">Wir sind gleich da.</span></div>
+</div>
+<p class="cap dust">Gilt für dieses Profil auf allen Geräten. Die Vorschau zeigt den Stil sofort.</p>
+</section>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

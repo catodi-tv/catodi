@@ -1,0 +1,21 @@
+{
+  "name": "@catodi/contract",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./music": "./music/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@catodi/ids": "workspace:*",
+    "@catodi/playback-decision": "workspace:*",
+    "@catodi/request": "workspace:*",
+    "@hono/zod-openapi": "1.6.3",
+    "zod": "4.6.7"
+  }
+}

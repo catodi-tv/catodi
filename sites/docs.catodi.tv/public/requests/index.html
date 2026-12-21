@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Requests (Radarr, Sonarr, Tidarr) · Catodi Docs</title>
+  <meta name="description" content="Let people request films, series and albums, fetched by your own Radarr, Sonarr or Tidarr.">
+  <meta name="theme-color" content="#12100d">
+  <link rel="canonical" href="https://docs.catodi.tv/requests/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Catodi Docs">
+  <meta property="og:title" content="Requests (Radarr, Sonarr, Tidarr) · Catodi Docs">
+  <meta property="og:description" content="Let people request films, series and albums, fetched by your own Radarr, Sonarr or Tidarr.">
+  <meta property="og:url" content="https://docs.catodi.tv/requests/">
+  <meta property="og:image" content="https://catodi.tv/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Catodi: The streaming service you own. The web player and Catodi Music on a phone">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/next-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/next-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/docs.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="docs-header">
+    <a class="logo" href="/install/" aria-label="Catodi Docs, home"><img src="/img/catodi-glyph.svg" alt="" width="36" height="36"><span class="wordmark" aria-hidden="true"><b>Cat</b>odi<span class="sub">Docs</span></span></a>
+    <a class="home" href="https://catodi.tv/">catodi.tv</a>
+    <a class="menu" href="#pages" aria-label="Pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
+  </header>
+  <div class="docs">
+    <nav class="pages" id="pages" aria-label="Pages">
+      <a class="close" href="#main">Close</a>
+      <h2 class="overline">Get started</h2>
+      <ul>
+        <li><a href="/install/">Install</a></li>
+        <li><a href="/first-run/">First run</a></li>
+        <li><a href="/invites/">Invite your household</a></li>
+        <li><a href="/tv/">Sign in on a TV</a></li>
+      </ul>
+      <h2 class="overline">Run it</h2>
+      <ul>
+        <li><a href="/gpu/">Transcoding with a GPU</a></li>
+        <li><a href="/updates/">Updates</a></li>
+        <li><a href="/backups/">Backups and restore</a></li>
+        <li><a href="/mcp/">Ask an AI assistant (MCP)</a></li>
+        <li><a href="/requests/" aria-current="page">Requests (Radarr, Sonarr, Tidarr)</a></li>
+      </ul>
+      <h2 class="overline">Catodi Music</h2>
+      <ul>
+        <li><a href="/music/">Install Catodi Music</a></li>
+      </ul>
+    </nav>
+    <main id="main" class="article">
+      <p class="caption crumb">Run it / Requests</p>
+      <h1 class="display">Requests (Radarr, Sonarr, Tidarr)</h1>
+      <p class="lede">People ask for a film, a series or an album in the app, and your own Radarr, Sonarr or Tidarr fetches it. Without a request service nobody sees a request button.</p>
+      <section><h2 class="h2">How it works</h2><p>The request service is a small container next to the server. Catodi hands each request to it, and its config file says which download app gets what, with which profile and folder. Catodi itself stores no download settings.</p></section>
+      <ol class="steps"><li><span class="num" aria-hidden="true">1</span><div><h2 class="h2">Get the config file</h2><p>Save it next to compose.yaml as requests.yaml. Fill in your Radarr and Sonarr: their address, the quality profile, root folder and tags as they show them, and in pathMap where their folders are under Catodi's /media.</p><p><a class="btn" href="/requests.example.yaml" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download requests.example.yaml</a></p></div></li><li><span class="num" aria-hidden="true">2</span><div><h2 class="h2">Put the keys in a .env</h2><p>The file holds no secrets: each <code>${NAME}</code> in it comes from a .env next to compose.yaml. The API keys are under Settings → General in Radarr and Sonarr.</p><pre class="code"><code>REQUESTS_TOKEN=   # 32 characters or more: openssl rand -hex 32
+RADARR_API_KEY=
+SONARR_API_KEY=</code></pre></div></li><li><span class="num" aria-hidden="true">3</span><div><h2 class="h2">Start it</h2><p>The service is off unless you start the requests profile. Radarr and Sonarr must be reachable from its container.</p><pre class="code"><code>docker compose --profile requests up -d</code></pre><p>A file it can't read stops it with one line per field: <code>docker compose logs requests-arr</code>.</p></div></li><li><span class="num" aria-hidden="true">4</span><div><h2 class="h2">Connect it in Catodi</h2><p>Admin → Requests → Add a target: a name, the kind, a language if it should take only requests in that language, and the address <code>http://requests-arr:8780</code>. Then Set token with your REQUESTS_TOKEN and Test: a refusal shows the service's own message. Add one target for films and one for series.</p></div></li><li><span class="num" aria-hidden="true">5</span><div><h2 class="h2">Set up the webhook</h2><p>Set up webhook on the target lets Radarr and Sonarr tell Catodi the moment a file lands. When they can't reach your server's public address, fill in the address they can call, for example <code>http://catodi:7787</code>.</p></div></li></ol>
+      <section><h2 class="h2">Tidarr for Catodi Music</h2><p>The same, next to compose.music.yaml: save the Tidarr example as requests-tidarr.yaml, put REQUESTS_TOKEN in the .env and start it.</p><p><a class="btn" href="/requests-tidarr.example.yaml" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download requests-tidarr.example.yaml</a></p><pre class="code"><code>docker compose -f compose.music.yaml --profile requests up -d</code></pre><p>In Catodi Music, Admin → Requests, add a target with the address <code>http://requests-tidarr:8780</code> and set its token. A Tidarr reached inside your network over http needs no API key; set TIDARR_API_KEY only if yours asks for one. Tidarr sends no webhooks: Catodi Music checks on the request every few minutes.</p></section>
+      <aside class="note"><h2 class="h3">A change is an edit and a restart</h2><p>The service reads its file once at start. After an edit: <code>docker compose --profile requests restart requests-arr</code>.</p></aside>
+      <a class="next" href="/music/"><span class="caption">Next</span><span class="h2">Install Catodi Music</span></a>
+    </main>
+  </div>
+  <footer class="docs-footer">
+    <p class="caption"><a href="https://catodi.tv/">catodi.tv</a> · <a href="https://catodi.tv/privacy/">Privacy</a> · <a href="https://catodi.tv/support/">Support</a> · <!--email_off--><a class="mail" href="mailto:support@catodi.tv">support@catodi.tv</a><!--/email_off--></p>
+  </footer>
+</body>
+</html>

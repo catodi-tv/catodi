@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Play on (rooms) phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone">
+<div class="cover a-light abs" aria-hidden="true" style="left: 32px; top: 100px; width: 326px; opacity: 0.4"></div>
+<div class="abs" aria-hidden="true" style="inset: 0; background: rgba(11,9,8,0.6)"></div>
+<section role="dialog" aria-label="Wiedergabe auf" class="abs sheet col g10" style="left: 0; right: 0; top: 70px; bottom: 0; border-radius: 24px 24px 0 0; padding: 10px 16px 0; overflow: hidden">
+<div aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: var(--dust)"></div>
+<div class="row sb"><h1 class="t2">Wiedergabe auf</h1><button type="button" class="btn icon ghost" aria-label="Schliessen"><span class="i i-close"></span></button></div>
+<p class="cap sand">Du wählst Räume. Catodi findet den Weg dorthin.</p>
+
+<div class="group col" role="radiogroup" aria-label="Wiedergabe auf" style="padding: 4px 14px 10px; box-shadow: inset 0 0 0 1.5px var(--glow); background: rgba(246,182,72,0.1)">
+<div class="row g12" style="min-height: 52px" role="radio" aria-checked="true"><span class="radio on"></span><span class="col grow"><span class="b">Wohnzimmer</span><span class="cap sand">Lautsprecher · spielt Tidewater</span></span><span class="i i-speaker sand"></span></div>
+<div class="row g12"><span class="i i-sm i-sound sand"></span><div class="grow" style="height: 4px; border-radius: 2px; background: var(--line)"><div style="width: 35%; height: 4px; border-radius: 2px; background: var(--glow)"></div></div><span class="cap mono sand">35</span></div>
+</div>
+<div class="group">
+<div class="li" role="radio" aria-checked="false"><span class="radio"></span><span class="col grow"><span class="b">Küche</span><span class="cap sand">Lautsprecher · bereit</span></span><span class="i i-speaker sand"></span></div>
+</div>
+<p class="cap dust" style="padding: 0 4px">Ein Raum zur Zeit. Mehrere Räume gleichzeitig kommen, sobald sie im Takt bleiben.</p>
+<div class="group col g10" style="padding: 12px 14px">
+<div class="row g12"><span class="radio"></span><span class="col grow"><span class="b">Büro</span><span class="cap sand">Lautsprecher · Giulia hört hier „Blue Hour“</span></span><span class="avatar sm" style="background: var(--avatar-2)">G</span></div>
+<div class="row g8 wrap" style="padding-left: 34px"><button type="button" class="btn primary" style="min-height: 40px; font-size: 14px">Übernehmen</button><button type="button" class="btn outline" style="min-height: 40px; font-size: 14px">Zu ihrer Warteschlange</button></div>
+</div>
+
+<div class="group">
+<div class="li" role="radio" aria-checked="false"><span class="radio"></span><span class="col grow"><span class="b">Schlafzimmer-TV</span><span class="cap sand">LG · spielt über dein Handy, lass es im WLAN</span></span><span class="i i-tv sand"></span></div>
+<div class="li" role="radio" aria-checked="false"><span class="radio"></span><span class="col grow"><span class="b">Dieses Handy</span><span class="cap sand">Pixel 8 · spielt nicht</span></span><span class="i i-device sand"></span></div>
+</div>
+<div class="group dash"><div class="li"><span class="radio" style="border-style: dashed" role="radio" aria-checked="false" aria-disabled="true" aria-label="Garage, nicht erreichbar"></span><span class="col grow"><span class="b sand">Garage</span><span class="cap sand">Nicht erreichbar · zuletzt gesehen gestern. Prüf den Strom.</span></span><button type="button" class="btn ghost" style="min-height: 36px; padding: 0 10px; font-size: 14px">Wecken</button></div></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

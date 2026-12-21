@@ -1,0 +1,39 @@
+/* The screensaver (TvStates): black, the cat and the time drift slowly (transform only); reduced motion jumps. */
+.saver {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  background: var(--ink-000);
+}
+.saver-cat {
+  position: absolute;
+  left: var(--tv-safe-x);
+  top: var(--tv-safe-y);
+  width: calc(100% - 2 * var(--tv-safe-x) - 320px);
+  height: calc(100% - 2 * var(--tv-safe-y) - 300px);
+  transition: transform 18s linear;
+}
+.saver-cat > div {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  width: 320px;
+}
+/* Chromium 79 has no flex gap. */
+.saver-cat p {
+  margin: 24px 0 0;
+  color: var(--dust);
+  font-size: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .saver-cat {
+    transition: none;
+  }
+}
+/* While it shows, the screen under it is hidden (screensaver.tsx). */
+.saving main > :not(.saver) {
+  visibility: hidden;
+}

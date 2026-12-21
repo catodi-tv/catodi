@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Artist desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr col" style="width: 1440px; height: 1088px">
+<div class="row grow" style="min-height: 0; align-items: stretch">
+<nav class="mside" aria-label="Catodi Music">
+<span class="row g10" style="padding: 4px 12px 18px"><svg viewBox="14 7 72 90" width="24" height="30" aria-hidden="true"><path d="M30 31 L32 11 L44 22 Q50 20.5 56 22 L68 11 L70 31 Q72 53 50 53 Q28 53 30 31 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><circle cx="50" cy="66" r="28" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></circle><circle cx="50" cy="66" r="10" fill="#F6B648"></circle></svg><span class="wordmark" style="font-size: 19px"><span>Cat</span>odi <span style="font-weight: 400; color: var(--sand)">Music</span></span></span>
+<a href="Main.dc.html"><span class="i i-home"></span><span class="grow">Start</span></a>
+<a href="Library1900.dc.html" class="on" aria-current="page"><span class="i i-list"></span><span class="grow">Mediathek</span></a>
+<a href="DeskSearch.dc.html"><span class="i i-search"></span><span class="grow">Suche</span></a>
+<p class="sect">Entdecken</p>
+<a href="DeskCharts.dc.html"><span class="i i-pulse"></span><span class="grow">Charts</span></a>
+<a href="DeskPodcasts.dc.html"><span class="i i-sound"></span><span class="grow">Podcasts</span></a>
+<a href="DeskRequests.dc.html"><span class="i i-wish"></span><span class="grow">Wünsche</span><span class="badge count">2</span></a>
+<p class="sect" style="display: flex; align-items: center; justify-content: space-between"><a href="PlaylistsDesk.dc.html" style="min-height: 0; padding: 0; color: inherit; font: inherit">Playlists</a><button type="button" class="btn icon ghost" aria-label="Neue Playlist" style="min-height: 28px; width: 28px; color: var(--sand)"><span class="i i-sm i-plus"></span></button></p>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Sonntagmorgen</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Auto</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Für Luca</span></a>
+</nav>
+<main class="mmain rel">
+<div class="backdrop" aria-hidden="true" style="height: 360px; background: radial-gradient(ellipse 50% 70% at 80% 30%, rgba(242,200,121,0.35), rgba(242,200,121,0) 70%), linear-gradient(180deg, var(--cover-teal), var(--ink-000))"></div>
+<div class="rel col g32" style="padding: 40px 64px">
+<div class="row g8" style="padding: 0"><button type="button" class="btn icon glass" aria-label="Zurück"><span class="i i-back"></span></button><button type="button" class="btn icon glass" aria-label="Vor"><span class="i i-next"></span></button><span class="grow"></span><button type="button" class="avatar" aria-label="Konto: Max">M</button></div>
+<div class="row ae g24" style="margin-top: 60px">
+<div class="cast none" style="width: 200px"><div class="ph ph-2" role="img" aria-label="Foto: Halden Vey"></div></div>
+<div class="col g10 grow"><p class="over sand">Künstler · Norwegen</p><h1 class="display" style="font-size: 72px; line-height: 74px">Halden Vey</h1><p class="sand">4 Alben in der Mediathek · 1.204 Mal gehört</p></div>
+<button type="button" class="btn primary lg"><span class="i i-play"></span>Abspielen</button><button type="button" class="btn glass lg"><span class="i i-wifi"></span>Radio starten</button><button type="button" class="btn glass lg" aria-pressed="false"><span class="i i-plus"></span>Folgen</button>
+</div>
+<div class="row as g48">
+<section class="col g8 grow">
+<div class="row sb ac"><h2 class="t2">Beliebt</h2><span class="cap sand">hier am meisten gehört</span></div>
+<sc-for list="{{top}}" as="t" hint-placeholder-count="5">
+<div class="tr {{t.cls}}"><span class="n">{{t.n}}</span><span class="cover {{t.art}}" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">{{t.t}}</span><span class="cap sand">{{t.m}}</span></span><sc-if value="{{t.req}}" hint-placeholder-val="{{false}}"><button type="button" class="btn outline" style="min-height: 34px; font-size: 13px; color: var(--requested); box-shadow: inset 0 0 0 1.5px var(--requested)">Wünschen</button></sc-if><span class="cap mono sand">{{t.d}}</span></div>
+</sc-for>
+</section>
+<section class="col g16 none" style="width: 480px">
+<h2 class="t2">Diskografie</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{albums}}" as="a" hint-placeholder-count="6">
+<div class="card"><span class="cover {{a.art}} {{a.cls}}" style="border-radius: 10px; opacity: {{a.op}}"></span><span class="ctitle" style="font-size: 14px">{{a.t}}</span><span class="cmeta" style="color: {{a.c}}">{{a.m}}</span></div>
+</sc-for>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+<footer class="pbar" aria-label="Wiedergabe">
+<div class="row g12" style="width: 300px"><span class="cover a-light" style="width: 56px"></span><span class="col grow" style="min-width: 0"><span class="b">Tidewater</span><span class="cap sand">Halden Vey</span></span><button type="button" class="btn icon ghost" aria-label="Gefällt mir" aria-pressed="true" style="color: var(--glow)"><span class="i i-heart"></span></button></div>
+<div class="col ac grow" style="gap: 2px"><div class="row g8"><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Zufällig"><span class="i i-shuffle"></span></button><button type="button" class="btn icon ghost" aria-label="Zurück" style="color: var(--cream); transform: scaleX(-1)"><span class="i i-skip"></span></button><button type="button" class="btn icon" aria-label="Pause" style="background: var(--cream); color: var(--ink-000)"><span class="i i-pause"></span></button><button type="button" class="btn icon ghost" aria-label="Weiter" style="color: var(--cream)"><span class="i i-skip"></span></button><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Wiederholen"><span class="i i-repeat"></span></button></div>
+<div class="row g10"><span class="cap mono sand">1:38</span><div class="scrub" style="height: 4px; width: 440px"><div class="pos" style="width: 38%"></div></div><span class="cap mono sand">−2:40</span></div></div>
+<div class="row g8" style="width: 300px; justify-content: flex-end"><a href="PlayOnDesk.dc.html" class="out remote" aria-label="Läuft im Wohnzimmer. Ändern"><span class="i i-sm i-cast"></span>Wohnzimmer</a><button type="button" class="btn icon ghost" aria-label="Warteschlange" style="color: var(--cream)"><span class="i i-queue"></span></button><span class="i i-sound sand" aria-hidden="true"></span><div role="slider" aria-label="Lautstärke" aria-valuenow="60" style="width: 80px; height: 4px; border-radius: 2px; background: var(--line)"><div style="width: 60%; height: 4px; border-radius: 2px; background: var(--cream)"></div></div></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1088}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+top: [
+{ n: '1', art: 'a-light', t: 'Tidewater', m: '2,1 Mio. Plays', d: '4:18', cls: 'playing' },
+{ n: '2', art: 'a-light', t: 'Low Sun', m: '1,4 Mio. Plays', d: '5:01' },
+{ n: '3', art: 'a-nebel', t: 'Grey Lantern', m: 'Nicht in der Mediathek', d: '3:33', cls: 'missing', req: true },
+{ n: '4', art: 'a-salt', t: 'Low Tide (Live)', m: '612.000 Plays', d: '6:02' },
+{ n: '5', art: 'a-light', t: 'Harbour Lights', m: '540.000 Plays', d: '3:56' }
+],
+albums: [
+{ art: 'a-light', t: 'Salt & Static', m: '2024', c: 'var(--sand)', op: '1' },
+{ art: 'a-salt', t: 'Low Tide (Live)', m: '2023', c: 'var(--sand)', op: '1' },
+{ art: 'a-nebel', t: 'Grey Lantern', m: '2021 · fehlt · wünschen', c: 'var(--requested)', cls: 'dash', op: '0.45' },
+{ art: 'a-fields', t: 'Northbound', m: '2019', c: 'var(--sand)', op: '1' },
+{ art: 'a-s3', t: 'First Light EP', m: '2017 · fehlt · wünschen', c: 'var(--requested)', cls: 'dash', op: '0.45' },
+{ art: 'a-s1', t: 'Demos', m: '2015', c: 'var(--sand)', op: '1' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

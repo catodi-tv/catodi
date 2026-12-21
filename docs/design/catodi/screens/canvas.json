@@ -1,0 +1,937 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "AdminHealth.dc.html": {
+   "h": 1000,
+   "page": "settings",
+   "title": "Admin · health and request targets",
+   "w": 1440,
+   "x": 1520,
+   "y": 2480
+  },
+  "AdminLibraries.dc.html": {
+   "h": 1000,
+   "page": "settings",
+   "title": "Admin · libraries and scans",
+   "w": 1440,
+   "x": 1520,
+   "y": 1360
+  },
+  "AdminPeople.dc.html": {
+   "h": 1000,
+   "page": "settings",
+   "title": "Admin · people and invites",
+   "w": 1440,
+   "x": 0,
+   "y": 1360
+  },
+  "AdminPlayback.dc.html": {
+   "h": 1000,
+   "page": "settings",
+   "title": "Admin · now playing and reports",
+   "w": 1440,
+   "x": 0,
+   "y": 2480
+  },
+  "ApprovePhone.dc.html": {
+   "h": 844,
+   "page": "onboarding",
+   "title": "Approve a TV · phone",
+   "w": 390,
+   "x": 940,
+   "y": 1440
+  },
+  "ConnectPhone.dc.html": {
+   "h": 844,
+   "page": "onboarding",
+   "title": "Find your server · phone",
+   "w": 390,
+   "x": 0,
+   "y": 1440
+  },
+  "DeskBrowse.dc.html": {
+   "h": 1010,
+   "page": "home",
+   "title": "Films · desktop",
+   "w": 1440,
+   "x": 0,
+   "y": 3680
+  },
+  "DeskFilm.dc.html": {
+   "h": 1640,
+   "page": "title",
+   "title": "Film · desktop (cast, Mehr wie das, collection)",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "DeskPlayer.dc.html": {
+   "h": 810,
+   "page": "player",
+   "title": "Player · desktop, sound menu open",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "DeskSeries.dc.html": {
+   "h": 2140,
+   "page": "title",
+   "title": "Series · desktop (cast, Mehr wie das)",
+   "w": 1440,
+   "x": 0,
+   "y": 1900
+  },
+  "GuestDesk.dc.html": {
+   "h": 860,
+   "page": "lists",
+   "title": "Guest page (no account) · desktop",
+   "w": 1440,
+   "x": 1990,
+   "y": 0
+  },
+  "JoinPhone.dc.html": {
+   "h": 844,
+   "page": "onboarding",
+   "title": "Join by invite · phone",
+   "w": 390,
+   "x": 470,
+   "y": 1440
+  },
+  "ListsDesk.dc.html": {
+   "h": 1000,
+   "page": "lists",
+   "title": "Your lists, playlists, collections · desktop",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Main.dc.html": {
+   "h": 3560,
+   "page": "home",
+   "title": "Home · desktop, full page: one shape per kind of row",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "PhoneBrowse.dc.html": {
+   "h": 844,
+   "page": "home",
+   "title": "Films · phone",
+   "w": 390,
+   "x": 1520,
+   "y": 3680
+  },
+  "PhoneFilm.dc.html": {
+   "h": 1820,
+   "page": "title",
+   "title": "Film · phone (scrolled page)",
+   "w": 390,
+   "x": 1520,
+   "y": 0
+  },
+  "PhoneHome.dc.html": {
+   "h": 844,
+   "page": "home",
+   "title": "Home · phone",
+   "w": 390,
+   "x": 1520,
+   "y": 0
+  },
+  "PhonePlayer.dc.html": {
+   "h": 390,
+   "page": "player",
+   "title": "Player · phone landscape",
+   "w": 844,
+   "x": 1520,
+   "y": 0
+  },
+  "PhoneResume.dc.html": {
+   "h": 844,
+   "page": "player",
+   "title": "Resume prompt · phone",
+   "w": 390,
+   "x": 1520,
+   "y": 510
+  },
+  "PhoneSeries.dc.html": {
+   "h": 1800,
+   "page": "title",
+   "title": "Series · phone (scrolled page)",
+   "w": 390,
+   "x": 1520,
+   "y": 1900
+  },
+  "ProfilesDesk.dc.html": {
+   "h": 820,
+   "page": "onboarding",
+   "title": "Who is watching + PIN · desktop",
+   "w": 1440,
+   "x": 1410,
+   "y": 1440
+  },
+  "QueueDesk.dc.html": {
+   "h": 1010,
+   "page": "search",
+   "title": "To decide (managers) · desktop",
+   "w": 1440,
+   "x": 1520,
+   "y": 1020
+  },
+  "SearchDesk.dc.html": {
+   "h": 900,
+   "page": "search",
+   "title": "Search with results · desktop",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "SearchPhone.dc.html": {
+   "h": 844,
+   "page": "search",
+   "title": "Search before typing · phone",
+   "w": 390,
+   "x": 1520,
+   "y": 0
+  },
+  "SettingsDesk.dc.html": {
+   "h": 1240,
+   "page": "settings",
+   "title": "Settings · desktop",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "SettingsPhone.dc.html": {
+   "h": 844,
+   "page": "settings",
+   "title": "Profile menu + agents · phone",
+   "w": 390,
+   "x": 1520,
+   "y": 0
+  },
+  "SetupDesk.dc.html": {
+   "h": 1320,
+   "page": "onboarding",
+   "title": "First-run setup · desktop web",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "SharePhone.dc.html": {
+   "h": 844,
+   "page": "lists",
+   "title": "Share with a guest · phone",
+   "w": 390,
+   "x": 1520,
+   "y": 0
+  },
+  "SignInDesk.dc.html": {
+   "h": 900,
+   "page": "onboarding",
+   "title": "Sign in · desktop",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "StatesDesk.dc.html": {
+   "h": 1160,
+   "page": "states",
+   "title": "Empty, offline, loading, error, messages",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "TvFilm.dc.html": {
+   "x": 0,
+   "y": 4800,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Film",
+   "page": "tv"
+  },
+  "TvHome.dc.html": {
+   "x": 0,
+   "y": 1200,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Start · erster Screen",
+   "page": "tv"
+  },
+  "TvPlayer.dc.html": {
+   "x": 4080,
+   "y": 7200,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Player · Nächste Folge",
+   "page": "tv"
+  },
+  "TvSearch.dc.html": {
+   "x": 4080,
+   "y": 3600,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Suche",
+   "page": "tv"
+  },
+  "TvSeries.dc.html": {
+   "x": 4080,
+   "y": 4800,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Serie",
+   "page": "tv"
+  },
+  "TvSignIn.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Anmelden mit Code (+ anderer Server)",
+   "page": "tv"
+  },
+  "TvStates.dc.html": {
+   "x": 2040,
+   "y": 9600,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Bildschirmschoner",
+   "page": "tv"
+  },
+  "WishesDesk.dc.html": {
+   "h": 1060,
+   "page": "search",
+   "title": "My requests + find something · desktop",
+   "w": 1440,
+   "x": 0,
+   "y": 1020
+  },
+  "TvFilmMore.dc.html": {
+   "x": 2040,
+   "y": 4800,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Film · ein Mal runter: Besetzung, Mehr wie das",
+   "page": "tv"
+  },
+  "DeskFilmSticky.dc.html": {
+   "x": 3990,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Film · desktop, scrolled: sticky title bar",
+   "page": "title"
+  },
+  "DeskPerson.dc.html": {
+   "x": 3990,
+   "y": 1160,
+   "w": 1440,
+   "h": 1500,
+   "title": "Person page · desktop (proposal)",
+   "page": "title"
+  },
+  "PhonePerson.dc.html": {
+   "x": 5510,
+   "y": 1160,
+   "w": 390,
+   "h": 960,
+   "title": "Person page · phone (proposal)",
+   "page": "title"
+  },
+  "DeskQuick.dc.html": {
+   "x": 0,
+   "y": 2160,
+   "w": 1440,
+   "h": 900,
+   "title": "Quick search (/ or Cmd+K) and shortcuts · desktop (proposal)",
+   "page": "search"
+  },
+  "PhoneHomeMore.dc.html": {
+   "x": 1520,
+   "y": 964,
+   "w": 390,
+   "h": 1700,
+   "title": "Home · phone, scrolled: sections, genres, ranks, box sets",
+   "page": "home"
+  },
+  "TvProfiles.dc.html": {
+   "x": 2040,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Wer schaut?",
+   "page": "tv"
+  },
+  "TvPin.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · PIN",
+   "page": "tv"
+  },
+  "TvHomeRows.dc.html": {
+   "x": 2040,
+   "y": 1200,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Start · Fokus in einer Reihe (Bühne zeigt den Titel)",
+   "page": "tv"
+  },
+  "TvHomeGenre.dc.html": {
+   "x": 4080,
+   "y": 1200,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Start · Fokus auf Genre-Kachel",
+   "page": "tv"
+  },
+  "TvHomeBox.dc.html": {
+   "x": 0,
+   "y": 2400,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Start · Fokus auf Sammlung",
+   "page": "tv"
+  },
+  "TvBrowse.dc.html": {
+   "x": 2040,
+   "y": 2400,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Filme · Genre-Leiste statt Chips",
+   "page": "tv"
+  },
+  "TvMyList.dc.html": {
+   "x": 4080,
+   "y": 2400,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Meine Liste · Optionen (lang OK)",
+   "page": "tv"
+  },
+  "TvCollections.dc.html": {
+   "x": 0,
+   "y": 3600,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Sammlungen",
+   "page": "tv"
+  },
+  "TvCollection.dc.html": {
+   "x": 2040,
+   "y": 3600,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Eine Sammlung",
+   "page": "tv"
+  },
+  "TvPerson.dc.html": {
+   "x": 0,
+   "y": 6000,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Person",
+   "page": "tv"
+  },
+  "TvResume.dc.html": {
+   "x": 2040,
+   "y": 6000,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Weiterschauen",
+   "page": "tv"
+  },
+  "TvPlayerBar.dc.html": {
+   "x": 4080,
+   "y": 6000,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Player · Leiste",
+   "page": "tv"
+  },
+  "TvAudio.dc.html": {
+   "x": 0,
+   "y": 7200,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Player · Ton mit Tonversatz",
+   "page": "tv"
+  },
+  "TvSubs.dc.html": {
+   "x": 2040,
+   "y": 7200,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Player · Untertitel",
+   "page": "tv"
+  },
+  "TvError.dc.html": {
+   "x": 0,
+   "y": 8400,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Wiedergabefehler",
+   "page": "tv"
+  },
+  "TvSettings.dc.html": {
+   "x": 2040,
+   "y": 8400,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Einstellungen",
+   "page": "tv"
+  },
+  "TvSignOut.dc.html": {
+   "x": 4080,
+   "y": 8400,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Abmelden",
+   "page": "tv"
+  },
+  "TvLeave.dc.html": {
+   "x": 0,
+   "y": 9600,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Catodi verlassen?",
+   "page": "tv"
+  },
+  "AccountConsentDesk.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1160,
+   "title": "Konto · Verbindung erlauben (OAuth) · desktop",
+   "page": "account"
+  },
+  "AccountConsentPhone.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 390,
+   "h": 1380,
+   "title": "Konto · Verbindung erlauben, rotes Recht · phone",
+   "page": "account"
+  },
+  "AgentApprovalPhone.dc.html": {
+   "x": 1990,
+   "y": 0,
+   "w": 390,
+   "h": 800,
+   "title": "Konto · Agent fragt um Erlaubnis · phone",
+   "page": "account"
+  },
+  "AccountRecoverPhone.dc.html": {
+   "x": 2460,
+   "y": 0,
+   "w": 390,
+   "h": 660,
+   "title": "Konto · Wieder anmelden (Link) · phone",
+   "page": "account"
+  },
+  "AgentApprovalDesk.dc.html": {
+   "x": 0,
+   "y": 1260,
+   "w": 1440,
+   "h": 780,
+   "title": "Konto · Agent fragt um Erlaubnis · desktop",
+   "page": "account"
+  },
+  "TvSeek.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Player · Spulen auf der Leiste",
+   "page": "round"
+  },
+  "TvSeekHint.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Player · Links/rechts ohne Leiste",
+   "page": "round"
+  },
+  "TvStillWatching.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "TV · Schaust du noch?",
+   "page": "round"
+  },
+  "DeskPlayerEnd.dc.html": {
+   "x": 0,
+   "y": 1280,
+   "w": 1440,
+   "h": 810,
+   "title": "Player · desktop, Abspann: nächste Folge mit Countdown",
+   "page": "round"
+  },
+  "DeskPlayerScrub.dc.html": {
+   "x": 1520,
+   "y": 1280,
+   "w": 1440,
+   "h": 810,
+   "title": "Player · desktop, Tastatur auf der Leiste",
+   "page": "round"
+  },
+  "DeskPlayerMore.dc.html": {
+   "x": 3040,
+   "y": 1280,
+   "w": 1440,
+   "h": 810,
+   "title": "Player · desktop, Menü „Mehr“: Tempo, Bild im Bild, anderes Gerät",
+   "page": "round"
+  },
+  "PhonePlayerTall.dc.html": {
+   "x": 4560,
+   "y": 1280,
+   "w": 390,
+   "h": 844,
+   "title": "Player · phone hochkant (Tippen zeigt nur die Steuerung)",
+   "page": "round"
+  },
+  "DeskCollection.dc.html": {
+   "x": 0,
+   "y": 2320,
+   "w": 1440,
+   "h": 1060,
+   "title": "Collection · desktop (Reihe mit Lücke)",
+   "page": "round"
+  },
+  "DeskSeasonEmpty.dc.html": {
+   "x": 1520,
+   "y": 2320,
+   "w": 1440,
+   "h": 470,
+   "title": "Series · desktop, angekündigte Staffel ohne Folgen",
+   "page": "round"
+  },
+  "DeskFilm1024.dc.html": {
+   "x": 1520,
+   "y": 2890,
+   "w": 1024,
+   "h": 900,
+   "title": "Film · 1024 breit: Infospalte wandert unter den Text",
+   "page": "round"
+  },
+  "DeskNew.dc.html": {
+   "x": 3040,
+   "y": 2320,
+   "w": 1440,
+   "h": 900,
+   "title": "Neu und bald · desktop",
+   "page": "round"
+  },
+  "DeskFilters.dc.html": {
+   "x": 4560,
+   "y": 2320,
+   "w": 1440,
+   "h": 980,
+   "title": "Films · desktop, Filter am Knopf + Qualitäts-Badges",
+   "page": "round"
+  },
+  "SettingsHome.dc.html": {
+   "x": 0,
+   "y": 3960,
+   "w": 1440,
+   "h": 900,
+   "title": "Settings · desktop, Startseite selbst ordnen",
+   "page": "round"
+  },
+  "SettingsPlayback.dc.html": {
+   "x": 1520,
+   "y": 3960,
+   "w": 1440,
+   "h": 980,
+   "title": "Settings · desktop, Wiedergabe: Überspringen, Autoplay, Untertitel-Stil",
+   "page": "round"
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-11-25T01:10:00Z",
+  "v": 1
+ },
+ "designSystems": [
+  {
+   "artifact": "https://claude.ai/artifact/RvWYrYCwzLSfUygKKjWuMy",
+   "copiedAt": "2026-11-26T12:00:00Z",
+   "namespace": "catodi",
+   "title": "Catodi",
+   "version": "1795655270-d177"
+  }
+ ],
+ "launch": {
+  "page": "home",
+  "view": "canvas"
+ },
+ "notes": {
+  "tHome": {
+   "kind": "title1",
+   "maxW": 3910,
+   "page": "home",
+   "text": "Home and Browse · desktop, phone, TV",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "tPlayer": {
+   "kind": "title1",
+   "maxW": 4364,
+   "page": "player",
+   "text": "Player",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "tTitle": {
+   "kind": "title1",
+   "maxW": 5900,
+   "page": "title",
+   "text": "Film and Series pages",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t_lists": {
+   "kind": "title1",
+   "maxW": 3430,
+   "page": "lists",
+   "text": "Lists, collections, guest sharing",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t_onboarding": {
+   "kind": "title1",
+   "maxW": 4960,
+   "page": "onboarding",
+   "text": "Setup, sign-in, TV code, profiles",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t_search": {
+   "kind": "title1",
+   "maxW": 4960,
+   "page": "search",
+   "text": "Search and Wünsche",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t_settings": {
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "settings",
+   "text": "Settings and Admin",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t_states": {
+   "kind": "title1",
+   "maxW": 3440,
+   "page": "states",
+   "text": "States: where the cat shows up",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title_note": {
+   "x": 5510,
+   "y": 0,
+   "w": 420,
+   "page": "title",
+   "fill": "orange",
+   "text": "Built today: cast as text (up to 20 names). Proposals: cast photos (already in the contract) linking to a person page, 'Mehr wie das' (planned for M6; until then same collection, cast or director, then genres, each card says why), collection link, sticky title bar. Details in the design system README, 'Title pages'."
+  },
+  "home_note": {
+   "x": 1990,
+   "y": 1160,
+   "w": 460,
+   "page": "home",
+   "fill": "orange",
+   "text": "Home rhythm: one shape per kind of row, grouped under section heads. The hero is a daily pick (1–3 titles, unwatched, not in Weiterschauen), never a copy of Neu hinzugefügt, and each title appears once on the page. Ferragosto in Weiterschauen shows the card for a title without a backdrop. Rules: design system README, 'Home rhythm'."
+  },
+  "t_tv": {
+   "x": 0,
+   "y": -300,
+   "text": "TV: stage + rows, one focus path, panels from the right",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "tv"
+  },
+  "tv_note": {
+   "x": 6160,
+   "y": 0,
+   "w": 460,
+   "page": "tv",
+   "fill": "orange",
+   "text": "Built for the LG C1 (Chromium 79). Amber means focus. OK opens, play key plays, long OK opens options, Back closes panels then goes to the menu. No chips, no hover, no blur, nothing under 22px. Full rules: design system README, 'TV rules'."
+  },
+  "t_account": {
+   "x": 0,
+   "y": -300,
+   "text": "Account screens, shared by Catodi and Catodi Music",
+   "kind": "title1",
+   "maxW": 2900,
+   "page": "account"
+  },
+  "account_note": {
+   "x": 1520,
+   "y": 1460,
+   "w": 860,
+   "page": "account",
+   "text": "Proposal: OAuth consent is planned (W5.4). Only \"Mediathek sehen\" starts ticked. Red rights are admin-only, never preselected, cap validity at 90 days and need the authenticator code before Verbinden works. Agent approvals are one-time, expire after 10 minutes, and need the code as well; the QR opens the same question on the phone. Catodi Music uses these exact layouts with the Music mark and wordmark."
+  },
+  "t_round": {
+   "x": 0,
+   "y": -300,
+   "text": "Visual round 27 Nov: answers, and new ideas",
+   "kind": "title1",
+   "maxW": 5900,
+   "page": "round"
+  },
+  "round_note": {
+   "x": 3040,
+   "y": 3960,
+   "w": 900,
+   "page": "round",
+   "text": "Rows: TV seeking · web and phone player · title pages, collection, Neu und bald, filters · settings. The rules behind them are in the design system README, \"Visual round fixes\"."
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "PhoneHome.dc.html",
+  "PhoneHomeMore.dc.html",
+  "TvHome.dc.html",
+  "DeskBrowse.dc.html",
+  "PhoneBrowse.dc.html",
+  "DeskFilm.dc.html",
+  "PhoneFilm.dc.html",
+  "TvFilm.dc.html",
+  "DeskSeries.dc.html",
+  "PhoneSeries.dc.html",
+  "TvSeries.dc.html",
+  "DeskPlayer.dc.html",
+  "PhonePlayer.dc.html",
+  "PhoneResume.dc.html",
+  "TvPlayer.dc.html",
+  "SetupDesk.dc.html",
+  "SignInDesk.dc.html",
+  "TvSignIn.dc.html",
+  "ConnectPhone.dc.html",
+  "JoinPhone.dc.html",
+  "ApprovePhone.dc.html",
+  "ProfilesDesk.dc.html",
+  "SearchDesk.dc.html",
+  "SearchPhone.dc.html",
+  "WishesDesk.dc.html",
+  "QueueDesk.dc.html",
+  "ListsDesk.dc.html",
+  "SharePhone.dc.html",
+  "GuestDesk.dc.html",
+  "SettingsDesk.dc.html",
+  "SettingsPhone.dc.html",
+  "AdminPeople.dc.html",
+  "AdminLibraries.dc.html",
+  "AdminPlayback.dc.html",
+  "AdminHealth.dc.html",
+  "StatesDesk.dc.html",
+  "TvStates.dc.html",
+  "TvSearch.dc.html",
+  "TvFilmMore.dc.html",
+  "DeskFilmSticky.dc.html",
+  "DeskPerson.dc.html",
+  "PhonePerson.dc.html",
+  "DeskQuick.dc.html",
+  "TvProfiles.dc.html",
+  "TvPin.dc.html",
+  "TvHomeRows.dc.html",
+  "TvHomeGenre.dc.html",
+  "TvHomeBox.dc.html",
+  "TvBrowse.dc.html",
+  "TvMyList.dc.html",
+  "TvCollections.dc.html",
+  "TvCollection.dc.html",
+  "TvPerson.dc.html",
+  "TvResume.dc.html",
+  "TvPlayerBar.dc.html",
+  "TvAudio.dc.html",
+  "TvSubs.dc.html",
+  "TvError.dc.html",
+  "TvSettings.dc.html",
+  "TvSignOut.dc.html",
+  "TvLeave.dc.html",
+  "AccountConsentDesk.dc.html",
+  "AccountConsentPhone.dc.html",
+  "AgentApprovalPhone.dc.html",
+  "AccountRecoverPhone.dc.html",
+  "AgentApprovalDesk.dc.html",
+  "TvSeek.dc.html",
+  "TvSeekHint.dc.html",
+  "TvStillWatching.dc.html",
+  "DeskPlayerEnd.dc.html",
+  "DeskPlayerScrub.dc.html",
+  "DeskPlayerMore.dc.html",
+  "PhonePlayerTall.dc.html",
+  "DeskCollection.dc.html",
+  "DeskSeasonEmpty.dc.html",
+  "DeskFilm1024.dc.html",
+  "DeskNew.dc.html",
+  "DeskFilters.dc.html",
+  "SettingsHome.dc.html",
+  "SettingsPlayback.dc.html"
+ ],
+ "pages": [
+  {
+   "id": "home",
+   "name": "Home & Browse"
+  },
+  {
+   "id": "title",
+   "name": "Film & Series"
+  },
+  {
+   "id": "player",
+   "name": "Player"
+  },
+  {
+   "id": "onboarding",
+   "name": "Setup & sign-in"
+  },
+  {
+   "id": "search",
+   "name": "Search & Wünsche"
+  },
+  {
+   "id": "lists",
+   "name": "Lists & sharing"
+  },
+  {
+   "id": "settings",
+   "name": "Settings & Admin"
+  },
+  {
+   "id": "states",
+   "name": "States"
+  },
+  {
+   "id": "tv",
+   "name": "TV"
+  },
+  {
+   "id": "account",
+   "name": "Konto & Agenten"
+  },
+  {
+   "id": "round",
+   "name": "Visual round"
+  }
+ ],
+ "title": "Catodi screens"
+}

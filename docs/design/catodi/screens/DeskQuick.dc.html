@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Quick search · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="width: 1440px; height: 900px">
+<div class="backdrop a-fields" aria-hidden="true" style="height: 620px; opacity: 0.5"></div>
+<div class="abs" aria-hidden="true" style="inset: 0; background: var(--veil)"></div>
+<div class="abs palette" role="dialog" aria-label="Schnellsuche" style="left: 380px; top: 120px">
+<div class="pin"><span class="i i-search sand"></span><span class="grow dust">Titel, Personen oder Seiten</span><span class="kbd">Esc</span></div>
+<div class="psec"><p class="over sand" style="padding: 6px 14px">Zuletzt angesehen</p><div class="mi" style="background: var(--ink-300)"><div class="art poster a-train none" style="width: 32px; border-radius: 6px"></div><span class="col grow"><span class="b">Il treno di notte</span><span class="cap sand">Film · noch 38 Min.</span></span><span class="cap dust">Enter</span></div><div class="mi"><div class="art poster a-light none" style="width: 32px; border-radius: 6px"></div><span class="col grow"><span class="b">Northern Fields</span><span class="cap sand">Serie · S2 · F4</span></span></div><div class="mi"><div class="art poster a-kumo none" style="width: 32px; border-radius: 6px"></div><span class="col grow"><span class="b">Kumo no Uta</span><span class="cap sand">Serie · Folge 112</span></span></div></div>
+<div class="psec"><p class="over sand" style="padding: 6px 14px">Zuletzt gesucht</p><div class="row g8 wrap" style="padding: 4px 14px 8px"><span class="chip">nachtzug</span><span class="chip">Alba Ferri</span><span class="chip">ghibli</span></div></div>
+<div class="psec"><p class="over sand" style="padding: 6px 14px">Springen zu</p><div class="mi"><span class="i i-film sand"></span><span class="col grow"><span class="b">Filme</span><span class="cap sand">Alle Filme, nach Sprache gefiltert</span></span><span class="row g4"><span class="kbd">g</span><span class="kbd">f</span></span></div><div class="mi"><span class="i i-tv sand"></span><span class="col grow"><span class="b">Serien</span><span class="cap sand">Alle Serien</span></span><span class="row g4"><span class="kbd">g</span><span class="kbd">s</span></span></div><div class="mi"><span class="i i-list sand"></span><span class="col grow"><span class="b">Meine Liste</span><span class="cap sand">12 Titel</span></span><span class="row g4"><span class="kbd">g</span><span class="kbd">l</span></span></div><div class="mi"><span class="i i-wish sand"></span><span class="col grow"><span class="b">Wünsche</span><span class="cap sand">2 warten auf dich</span></span><span class="row g4"><span class="kbd">g</span><span class="kbd">w</span></span></div></div>
+<div class="pfoot"><span class="row g6"><span class="kbd">↑</span><span class="kbd">↓</span>wählen</span><span class="row g6"><span class="kbd">Enter</span>öffnen</span><span class="row g6"><span class="kbd">⌘</span><span class="kbd">Enter</span>in neuem Tab</span><div class="grow"></div><span class="row g6"><span class="kbd">?</span>alle Tastenkürzel</span></div>
+</div>
+<aside class="abs group col g10" style="right: 48px; top: 120px; width: 280px; padding: 18px 20px" aria-label="Tastenkürzel">
+<p class="over sand">Tastenkürzel (mit ?)</p>
+<div class="row sb"><span>Schnellsuche</span><span class="row g4"><span class="kbd">/</span><span class="kbd">⌘ K</span></span></div>
+<div class="row sb"><span>Start</span><span class="row g4"><span class="kbd">g</span><span class="kbd">h</span></span></div>
+<div class="row sb"><span>Auf meine Liste</span><span class="kbd">m</span></div>
+<div class="row sb"><span>Abspielen</span><span class="kbd">p</span></div>
+<div class="row sb"><span>Zurück</span><span class="kbd">Esc</span></div>
+<p class="cap dust">Nur Einzeltasten, wenn kein Eingabefeld aktiv ist.</p>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

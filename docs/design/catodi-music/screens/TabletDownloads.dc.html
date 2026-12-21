@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Downloads tablet 768</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr row" style="width: 768px; height: 1024px; align-items: stretch">
+<nav class="mrail" aria-label="Catodi Music"><a href="Main.dc.html" aria-label="Start"><span class="i i-lg i-home"></span></a><a href="#" aria-label="Mediathek"><span class="i i-lg i-list"></span></a><a href="DeskSearch.dc.html" aria-label="Suche"><span class="i i-lg i-search"></span></a><a href="DeskCharts.dc.html" aria-label="Charts"><span class="i i-lg i-pulse"></span></a><a href="DeskRequests.dc.html" aria-label="Wünsche"><span class="i i-lg i-wish"></span></a><a href="TabletDownloads.dc.html" class="on" aria-current="page" aria-label="Downloads"><span class="i i-lg i-device"></span></a><span class="grow"></span><a href="DeskSettings.dc.html" aria-label="Einstellungen"><span class="i i-lg i-gear"></span></a></nav>
+<main class="col g20 grow" style="padding: 48px 32px">
+<h1 class="t1">Downloads</h1>
+<div class="group col g12" style="padding: 20px">
+<div class="row sb"><span class="b">Auf diesem Tablet</span><span class="cap sand">12,4 von 32 GB</span></div>
+<div class="row" style="height: 10px; border-radius: 5px; overflow: hidden; background: var(--line)"><span style="display: block; align-self: stretch; width: 30%; background: var(--glow)"></span><span style="display: block; align-self: stretch; width: 9%; background: var(--requested)"></span></div>
+<div class="row sb ac wrap g12"><span class="row g16 cap sand"><span>Musik 9,6 GB</span><span>Podcasts 2,8 GB</span></span><span class="row g12 ac"><span class="cap sand">Nur im WLAN</span><span class="switch on" role="switch" aria-checked="true"></span></span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 16px">
+<sc-for list="{{items}}" as="d" hint-placeholder-count="8">
+<div class="card"><span class="cover {{d.art}}" style="border-radius: 12px"></span><span class="ctitle" style="font-size: 14px">{{d.t}}</span><span class="cmeta" style="color: {{d.c}}">{{d.m}}</span></div>
+</sc-for>
+</div>
+<p class="cap dust">Downloads gehören dem Profil, das gerade hört. Beim Profilwechsel werden sie entfernt.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":768,"height":1024}}'>
+class Component extends DCLogic {
+renderVals() {
+var d = function (art, t, m, c) { return { art: art, t: t, m: m, c: c || 'var(--sand)' }; };
+return { items: [d('a-light', 'Salt & Static', '486 MB'), d('a-glut', 'Glasshouse Summer', 'Lädt · 7 von 11', 'var(--requested)'), d('a-kumo', 'Hollow Kingdom OST', '1,2 GB'), d('a-cucina', 'Küchengespräche', '12 Folgen'), d('a-kites', 'Paper Kites', '212 MB'), d('a-nebel', 'Nebelland', 'Fehlgeschlagen', 'var(--danger)'), d('a-ferr', 'Lieblingssongs', '96 Titel'), d('a-bleu', 'Blue Hour', 'Wartet auf WLAN', 'var(--requested)')] };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lists · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="height: 1000px">
+<header class="topnav" style="box-shadow: inset 0 -1px 0 var(--line)">
+<a href="Main.dc.html" class="row g10" aria-label="Catodi, Start"><svg viewBox="14 7 72 90" width="26" height="33" aria-hidden="true"><path d="M30 34 L32 14 L44 25 Q50 23.5 56 25 L68 14 L70 34 Q72 56 50 56 Q28 56 30 34 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="35" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="35" rx="3" ry="4" fill="#1E1206"></ellipse><rect x="20" y="44" width="60" height="48" rx="10" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></rect><path d="M34 51 Q50 48.5 66 51 Q72 51 72 57 Q74.5 67.5 72 78 Q72 84 66 84 Q50 86.5 34 84 Q28 84 28 78 Q25.5 67.5 28 57 Q28 51 34 51 Z" fill="#F6B648"></path></svg><span class="wordmark" style="font-size: 24px"><span>Cat</span>odi</span></a>
+<nav class="tabs" aria-label="Mediathek"><a href="Main.dc.html">Start</a><a href="DeskBrowse.dc.html">Filme</a><a href="#">Serien</a><a href="#" class="on" aria-current="page">Listen</a></nav>
+<div class="grow"></div>
+<button type="button" class="btn icon glass" aria-label="Suchen"><span class="i i-search"></span></button>
+<button type="button" class="avatar" aria-label="Max">M</button>
+</header>
+<main class="col g40" style="padding: 40px 48px">
+<div class="row sb ae"><h1 class="t1" style="font-size: 40px; line-height: 44px">Deine Listen</h1><button type="button" class="btn outline"><span class="i i-plus"></span>Neue Liste</button></div>
+
+<section class="col g16">
+<div class="rowhead"><h2 class="t2">Meine Liste</h2><span class="sand">7 Titel zum Schauen</span></div>
+<div class="track">
+<sc-for list="{{mine}}" as="p" hint-placeholder-count="7">
+<div class="card none" style="width: 160px"><div class="art poster {{p.art}}"><sc-if value="{{p.nl}}" hint-placeholder-val="{{false}}"><span class="flag badge reqd" style="right: 8px; height: auto; padding: 4px 8px; white-space: normal; line-height: 16px">Noch nicht in der Mediathek</span></sc-if></div><span class="ctitle">{{p.t}}</span></div>
+</sc-for>
+</div>
+</section>
+
+<section class="col g16">
+<h2 class="t2">Playlists und intelligente Listen</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<a href="#" class="group row g16" style="padding: 16px"><div class="row none" style="width: 96px; height: 72px; border-radius: 10px; overflow: hidden"><span class="a-train grow" style="display: block; align-self: stretch"></span><span class="a-nebel grow" style="display: block; align-self: stretch"></span><span class="a-volpe grow" style="display: block; align-self: stretch"></span></div><span class="col"><span class="t3">Filmabend Alpen</span><span class="cap sand">Playlist · 6 Filme</span></span></a>
+<a href="#" class="group row g16" style="padding: 16px"><span class="row ac jc none" style="width: 96px; height: 72px; border-radius: 10px; background: var(--ink-300)"><span class="i i-lg i-filter glow"></span></span><span class="col"><span class="t3">Ungesehen, IMDb 7+</span><span class="cap sand">Intelligente Liste · 38 Titel</span></span></a>
+<a href="#" class="group row g16" style="padding: 16px"><span class="row ac jc none" style="width: 96px; height: 72px; border-radius: 10px; background: var(--ink-300)"><span class="i i-lg i-filter glow"></span></span><span class="col"><span class="t3">Neu für Luca</span><span class="cap sand">Intelligente Liste · 12 Titel</span></span></a>
+</div>
+</section>
+
+<section class="col g16">
+<div class="rowhead"><h2 class="t2">Sammlungen</h2><span class="sand">für den ganzen Haushalt</span></div>
+<div class="track">
+<sc-for list="{{cols}}" as="c" hint-placeholder-count="4">
+<a href="#" class="card none" style="width: 300px"><div class="art wide {{c.art}}"></div><span class="ctitle">{{c.t}}</span><span class="cmeta">{{c.m}}</span></a>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+mine: [
+{ art: 'a-glut', t: 'Die Glut' }, { art: 'a-orto', t: 'L’orto di Nonna' }, { art: 'a-kumo', t: 'Moonlight Garden', nl: true }, { art: 'a-bleu', t: 'Le Bleu d’Arles' },
+{ art: 'a-cucina', t: 'La cucina di Ada' }, { art: 'a-kites', t: 'Paper Kites' }, { art: 'a-fields', t: 'Sommerfelder' }
+],
+cols: [
+{ art: 'a-rocket', t: 'Rocket-Reihe', m: '4 Filme · von TMDB' },
+{ art: 'a-cucina', t: 'Weihnachten bei Nonna', m: '9 Titel · hier erstellt' },
+{ art: 'a-kites', t: 'Studio Ghibli', m: '11 Filme · von TMDB' },
+{ art: 'a-fields', t: 'Skandinavien', m: '7 Titel · hier erstellt' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

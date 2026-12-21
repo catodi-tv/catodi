@@ -1,0 +1,1 @@
+ALTER TABLE "playback_session" ADD COLUMN "original" boolean DEFAULT false NOT NULL;

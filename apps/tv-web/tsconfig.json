@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ESNext", "DOM"], "jsx": "react-jsx", "jsxImportSource": "preact" },
+  "include": ["**/*.ts", "**/*.tsx"]
+}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Home desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr col" style="width: 1440px; height: 900px">
+<div class="row as grow" style="min-height: 0; align-items: stretch">
+<nav class="mside" aria-label="Catodi Music">
+<span class="row g10" style="padding: 4px 12px 18px"><svg viewBox="14 7 72 90" width="24" height="30" aria-hidden="true"><path d="M30 31 L32 11 L44 22 Q50 20.5 56 22 L68 11 L70 31 Q72 53 50 53 Q28 53 30 31 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><circle cx="50" cy="66" r="28" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></circle><circle cx="50" cy="66" r="10" fill="#F6B648"></circle></svg><span class="wordmark" style="font-size: 19px"><span>Cat</span>odi <span style="font-weight: 400; color: var(--sand)">Music</span></span></span>
+<a href="Main.dc.html"><span class="i i-home"></span><span class="grow">Start</span></a>
+<a href="Library1900.dc.html"><span class="i i-list"></span><span class="grow">Mediathek</span></a>
+<a href="DeskSearch.dc.html"><span class="i i-search"></span><span class="grow">Suche</span></a>
+<p class="sect">Entdecken</p>
+<a href="DeskCharts.dc.html"><span class="i i-pulse"></span><span class="grow">Charts</span></a>
+<a href="DeskPodcasts.dc.html"><span class="i i-sound"></span><span class="grow">Podcasts</span></a>
+<a href="DeskRequests.dc.html"><span class="i i-wish"></span><span class="grow">Wünsche</span><span class="badge count">2</span></a>
+<p class="sect" style="display: flex; align-items: center; justify-content: space-between"><a href="PlaylistsDesk.dc.html" style="min-height: 0; padding: 0; color: inherit; font: inherit">Playlists</a><button type="button" class="btn icon ghost" aria-label="Neue Playlist" style="min-height: 28px; width: 28px; color: var(--sand)"><span class="i i-sm i-plus"></span></button></p>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Sonntagmorgen</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Auto</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Für Luca</span></a>
+</nav>
+
+<main class="mmain col g32" style="padding: 24px 32px">
+<div class="row g12"><button type="button" class="btn icon glass" aria-label="Zurück" aria-disabled="true"><span class="i i-back"></span></button><button type="button" class="btn icon glass" aria-label="Vor"><span class="i i-next"></span></button><label class="input pill grow" style="max-width: 520px"><span class="i i-search sand"></span><span class="ph">Suchen (Taste /)</span></label><div class="grow"></div><button type="button" class="avatar" aria-label="Konto: Max">M</button></div>
+
+<section class="col g14" style="gap: 14px">
+<h1 class="t1" style="font-size: 30px">Guten Abend, Max</h1>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="6">
+<a href="DeskAlbum.dc.html" class="group row g12" style="padding: 0; height: 64px"><span class="cover {{q.art}}" style="height: 64px; border-radius: 0"></span><span class="b grow">{{q.t}}</span><sc-if value="{{q.playing}}" hint-placeholder-val="{{false}}"><span class="eq" style="margin-right: 16px" aria-label="läuft"><i style="height: 60%"></i><i style="height: 100%"></i><i style="height: 40%"></i></span></sc-if></a>
+</sc-for>
+</div>
+</section>
+
+<section class="col g14" style="gap: 14px">
+<div class="rowhead"><h2 class="t2">Für dich gemacht</h2><span class="dust">jeden Tag neu</span></div>
+<div class="track">
+<sc-for list="{{mixes}}" as="m" hint-placeholder-count="5">
+<a href="#" class="card none" style="width: 164px"><span class="cover gen {{m.c}}" style="width: 164px"><small>{{m.k}}</small><span style="font-size: 22px">{{m.t}}</span></span><span class="cmeta">{{m.m}}</span></a>
+</sc-for>
+</div>
+</section>
+
+<section class="col g14" style="gap: 14px">
+<div class="rowhead"><h2 class="t2">Neuerscheinungen</h2><span class="dust">von Künstlern, die du magst</span></div>
+<div class="track">
+<sc-for list="{{news}}" as="a" hint-placeholder-count="5">
+<a href="#" class="card none" style="width: 164px"><span class="cover {{a.art}} {{a.miss}}" style="width: 164px"></span><span class="ctitle">{{a.t}}</span><span class="cmeta" style="color: {{a.mc}}">{{a.m}}</span></a>
+</sc-for>
+</div>
+</section>
+</main>
+
+<aside class="mqueue" aria-label="Warteschlange">
+<div class="row sb"><h2 class="t3">Warteschlange</h2><span class="cap sand">6 Titel · 21 Min.</span></div>
+<p class="over dust" style="margin-top: 10px">Jetzt</p>
+<div class="tr playing" style="padding: 0 8px"><span class="cover a-light" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">Tidewater</span><span class="cap sand">Halden Vey</span></span><span class="eq"><i style="height: 60%"></i><i style="height: 100%"></i><i style="height: 40%"></i></span></div>
+<p class="over dust" style="margin-top: 10px">Als Nächstes · von dir</p>
+<sc-for list="{{q1}}" as="t" hint-placeholder-count="2">
+<div class="tr {{t.cls}}" style="padding: 0 8px"><span class="cover {{t.art}}" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">{{t.t}}</span><span class="cap sand">{{t.a}}</span></span><span class="cap mono sand">{{t.d}}</span></div>
+</sc-for>
+<p class="over dust" style="margin-top: 10px">Dann aus Salt &amp; Static</p>
+<sc-for list="{{q2}}" as="t" hint-placeholder-count="3">
+<div class="tr {{t.cls}}" style="padding: 0 8px"><span class="cover {{t.art}}" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">{{t.t}}</span><span class="cap sand">{{t.a}}</span></span><span class="cap mono sand">{{t.d}}</span></div>
+</sc-for>
+</aside>
+</div>
+
+<footer class="pbar" aria-label="Wiedergabe">
+<div class="row g12" style="width: 300px"><span class="cover a-light" style="width: 56px"></span><span class="col grow" style="min-width: 0"><span class="b">Tidewater</span><span class="cap sand">Halden Vey</span></span><button type="button" class="btn icon ghost" aria-label="Gefällt mir" aria-pressed="true" style="color: var(--glow)"><span class="i i-heart"></span></button></div>
+<div class="col ac grow" style="gap: 2px"><div class="row g8"><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Zufällig"><span class="i i-shuffle"></span></button><button type="button" class="btn icon ghost" aria-label="Zurück" style="color: var(--cream); transform: scaleX(-1)"><span class="i i-skip"></span></button><button type="button" class="btn icon" aria-label="Pause" style="background: var(--cream); color: var(--ink-000)"><span class="i i-pause"></span></button><button type="button" class="btn icon ghost" aria-label="Weiter" style="color: var(--cream)"><span class="i i-skip"></span></button><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Wiederholen"><span class="i i-repeat"></span></button></div>
+<div class="row g10"><span class="cap mono sand">1:38</span><div class="scrub" style="height: 4px; width: 440px"><div class="pos" style="width: 38%"></div></div><span class="cap mono sand">−2:40</span></div></div>
+<div class="row g8" style="width: 300px; justify-content: flex-end"><a href="PlayOnDesk.dc.html" class="out remote" aria-label="Läuft im Wohnzimmer. Ändern"><span class="i i-sm i-cast"></span>Wohnzimmer</a><button type="button" class="btn icon ghost" aria-label="Warteschlange" aria-pressed="true" style="color: var(--cream); background: var(--ink-300)"><span class="i i-queue"></span></button><span class="i i-sound sand" aria-hidden="true"></span><div role="slider" aria-label="Lautstärke" aria-valuenow="60" style="width: 80px; height: 4px; border-radius: 2px; background: var(--line)"><div style="width: 60%; height: 4px; border-radius: 2px; background: var(--cream)"></div></div></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+var active = 'Start';
+var items = [['Start', 'i-home', 'Main.dc.html'], ['Mediathek', 'i-list'], ['Suche', 'i-search'], ['Entdecken'], ['Charts', 'i-pulse', 'DeskCharts.dc.html'], ['Podcasts', 'i-sound', 'DeskPodcasts.dc.html'], ['Wünsche', 'i-wish', 'DeskRequests.dc.html', '2'], ['Playlists'], ['Sonntagmorgen', 'i-list'], ['Auto', 'i-list'], ['Kochen mit Ada', 'i-list']];
+return {
+nav: items.map(function (x) { return x.length === 1 ? { sect: x[0], t: '' } : { sect: '', t: x[0], i: x[1], href: x[2] || '#', on: x[0] === active ? 'on' : '', badge: x[3] || '' }; }),
+quick: [
+{ art: 'a-light', t: 'Salt & Static', playing: true }, { art: 'a-glut', t: 'Glasshouse Summer' }, { art: 'a-kumo', t: 'Hollow Kingdom OST' },
+{ art: 'a-ferr', t: 'Lieblingssongs' }, { art: 'a-nebel', t: 'Nebelland' }, { art: 'a-orto', t: 'Canzoni di Nonna' }
+],
+mixes: [
+{ c: 'gen-amber', k: 'Mix 1', t: 'Täglich für dich', m: 'Halden Vey, Okonjo und mehr' },
+{ c: 'gen-teal', k: 'Mix 2', t: 'Ruhig & akustisch', m: 'Ellery, Mori, Bellante' },
+{ c: 'gen-plum', k: 'Wieder­entdecken', t: 'Lange nicht gehört', m: 'aus deinen Favoriten' },
+{ c: 'gen-ink', k: 'Radio', t: 'Halden Vey Radio', m: 'ähnliche Künstler' },
+{ c: 'gen-rust', k: 'Genre', t: 'Italo-Jazz', m: 'aus der Mediathek' }
+],
+news: [
+{ art: 'a-bleu', t: 'Blue Hour', m: 'Mirela Okonjo · Album', mc: 'var(--sand)' },
+{ art: 'a-cucina', t: 'Cucina Notturna', m: 'Dario Bellante · EP', mc: 'var(--sand)' },
+{ art: 'a-rocket', t: 'Rocket Summer', m: 'Nicht in der Mediathek · wünschen', mc: 'var(--requested)', miss: 'dash' },
+{ art: 'a-kites', t: 'Paper Kites', m: 'Kaede Mori · Single', mc: 'var(--sand)' },
+{ art: 'a-salt', t: 'Low Tide', m: 'Halden Vey · Live', mc: 'var(--sand)' }
+],
+q1: [{ art: 'a-glut', t: 'Glasshouse Summer', a: 'Mirela Okonjo', d: '3:48' }, { art: 'a-kumo', t: 'Title Theme', a: 'Tomasz Ellery', d: '2:54' }],
+q2: [{ art: 'a-light', t: 'Salt & Static', a: 'Gefällt dir nicht · wird übersprungen', d: '3:05', cls: 'disliked' }, { art: 'a-light', t: 'Low Sun', a: 'Halden Vey', d: '5:01' }, { art: 'a-light', t: 'Harbour Lights', a: 'Halden Vey', d: '3:56' }]
+};
+}
+}
+</script>
+</body>
+</html>

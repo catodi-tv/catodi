@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into the app's manifest. The cast service (CastService.kt): a connectedDevice foreground service (its
+     Android 14 prerequisite, CHANGE_WIFI_MULTICAST_STATE, comes from app.config.ts and catodi-ssdp), a partial wake lock
+     and a Wi-Fi lock while a speaker plays. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <application>
+    <service
+      android:name="tv.catodi.cast.CastService"
+      android:exported="false"
+      android:foregroundServiceType="connectedDevice"
+      android:stopWithTask="true" />
+  </application>
+</manifest>

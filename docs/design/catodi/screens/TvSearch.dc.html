@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Search · TV</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr tv">
+<section class="abs col g24" style="left: 96px; top: 54px; width: 660px">
+<h1 class="tv-title">Suchen</h1>
+<div class="input" style="min-height: 84px; padding: 0 28px; font-size: 32px; gap: 16px; box-shadow: inset 0 0 0 2px var(--line)"><span class="i i-xl i-search sand"></span><span>nach</span><span style="width: 3px; height: 40px; background: var(--glow)"></span></div>
+<div role="group" aria-label="Tastatur" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="35">
+<span class="row ac jc" style="height: 76px; border-radius: 14px; font-size: 28px; font-weight: 700; background: {{k.bg}}; color: {{k.fg}}; transform: {{k.s}}; box-shadow: {{k.ring}}">{{k.k}}</span>
+</sc-for>
+</div>
+<div class="row g16">
+<span class="btn glass grow">Leerzeichen</span><span class="btn glass">Löschen</span>
+</div>
+<div class="group row g20" style="padding: 20px 24px">
+<span class="i i-xl i-device glow"></span>
+<span class="col grow"><span class="tv-label">Lieber auf dem Handy tippen?</span><span class="tv-cap sand">Öffne Catodi auf dem Handy: das Suchfeld erscheint dort von selbst.</span></span>
+</div>
+</section>
+
+<section class="abs col g24" style="left: 860px; right: 96px; top: 54px">
+<div class="row sb ae" style="min-height: 44px"><h2 class="tv-title">Treffer für „nach“</h2><span class="tv-cap sand">6 Treffer, 2 davon in anderen Sprachen</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 24px">
+<sc-for list="{{hits}}" as="p" hint-placeholder-count="8">
+<div class="card"><div class="art poster {{p.art}}" style="opacity: {{p.op}}; position: relative"><sc-if value="{{p.ep}}" hint-placeholder-val="{{false}}"><div class="eps"><span class="g"><b>{{p.ep}}</b> Folgen</span></div></sc-if></div><span class="ctitle">{{p.t}}</span><span class="cmeta">{{p.m}}</span></div>
+</sc-for>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+var letters = 'abcdefghijklmnopqrstuvwxyzäöüß-123'.split('');
+var keys = letters.map(function (k) { var f = k === 't'; return { k: k, bg: f ? 'var(--glow)' : 'var(--ink-200)', fg: f ? 'var(--on-glow)' : 'var(--cream)', s: f ? 'scale(1.06)' : 'none', ring: f ? 'var(--focus-bloom)' : 'none' }; });
+return {
+keys: keys,
+hits: [
+{ art: 'a-train', t: 'Il treno di notte', m: 'Der Nachtzug · 2019', op: '1', ep: '' },
+{ art: 'a-nebel', t: 'Nebelland', m: 'Handlung · 2017', op: '1', ep: '' },
+{ art: 'a-hotel', t: 'Moonrise Hotel', m: 'Handlung · 2024', op: '1', ep: '' },
+{ art: 'a-s4', t: 'Die Nachtwache', m: 'Serie · 2020', op: '1', ep: '6' },
+{ art: 'a-kumo', t: 'Night Garden', m: 'English · andere Sprache', op: '0.55', ep: '' },
+{ art: 'a-bleu', t: 'La Nuit bleue', m: 'Français · andere Sprache', op: '0.55', ep: '' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

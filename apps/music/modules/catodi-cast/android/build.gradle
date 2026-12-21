@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'tv.catodi.cast'
+version = '0.1.0'
+
+android {
+  namespace "tv.catodi.cast"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // HeadlessJsTaskContext: JS timers keep running while a speaker plays (CatodiCastModule.kt).
+  implementation 'com.facebook.react:react-android'
+}

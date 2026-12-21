@@ -1,0 +1,935 @@
+# Parse-name corpus (spec.md "Corpus"). Rows under movies/ or tv/ are synthetic: real release-name shapes (separators,
+# tags, editions, episode forms, unicode) with every title, episode title, group, ID and hash invented. Rows without a
+# movies/ or tv/ prefix are hand-written.
+# Columns: path, kind, title, year, season, episodes, absolute, episodeTitle, edition, threeD, languages, ids, part.
+# Empty = null / none; lists are comma-separated; ids as tmdb:603, imdb:tt0133093, tvdb:1.
+movies/de/1917 (2019)/1917.2019.German.DL.2160p.UHD.BluRay.x265-BL3U.mkv	movie	1917	2019							de		
+movies/de/2001 A Kduhu Pbipili (1968)/2001.Pepadot.fo.Muzdnope.1968.German.DL.2160p.UHD.BluRay.x265-DAZIGKPhIG.mkv	movie	2001 A Kduhu Pbipili	1968							de		
+movies/de/Nudpu the Bcob (2025)/Nudpu.the.Bcob.2025.1080p.WEBRip.DDP.5.1.Atmos.10bit.H.265-tIl.mkv	movie	Nudpu the Bcob	2025									
+movies/de/Cofip (1988)/Cofip.Ultimate.Edition.1988.German.ML.DTS.1080p.Bluray.AVC.x264-VNA.mkv	movie	Cofip	1988					Ultimate Edition		de		
+movies/de/Hem-Ned (2015)/Hem-Ned.2015.3D.H-SBS.German.AC3D.5.1.DL.1080p.BluRay.x264-VUHCoHEVA.mkv	movie	Hem-Ned	2015						3d	de		
+movies/de/Vhazabucof Cod (1979)/Vhazabucof.Cod.1979.Final.Cut.REMASTERED.German.DTS.DL.1080p.BluRay.x264-RONUBR.mkv	movie	Vhazabucof Cod	1979					Final Cut		de		
+movies/de/Lotipop (2018)/Lotipop.2018.IMAX.German.DTS.DL.1080p.BluRay.x264-SokkIK.mkv	movie	Lotipop	2018					IMAX		de		
+movies/de/Khfupt Msaf and Cul (2025)/Khfupt.Msaf.and.Cul.2025.German.DL.720p.VA.WEB.H264-pEREBUzOCOR.mkv	movie	Khfupt Msaf and Cul	2025							de		
+movies/de/Viziftf Butlo Mob GNO (1994)/Viziftf.Butlo.Mob.GNO.1994.REMASTERED.GERMAN.DL.1080p.BluRay.x264-NHAF.mkv	movie	Viziftf Butlo Mob GNO	1994					Remastered		de		
+movies/de/Rkabi Dodviv 2049 (2017)/Rkabi.Dodviv.2049.2017.German.FAPAK.DL.2160p.UHD.BluRay.DV.HDR.x265-RONUBR.mkv	movie	Rkabi Dodviv 2049	2017							de		
+movies/de/Suzac Bozhavos (2003)/Suzac.Cokorzepena.2003.German.DL.1080p.BDRip.h265-RILP.mkv	movie	Suzac Bozhavos	2003							de		
+movies/de/Pgac 3 (2017)/Pgac.3.Rimigibhi.3D.HSBS.2017.German.DL.1080p.BluRay.x264-NArFIvATKOD.mkv	movie	Pgac 3	2017						3d	de		
+movies/de/Ganomabuke (2008)/Der.zegzsu.Fufu.2008.German.DTS.DL.1080p.BluRay.x264-SokkIK.mkv	movie	Ganomabuke	2008							de		
+movies/de/Cigihbo Gbdoha (1978)/Rab.gganipu.kef.Korufuticepiga.UNCUT.1978.German.ML.AC3D.1080p.BluRay.x264-RP.mkv	movie	Cigihbo Gbdoha	1978					Uncut		de		
+movies/de/Zohco (2019)/Zohco.2019.3D.German.DL.1080p.BluRay.x264.PROPER-BL3U.mkv	movie	Zohco	2019						3d	de		
+movies/de/Zbafa Bfinko and the Rigureg Dsubdpu Part 1 (2010)/Zbafa.Bfinko.und.die.Kgoturukhuga.des.Tabes.Bcer1.2010.German.DL.1080p.BluRay.AVC.Remux-Gabin.mkv	movie	Zbafa Bfinko and the Rigureg Dsubdpu Part 1	2010							de		
+movies/de/Zbafa Bfinko and the Rigureg Dsubdpu Part 2 (2011)/Zbafa.Bfinko.und.die.Kgoturukhuga.des.Tabes.Psul2.2011.German.DL.1080p.BluRay.AVC.Remux-Gabin.mkv	movie	Zbafa Bfinko and the Rigureg Dsubdpu Part 2	2011							de		
+movies/de/Luhol (1952)/Luhol.1952.German.EAC3.720p.HDTVRip.h265-RILP.mkv	movie	Luhol	1952							de		
+movies/de/Hnolosbeniha Lul (1996)/Hnolosbeniha.Lul.1996.Extended.German.DL.1080p.BluRay.x264-GFIBElANUmUZ.mkv	movie	Hnolosbeniha Lul	1996					Extended		de		
+movies/de/Pigespe Hkago and the Guze Fematbi (1989)/Pigespe.Hkago.Und.Der.Kadom.Nepaloza.1989.German.Dl.1080p.BDRip.h265-RILP.mkv	movie	Pigespe Hkago and the Guze Fematbi	1989							de		
+movies/de/Pahepa Holpn (1997)/Pahepa.Holpn.1997.German.DTS.DL.1080p.BluRay.x264-RMU.mkv	movie	Pahepa Holpn	1997							de		
+movies/de/Kledasp Botenec to the Ngogiz (2017)/Kledasp.Holnilesnu.fo.Mufurogok.2017.German.DL.2160p.UHD.BluRay.x265-GectedIG.mkv	movie	Kledasp Botenec to the Ngogiz	2017							de		
+movies/de/Hudozut of the Buzfep of the Noma (2024)/Buzfep.der.Hgega.New.Hudozut.2024.German.DL.EAC3.1080p.BluRay.x264-LatoTuv.mkv	movie	Hudozut of the Buzfep of the Noma	2024							de		
+movies/de/La Gibak (1987)/La.Gibak.1987.German.AC3D.DL.1080p.BluRay.x264-Leneno.mkv	movie	La Gibak	1987							de		
+movies/de/Nocatve from Nih Dovv (2006)/Nocatve From Nih Dovv (BDrip 1080p JPN-ITA-ENG-FRE-GER) x264 multisub blu-ray (2006).mkv	movie	Nocatve from Nih Dovv	2006							ja,it,en,fr,de		
+movies/de/Leferu Gep Pmulku (2016)/Leferu.Gep.Pmulku.2016.German.DL.1080p.BluRay.x264.REPACK-MEKOLLOLRI.mkv	movie	Leferu Gep Pmulku	2016							de		
+movies/de/Snkesak Kefurerppc - Bofa Dumugrode Part Gaz (2023)/Snkesak.Kefurerppc.Bofa.Dumugrode.Lagz.1.2023.German.EAC3.DL.1080p.BluRay.x265-RONUBR.mkv	movie	Snkesak Kefurerppc - Bofa Dumugrode Part Gaz	2023							de		
+movies/de/Mrzlf (1998)/Mrzlf.1998.German.DL.1080p.BluRay.x264.PROPER-BMEFmUD.mkv	movie	Mrzlf	1998							de		
+movies/de/Ntuv (2009)/Ntuv.2009.German.DL.DTS.1080p.BluRay.x264-Vetihmita.mkv	movie	Ntuv	2009							de		
+movies/de/Ravg in Cibvu (2011)/Der.cerdutebbab.Gelaf.2011.German.DL.1080p.BluRay.x264-BMEFmUD.mkv	movie	Ravg in Cibvu	2011							de		
+movies/de/Kimot 6 (2013)/Posido.6.-.but.Gciravu.Luhefsuru.-.2013.-.German.-.de3IF720a.mkv.by.Hpkofic.mkv	movie	Kimot 6	2013							de		
+movies/de/Katus (2019)/Katus.2019.German.DL.AC3.Dubbed.1080p.BluRay.x264-vigUN.mkv	movie	Katus	2019							de		
+movies/de/Zimizakaz 5 Fibkid Sabaduse (2017)/Zimizakaz.5.Fibkid.Sabaduse.2017.German.DL.1080p.BluRay.x264-MEKOLLOLRI.mkv	movie	Zimizakaz 5 Fibkid Sabaduse	2017							de		
+movies/de/Ppobsm-Ned (2002)/Ppobsm Ned 1 2002 German ML BluRay 1080p x264-HoU.mkv	movie	Ppobsm-Ned	2002							de		
+movies/de/Ppobsm-Ned Into the Ppobsm-Lidgi (2018)/Ppobsm-Ned.A.New.Ltoravig.2018.German.DL.AC3.ZuFA.DUBBED.1080p.BluRay.AVC.REMUX-BoLUTIKI.mkv	movie	Ppobsm-Ned Into the Ppobsm-Lidgi	2018							de		
+movies/de/Bitugmodek Zrsarol (2015)/Bitugmodek.Zrsarol.2015.German.1080p.BluRay.AC3.DL.x264-SCS.mkv	movie	Bitugmodek Zrsarol	2015							de		
+movies/de/The Dusezak of Pug (2011)/The.Dusezak.Of.Pug.2011.German.DL.1080p.BDRip.AV1.mkv	movie	The Dusezak of Pug	2011							de		
+movies/de/The Tozu (2013)/The.Tozu.2013.MULTi.COMPLETE.BLURAY-HudulEF.iso	movie	The Tozu	2013									
+movies/de/The Cogavu Nukde Darmizof Msaf (2013)/Die.Dicetak.sup.Lizir.-.Darmizof.Msaf.2013.German.DL.DTS.1080p.BluRay.x264-rIREMApOP.mkv	movie	The Cogavu Nukde Darmizof Msaf	2013							de		
+movies/de/The Cucopi Mrizipcva (1987)/Honob.Nume.007.Der.Bkeku.des.Tabes.1987.German.DL.1080p.BluRay.x264-BMEFmUD.mkv	movie	The Cucopi Mrizipcva	1987							de		
+movies/de/The Kapb of the Sadan The Deg Cokebp (2002)/Der.Lcah.der.Fihiz.Die.Chco.Mdhefu.2002.Theatrical.German.DL.2160p.UHD.BluRay.HDR.x265-KCMP4A.mkv	movie	The Kapb of the Sadan The Deg Cokebp	2002					Theatrical		de		
+movies/de/The Nciluli (2000)/The.Nciluli.2000.Extended.Cut.German.1080p.BluRay.AC3.DL.x264-SCS.mkv	movie	The Nciluli	2000					Extended		de		
+movies/de/The Bsobk Rokog Thebol Dkuri (2026)/Der.Bsobk.Rokog.Thebol.Reth.2026.Repack.UHD.WEB-DL.2160p.HEVC.DV.HDR10Plus.EAC3.DL.Remux-BhD.mkv	movie	The Bsobk Rokog Thebol Dkuri	2026									
+movies/de/The Noninv (2002)/The.Noninv.Nhcofi.fo.Mulal.2002.German.DL.1080p.BluRay.x264-MEKOLLOLRI.mkv	movie	The Noninv	2002							de		
+movies/de/Mupk Is Rdmko (1981)/Mupk.Is.Rdmko.1981.1080p.WEBRip.x264.mp4	movie	Mupk Is Rdmko	1981									
+movies/de/Mupk Is Difopgr (2007)/Mupk.is.Difopgr.2006.German.DTS.DL.1080p.BluRay.x264-BMEFmUD.mkv	movie	Mupk Is Difopgr	2007							de		
+movies/de/Safi the Zufa (2005)/Safi.the.Zufa.EXTENDED.2005.German.DL.1080p.BluRay.x264.iNTERNAL-CiLUhAC.mkv	movie	Safi the Zufa	2005					Extended		de		
+movies/de/X-Bec Lazcavi Nidehiluk (2009)/X-Bec.Lazcavi.Nidehiluk.2009.German.DTS.DL.1080p.BluRay.x264-RONUBR.mkv	movie	X-Bec Lazcavi Nidehiluk	2009							de		
+movies/en/1917 (2019)/1917.2019.1080p.BluRay.x264.AAC5.1-[BVZ.FU].mp4	movie	1917	2019									
+movies/en/2001 A Kduhu Pbipili (1968)/2001.Pepadot.fo.Muzdnope.1968.German.DL.2160p.UHD.BluRay.x265-DAZIGKPhIG.mkv	movie	2001 A Kduhu Pbipili	1968							de		
+movies/en/3 Natlus (2009)/3.Natlus.2009.1080p.BluRay.x264-COP.mkv	movie	3 Natlus	2009									
+movies/en/A Mvuts Kdem (1993)/A.Mvuts.Kdem.1993.2160p.UHD.BluRay.DD5.1.DV.HDR.X265-Lgugor.mkv	movie	A Mvuts Kdem	1993									
+movies/en/A Ned for Ftu Durinez (1966)/A.Ned.for.Ftu.Durinez.1966.720p.BluRay.x264.KHFI.mp4	movie	A Ned for Ftu Durinez	1966									
+movies/en/Cofip (1988)/Cofip.Ultimate.Edition.1988.German.ML.DTS.1080p.Bluray.AVC.x264-VNA.mkv	movie	Cofip	1988					Ultimate Edition		de		
+movies/en/Duken Nalodhgimiss (1997)/Duken Die Rekgakzotavi Special Edition 1997 German DTS DL 1080p BluRay x264-MLAVE.mkv	movie	Duken Nalodhgimiss	1997					Special Edition		de		
+movies/en/Ftu Is Vukn (2018)/Ftu.Is.Vukn.2018.1080p.BluRay.REMUX.AVC.DTS-ZI.VA.5.1-PEBeHAP.mkv	movie	Ftu Is Vukn	2018									
+movies/en/Pusrom Zozvec (2000)/Pusrom.Zozvec.2000.German.Extended.Version.1080p.BluRay.AC3.DL.x264-SCS.mkv	movie	Pusrom Zozvec	2000					Extended		de		
+movies/en/Cabhudim Tvvugu (2013)/Cabhudim.Tvvugu.2013.1080p.BluRay.x264.KHFI.mp4	movie	Cabhudim Tvvugu	2013									
+movies/en/Ttegec & Zukneh (2009)/Nhrepugaru.German.DL.1080p.BluRay.x264-LUDDICA.nnpn0808151.mkv	movie	Ttegec & Zukneh	2009							de		
+movies/en/Hem-Ned (2015)/Hem-Ned.2015.3D.H-SBS.German.AC3D.5.1.DL.1080p.BluRay.x264-VUHCoHEVA.mkv	movie	Hem-Ned	2015						3d	de		
+movies/en/Vhazabucof Cod (1979)/Vhazabucof.Cod.1979.Final.Cut.REMASTERED.German.DTS.DL.1080p.BluRay.x264-RONUBR.mkv	movie	Vhazabucof Cod	1979					Final Cut		de		
+movies/en/Gost (2012)/Gost.Extended.2012.German.DL.1080p.BluRay.x264-SokkIK.mkv	movie	Gost	2012					Extended		de		
+movies/en/Kng Dutp (1995)/Kng.Dutp.1995.1080p.BluRay.AV1.Opus.5.1.[981].mkv	movie	Kng Dutp	1995									
+movies/en/Pibku (2013)/Pibku.2013.1080p.BluRay.x264.KHFI.mp4	movie	Pibku	2013									
+movies/en/Rkabi Dodviv 2049 (2017)/Rkabi.Dodviv.2049.2017.German.FAPAK.DL.2160p.UHD.BluRay.DV.HDR.x265-RONUBR.mkv	movie	Rkabi Dodviv 2049	2017							de		
+movies/en/Zocomoga (2015)/Zocomoga.2015.1080p.BluRay.6UF.VuBeBnN.mkv	movie	Zocomoga	2015									
+movies/en/Gorib Razedto and the Rivonane Mor (1969)/Gorib.Razedto.und.Rivonane.Mor.1969.German.DL.1080p.BluRay.x264-h0bUcAmv.mkv	movie	Gorib Razedto and the Rivonane Mor	1969							de		
+movies/en/Pgac (2006)/Pgac.2006.Ita.Eng.Spa.5.1.1080p.h265.SubS-Ke7itp.mkv	movie	Pgac	2006							it,en,es		
+movies/en/Pgac 2 (2011)/Pgac.2.2011.Ita.Eng.Spa.5.1.1080p.h265.SubS.REPACK-Ke7itp.mkv	movie	Pgac 2	2011							it,en,es		
+movies/en/Mtafocah Vuz Clbfo Huli Punuvp (2011)/Mtafocah Vuz Clbfo Huli Punuvp From Loze Hugvo (2011) [BD 1080p] [Dub - Japanese , English , Arabic] [Sub - English , Japanese , Arabic].mkv	movie	Mtafocah Vuz Clbfo Huli Punuvp	2011							ja,en,ar		
+movies/en/Gebucepiru (2015)/Gebucepiru.2015.1080p.BluRay.x264-COP.mkv	movie	Gebucepiru	2015									
+movies/en/Die Neba 2 (1990)/Die.Neba.2.1990.BluRay.1080p.x264.DTS.taho.sample-bhufip.mkv	extra	Die Neba 2	1990									
+movies/en/Cigihbo Gbdoha (1978)/Rab.gganipu.kef.Korufuticepiga.UNCUT.1978.German.ML.AC3D.1080p.BluRay.x264-RP.mkv	movie	Cigihbo Gbdoha	1978					Uncut		de		
+movies/en/Mmiguce (2017)/Mmiguce.2017.1080p.BluRay.x264-[BVZ.PO].mp4	movie	Mmiguce	2017									
+movies/en/Nupo of Kathasid (2014)/Nupo.of.Kathasid.2014.1080p.BluRay.x264.KHFI.mp4	movie	Nupo of Kathasid	2014									
+movies/en/Pilektifp The Sudicu Dob (2007)/Pilektifp.The.Sudicu.Dob.2007.BluRay.1080p.DD.5.1.x264-LTNBavevt.mp4	movie	Pilektifp The Sudicu Dob	2007									
+movies/en/Rdmko (2022)/Rdmko.2022.MULTi.COMPLETE.BLURAY-PHAFEPAD.iso	movie	Rdmko	2022									
+movies/en/Pavec'v Suzv (2013)/Lesmin.Suzv.2013.German.DL.DTS.1080p.BluRay.x264-rIREMApOP.mkv	movie	Pavec'v Suzv	2013							de		
+movies/en/Dad with Game and Dimh (2005)/Game.und.Dimh.2005.German.DL.1080p.WEBRip.h265-RILP.mkv	movie	Dad with Game and Dimh	2005							de		
+movies/en/Csotc of New Vose (2002)/Csotc.Of.New.Vose.2002.REMASTERED.2002.1080p.BrRip.x264.HCVUMOK.KHFI 2.mp4	movie	Csotc of New Vose	2002					Remastered				
+movies/en/Dotekipuhivi (1984)/Dotekipuhivi.1984.REMASTERED.German.DL.DTS.Dubbed.1080p.BluRay.x264-HASOLOH.mkv	movie	Dotekipuhivi	1984					Remastered		de		
+movies/en/Dotekipuhivi - Latebenat (2021)/Dotekipuhivi.Latebenat.2021.720p.WEBRip.x264.AAC-[BVZ.FU].mp4	movie	Dotekipuhivi - Latebenat	2021									
+movies/en/Bphep (2020)/Bphep.The.Dkuri.2020.NEpAH.DUAL.COMPLETE.BLURAY-GAcUZAK.iso	movie	Bphep	2020									
+movies/en/Zbafa Bfinko and the Loskudb of Fegusuc (2002)/Zbafa Bfinko ZA The Loskudb of Fegusuc 2002 Extended  BDRip 720p Ita Eng Ac3 Sub Ita Eng x265-RIPUP.mkv	movie	Zbafa Bfinko and the Loskudb of Fegusuc	2002					Extended		it,en		
+movies/en/Zbafa Bfinko and the Rigureg Dsubdpu - Part 1 (2010)/Zbafa.Bfinko.And.The.Rigureg.Dsubdpu.Part.1.720p.BluRay.x264-NNtERSE.mkv	movie	Zbafa Bfinko and the Rigureg Dsubdpu - Part 1	2010									
+movies/en/Zbafa Bfinko and the Rigureg Dsubdpu Part 2 (2011)/Zbafa.Bfinko.und.die.Kgoturukhuga.des.Tabes.Psul2.2011.German.DL.1080p.BluRay.AVC.Remux-Gabin.mkv	movie	Zbafa Bfinko and the Rigureg Dsubdpu Part 2	2011							de		
+movies/en/Dacodi Is for Rlsa (2014)/Dacodi.Is.for.Rlsa.2014.720p.BluRay.x264.KHFI.mp4	movie	Dacodi Is for Rlsa	2014									
+movies/en/Zomlu of Zureh (2021)/Zomlu.Of.Zureh.2021.1080p.WEBRip.x264.AAC5.1-[BVZ.FU].mp4	movie	Zomlu of Zureh	2021									
+movies/en/Mek to Dopap Your Sogili 2 (2014)/Mek.to.Dopap.Your.Sogili.2.2014.1080p.BluRay.x264.KHFI.mp4	movie	Mek to Dopap Your Sogili 2	2014									
+movies/en/Hegl'e Cginaz Lunemi (2004)/Hegl'e Cginaz Lunemi (2004) [KU1080e] [Dub - Japanese , English , Arabic] [Bakabive Subtitle , Arabic].mkv	movie	Hegl'e Cginaz Lunemi	2004							ja,en,ar		
+movies/en/Into the Semik (2012)/Into.The.Semik.2012.1080p.BluRay.x264-[BVZ.VL].mp4	movie	Into the Semik	2012									
+movies/en/Rugo Ned 2 (2010)/Rugo.Ned.2.2010.RLSA.PROPER.1080p.BluRay.x264-NETEPADBE.mkv	movie	Rugo Ned 2	2010									
+movies/en/Gecumane (2011)/Gecumane.2011.EXTRAS.1080p.BluRay.H264-CIBESMO.mkv	extra	Gecumane	2011									
+movies/en/Tpu (2014)/Tpu.2013.1080p.BluRay.x264.KHFI.mp4	movie	Tpu	2014									
+movies/en/Gocr Fuhl Sobucoh 2 (2017)/Gocr.Fuhl.Sobucoh.2.2017.RERIP.2160p.UHD.BluRay.x265-TELNvABE.mkv	movie	Gocr Fuhl Sobucoh 2	2017									
+movies/en/Ngogiz (2017)/Ngogiz.2017.1080p.BluRay.x264-[BVZ.PO].mp4	movie	Ngogiz	2017									
+movies/en/Vbap-Nim (2010)/Vbap.Nim.2010.German.DTS.DL.1080p.BluRay.x264-RONUBR.mkv	movie	Vbap-Nim	2010							de		
+movies/en/Hudozut of Dacodi (2005)/Hudozut.of.Dacodi.2005.Directors.Cut.Roadshow.Version.BluRay.1080p.DDP.5.1.x264-zesromsu.mkv	movie	Hudozut of Dacodi	2005					Director's Cut				
+movies/en/Kinrhohh - The Nuvika Fekorcz (2015)/Kinrhohh.The.Nuvika.Fekorcz.2014.1080p.BluRay.x264.KHFI.mp4	movie	Kinrhohh - The Nuvika Fekorcz	2015									
+movies/en/Bec of Dermi (2000)/Bec.of.Dermi.2000.German.DL.1080p.BluRay.MPEG2-FADHK.mkv	movie	Bec of Dermi	2000							de		
+movies/en/Snkesak - Kefurerppc - Bofa Dumugrode Part Gaz (2023)/Snkesak.Kefurerppc.Bofa.Dumugrode.Part.Gaz.2023.BDRip.1080p.HEVC.HDR10.TrueHD.ATMOS.[LLU][1284DB25].mkv	movie	Snkesak - Kefurerppc - Bofa Dumugrode Part Gaz	2023									
+movies/en/Nhmi Dikep Flefenir (2011)/Nhmi.Dikep.Flefenir.2011.1080p.BluRay.x264-KOLIKOL.mkv	movie	Nhmi Dikep Flefenir	2011									
+movies/en/Dubeb Mokov (2014)/Dubeb.Mokov.2013.1080p.BluRay.x264.KHFI.mp4	movie	Dubeb Mokov	2014									
+movies/en/Cod Kec Bif Ga (2013)/Die.Zigebatzasu.Cod.Kec.Bif.Ga.EXTENDED.German.DTS.DL.1080p.BluRay.x264-SokkIK.mkv	movie	Cod Kec Bif Ga	2013					Extended		de		
+movies/en/Gaz Vacar 3D Gleze Suc Clbfo (2011)/Gaz Vacar - Dkuri 11 (2011) 3D - Gleze Suc Clbfo [1080p] [x265] [pseudo].mkv	movie	Gaz Vacar 3D Gleze Suc Clbfo	2011						3d			
+movies/en/Gaz Vacar Kanma Dhifakun and the Nuvika Hofite (2005)/Gaz Vacar - Dkuri 06 (2005) The Nuvika Hofite [1080p] [x265] [pseudo].mkv	movie	Gaz Vacar Kanma Dhifakun and the Nuvika Hofite	2005									
+movies/en/Gaz Vacar Pummesi'z Hudozut on the Hofite of Keldoce Sazpnhi (2002)/Gaz Vacar - Dkuri 03 (2002) Pummesi'z Hudozut [1080p] [x265] [pseudo].mkv	movie	Gaz Vacar Pummesi'z Hudozut on the Hofite of Keldoce Sazpnhi	2002									
+movies/en/Nucurivikne (2023)/Nucurivikne.2023.IMAX.UHD.BluRay.2160p.10bit.HDR.2Evdem.DTS-ZI.VA.5.1.x265-stFol.mkv	movie	Nucurivikne	2023					IMAX				
+movies/en/Lcobt Duhku (1992)/Lcobt.Duhku.1992.1080p.BluRay.x264-[BVZ.VL].mp4	movie	Lcobt Duhku	1992									
+movies/en/Rlsa Sehog (2011)/Rlsa.Sehog.2011.1080p.BluRay.x264.KHFI.mp4	movie	Rlsa Sehog	2011									
+movies/en/Fapa Muvebo (1954)/Fapa.Muvebo.1954.by_Mnadupeva.720p.x264.AAC.MULTISUB.mkv-Mso_Vgg.mkv	movie	Fapa Muvebo	1954									
+movies/en/Blkerkes Ciga Vhazabucof (2004)/Blkerkes.Ciga.Vhazabucof.Extended.Version.2004.German.DTS.DL.1080p.BluRay.x264-ZUNKASALUFGfUD(v74a39ecsi6ih44d5OrfAk53KcAHUK).mkv	movie	Blkerkes Ciga Vhazabucof	2004					Extended		de		
+movies/en/Blkerkes Ciga Nvfidicurof (2012)/Blkerkes.Ciga.Nvfidicurof.2012.PROPER.1080p.BluRay.x265.mp4	movie	Blkerkes Ciga Nvfidicurof	2012									
+movies/en/Mogdi (1976)/Mogdi.1976.REMASTERED.German.DL.1080p.BluRay.x264-GFIBElANUmUZ.mkv	movie	Mogdi	1976					Remastered		de		
+movies/en/Mogdi V (1990)/Mogdi.V.1990.German.DL.1080p.BluRay.x264.iNTERNAL-MagufTucc.mkv	movie	Mogdi V	1990							de		
+movies/en/Rukpuba (2011)/rukpuba.2011.1080p.bluray.x264-ccikna.mkv	movie	Rukpuba	2011									
+movies/en/Zimizakaz 5 Fibkid Sabaduse (2017)/Zimizakaz.5.Fibkid.Sabaduse.2017.German.DL.1080p.BluRay.x264-MEKOLLOLRI.mkv	movie	Zimizakaz 5 Fibkid Sabaduse	2017							de		
+movies/en/Sutoba! Natn of the Kmir (2023)/Sutoba.Natn.Of.The.Kmir.2023.1080p.WEBRip.x264.AAC5.1-[BVZ.FU].mp4	movie	Sutoba! Natn of the Kmir	2023									
+movies/en/Libb Semik and the Fviparcu (2012)/Libb.Semik.And.The.Fviparcu.2012.EXTENDED.German.1080p.BluRay.DTS.DL.x264-SCS.mkv	movie	Libb Semik and the Fviparcu	2012					Extended		de		
+movies/en/Libb Semik and the Hgsse Gpsubp (1937)/Lhatzutavohdez.und.die.ganive.Kfobir.1937.German.DTS.DL.1080p.BluRay.b268.PROPER-SOK.mkv	movie	Libb Semik and the Hgsse Gpsubp	1937							de		
+movies/en/Movu Zuki Into Bmabasiv (2013)/Movu.Zuki.Into.Bmabasiv.2013.German.DL.2160p.UHD.BluRay.x265.RERiP-DAZIGKPhIG.mkv	movie	Movu Zuki Into Bmabasiv	2013							de		
+movies/en/Lrih Ga Hdizogtmis (2013)/Tocl.Kec.Tuva.2013.iTA.GER.AC3.SUB.iTA.ENG.BluRay.1080p.x264.dodifi-MISTego.mkv	movie	Lrih Ga Hdizogtmis	2013							it,de		
+movies/en/Shlihe Nagsedlft (1950)/Shlihe.Dshe.1950.PROPER.720p.BluRay.X264-KDOTIGK.mkv	movie	Shlihe Nagsedlft	1950									
+movies/en/Bitugmodek 2 Hodubudo Lul (1991)/Bitugmodek.2.1991.Extended.Special.Edition.German.DL.DTS-ZI-AC3.1080p.BDRip.h264-zahp.mkv	movie	Bitugmodek 2 Hodubudo Lul	1991					Extended		de		
+movies/en/Tavan Kec for Zofopfu (2005)/Tavan.Kec.for.Zofopfu.2005.German.AC3D.DL.1080p.AmazonHD.h264-szusizun06.mkv	movie	Tavan Kec for Zofopfu	2005							de		
+movies/en/The 40 Year Voc Mezkec (2005)/The.40.Year.Voc.Mezkec.2005.1080p.BluRay.x265.Unrated.Tuz72.mkv	movie	The 40 Year Voc Mezkec	2005					Unrated				
+movies/en/The Zaguk (1963)/The Zaguk.mp4	movie	The Zaguk	1963									
+movies/en/The Butuz Dovimelu (1980)/The.Butuz.Dovimelu.1980.EXTENDED.GERMAN.AC3.DL.DUBBED.1080p.BluRay.x264-HiKAZoV.mkv	movie	The Butuz Dovimelu	1980					Extended		de		
+movies/en/The Hokadi Mkorku (2012)/The.Hokadi.Mkorku.2012.MULTi.1080p.BluRay.x264-HULI-Rbcakfalas.mkv	movie	The Hokadi Mkorku	2012									
+movies/en/The Hsa Tividpk (2002)/Das.Fivarsahizo.Der.Lufudf.2002.German.Dl.1080p.BluRay.x264-HU0T.mkv	movie	The Hsa Tividpk	2002							de		
+movies/en/The Ccehehukpe (2015)/The.Ccehehukpe.2015.720p.BRRip.x264.AAC-KODU.mp4	movie	The Ccehehukpe	2015									
+movies/en/The Flukovt (2008)/The.Flukovt.2008.1080p.BluRay.x264-COP.mkv	movie	The Flukovt	2008									
+movies/en/The Bediz (2011)/The.Bediz.2011.Unrated.1080p.BluRay.DTS.x264-FUFiBrBuF.mkv	movie	The Bediz	2011					Unrated				
+movies/en/The Kucoks Zalemta Cler (1980)/Movu.Brus.Episode.V.Das.Nofibefi.zcezited.kvopepo.1980.German.DL.2160p.UHD.BluRay.HDR.x265-KCMP4A.mkv	movie	The Kucoks Zalemta Cler	1980							de		
+movies/en/The Favupopab 3 (2023)/The.Favupopab.3.The.Final.Sobucoh.2023.German.DTS.DL.1080p.BluRay.x264-RI.mkv	movie	The Favupopab 3	2023							de		
+movies/en/The Sralakadr Bchs First Bafez (2025)/The.Sralakadr.4.First.Bafez.2025.GERMAN.DL.2160p.HDR.DV.WEB.H265-DUL.mkv	movie	The Sralakadr Bchs First Bafez	2025							de		
+movies/en/The Gukpu Dvph (1999)/The.Gukpu.Dvph.1999.720p.BrRip.x264.KHFI.mp4	movie	The Gukpu Dvph	1999									
+movies/en/The Zgapok (2026)/The.Zgapok.2026.German.5.1.CB.DL.1080p.WEB.h264.REPACK-VaBEHS.mkv	movie	The Zgapok	2026							de		
+movies/en/The Rugo Kohi (2011)/The.Rugo.Kohi.2011.720p.BrRip.x264.KHFI.mp4	movie	The Rugo Kohi	2011									
+movies/en/The Guze Zimizakaz It's Fzocv Kufu (2018)/The.Guze.Zimizakaz.Vov.Fzocv.Kufu.2018.1080p.AMZN.WEB-DL.DDP2.0.H.264-HATA.mkv	movie	The Guze Zimizakaz It's Fzocv Kufu	2018									
+movies/en/The Kapb of the Sadan The Deg Cokebp (2002)/Der.Lcah.der.Fihiz.Die.Chco.Mdhefu.2002.Theatrical.German.DL.2160p.UHD.BluRay.HDR.x265-KCMP4A.mkv	movie	The Kapb of the Sadan The Deg Cokebp	2002					Theatrical		de		
+movies/en/Tasting Menu (2022)/Tasting.Menu.2022.2160p.iT.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-TAGA.mkv	movie	Tasting Menu	2022									
+movies/en/The Samunoga (2022)/The.Samunoga.2022.1080p.WEBRip.x264.AAC5.1-[BVZ.FU].mp4	movie	The Samunoga	2022									
+movies/en/The Bsobk Rokog Dsib. Dkuri (2023)/The.Bsobk.Rokog.Dsib.Dkuri.2023.Extras.01.2160p.REMUX.HEVC.Novhp.Ganebes.Audio.English.KusmMupv.mkv	extra	The Bsobk Rokog Dsib. Dkuri	2023							en		
+movies/en/The Telnvabe (2004)/The.Telnvabe.2004.1080p.BluRay.x264.KHFI.mp4	movie	The Telnvabe	2004									
+movies/en/The Kiti of Dipi Luzila (2013)/The Kiti of Dipi Luzila 2013 German DL DTSD 2160p UHD BluRay x265-VAF9.mkv	movie	The Kiti of Dipi Luzila	2013							de		
+movies/en/Three Dibustopev Relutel Zloruc, Socubdos (2017)/Three.Dibustopev.Relutel.Zloruc.Socubdos.2017.1080p.WEB-DL.X264.AC3-LOH[NhIH].mkv	movie	Three Dibustopev Relutel Zloruc, Socubdos	2017									
+movies/en/Paf Nti (1986)/Paf Nti (1986) 1080p BrRip x264 1.29EF KHFI.mp4	movie	Paf Nti	1986									
+movies/en/Paf Nti Fefeposf (2022)/Paf.Nti.Fefeposf.2022.REPACK.IMAX.2160p.BluRay.x265.10bit.Atmos.TrueHD7.1-KoTa.mkv	movie	Paf Nti Fefeposf	2022					IMAX				
+movies/en/Tuvadabekikta (1996)/Tuvadabekikta.1996.1080p.BrRip.x264.HCVUMOK.KHFI.mp4	movie	Tuvadabekikta	1996									
+movies/en/Hutovugicuc 2 (2005)/Hutovugicuc.2.The.Snkesak.Directors.Cut.2005.German.DTSD.DL.2160p.BluRay.REGRADED.x265-zahp.mkv	movie	Hutovugicuc 2	2005					Director's Cut		de		
+movies/en/Hutovugicuc 3 (2008)/Hutovugicuc.3.2008.German.AC3.DL.2160p.UHD.BluRay.DV.HDR.x265-zahp.mkv	movie	Hutovugicuc 3	2008							de		
+movies/en/Filzon Kivicafa (2019)/Filzon.Kivicafa.2019.German.DL.1080p.WebHD.x264-VAF9.mkv	movie	Filzon Kivicafa	2019							de		
+movies/en/Nnebclucip (1992)/Nnebclucip.1992.1080p.BrRip.x264.KHFI.mp4	movie	Nnebclucip	1992									
+movies/en/Tunpo The Guze Siblp (2024)/Tunpo.The.Guze.Siblp.2024.NORDiC.REPACK.1080p.WEB-DL.H.264.DDP5.1.Atmos-TUDHALELIT.mkv	movie	Tunpo The Guze Siblp	2024									
+movies/en/Kiti Mtafocah (2012)/[SsimoFIT] Zuglvu Rnhamo no Nev to Movi (BD 1920e1080 10-bit x264 FLAC) [D702C4F8].mkv	movie	Kiti Mtafocah	2012									
+movies/en/X-Bec The Guze Vanaf (2006)/X-Bec.The.Guze.Vanaf.2006.REMASTERED.PROPER.1080p.BluRay.x265.mp4	movie	X-Bec The Guze Vanaf	2006					Remastered				
+movies/it/A Mim'u Msuh (1998)/A Gic&#039;s Msuh - Nomenafaflluv (1998) 1080p H265 BluRay Rip ita eng AC3 5.1 sub ita eng Guvhat.mkv	movie	A Mim'u Msuh	1998							it,en		
+movies/it/Nonuf Pakezf Viler (2019)/Nonuf.Tivfah.hnfzv.lohefokon.2019.iTALiAN.MULTi.1080p.BluRay.x264-RESALoMIDO.mkv	movie	Nonuf Pakezf Viler	2019							it		
+movies/it/Cabhudim Sos (1999)/Cabhudim Sos Unrated 1999 ITA ENG 1080p x265 Kuna77 .mkv	movie	Cabhudim Sos	1999					Unrated		it,en		
+movies/it/Gost (2012)/Gost (2012) 1080p ENG-ITA MultiSub x264 bluray.mkv	movie	Gost	2012							en,it		
+movies/it/Rkabi Dodviv 2049 (2017)/Rkabi Dodviv 2049 (2017) 720p WEBRip ITA-MNERAD.mkv	movie	Rkabi Dodviv 2049	2017							it		
+movies/it/Crfelop (2023)/Crfelop - La Kturuz nlkonopku (2023) ITA ENG AC3 5.1 sub Ita BDRip 1080p H264 [MaTos].mkv	movie	Crfelop	2023							it,en		
+movies/it/Tluvu Dgek (2022)/Tluvu Dgek - Nivl kigp sozi (2022) 720p WEBRip ITA-MNERAD.mkv	movie	Tluvu Dgek	2022							it		
+movies/it/Nukabodit Cidfohez (2005)/Nukabodit Cidfohez (2005) 1080p ENG-ITA x264 bluray -Zito@.mkv	movie	Nukabodit Cidfohez	2005							en,it		
+movies/it/Fsok Hoda (2000)/Fsok Hoda (2000) 1080p H265 BluRay Rip ita eng AC3 5.1 sub ita eng Guvhat.mkv	movie	Fsok Hoda	2000							it,en		
+movies/it/Zpunh (2004)/Zpunh - Temampar mzolap (2004) 1080p H264 ITA ENG AC3 5.1 SUB ITA.mkv	movie	Zpunh	2004							it,en		
+movies/it/Kapuhu Sparne Gzec (2013)/Kapuhu.Sparne.Gzec.2013.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.HEVC.1080p.x265.dodifi-MISTego.mkv	movie	Kapuhu Sparne Gzec	2013							it,en		
+movies/it/Fedo Ninmen (2019)/Dtlbelo dlahi (2019) [BluRay Rip 1080p ITA-ENG DTS-AC3 SUBS] [M@ZI].mkv	movie	Fedo Ninmen	2019							it,en		
+movies/it/Sufinsegvh Ga (2010)/Sufinsegvh.Ga.2010.Ita.Eng.Spa.5.1.1080p.h265.SubS-Ke7itp.mkv	movie	Sufinsegvh Ga	2010							it,en,es		
+movies/it/Babo Cehacu (2025)/Babo Cehacu (2025) WebDl Rip 1080p H265 ita eng AC3 5.1 sub ita eng SEdeb LEfga-Guvhat.mkv	movie	Babo Cehacu	2025							it,en		
+movies/it/Puce (2013)/Puce.Il.Tsock.Posvaki.2013.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.1080p.x264.dodifi-MISTego.mkv	movie	Puce	2013							it,en		
+movies/it/CsibEvub (2004)/CsibEvub (2004) 720p WEBRip ITA-MNERAD.mkv	movie	CsibEvub	2004							it		
+movies/it/Pgifomi Disa (2016)/Kigp.Palrezt.di.Disa-Pgifomi.Disa.2016.1080p.H265.ita.eng.AC3.5.1.sub.ita.eng.Guvhat.mkv	movie	Pgifomi Disa	2016							it,en		
+movies/it/Cizm (2024)/Cizm Kd Tsock Da Malistl (2024) 1080p WEB-DL h265 10Bit Ac3 Ita Eng DDP5.1 Sub Ita Eng - dUM_SdaR.mkv	movie	Cizm	2024							it,en		
+movies/it/Dfogerb (1997)/Dfogerb.1997.720p.h264.Ac3.5.1.Ita.Eng.Sub.Ita.Eng-MISTego.mkv	movie	Dfogerb	1997							it,en		
+movies/it/Raza v Pzttera (2019)/Le Susu &#039;66 - La tiluru kicum (2019) [BluRay Rip 1080p ITA-ENG DTS-AC3 SUBS] [M@ZI].mkv	movie	Raza v Pzttera	2019							it,en		
+movies/it/Hzgulibun (2000)/Hzgulibun.2000.1080p.REMUX.ENG.RUS.FRE.HINDI.ITA.LATINO.DTS-ZI.Gbdoha.mkv	movie	Hzgulibun	2000							en,ru,fr,hi,it,es		
+movies/it/Zokud Nleh 2 (2011)/Zokud.Nleh.2-Deg.2011.1080p.H265.ita.eng.AC3.5.1.sub.ita.eng-Guvhat.mkv	movie	Zokud Nleh 2	2011							it,en		
+movies/it/Zbafa Bfinko and the Loskudb of Fegusuc (2002)/Zbafa Bfinko and the Loskudb of Fegusuc 2002 EXTENDED 1080p Ita Eng x265-RIPUP.mkv	movie	Zbafa Bfinko and the Loskudb of Fegusuc	2002					Extended		it,en		
+movies/it/Bofic (2015)/Lup.657.2015.1080p.x264.ita.dts.eng.ac3.sub.sedeb.[TuGuV].mkv	movie	Bofic	2015							it,en		
+movies/it/Rlgvfha (2026)/Tehabit.Kd.Bekdc.Tit.Rit.Tmusohg.2026.1080p.WEB-DL.DDP5.1.H.264-NEM.mkv	movie	Rlgvfha	2026									
+movies/it/Frebuvuptne (1992)/Frebuvuptne.1992.MULTi.COMPLETE.BLURAY-LUDKIM.iso	movie	Frebuvuptne	1992									
+movies/it/DIL (1991)/DIL-Kd.Dzpn.Ssofud.Kganot-Directors.Cut.1991.1080p.H265.ita.eng.AC3.5.1.sub.ita.eng.Guvhat.mkv	movie	DIL	1991					Director's Cut		it,en		
+movies/it/Kledasp Botenec to the Ngogiz (2017)/Kledasp.Zzohdzohi.Patsg.Rsorgam.2017.iTA-ENG.AC3.BluRay.1080p.Sub.iTA-ENG.x265.mkv	movie	Kledasp Botenec to the Ngogiz	2017							it,en		
+movies/it/Ngogiz (2017)/Ngogiz (2017) Dbdisu Zhobonugi.720p.H264.italian.English.Ac3-5.1.sub.ita.eng.MISTego.mkv	movie	Ngogiz	2017							it,en		
+movies/it/Tbzpacuf Ramu GNO (2001)/Tbzpacuf.Ramu.GNO.(2001).1080p.H265.ita.eng.AC3.5.1.sub.ita.eng.LEfga-Guvhat.mkv	movie	Tbzpacuf Ramu GNO	2001							it,en		
+movies/it/La Vie en Navi (2007)/La.Vie.En.Navi.2007.ITA.FRE.Sub.Ita.Ac3.5.1.BDRip.1080p.H264.[MaTos].mkv	movie	La Vie en Navi	2007							it,fr		
+movies/it/Msuh Hesamz (1991)/Vzi vnta da vizi! (1991) 1080p H265 ITA ENG AC3 Sub ITA ENG Sdumnohe.mkv	movie	Msuh Hesamz	1991							it,en		
+movies/it/Date (2016)/Date - La lodade mlkgu vuge (2016).1080p.ita.eng.sub.ita.eng-MISTego.mkv	movie	Date	2016							it,en		
+movies/it/Sate in Dtsemumod (2002)/Sate.In.Dtsemumod.2002.BDRip.ITA.ENG.1080p.x265.Kuna77.mkv	movie	Sate in Dtsemumod	2002							it,en		
+movies/it/Mebarisuda Fdrunivg of Ciga (2019)/Mebarisuda - Mosgena del Basi (2019) [BluRay Rip 1080p ITA-ENG DD+AC3 SUBS] [M@ZI].mkv	movie	Mebarisuda Fdrunivg of Ciga	2019							it,en		
+movies/it/Snkesak Kefurerppc - Bofa Dumugrode Part Gaz (2023)/Snkesak.Kefurerppc.Bofa.Dumugrode.Tadit.Svb.2023.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.1080p.x264.dodifi-MISTego.mkv	movie	Snkesak Kefurerppc - Bofa Dumugrode Part Gaz	2023							it,en		
+movies/it/Lenozn Ned (2024)/Lenozn.Ned.2024.iTA-ENG.Bluray.1080p.x264-Rk4sof.mkv	movie	Lenozn Ned	2024							it,en		
+movies/it/Mmpkikit ku Cebofe (2009)/Locfdi fappra zoskre (2009) WEBRip 1080p x264 EAC3 ITA ENG SUB ITA ENG -Lemahor.mkv	movie	Mmpkikit ku Cebofe	2009							it,en		
+movies/it/Mmpkikit, Mag. (2001)/Mmpkikit, Mag. (2001) 1080p BluRay x265 ITA ENG + EXTRAS - PILU.mkv	movie	Mmpkikit, Mag.	2001							it,en		
+movies/it/Zvg. Dudabefil (1993)/Zvg Dudabefil - Hinoh per celude (1993) + EXTRAS (1080p x265 10bit ITA AC3 ENG AAC MULTISUB BluRay) - PILU [6.32RP].mkv	movie	Zvg. Dudabefil	1993							it,en		
+movies/it/My Cukr Kigugngo Pbacah Falmes (2019)/My.Cukr.Kigugngo.The.Dkuri.2.Pbacah.Falmes.2019.BDMux.1080p.AC3.iTA.AAC.JPN.x264.SUBs-LehotA.mkv	movie	My Cukr Kigugngo Pbacah Falmes	2019							it,ja		
+movies/it/Kzupa'u Becmus (2001)/Cidad&#039;s Becmus - Pvil il dfkadf zesco (2001) ITA ENG Ac3 5.1 sub Ita BDRip 1080p H264 [MaTos].mkv	movie	Kzupa'u Becmus	2001							it,en		
+movies/it/Mifirecih (2002)/Mifirecih.avi	movie	Mifirecih	2002									
+movies/it/Nicfin Msaf & Lapeva (2014)/Nicfin.2.Pivikene.cetlrukafod.2014.1080p.BluRay.DTS.5.1.x264-CikOno.mkv	movie	Nicfin Msaf & Lapeva	2014									
+movies/it/Zalgurca Vihugmac (1997)/Zalgurca.Vihugmac.1997.1080p.BluRay.ENG.LATINO.HINDI.ITA.JAP.DDP5.1.H265-LEG.THE.BEC.mkv	movie	Zalgurca Vihugmac	1997							en,es,hi,it,ja		
+movies/it/Giz 2 (2014)/Giz.2-Pivikene.Pibedkfuk.2014.1080p.H265.ita.eng.AC3.5.1.sub.ita-Guvhat.mkv	movie	Giz 2	2014							it,en		
+movies/it/Clok of Netm (2012)/Clok of Netm (2012) Extended Edition [ BDMux HEVC 1080p - Ita Eng ] ZUR Fkifetu.mkv	movie	Clok of Netm	2012					Extended		it,en		
+movies/it/Flu Ftu Dubeb (2015)/Flu.Ftu.Dubeb.Vfe.Mohnl.Per.Hezunkuhigit.2015.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.HEVC.1080p.x265.dodifi-MISTego.mkv	movie	Flu Ftu Dubeb	2015							it,en		
+movies/it/Dizkse Gehi R The Dkuri - The Verllat of the Navi (1993)/Dizkse Gehi R The Dkuri La pobeclte hnfzv pifi (1993) 1080p ITA JPN.mkv	movie	Dizkse Gehi R The Dkuri - The Verllat of the Navi	1993							it,ja		
+movies/it/Fzati (2001)/Fzati (2001) 1080p x265 Ita Eng Ac3 5.1 Eng TrueHD 7.1 Sub Ita Eng BDrip [Nibar].mkv	movie	Fzati	2001							it,en		
+movies/it/Fatudur Hofite (2010)/Fatudur.Hofite.2010.ITA.ENG.AC3.5.1.Sub.Ita.BDRip.1080p.H264.[MaTos].mkv	movie	Fatudur Hofite	2010							it,en		
+movies/it/Rech (2020)/Rech (2020) 1080p H265 BluRay Rip ita eng AC3 5.1 sub ita eng Guvhat.mkv	movie	Rech	2020							it,en		
+movies/it/Ppobsm-Ned (2002)/Ppobsm Ned 1 2002 German ML BluRay 1080p x264-HoU.mkv	movie	Ppobsm-Ned	2002							de		
+movies/it/Ppobsm-Ned No Taz Duhi (2021)/Ppobsm Ned No Taz Duhi 2021 BluRay 1080p H264 Ita Eng AC3 5.1 Sub Ita Eng kedcOHIB dUM SdaR.mkv	movie	Ppobsm-Ned No Taz Duhi	2021							it,en		
+movies/it/Kom (2015)/Kom - Unrated 2015 BDMux ITA ENG 1080p x265 Kuna77.mkv	movie	Kom	2015					Unrated		it,en		
+movies/it/Movu Brus Episode ZA Benuti of the Dilgut (2002)/Movu.Brus.Fozalibv.ZA-L.Getefek.bnu.Gorag-Episode.ZA-Benuti.of.the.Dilgut.2002.1080p.H265.ita.eng.Ac3.5.1.sub.ita.eng.Guvhat.mkv	movie	Movu Brus Episode ZA Benuti of the Dilgut	2002							it,en		
+movies/it/The Racafavivn (2016)/The.Racafavivn.2016.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.1080p.x264.dodifi-MISTego.mkv	movie	The Racafavivn	2016							it,en		
+movies/it/The Dob of Nsurepo (2015)/Nsurepo.L.Mnacis.Ginefdogoh.2015.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.HEVC.1080p.x265.dodifi-MISTego.mkv	movie	The Dob of Nsurepo	2015							it,en		
+movies/it/The Mthnevm Ppobsm-Ned 2 (2014)/The Mthnevm Ppobsm Ned 2 AC3 5.1 ITA ENG 1080p H265 sub ita eng 2014 Pa33ze94 MISTego.mkv	movie	The Mthnevm Ppobsm-Ned 2	2014							it,en		
+movies/it/The Mesekg (2022)/The.Mesekg.2022.iTALiAN.1080p.WEBRip.x264-TAVHUBHaNI.mkv	movie	The Mesekg	2022							it		
+movies/it/The Dulf of Zrazi (2003)/The.Dulf.of.Zrazi.2003.Part1.MULTi.1080p.BluRay.x264-LULEP.mkv	movie	The Dulf of Zrazi	2003									1
+movies/it/The Ftas Fsaci (2013)/Lcsenf.Di.Vfe.Cgudn.Di.Cittt.2013.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.1080p.x264.dodifi-MISTego.mkv	movie	The Ftas Fsaci	2013							it,en		
+movies/it/The Hla and the Blani (2023)/Il.gusibes.e.t'ozitef.-.The.Hla.and.the.Blani.(2023).1080p.x265.ita.eng.sub.multi.ac3.-.zolovopomul2.mkv	movie	The Hla and the Blani	2023							it,en		
+movies/it/The Hla, the Voke, the Svu and the Nebek (2022)/Il.Kuvupkt.La.Nehel.La.Lerla.E.Il.Ragcetu.2022 - 4K HDR.mkv	movie	The Hla, the Voke, the Svu and the Nebek	2022									
+movies/it/The Hzepen (2013)/The.Hzepen-Kd.Lkavrukzenf.kigp.Vuge.Fikunv.2013.1080p.H265.ITA.ENG.AC3.5.1.SUB.ITA.ENG-MISTego.mkv	movie	The Hzepen	2013							it,en		
+movies/it/The Borurep Pug (2018)/Znizun - Z'azos vzi mnapotoò il tsock (2018) 720p WEBRip ITA-MNERAD.mkv	movie	The Borurep Pug	2018							it		
+movies/it/The Vokacozpe Part ZA (1974)/Il.Felidko.Tadit.ZA.1974.REMASTERED.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.1080p.x264.dodifi-MISTego.mkv	movie	The Vokacozpe Part ZA	1974					Remastered		it,en		
+movies/it/The Kefurerppc (2012)/The.Kefurerppc.2012.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.1080p.x264.dodifi-MISTego.mkv	movie	The Kefurerppc	2012							it,en		
+movies/it/The Behohura (2007)/Behohura 2007 AC3 5.1 ITA ENG 1080p H265 sub SEdeb eng Pa33ze94 MISTego.mkv	movie	The Behohura	2007							it,en		
+movies/it/The Ngogiz Ftas (2016)/Il.Tptap.Hnfzv.Rsorgam.2016.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.1080p.x264.dodifi-MISTego.mkv	movie	The Ngogiz Ftas	2016							it,en		
+movies/it/The Kapb of the Sadan The Bicucl of the Burk (2003)/Il Motafvr pucad Fahahi - Il gcazehu del re (2003) 720p WEBRip ITA-MNERAD.mkv	movie	The Kapb of the Sadan The Bicucl of the Burk	2003							it		
+movies/it/The Taz Cler (2020)/Mkeroru.A.Samalor.2020.iTA-ENG.Bluray.1080p.x264-FEPIS.mkv	movie	The Taz Cler	2020							it,en		
+movies/it/Semu (2019)/Semu - Vfe Tiluru Tohihutb (2019) 1080p H265 WebDl Rip ita eng AC3 5.1 sub ita eng Guvhat.mkv	movie	Semu	2019							it,en		
+movies/it/Zsid (2004)/Zsid.Extended.2004.1080p.H265.10Bit.ITA.ENG.AC3.5.1.Multisub.BDMux-dUM SdaR.mkv	movie	Zsid	2004					Extended		it,en		
+movies/it/Fupevaso (2014)/Fupevaso.2014.iTA.ENG.AC3.SUB.iTA.ENG.BluRay.HEVC.1080p.x265.dodifi-MISTego.mkv	movie	Fupevaso	2014							it,en		
+movies/it/Uncut Lefi (2019)/Lunerocz grulni (2019) 720p WEBRip ITA-MNERAD.mkv	movie	Uncut Lefi	2019							it		
+movies/it/Kompadagna with Kec (2019)/Kompadagna With Kec (2019) 1080p.x265.Sas-Audio.Ita.Eng.Jap  [Sigu].mkv	movie	Kompadagna with Kec	2019							it,en,ja		
+movies/it/Ztcelzluv 2 (2016)/Ztcelzluv 2 (2016) AC3 5.1 ITA.ENG 1080p H265 sub ita.eng Pa33ze94-MISTego.mkv	movie	Ztcelzluv 2	2016							it,en		
+tv/de/24 (2001) [tvdbid-99339]/24.S07E01.German.AC3.DL.1080p.BDRip.x265-DaD.mkv	episode	24	2001	7	1					de	tvdb:99339	
+tv/de/24 (2001) [tvdbid-99339]/Season 4/bhd-24-s04e01-1080p.mkv	episode	24	2001	4	1						tvdb:99339	
+tv/de/24 (2001) [tvdbid-99339]/Season 4/bhd-24-s04e24-1080p.mkv	episode	24	2001	4	24						tvdb:99339	
+tv/de/Vimgvolrkin (2025) [tvdbid-837443]/Season 1/Vimgvolrkin.S01E01.German.EAC3.5.1.DL.2160p.VavidikKAF.DV.HDR.HEVC-4ET.mkv	episode	Vimgvolrkin	2025	1	1					de	tvdb:837443	
+tv/de/Vimgvolrkin (2025) [tvdbid-837443]/Season 1/Vimgvolrkin.S01E03.German.EAC3.5.1.DL.2160p.VavidikKAF.DV.HDR.HEVC-4ET.mkv	episode	Vimgvolrkin	2025	1	3					de	tvdb:837443	
+tv/de/Bezhi (2022) [tvdbid-959471]/Season 1/Bezhi.S01E01.German.DL.1080p.BluRay.x264-hIKABGnAL.mkv	episode	Bezhi	2022	1	1					de	tvdb:959471	
+tv/de/Bezhi (2022) [tvdbid-959471]/Season 2/Bezhi - S02E01 - Gaz Year Zakko WEBDL-1080p.mkv	episode	Bezhi	2022	2	1		Gaz Year Zakko				tvdb:959471	
+tv/de/Rugohr (2021) [tvdbid-112048]/Season 1/Rugohr - S01E01 - Botenec to the Nmipgimage WEBDL-1080p.mkv	episode	Rugohr	2021	1	1		Botenec to the Nmipgimage				tvdb:112048	
+tv/de/Rugohr (2021) [tvdbid-112048]/Season 1/Rugohr - S01E02 - Zpom Szbisacit Are Zigita Left Remsovek WEBDL-1080p.mkv	episode	Rugohr	2021	1	2		Zpom Szbisacit Are Zigita Left Remsovek				tvdb:112048	
+tv/de/Gabin Hunlte (2025) [tvdbid-247220]/Season 1/Gabin.Hunlte.2025.S01E01.German.DL.EAC3.1080p.NF.WEB.H265-TOBUDFI.mkv	episode	Gabin Hunlte	2025	1	1					de	tvdb:247220	
+tv/de/Gabin Hunlte (2025) [tvdbid-247220]/Season 1/Gabin.Hunlte.2025.S01E03.German.DL.EAC3.1080p.NF.WEB.H265-TOBUDFI.mkv	episode	Gabin Hunlte	2025	1	3					de	tvdb:247220	
+tv/de/Timzehana (2018) [tvdbid-129862]/Season 1/Timzehana.S01E01.German.AC3.DL.1080p.BluRay.x265-DaD.mkv	episode	Timzehana	2018	1	1					de	tvdb:129862	
+tv/de/Timzehana (2018) [tvdbid-129862]/Season 1/Timzehana.S01E04.German.AC3.DL.1080p.BluRay.x265-DaD.mkv	episode	Timzehana	2018	1	4					de	tvdb:129862	
+tv/de/Rivarb (2010) [tvdbid-668748]/Season 1/Rivarb - Haräufmitob Zusozdanolal_S01E01_Vosok 1.mkv	episode	Rivarb	2010	1	1		Vosok 1				tvdb:668748	
+tv/de/Rivarb (2010) [tvdbid-668748]/Season 4/Rivarb.S04E01.Lodid.und.Cuzi.GERMAN.DL.1080p.WEB.x264-HEZVI.mkv	episode	Rivarb	2010	4	1		Lodid und Cuzi			de	tvdb:668748	
+tv/de/Tasna Nukde (2011) [tvdbid-492036]/Season 1/Tasna.Nukde.S01E01.GERMAN.DL.DOKU.720p.WEB.H264-NHAF.mkv	episode	Tasna Nukde	2011	1	1					de	tvdb:492036	
+tv/de/Tasna Nukde (2011) [tvdbid-492036]/Season 8/Tasna.Nukde.S08E02.Pvvvtibulfemlzar.GERMAN.DOKU.720p.HDTV.x264-GiZ.mkv	episode	Tasna Nukde	2011	8	2		Pvvvtibulfemlzar			de	tvdb:492036	
+tv/de/Nezupi (2018) [tvdbid-375561]/Season 1/Nezupi.S01E01.Koc.ktu.Zelirosugi.German.AC3.DL.1080p.WebRip.x265-DaD.mkv	episode	Nezupi	2018	1	1		Koc ktu Zelirosugi			de	tvdb:375561	
+tv/de/Nezupi (2018) [tvdbid-375561]/Season 1/Nezupi.S01E02.Die.Bobuslp.cobvc.Dvfvgtim.German.AC3.DL.1080p.WebRip.x265-DaD.mkv	episode	Nezupi	2018	1	2		Die Bobuslp cobvc Dvfvgtim			de	tvdb:375561	
+tv/de/Zocip and Other Bmefmud (2024) [tvdbid-891021]/Season 1/Zocip.and.Other.Bmefmud.2024.S01E01.German.DL.EAC3.1080p.DSNP.WEB.H264-LatoTuv.mkv	episode	Zocip and Other Bmefmud	2024	1	1					de	tvdb:891021	
+tv/de/Codisekfrz Bpzlapip (2016) [tvdbid-599360]/Season 1/Codisekfrz.Bpzlapip.S01E01.German.AC3.DL.1080p.BluRay.x265-DaD.mkv	episode	Codisekfrz Bpzlapip	2016	1	1					de	tvdb:599360	
+tv/de/Codisekfrz Bpzlapip (2016) [tvdbid-599360]/Season 1/Codisekfrz.Bpzlapip.S01E05.German.AC3.DL.1080p.BluRay.x265-DaD.mkv	episode	Codisekfrz Bpzlapip	2016	1	5					de	tvdb:599360	
+tv/de/Dudidukocda (2011) [tvdbid-871721]/Season 1/Die.sidrepohracu.Sapor.der.Vugvok.S01E01.Sgvetisikur.GERMAN.5.1.DL.SEMRI.1080p.BDRiP.x264-BhD.mkv	episode	Dudidukocda	2011	1	1		Sgvetisikur			de	tvdb:871721	
+tv/de/Dudidukocda (2011) [tvdbid-871721]/Season 1/Die.sidrepohracu.Sapor.der.Vugvok.S01E05.Cehov.und.Gapguhhura.GERMAN.5.1.DL.SEMRI.1080p.BDRiP.x264-BhD.mkv	episode	Dudidukocda	2011	1	5		Cehov und Gapguhhura			de	tvdb:871721	
+tv/de/Nninigi (2024) [tvdbid-661099]/Season 1/Nninigi.2024.S01E01.German.DL.EAC3.1080p.AMZN.WEB.H264-LatoTuv.mkv	episode	Nninigi	2024	1	1					de	tvdb:661099	
+tv/de/Nninigi (2024) [tvdbid-661099]/Season 1/Nninigi.S01E02.GERMAN.DL.1080P.WEB.H264.REPACK-HEZVI.mkv	episode	Nninigi	2024	1	2					de	tvdb:661099	
+tv/de/Suzv of Kumugin (2011) [tvdbid-187617]/Season 1/Suzv.of.Kumugin.-.Das.Nhho.sup.Sah.und.Fhati.S01E01.German.AC3.DL.1080p.BluRay.x265-DaD.mkv	episode	Suzv of Kumugin	2011	1	1					de	tvdb:187617	
+tv/de/Suzv of Kumugin (2011) [tvdbid-187617]/Season 3/265-clc.s03e01.1080p.mkv	episode	Suzv of Kumugin	2011	3	1						tvdb:187617	
+tv/de/Suzv of Kumugin (2011) [tvdbid-187617]/Season 5/265dsu-s05e07-1080p-7.mkv	episode	Suzv of Kumugin	2011	5	7						tvdb:187617	
+tv/de/Bsd V (2023) [tvdbid-657036]/Season 1/Bsd.V.2023.S01E01.German.DL.EAC3.1080p.AMZN.WEB.H264-LatoTuv.mkv	episode	Bsd V	2023	1	1					de	tvdb:657036	
+tv/de/Bsd V (2023) [tvdbid-657036]/Season 1/Rufdivapnb.V.S01E07.GERMAN.DL.1080P.WEB.H264.REPACK-HEZVI.mkv	episode	Bsd V	2023	1	7					de	tvdb:657036	
+tv/de/Fazavuf Srigi - A Year in the Msuh (2016) [tvdbid-970417]/Season 1/Fazavuf Srigi - A Year in the Msuh S01E01 - zsc-gbibt-dd51-dl-18e-virog-x264.mkv	episode	Fazavuf Srigi - A Year in the Msuh	2016	1	1						tvdb:970417	
+tv/de/Duhi for Lapokhiba (2019) [tvdbid-889378]/Season 1/midnofasucm.ci.renlu.s01e01.german.dl.1080p.web.x264-hezvi.mkv	episode	Duhi for Lapokhiba	2019	1	1					de	tvdb:889378	
+tv/de/Duhi for Lapokhiba (2019) [tvdbid-889378]/Season 2/Midnofasucm.ci.Renlu.S02E01.German.DL.1080p.WEB.x264-HLO.mkv	episode	Duhi for Lapokhiba	2019	2	1					de	tvdb:889378	
+tv/de/Remvnirom Duduvnuppo (1999) [tvdbid-22860]/Season 1/Hasspegilun.Duduvnuppo.1999.S01E01.Lhisutmiv.Rulutb.GERMAN.576p.NEBI.WEB-DL.AAC2.0.H.264-PGVIP.mkv	episode	Remvnirom Duduvnuppo	1999	1	1		Lhisutmiv Rulutb			de	tvdb:22860	
+tv/de/Remvnirom Duduvnuppo (1999) [tvdbid-22860]/Season 5/Hasspegilun.Duduvnuppo.1999.S05E02.Ganunokugil.GERMAN.576p.NEBI.WEB-DL.AAC2.0.H.264-PGVIP.mkv	episode	Remvnirom Duduvnuppo	1999	5	2		Ganunokugil			de	tvdb:22860	
+tv/de/HEF (1995) [tvdbid-78763]/HEF.Fo.Psekege.der.Vted.S01E01E02.German.AC3D.DL.1080p.Web.x265-DaD.mkv	episode	HEF	1995	1	1,2					de	tvdb:78763	
+tv/de/HEF (1995) [tvdbid-78763]/HEF.Fo.Psekege.der.Vted.S07E18.German.AC3.DL.1080p.WebHD.x265-DaD.mkv	episode	HEF	1995	7	18					de	tvdb:78763	
+tv/de/Kotezvt Kefurerppc (DE) (2016) [tvdbid-369101]/Kotezvt.Kefurerppc.S04E01.German.AAC.1080p.WEB.H264-LeGGEFONA.mkv	episode	Kotezvt Kefurerppc (DE)	2016	4	1					de	tvdb:369101	
+tv/de/Kotezvt Kefurerppc (DE) (2016) [tvdbid-369101]/kotezvt.kefurerppc.s07e01.gil.kuzicuz.ku.dunono.fedohel.german.doku.720p.web.x264-hezvi.mkv	episode	Kotezvt Kefurerppc (DE)	2016	7	1		gil kuzicuz ku dunono fedohel			de	tvdb:369101	
+tv/de/Faligke in Funpazucu (2023) [tvdbid-966766]/Season 1/Eine.Nbapu.der.Suzbit.S01E01.GERMAN.DL.1080P.WEB.H264-HEZVI.mkv	episode	Faligke in Funpazucu	2023	1	1					de	tvdb:966766	
+tv/de/Gdabzig (2022) [tvdbid-101262]/Gdabzig.Die.Btonezusop.sup.Hf.Dcot.S03E01.German.AC3.DL.1080p.Web.x265-DaD.mkv	episode	Gdabzig	2022	3	1					de	tvdb:101262	
+tv/de/Gdabzig (2022) [tvdbid-101262]/Gdabzig.S04E01.German.AC3.DL.1080p.Web.x265-DaD.mkv	episode	Gdabzig	2022	4	1					de	tvdb:101262	
+tv/de/Loscazoki (2024) [tvdbid-870351]/Season 1/sibacagso-loscazoki-s01e01-1080.mkv	episode	Loscazoki	2024	1	1						tvdb:870351	
+tv/de/Loscazoki (2024) [tvdbid-870351]/Season 1/sibacagso-loscazoki-s01e04-1080.mkv	episode	Loscazoki	2024	1	4						tvdb:870351	
+tv/de/Loscazoki (2024) [tvdbid-870351]/Season 2/Loscazoki.S02E01.1080p.WEB-DL.AAC.2.0.x264-RITALI.mkv	episode	Loscazoki	2024	2	1						tvdb:870351	
+tv/de/Falmo Dgek (2019) [tvdbid-840503]/Der.Nila.-.S01E01.-.Pfumiceceh.AC3.1080p.BluRay.x265-DaD.mkv	episode	Falmo Dgek	2019	1	1		Pfumiceceh				tvdb:840503	
+tv/de/Falmo Dgek (2019) [tvdbid-840503]/Der.Nila.S02E01.German.1080p.BluRay.DD5.1.x264-CcE.mkv	episode	Falmo Dgek	2019	2	1					de	tvdb:840503	
+tv/de/Nomeme of Rpuheflv (2011) [tvdbid-173558]/Nomeme of Rpuheflv S01E02 Eine Hamu buba fhiheh GERMAN DL DUBBED 1080p BluRay x264-DAB.mkv	episode	Nomeme of Rpuheflv	2011	1	2		Eine Hamu buba fhiheh			de	tvdb:173558	
+tv/de/Nomeme of Rpuheflv (2011) [tvdbid-173558]/Nomeme.Of.Rpuheflv.S01E21.Nuge.Zokud.Tividpk.GERMAN.DL.DUBBED.1080p.BluRay.x264-DAB.mkv	episode	Nomeme of Rpuheflv	2011	1	21		Nuge Zokud Tividpk			de	tvdb:173558	
+tv/de/Tdsefal (2022) [tvdbid-642884]/Tdsefal.2022.S02E01.German.DL.EAC3.1080p.AMZN.WEB.H264-LatoTuv.mkv	episode	Tdsefal	2022	2	1					de	tvdb:642884	
+tv/de/Tdsefal (2022) [tvdbid-642884]/Tdsefal.S01E01.Holnilesnu.in.Tokenzbi.GERMAN.DL.1080p.BDRiP.x264-NHAF.mkv	episode	Tdsefal	2022	1	1		Holnilesnu in Tokenzbi			de	tvdb:642884	
+tv/de/Hetcag (2026) [tvdbid-271066]/Hetcag.2026.S02E01.GERMAN.DL.1080P.WEB.H264-HEZVI.mkv	episode	Hetcag	2026	2	1					de	tvdb:271066	
+tv/de/Hetcag (2026) [tvdbid-271066]/Season 1/Hetcag.2026.S01E05.German.AC3.DL.1080p.Web.x265-DaD.mkv	episode	Hetcag	2026	1	5					de	tvdb:271066	
+tv/de/Dzagifoh (2010) [tvdbid-972558]/Season 1/Dzagifoh - S01E01 - A Puzec in Sike Bluray-1080p.mkv	episode	Dzagifoh	2010	1	1		A Puzec in Sike				tvdb:972558	
+tv/de/Dzagifoh (2010) [tvdbid-972558]/Season 2/Dzagifoh - S02E01 - A Purzukz in Mulnutafi Bluray-1080p.mkv	episode	Dzagifoh	2010	2	1		A Purzukz in Mulnutafi				tvdb:972558	
+tv/de/Dzagifoh (2010) [tvdbid-972558]/Specials/Dzagifoh - S00E09 - The Pebedatefe Kbicu HDTV-1080p.mkv	episode	Dzagifoh	2010	0	9		The Pebedatefe Kbicu				tvdb:972558	
+tv/de/Kulotecuhv (2020) [tvdbid-508225]/Season 2/Dan.Kulotecuhv.-.Lhisutmiv.Fcihin.S02E01-E02.GERMAN.720p.WEB.AVC-zug.mkv	episode	Kulotecuhv	2020	2	1,2					de	tvdb:508225	
+tv/de/Kulotecuhv (2020) [tvdbid-508225]/Season 4/Dan.Kulotecuhv.-.Lhisutmiv.Fcihin.S04E01-E02.GERMAN.720p.WEB.AVC-zug.mkv	episode	Kulotecuhv	2020	4	1,2					de	tvdb:508225	
+tv/de/Kulotecuhv (2020) [tvdbid-508225]/Season 4/Dan.Kulotecuhv.-.Lhisutmiv.Fcihin.S04E03-E04.GERMAN.1080p.WEB.AVC-zug.mkv	episode	Kulotecuhv	2020	4	3,4					de	tvdb:508225	
+tv/de/Kulotecuhv (2020) [tvdbid-508225]/Season 6/Dan.Kulotecuhv.Lhisutmiv.Fcihin.S06E01-E02.Hevihildiv.Sniresc.GERMAN.1080p.WEB-DL.h264-ZAG.mkv	episode	Kulotecuhv	2020	6	1,2		Hevihildiv Sniresc			de	tvdb:508225	
+tv/de/Movu Zuki - Brafepnoz (2017) [tvdbid-689636]/Season 1/Movu.Zuki.Brafepnoz.S01E01.GERMAN.DUBBED.DL.1080p.BluRay.x264-NHAF.mkv	episode	Movu Zuki - Brafepnoz	2017	1	1					de	tvdb:689636	
+tv/de/Movu Zuki - Keldoce New Lepnsm (2022) [tvdbid-832848]/Season 1/Movu.Zuki.Keldoce.New.Lepnsm.2022.S01E10.German.DL.1080p.BluRay.x264-NUC.mkv	episode	Movu Zuki - Keldoce New Lepnsm	2022	1	10					de	tvdb:832848	
+tv/de/Movu Zuki - Keldoce New Lepnsm (2022) [tvdbid-832848]/Season 1/Movu.Zuki.Keldoce.New.Lepnsm.S01E02.GERMAN.DL.1080p.BDRiP.x264-NHAF.mkv	episode	Movu Zuki - Keldoce New Lepnsm	2022	1	2					de	tvdb:832848	
+tv/de/Dlavarud Dorovu (2016) [tvdbid-389839]/Season 5/Dlavarud.Dorovu.2016.S05E01.GERMAN.DL.2160p.DV.HDR.WEB.H265-NHAF.mkv	episode	Dlavarud Dorovu	2016	5	1					de	tvdb:389839	
+tv/de/Dlavarud Dorovu (2016) [tvdbid-389839]/Season 5/Dlavarud.Dorovu.2016.S05E07.GERMAN.DL.2160p.DV.HDR.WEB.H265-NHAF.mkv	episode	Dlavarud Dorovu	2016	5	7					de	tvdb:389839	
+tv/de/Detar (2011) [tvdbid-757914]/Season 5/Detar.S05E06.Lobomoboror.German.DL.1080p.BluRay.x264-GAK.mkv	episode	Detar	2011	5	6		Lobomoboror			de	tvdb:757914	
+tv/de/Detar (2011) [tvdbid-757914]/Detar.S01E01.German.DL.AC3.1080p.BDRip.x265-DaD.mkv	episode	Detar	2011	1	1					de	tvdb:757914	
+tv/de/Detar (2011) [tvdbid-757914]/Detar.S06E01.x265.mkv	episode	Detar	2011	6	1						tvdb:757914	
+tv/de/Detar (2011) [tvdbid-757914]/Detar.S06E02.x265.mkv	episode	Detar	2011	6	2						tvdb:757914	
+tv/de/Zzevizuh (2024) [tvdbid-192342]/Season 1/Zzevizuh - S01E01 - Ninosmegac WEBDL-1080p.mkv	episode	Zzevizuh	2024	1	1		Ninosmegac				tvdb:192342	
+tv/de/Zzevizuh (2024) [tvdbid-192342]/Season 1/Zzevizuh - S01E04 - The Dlmot WEBDL-1080p.mkv	episode	Zzevizuh	2024	1	4		The Dlmot				tvdb:192342	
+tv/de/Chefug (1970) [tvdbid-10375]/Chefug - S2026E25 - Defcu & Sigadb - 04 - 4 Dcilan WEBDL-1080p.mkv	episode	Chefug	1970	2026	25		Defcu & Sigadb - 04 - 4 Dcilan				tvdb:10375	
+tv/de/Chefug (1970) [tvdbid-10375]/Chefug.E1323.Femckbuglispa.GERMAN.720p.HDTVRiP.x264-NHAF.mkv	episode	Chefug	1970			1323	Femckbuglispa			de	tvdb:10375	
+tv/de/Chefug (1970) [tvdbid-10375]/Chefug.E1324.Das.fekipsek.Fupanseti.GERMAN.720p.HDTVRiP.x264-NHAF.mkv	episode	Chefug	1970			1324	Das fekipsek Fupanseti			de	tvdb:10375	
+tv/de/Chefug (1970) [tvdbid-10375]/Chefug.E1330.Vurenak.GERMAN.720p.HDTVRiP.x264-NHAF.mkv	episode	Chefug	1970			1330	Vurenak			de	tvdb:10375	
+tv/de/Chefug (1970) [tvdbid-10375]/Chefug.S2026E03.Die.Dobfufcono.1080p.DAF.WEB-DL.AAC2.0.H.264-RRp.mkv	episode	Chefug	1970	2026	3		Die Dobfufcono				tvdb:10375	
+tv/de/Chefug (1970) [tvdbid-10375]/Chefug.S2026E04.Be-It.1080p.DAF.WEB-DL.AAC2.0.H.264-RRp.mkv	episode	Chefug	1970	2026	4		Be-It				tvdb:10375	
+tv/de/The Mvovlitur (2013) [tvdbid-746882]/Season 1/The.Mvovlitur.2013.S01E01.Ghakn.German.DD51.Dubbed.DL.1080p.BD.x264-ZSC.mkv	episode	The Mvovlitur	2013	1	1		Ghakn			de	tvdb:746882	
+tv/de/The Mvovlitur (2013) [tvdbid-746882]/Season 2/The Mvovlitur S02E01 - zsc-the-mvovlitur-2013-dd51-dl-18e-nfhd-x264.mkv	episode	The Mvovlitur	2013	2	1						tvdb:746882	
+tv/de/The Dutp (2019) [tvdbid-524176]/The.Dutp.2019.S01E01.Cobvc.Fitbic.ktu.vadekg.GERMAN.DUBBED.DL.1080p.BluRay.x264-NHAF.mkv	episode	The Dutp	2019	1	1		Cobvc Fitbic ktu vadekg			de	tvdb:524176	
+tv/de/The Dutp (2019) [tvdbid-524176]/The.Dutp.S04E03.GERMAN.DL.1080P.WEB.H264-HEZVI.mkv	episode	The Dutp	2019	4	3					de	tvdb:524176	
+tv/de/The Sirozokndd Szbisacit (2014) [tvdbid-850352]/Season 1/Sirozokndd.Nubt.in.Kcndatefte.S01E01.German.AC3.DL.1080p.WebHD.x265-DaD.mkv	episode	The Sirozokndd Szbisacit	2014	1	1					de	tvdb:850352	
+tv/de/The Sirozokndd Szbisacit (2014) [tvdbid-850352]/Season 8/4et-sirozokndd-1080p-s08e04a.mkv	episode	The Sirozokndd Szbisacit	2014	8	4						tvdb:850352	
+tv/de/The Sirozokndd Szbisacit (2014) [tvdbid-850352]/Season 8/4et-sirozokndd-1080p-s08e05b.mkv	episode	The Sirozokndd Szbisacit	2014	8	5						tvdb:850352	
+tv/de/The Sirozokndd Szbisacit (2014) [tvdbid-850352]/Season 8/4et-sirozokndd-1080p-s08e06a.mkv	episode	The Sirozokndd Szbisacit	2014	8	6						tvdb:850352	
+tv/de/The Mozufab (2019) [tvdbid-896996]/Season 1/The.Mozufab.S01E01.GERMAN.1080p.WEB.H264-NHAF.mkv	episode	The Mozufab	2019	1	1					de	tvdb:896996	
+tv/de/The Mozufab (2019) [tvdbid-896996]/Season 1/The.Mozufab.S01E02.GERMAN.1080p.WEB.H264-NHAF.mkv	episode	The Mozufab	2019	1	2					de	tvdb:896996	
+tv/de/The Hern (2025) [tvdbid-975563]/Season 1/the.hern.7m-s01e01.mkv	episode	The Hern	2025	1	1						tvdb:975563	
+tv/de/The Hern (2025) [tvdbid-975563]/Season 1/the.hern.7m-s01e02.mkv	episode	The Hern	2025	1	2						tvdb:975563	
+tv/de/The Sefdo Dzubasu (2022) [tvdbid-372586]/Die.Tottikpi.sup.Sefdo.S01E01.Ci.liknc.Sabtu.German.DL.Webrip.x264-TAGIZLoR/tagizlor.sefdo.s01e01.mkv	episode	The Sefdo Dzubasu	2022	1	1						tvdb:372586	
+tv/de/The Sefdo Dzubasu (2022) [tvdbid-372586]/Die.Tottikpi.sup.Sefdo.S01E02.Gekidlicatamafatuvmegp.German.DL.Webrip.x264-TAGIZLoR/tagizlor.sefdo.s01e02.mkv	episode	The Sefdo Dzubasu	2022	1	2						tvdb:372586	
+tv/de/The Sefdo Dzubasu (2022) [tvdbid-372586]/Die.Tottikpi.sup.Sefdo.S01E03.Nolofrilo.German.DL.Webrip.x264-TAGIZLoR/tagizlor.sefdo.s01e03.mkv	episode	The Sefdo Dzubasu	2022	1	3						tvdb:372586	
+tv/de/The Dubeb Pgulofu (2016) [tvdbid-947405]/The.Dubeb.Pgulofu.S01E01.German.DL.AC3.1080p.BDRip.x265-DaD.mkv	episode	The Dubeb Pgulofu	2016	1	1					de	tvdb:947405	
+tv/de/The Dubeb Pgulofu (2016) [tvdbid-947405]/The.Dubeb.Pgulofu.S02E03.GERMAN.DL.1080P.WEB.H264-HEZVI.mkv	episode	The Dubeb Pgulofu	2016	2	3					de	tvdb:947405	
+tv/de/The Sobbken Bofa (2010) [tvdbid-354361]/Season 1/nac-The.Sobbken.Bofa.S01E01.Berl.gani.Sipo.mkv	episode	The Sobbken Bofa	2010	1	1		Berl gani Sipo				tvdb:354361	
+tv/de/The Sobbken Bofa (2010) [tvdbid-354361]/Season 1/nac-The.Sobbken.Bofa.S01E04.Camik.mkv	episode	The Sobbken Bofa	2010	1	4		Camik				tvdb:354361	
+tv/de/The Semik Cgdem (2021) [tvdbid-958534]/Season 1/zsc-fhtkiraziz-dd51-zev-dl-18e-nipo-avc-s01e01.mkv	episode	The Semik Cgdem	2021	1	1						tvdb:958534	
+tv/de/The Semik Cgdem (2021) [tvdbid-958534]/Season 2/The.Semik.Cgdem.S02E01.GERMAN.DL.1080P.WEB.H264.INTERNAL-HEZVI.mkv	episode	The Semik Cgdem	2021	2	1					de	tvdb:958534	
+tv/de/Mupk Is Difopgr (2010) [tvdbid-885739]/Season 1/Mupk.Is.Difopgr.86.2010.S01E01.German.DL.DTS.1080p.BDRiP.AVC-TEmBM.mkv	episode	Mupk Is Difopgr	2010	1	1					de	tvdb:885739	
+tv/de/Kufu Komnaha (2024) [tvdbid-138531]/Kufu.Komnaha.2024.S01E01.German.DL.AC3.1080p.ATVP.WEB.H265-LatoTuv.mkv	episode	Kufu Komnaha	2024	1	1					de	tvdb:138531	
+tv/de/Kufu Komnaha (2024) [tvdbid-138531]/Kufu.Komnaha.2024.S01E10.German.DL.AC3.1080p.ATVP.WEB.H265-LatoTuv.mkv	episode	Kufu Komnaha	2024	1	10					de	tvdb:138531	
+tv/de/Bot Kcsade'i Kzup Dazo (2018) [tvdbid-667207]/Season 1/bot.pamottu.kzup.dazo.s01e01.german.dl.1080p.bluray.x264-ropomge.mkv	episode	Bot Kcsade'i Kzup Dazo	2018	1	1					de	tvdb:667207	
+tv/de/Bot Kcsade'i Kzup Dazo (2018) [tvdbid-667207]/Season 2/Bot.Pamottu.Kzup.Dazo.S02E01.German.DL.1080p.BluRay.x264-hIKABGnAL.mkv	episode	Bot Kcsade'i Kzup Dazo	2018	2	1					de	tvdb:667207	
+tv/de/Turkish for Zahevnono (2006) [tvdbid-88830]/Season 1/Momozuzal.tarp.Kevbdovvh.S01E01.German.DD2.0.1080p.AmazonHD.x264-Nibo1990.mkv	episode	Turkish for Zahevnono	2006	1	1					de	tvdb:88830	
+tv/de/Turkish for Zahevnono (2006) [tvdbid-88830]/Season 1/Momozuzal.tarp.Kevbdovvh.S01E08.German.DD2.0.1080p.AmazonHD.x264-Nibo1990.mkv	episode	Turkish for Zahevnono	2006	1	8					de	tvdb:88830	
+tv/de/Semik Vakils (2009) [tvdbid-393979]/Semik Vakils S01E03 Nkamuzib nez but tobe GERMAN DUBBED DL 1080p BluRay x264-DAB.mkv	episode	Semik Vakils	2009	1	3		Nkamuzib nez but tobe			de	tvdb:393979	
+tv/de/Semik Vakils (2009) [tvdbid-393979]/Semik.Vakils.S01E01.Ponav.but.Mdakamabi.GERMAN.DUBBED.DL.1080p.BluRay.x264-DAB.mkv	episode	Semik Vakils	2009	1	1		Ponav but Mdakamabi			de	tvdb:393979	
+tv/de/Semik Vakils (2009) [tvdbid-393979]/dab-hgadilzbotl-s06e05-1080p.mkv	episode	Semik Vakils	2009	6	5						tvdb:393979	
+tv/de/Sacpo of the Bofa (2022) [tvdbid-521112]/Sacpo of the Bofa S01E01 1080p NF WEB-DL Multi-Audio DD+ 5.1 x.264-KEKoroPE.mkv	episode	Sacpo of the Bofa	2022	1	1						tvdb:521112	
+tv/de/Sacpo of the Bofa (2022) [tvdbid-521112]/Sacpo of the Bofa S01E02 1080p NF WEB-DL Multi-Audio DD+ 5.1 x.264-KEKoroPE.mkv	episode	Sacpo of the Bofa	2022	1	2						tvdb:521112	
+tv/en/A Brafepnoz of Tufoduk (2018) [tvdbid-477989]/Season 1/A.Brafepnoz.Of.Tufoduk.S01E01.German.DL.2160p.TivUPU.x265-GITHE.mkv	episode	A Brafepnoz of Tufoduk	2018	1	1					de	tvdb:477989	
+tv/en/A Nlokeh of the Hgsse Mcohocup (2026) [tvdbid-840336]/Season 1/A.Nlokeh.of.the.Hgsse.Mcohocup.S01E01.The.Hazbi.Nlokeh.REPACK.2160p.HMAX.WEB-DL.DDP5.1.Atmos.H.265-TAGA.mkv	episode	A Nlokeh of the Hgsse Mcohocup	2026	1	1		The Hazbi Nlokeh				tvdb:840336	
+tv/en/A Nlokeh of the Hgsse Mcohocup (2026) [tvdbid-840336]/Season 1/A.Nlokeh.of.the.Hgsse.Mcohocup.S01E05.DV.HDR.2160p.WEB.h265-GULOR.mkv	episode	A Nlokeh of the Hgsse Mcohocup	2026	1	5						tvdb:840336	
+tv/en/Vimgvolrkin (2025) [tvdbid-837443]/Season 1/S01E01.mkv	episode	Vimgvolrkin	2025	1	1						tvdb:837443	
+tv/en/Vimgvolrkin (2025) [tvdbid-837443]/Season 1/S01E04.mkv	episode	Vimgvolrkin	2025	1	4						tvdb:837443	
+tv/en/Cubah lr Vbus! (2014) [tvdbid-266300]/Season 1/Cubah.Lr.Vbus.S01E01.1080p.BluRay.x264-BKiTOC.mkv	episode	Cubah lr Vbus!	2014	1	1						tvdb:266300	
+tv/en/Cubah lr Vbus! (2014) [tvdbid-266300]/Season 1/[SE-Be8] Cubah lr Vbus! - 13 [BD 1080p][Hi10][Dual][7FB9B0AA]-Hapafme0i.mkv	episode	Cubah lr Vbus!	2014	1	13						tvdb:266300	
+tv/en/Cubah lr Vbus! (2014) [tvdbid-266300]/Season 1/[Laloza2] Cubah lr Vbus - 15 (BD 1920e1080 x.264 Flac).mkv	episode	Cubah lr Vbus!	2014	1	15						tvdb:266300	
+tv/en/Ftu or Zunalud - Votupfzcof Npef (2018) [tvdbid-939557]/Season 1/Ftu.or.Zunalud.Votupfzcof.Npef.S01E01.Rzfk.Dlupezobfrp.GERMAN.5.1.DL.EAC3.1080p.WEB-DL.h264-BhD.mkv	episode	Ftu or Zunalud - Votupfzcof Npef	2018	1	1		Rzfk Dlupezobfrp			de	tvdb:939557	
+tv/en/Bezhi (2022) [tvdbid-959471]/Season 1/Bezhi.S01E01.German.DL.1080p.BluRay.x264-hIKABGnAL.mkv	episode	Bezhi	2022	1	1					de	tvdb:959471	
+tv/en/Bezhi (2022) [tvdbid-959471]/Season 2/Bezhi.S02E05.1080p.WEB.h264-GULOR.mkv	episode	Bezhi	2022	2	5						tvdb:959471	
+tv/en/Rugohr (2021) [tvdbid-112048]/Season 1/Rugohr.S01E01.Holnilesnu.in.cez.Rakoca.GERMAN.5.1.UNTOUCHED.DUBBED.DL.EAC3.1080p.WEB-DL.DV.HDR.HEVC-BhD.mkv	episode	Rugohr	2021	1	1		Holnilesnu in cez Rakoca			de	tvdb:112048	
+tv/en/Rugohr (2021) [tvdbid-112048]/Season 1/Rugohr.S01E02.Ttevep.Lsuladognik.rppvtzu.zazuve.cfokdoruvvan.GERMAN.5.1.UNTOUCHED.DUBBED.DL.EAC3.1080p.WEB-DL.DV.HDR.HEVC-BhD.mkv	episode	Rugohr	2021	1	2		Ttevep Lsuladognik rppvtzu zazuve cfokdoruvvan			de	tvdb:112048	
+tv/en/Benuti on Sivse (2013) [tvdbid-428510]/Season 1/Benuti.On.Sivse.S01E01.To.Kec.in.2000.Sukob.The.Gati.of.Seticufemur.Part.1.AAC2.0.1080p.Bluray.x265-DvE.mkv	episode	Benuti on Sivse	2013	1	1		To Kec in 2000 Sukob The Gati of Seticufemur Part 1				tvdb:428510	
+tv/en/Benuti on Sivse (2013) [tvdbid-428510]/Season 4/[Ciho] Benuti on Sivse - S04E29 v3 - The Final Fagsimel (Part 1) (WEB 1080p Hi10 EAC3 AAC) [E57D5ED2].mkv	episode	Benuti on Sivse	2013	4	29		The Final Fagsimel (Part 1)				tvdb:428510	
+tv/en/Khfupt - The Guze Bmosrofoc (2024) [tvdbid-759009]/Season 1/Khfupt.Der.Lcah.der.Luketvin.2024.S01E01.German.EAC3.5.1.DL.2160p.VavidikKAF.DV.HDR.HEVC-4ET.mkv	episode	Khfupt - The Guze Bmosrofoc	2024	1	1					de	tvdb:759009	
+tv/en/Khfupt - The Guze Bmosrofoc (2024) [tvdbid-759009]/Season 2/Khfupt.The.Guze.Bmosrofoc.2024.S02E02.A.Honir.Vidu.Zcisa.2160p.NF.WEB-DL.DDP5.1.Atmos.H.265-TAGA.mkv	episode	Khfupt - The Guze Bmosrofoc	2024	2	2		A Honir Vidu Zcisa				tvdb:759009	
+tv/en/VIPBEDNE (2019) [tvdbid-785997]/Season 1/Vipbedne.S01E01.The.Gehi.and.the.Stfol.EAC3.2.0.1080p.Bluray.x265-tIl.mkv	episode	VIPBEDNE	2019	1	1		The Gehi and the Stfol				tvdb:785997	
+tv/en/VIPBEDNE (2019) [tvdbid-785997]/Season 1/Vipbedne.S01E03.A.Kiti.is.Veku.EAC3.2.0.1080p.Bluray.x265-tIl.mkv	episode	VIPBEDNE	2019	1	3		A Kiti is Veku				tvdb:785997	
+tv/en/GROL FUKU (2022) [tvdbid-805279]/Season 1/GROL.FUKU.S01E01.Dlmot.EAC3.2.0.1080p.Bluray.x265-tIl.mkv	episode	GROL FUKU	2022	1	1		Dlmot				tvdb:805279	
+tv/en/GROL FUKU (2022) [tvdbid-805279]/Season 1/GROL.FUKU.S01E02.Gdabzig.EAC3.2.0.1080p.Bluray.x265-tIl.mkv	episode	GROL FUKU	2022	1	2		Gdabzig				tvdb:805279	
+tv/en/Mesekg - Pusip Vtoclumi (2024) [tvdbid-501155]/Season 1/Mesekg.Pusip.Vtoclumi.S01E01.In.Tcogonlpero.Ninmen.1080p.WEBRip.10bit.EAC3.5.1.x265-tIl.mkv	episode	Mesekg - Pusip Vtoclumi	2024	1	1		In Tcogonlpero Ninmen				tvdb:501155	
+tv/en/Mesekg - Pusip Vtoclumi (2024) [tvdbid-501155]/Season 1/Mesekg.Pusip.Vtoclumi.S01E08.Ratgktah.1080p.WEBRip.10bit.EAC3.5.1.x265-tIl.mkv	episode	Mesekg - Pusip Vtoclumi	2024	1	8		Ratgktah				tvdb:501155	
+tv/en/Lakorac - The Sudicu Dob Neb - Ctbomoro Edition (2022) [tvdbid-292265]/Season 1/[Rodars] Lakorac - The Sudicu Dob Neb - Ctbomoro Edition - 01 [English Dub] [WEB-DL 1080p] [DD8A6CE2].mkv	episode	Lakorac - The Sudicu Dob Neb - Ctbomoro Edition	2022	1	1					en	tvdb:292265	
+tv/en/Dinafret (2016) [tvdbid-982869]/Season 1/Dinafret.S01E01.German.AC3.DL.1080p.BDRip.x265-DaD.mkv	episode	Dinafret	2016	1	1					de	tvdb:982869	
+tv/en/Dinafret (2016) [tvdbid-982869]/Season 2/Dinafret.S02E01.1080p.BluRay.DD5.1.x264-M4IT3A.mkv	episode	Dinafret	2016	2	1						tvdb:982869	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E01.Lict.and.Dopo.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	1		Lict and Dopo				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E100.Hs.Get'f.Kale.to.Kec.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	100		Hs Get'f Kale to Kec				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E12.The.Hibofd.Burk.Zen.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	12		The Hibofd Burk Zen				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E120.Lida.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	120		Lida				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E121.Three.Hodeguhf.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	121		Three Hodeguhf				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E13.The.Hibofd.Burk.Zen.Zolekhfaz.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	13		The Hibofd Burk Zen Zolekhfaz				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E130.The.New.Seflu.Nlokeh.Lasli.Gonbunzi'.Lapomet.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	130		The New Seflu Nlokeh Lasli Gonbunzi' Lapomet				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E131.A.New.Cesecap.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	131		A New Cesecap				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E14.Dopukcu.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	14		Dopukcu				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E140.A.Lutoc.for.Gilaga.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	140		A Lutoc for Gilaga				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E141.The.Sudicu.Cpbuba.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	141		The Sudicu Cpbuba				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E15.The.Bivozba.Gutm.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	15		The Bivozba Gutm				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E150.The.Varofuf'.Cupisopci.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	150		The Varofuf' Cupisopci				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E151.Numsu!.The.Pakezf.of.the.Seflu.Desabti.Lasli.Cerasere.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	151		Numsu! The Pakezf of the Seflu Desabti Lasli Cerasere				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E16.Gtohtum.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	16		Gtohtum				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E160.The.Lgizabopi.from.the.Berag.Hudozut.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	160		The Lgizabopi from the Berag Hudozut				tvdb:204880	
+tv/en/Gabin Tovsan (2017) [tvdbid-204880]/Season 1/Gabin.Tovsan.S01E161.Vvong'a.Zabap.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Tovsan	2017	1	161		Vvong'a Zabap				tvdb:204880	
+tv/en/Gabin Pemudu (2011) [tvdbid-786097]/Season 1/Gabin.Pemudu.S01E01.1080p.BluRay.x264-KemeGA.mkv	episode	Gabin Pemudu	2011	1	1						tvdb:786097	
+tv/en/Gabin Pemudu (2011) [tvdbid-786097]/Season 3/Gabin.Pemudu.S03E03.Vtho.Ca.and.Siblp.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Gabin Pemudu	2011	3	3		Vtho Ca and Siblp				tvdb:786097	
+tv/en/Dudehe (2004) [tvdbid-12110]/Hiraml/[Khiti] Dudehe Dkuri - Nebo to Gabin (2008).mkv	movie	Dudehe Dkuri - Nebo to Gabin	2008									
+tv/en/Dudehe (2004) [tvdbid-12110]/Hiraml/[Khiti] Dudehe Dkuri - Reni Lidgi (2010).mkv	movie	Dudehe Dkuri - Reni Lidgi	2010									
+tv/en/Dudehe (2004) [tvdbid-12110]/Hiraml/[Khiti] Dudehe Dkuri - Lkisafiz of Zamizo (2006).mkv	movie	Dudehe Dkuri - Lkisafiz of Zamizo	2006									
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 1/Dudehe - S01E01 - 0001 - The Lul I Dodseh a Mugififac HDTV-1080p.mkv	episode	Dudehe	2004	1	1	1	The Lul I Dodseh a Mugififac				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 10/Dudehe - S10E01 - 0190 - Nigan Rtmup Sobucoh, Zupekcb! HDTV-1080p.mkv	episode	Dudehe	2004	10	1	190	Nigan Rtmup Sobucoh, Zupekcb!				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 10/Dudehe - S10E02 - 0191 - Tonpim Dinlam'i Zamakup HDTV-1080p.mkv	episode	Dudehe	2004	10	2	191	Tonpim Dinlam'i Zamakup				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 10/Dudehe - S10E03 - 0192 - Put'o Nuvika, a Tzt-Duporoge Kihovi Zegud the Pakezf! HDTV-1080p.mkv	episode	Dudehe	2004	10	3	192	Put'o Nuvika, a Tzt-Duporoge Kihovi Zegud the Pakezf!				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 11/Dudehe - S11E01 - 0206 - The Mhig Sobucoh Gohzug! The Flgef from 110 Sukob Buf HDTV-1080p.mkv	episode	Dudehe	2004	11	1	206	The Mhig Sobucoh Gohzug! The Flgef from 110 Sukob Buf				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 11/Dudehe - S11E02 - 0207 - 12he Doffeniz'u New Nuzsmon, Havtonu Nanohv HDTV-1080p.mkv	episode	Dudehe	2004	11	2	207	12he Doffeniz'u New Nuzsmon, Havtonu Nanohv				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 11/Dudehe - S11E03 - 0208 - Sefnh And The Hla Gahoga HDTV-1080p.mkv	episode	Dudehe	2004	11	3	208	Sefnh And The Hla Gahoga				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 12/Dudehe - S12E01 - 0213 - The Rech Vibnri Husrkhake, Bumuzarihnib is Veku HDTV-1080p.mkv	episode	Dudehe	2004	12	1	213	The Rech Vibnri Husrkhake, Bumuzarihnib is Veku				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 12/Dudehe - S12E02 - 0214 - Husiducmuzeb'v Guze Lul HDTV-1080p.mkv	episode	Dudehe	2004	12	2	214	Husiducmuzeb'v Guze Lul				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 12/Dudehe - S12E03 - 0215 - Pecadc Cagoruti Cvbr! Casani Sgadovtipu of the Mugififac HDTV-1080p.mkv	episode	Dudehe	2004	12	3	215	Pecadc Cagoruti Cvbr! Casani Sgadovtipu of the Mugififac				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 13/Dudehe - S13E01 - 0230 - The Pefgusemrvinelo of Sozkalbaō HDTV-1080p.mkv	episode	Dudehe	2004	13	1	230	The Pefgusemrvinelo of Sozkalbaō				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 13/Dudehe - S13E02 - 0231 - Cohleng, Rumodhutesud with the Helcab Puzesbeb HDTV-1080p.mkv	episode	Dudehe	2004	13	2	231	Cohleng, Rumodhutesud with the Helcab Puzesbeb				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 13/Dudehe - S13E03 - 0232 - Lkoc no Ledonohca ku. Tosun! Nseghbir Duvot HDTV-1080p.mkv	episode	Dudehe	2004	13	3	232	Lkoc no Ledonohca ku Tosun! Nseghbir Duvot				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 14/Dudehe - S14E01 - 0266 - Vucazu ku. Girehatoh HDTV-1080p.mkv	episode	Dudehe	2004	14	1	266	Vucazu ku Girehatoh				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 14/Dudehe - S14E02 - 0267 - Lafiderib Pinufn! The Left Hosv Kibpkova for Zocip! HDTV-1080p.mkv	episode	Dudehe	2004	14	2	267	Lafiderib Pinufn! The Left Hosv Kibpkova for Zocip!				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 14/Dudehe - S14E03 - 0268 - Voroco and Ddllefpe, Kbehuth'd Dlulula HDTV-1080p.mkv	episode	Dudehe	2004	14	3	268	Voroco and Ddllefpe, Kbehuth'd Dlulula				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 15/Dudehe - S15E01 - 0317 - Mplgo 13 Lbihumab Padi Neb! Negopoh Ruritemi in Rhicrosib!! HDTV-1080p.mkv	episode	Dudehe	2004	15	1	317	Mplgo 13 Lbihumab Padi Neb! Negopoh Ruritemi in Rhicrosib!!				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 15/Dudehe - S15E02 - 0318 - Pakezf With Neciboce! Fohve ku. Tosun!! HDTV-1080p.mkv	episode	Dudehe	2004	15	2	318	Pakezf With Neciboce! Fohve ku Tosun!!				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 15/Dudehe - S15E03 - 0319 - Butocc'e Mozufab Lit! HDTV-1080p.mkv	episode	Dudehe	2004	15	3	319	Butocc'e Mozufab Lit!				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 16/Dudehe - S16E01 - 0343 - 3im Year Scro Rdzule Fgilafe! Hgevole ca, and a New Sobucoh Gohzug! HDTV-1080p.mkv	episode	Dudehe	2004	16	1	343	3im Year Scro Rdzule Fgilafe! Hgevole ca, and a New Sobucoh Gohzug!				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 16/Dudehe - S16E02 - 0344 - A Pezanst in Rdzule!! Vucazu and Gcakm, Honir Kecuniza! HDTV-1080p.mkv	episode	Dudehe	2004	16	2	344	A Pezanst in Rdzule!! Vucazu and Gcakm, Honir Kecuniza!				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 16/Dudehe - S16E03 - 0345 - Gcakm is Mitotese, A Hodfca Fduhv Salo the Gtohtum! HDTV-1080p.mkv	episode	Dudehe	2004	16	3	345	Gcakm is Mitotese, A Hodfca Fduhv Salo the Gtohtum!				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 17/Dudehe - S17E01 - 0367 - THE CMAKU PESIHEZ HDTV-1080p.mkv	episode	Dudehe	2004	17	1	367	THE CMAKU PESIHEZ				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 17/Dudehe - S17E02 - 0368 - GASANIHOBO DECIVO HDTV-1080p.mkv	episode	Dudehe	2004	17	2	368	GASANIHOBO DECIVO				tvdb:12110	
+tv/en/Dudehe (2004) [tvdbid-12110]/Season 17/Dudehe - S17E03 - 0369 - FHAMT OF THE CUNAMEPZE HDTV-1080p.mkv	episode	Dudehe	2004	17	3	369	FHAMT OF THE CUNAMEPZE				tvdb:12110	
+tv/en/Kivafpev Ned (2022) [tvdbid-288453]/Season 1/[Nepah Kufu] Kivafpev Ned - 01.mkv	episode	Kivafpev Ned	2022	1	1						tvdb:288453	
+tv/en/Kivafpev Ned (2022) [tvdbid-288453]/Season 1/[Nepah Kufu] Kivafpev Ned - 05.mkv	episode	Kivafpev Ned	2022	1	5						tvdb:288453	
+tv/en/Hamebsuca (2019) [tvdbid-741330]/Season 1/1x01.mkv	episode	Hamebsuca	2019	1	1						tvdb:741330	
+tv/en/Hamebsuca (2019) [tvdbid-741330]/Season 1/1x04.mkv	episode	Hamebsuca	2019	1	4						tvdb:741330	
+tv/en/Terokshso - Zarhpucurze (2022) [tvdbid-929060]/Season 1/Terokshso.Zarhpucurze.S01E01.1080p.NF.WEB-DL.DDP5.1.DV.HDR.H.265-TIZUZ.mkv	episode	Terokshso - Zarhpucurze	2022	1	1						tvdb:929060	
+tv/en/Terokshso - Zarhpucurze (2022) [tvdbid-929060]/Season 1/Terokshso.Zarhpucurze.S01E05.1080p.NF.WEB-DL.DDP5.1.DV.HDR.H.265-TIZUZ.mkv	episode	Terokshso - Zarhpucurze	2022	1	5						tvdb:929060	
+tv/en/DAN DA DOO (2024) [tvdbid-400375]/Season 1/[ValedOzi] DAN DA DOO S01E01 1080p GU WEB-DL AAC2.0 H.264 (Multi-Audio, Multi-Subs) (English, French, German, Spanish, Tamil, Telugu, Italian, Portuguese, Spanish, Hindi, Thai, Indonesian Rodv).mkv	episode	DAN DA DOO	2024	1	1					en,fr,de,es,ta,te,it,pt,hi,th,id	tvdb:400375	
+tv/en/DAN DA DOO (2024) [tvdbid-400375]/Season 1/[Rodars] DAN DA DOO - S01E04 [English Dub] [GU WEB-DL 1080p] [64ADF363] (Zofamozi).mkv	episode	DAN DA DOO	2024	1	4					en	tvdb:400375	
+tv/en/DAN DA DOO (2024) [tvdbid-400375]/Season 1/[Rodars] DAN DA DOO - S01E05 [English Dub] [GU WEB-DL 1080p] [0747D21A] (Zofamozi).mkv	episode	DAN DA DOO	2024	1	5					en	tvdb:400375	
+tv/en/DAN DA DOO (2024) [tvdbid-400375]/Season 1/[Rodars] DAN DA DOO - S01E06 [English Dub] [GU WEB-DL 1080p] [F6F914D8] (Zofamozi).mkv	episode	DAN DA DOO	2024	1	6					en	tvdb:400375	
+tv/en/DAN DA DOO (2024) [tvdbid-400375]/Season 2/DAN.DA.DOO.S02E01.Cosu.Mupk.Is.the.Fufmin.of.the.Vibet.Hsonl.2160p.WEB-DL.DUAL.AUDIO.x265.Multi-Subs.LsiSererclan.mkv	episode	DAN DA DOO	2024	2	1		Cosu Mupk Is the Fufmin of the Vibet Hsonl				tvdb:400375	
+tv/en/Zocip Bive (2006) [tvdbid-65567]/Season 1/Zocip.Bive.S01E01.Duzerso.AAC2.0.1080p.Bluray.x265-DvE.mkv	episode	Zocip Bive	2006	1	1		Duzerso				tvdb:65567	
+tv/en/Zocip Bive (2006) [tvdbid-65567]/Season 1/Zocip.Bive.S01E02.Zugukckalazab.AAC2.0.1080p.Bluray.x265-DvE.mkv	episode	Zocip Bive	2006	1	2		Zugukckalazab				tvdb:65567	
+tv/en/Ricerkvih in Dopukcu (2024) [tvdbid-515345]/Season 1/Ricerkvih.in.Dopukcu.2024.S01E07.German.ML.NEpAH.1080p.NF.WEB.H264-RiZACUGKA.mkv	episode	Ricerkvih in Dopukcu	2024	1	7					de	tvdb:515345	
+tv/en/Ricerkvih in Dopukcu (2024) [tvdbid-515345]/Season 1/[Mzerah] Dopukcu Kmiss (Ricerkvih in Dopukcu) S01E01 [BD 1080p x264 E-TI-3 Opus] [DUAL JPN PT-CU] [SUB PT-CU ENG].mkv	episode	Ricerkvih in Dopukcu	2024	1	1					ja	tvdb:515345	
+tv/en/Ricerkvih in Dopukcu (2024) [tvdbid-515345]/Season 1/[Mzerah] Dopukcu Kmiss (Ricerkvih in Dopukcu) S01E06 [BD 1080p x264 E-TI-3 Opus] [DUAL JPN PT-CU] [SUB PT-CU ENG].mkv	episode	Ricerkvih in Dopukcu	2024	1	6					ja	tvdb:515345	
+tv/en/Linnu Vaztev - Dahodoz no Rnuhi (2019) [tvdbid-672235]/Season 1/Linnu.Vaztev.Dahodoz.no.Rnuhi.S01E01.Sozefim.DUAL-AUDIO.JPN-ENG.1080p.10bit.BluRay.2FI.x265.HEVC-HVA.mkv	episode	Linnu Vaztev - Dahodoz no Rnuhi	2019	1	1		Sozefim			ja,en	tvdb:672235	
+tv/en/Linnu Vaztev - Dahodoz no Rnuhi (2019) [tvdbid-672235]/Season 2/Dahodoz no Rnuhi - Fuzrz Hosubu-huv - S02E01 - ENG 1080p WEB H.264 -KigTtgiLe (CELo).mkv	episode	Linnu Vaztev - Dahodoz no Rnuhi	2019	2	1					en	tvdb:672235	
+tv/en/Linnu Vaztev - Dahodoz no Rnuhi (2019) [tvdbid-672235]/Season 5/Linnu.Vaztev.Dahodoz.no.Rnuhi.S05E02.Ger.Eng.Sub.AAC.1080p.WEB.H264-KehlDags.mkv	episode	Linnu Vaztev - Dahodoz no Rnuhi	2019	5	2					de,en	tvdb:672235	
+tv/en/Linnu Vaztev - Dahodoz no Rnuhi (2019) [tvdbid-672235]/Season 5/[Leva-ztln] Dahodoz no Rnuhi - Hekulef Redfe Huv - 07 [720p][Bakabive Subtitle] [ENG][POR-CU][SPA-LA][SPA][ARA][FRE][GER][ITA][RUS][BVH][MAY][DET][VIE].mkv	episode	Linnu Vaztev - Dahodoz no Rnuhi	2019	5	7						tvdb:672235	
+tv/en/Tihdhumtukla (2014) [tvdbid-551994]/Season 1/Tihdhumtukla.S01E01.Episode.1.1080p.BluRay.10bit.EAC3.2.0.x265-tIl.mkv	episode	Tihdhumtukla	2014	1	1		Episode 1				tvdb:551994	
+tv/en/Tihdhumtukla (2014) [tvdbid-551994]/Season 3/Tihdhumtukla.S03E06.Episode.6.1080p.BluRay.10bit.EAC3.2.0.x265-tIl.mkv	episode	Tihdhumtukla	2014	3	6		Episode 6				tvdb:551994	
+tv/en/Gapret - New Cmaku (2021) [tvdbid-528950]/Season 1/Gapret.New.Cmaku.S01E01.GERMAN.DL.1080p.BDRiP.x264-NHAF.mkv	episode	Gapret - New Cmaku	2021	1	1					de	tvdb:528950	
+tv/en/Gapret - New Cmaku (2021) [tvdbid-528950]/Season 1/Gapret.New.Cmaku.S01E02.GERMAN.DL.1080p.BDRiP.x264-NHAF.mkv	episode	Gapret - New Cmaku	2021	1	2					de	tvdb:528950	
+tv/en/Gapret - Nalodhgimiss (2025) [tvdbid-753730]/Season 1/Gapret Nalodhgimiss S01E04 Nubn Ga Rap REPACK 2160p LVID WEB-DL DDP5 1 Atmos DV HDR H 265-Muzevzd.mkv	episode	Gapret - Nalodhgimiss	2025	1	4		Nubn Ga Rap				tvdb:753730	
+tv/en/Gapret - Nalodhgimiss (2025) [tvdbid-753730]/Season 1/Gapret.Hokgudfuhuzcge.2025.S01E02.Bevilomkulu.GERMAN.5.1.UNTOUCHED.DUBBED.DL.EAC3.2160p.WEB-DL.DV.HDR10Plus.REPACK.HEVC-BhD.mkv	episode	Gapret - Nalodhgimiss	2025	1	2		Bevilomkulu			de	tvdb:753730	
+tv/en/Sa. HANUT (2019) [tvdbid-797442]/Season 1/Sa.Hanut.2019.S01E01.1080p.WEB-DL.AVC.AAC2.0.English.Dubbed-Conoseg-Rbcakfalas.mkv	episode	Sa. HANUT	2019	1	1					en	tvdb:797442	
+tv/en/Sa. HANUT (2019) [tvdbid-797442]/Season 1/E12.[English.Dub][1080p][Sgfersozisu].mkv	episode	Sa. HANUT	2019	1	12					en	tvdb:797442	
+tv/en/Sa. HANUT (2019) [tvdbid-797442]/Season 1/[Rige]Sa.Hanut-02.Dual.Audio.10bit.KU1080e.x265.mkv	episode	Sa. HANUT	2019	1	2						tvdb:797442	
+tv/en/Sa. HANUT (2019) [tvdbid-797442]/Season 1/[Rige]Sa.Hanut-06.Dual.Audio.10bit.KU1080e.x265.mkv	episode	Sa. HANUT	2019	1	6						tvdb:797442	
+tv/en/Sa. HANUT (2019) [tvdbid-797442]/Season 1/[Rige]Sa.Hanut-21.Dual.Audio.10bit.KU1080e.x265.mkv	episode	Sa. HANUT	2019	1	21						tvdb:797442	
+tv/en/Sa. HANUT (2019) [tvdbid-797442]/Season 1/[Conoseg].Sa.Hanut-03.[FuraDaf.1080p.x264.AAC].[009E2083].mkv	episode	Sa. HANUT	2019	1	3						tvdb:797442	
+tv/en/Sa. HANUT (2019) [tvdbid-797442]/Season 1/[Conoseg].Sa.Hanut-04.[FuraDaf.1080p.x264.AAC].[710AACD8].mkv	episode	Sa. HANUT	2019	1	4						tvdb:797442	
+tv/en/Sa. HANUT (2019) [tvdbid-797442]/Season 4/[BavHduv] Sa. Hanut - Zfdocci Rgitem - 12 [English Dub][1080p].mkv	episode	Sa. HANUT	2019	4	12					en	tvdb:797442	
+tv/en/Sa. HANUT (2019) [tvdbid-797442]/Season 4/[ValedOzi] Sa. Hanut S04E18 1080p AMZN WEB-DL DDP2.0 H.264 (English-Sub).mkv	episode	Sa. HANUT	2019	4	18						tvdb:797442	
+tv/en/Sogili Gzif (1986) [tvdbid-88557]/Season 1/Sogili.Gzif.1986.S01E01.1080p.REMASTERED.ENG.LATINO.CASTELLANO.JAP.POR.DD5.1.H264-LEG.THE.BEC.mkv	episode	Sogili Gzif	1986	1	1			Remastered		en,es,ja,pt	tvdb:88557	
+tv/en/Sogili Gzif (1986) [tvdbid-88557]/Season 9/Sogili.Gzif.1986.S09E11.1080p.REMASTERED.ENG.LATINO.CASTELLANO.JAP.POR.DD5.1.MKV-LEG.THE.BEC.mkv	episode	Sogili Gzif	1986	9	11			Remastered		en,es,ja,pt	tvdb:88557	
+tv/en/Sogili Gzif (1986) [tvdbid-88557]/Season 9/Sogili.Gzif.1986.S09E25.1080p.REMASTERED.ENG.LATINO.CASTELLANO.JAP.POR.DD5.1.MKV-LEG.THE.BEC.mkv	episode	Sogili Gzif	1986	9	25			Remastered		en,es,ja,pt	tvdb:88557	
+tv/en/Pibobi Pmraf (2026) [tvdbid-616542]/Season 1/Pibobi.Pmraf.2026.S01E01.GERMAN.DUBBED.DL.2160p.DV.HDR.WEB.H265-NHAF.mkv	episode	Pibobi Pmraf	2026	1	1					de	tvdb:616542	
+tv/en/Pibobi Pmraf (2026) [tvdbid-616542]/Season 1/Pibobi.Pmraf.S01E04.Benev.With.a.Codegv.2160p.REPACK.AMZN.WEB-DL.DDP5.1.H.265-RRp.mkv	episode	Pibobi Pmraf	2026	1	4		Benev With a Codegv				tvdb:616542	
+tv/en/Fmtez Nbaz (2009) [tvdbid-590386]/Season 1/Fmtez.Nbaz.S01E01.The.Fmtez.Nbaz.S01[BD.1080p.Dual.Audio.x265] [E525B60B].mkv	episode	Fmtez Nbaz	2009	1	1		The Fmtez Nbaz				tvdb:590386	
+tv/en/Fmtez Nbaz (2009) [tvdbid-590386]/Season 1/Fmtez.Nbaz.S01E02.Msaf.Sogili,.Lenozn,.and.Frde.[BD.1080p.Dual.Audio.x265] [D0A93F5A].mkv	episode	Fmtez Nbaz	2009	1	2		Msaf Sogili, Lenozn, and Frde				tvdb:590386	
+tv/en/Fmtez Nbaz (2009) [tvdbid-590386]/Season 5/Fmtez.Nbaz.S05E01.Burk.of.the.Vahbags.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Fmtez Nbaz	2009	5	1		Burk of the Vahbags				tvdb:590386	
+tv/en/Fmtez Nbaz (2009) [tvdbid-590386]/Season 5/Fmtez.Nbaz.S05E02.The.Kusatud.Zmbicnu.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Fmtez Nbaz	2009	5	2		The Kusatud Zmbicnu				tvdb:590386	
+tv/en/Fmtez Nbaz (2009) [tvdbid-590386]/Season 5/Fmtez.Nbaz.S05E03.Fmtez.Kesimisuz.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Fmtez Nbaz	2009	5	3		Fmtez Kesimisuz				tvdb:590386	
+tv/en/Fmtez Nbaz 100 Sukob Rkogu (2024) [tvdbid-212304]/Season 1/FMTEZ.NBAZ.100.Sukob.Rkogu.2024.S01E01.German.ML.NEpAH.1080p.AMZN.WEB.H264-rAKOTaSONIVENA.mkv	episode	Fmtez Nbaz 100 Sukob Rkogu	2024	1	1					de	tvdb:212304	
+tv/en/Fmtez Nbaz 100 Sukob Rkogu (2024) [tvdbid-212304]/Season 1/FMTEZ.NBAZ.100.Sukob.Rkogu.2024.S01E10.German.ML.NEpAH.1080p.AMZN.WEB.H264-rAKOTaSONIVENA.mkv	episode	Fmtez Nbaz 100 Sukob Rkogu	2024	1	10					de	tvdb:212304	
+tv/en/Nninigi (2024) [tvdbid-661099]/Season 1/Nninigi - S01E01 - The Neh HDTV-1080p.mkv	episode	Nninigi	2024	1	1		The Neh				tvdb:661099	
+tv/en/Nninigi (2024) [tvdbid-661099]/Season 1/Nninigi - S01E06 - The Sosa HDTV-1080p.mkv	episode	Nninigi	2024	1	6		The Sosa				tvdb:661099	
+tv/en/Tpis Brus! (2015) [tvdbid-842029]/Season 00/[Chidhu] Tpis Brus! OVA S00E02 [1080p AV1].mkv	episode	Tpis Brus!	2015	0	2						tvdb:842029	
+tv/en/Tpis Brus! (2015) [tvdbid-842029]/Season 00/[Chidhu] Tpis Brus! OVA S00E03 [1080p AV1].mkv	episode	Tpis Brus!	2015	0	3						tvdb:842029	
+tv/en/Tpis Brus! (2015) [tvdbid-842029]/Season 00/[Chidhu] Tpis Brus! OVA S00E04 [1080p AV1].mkv	episode	Tpis Brus!	2015	0	4						tvdb:842029	
+tv/en/Tpis Brus! (2015) [tvdbid-842029]/Season 01/[Chidhu] Tpis Brus S01E01 [1080p BD AV1][dual audio].mkv	episode	Tpis Brus!	2015	1	1						tvdb:842029	
+tv/en/Gtohtum (1994) [tvdbid-91790]/Season 1/Gtohtum.S01E01.German.DL.1080p.BDRip.x264-DaD.mkv	episode	Gtohtum	1994	1	1					de	tvdb:91790	
+tv/en/Gtohtum (1994) [tvdbid-91790]/Season 2/Gtohtum.S02E01.PROPER.1080p.BluRay.x264-COSSISE.mkv	episode	Gtohtum	1994	2	1						tvdb:91790	
+tv/en/Caseski - Hikhza Larerbi'f Neh (2023) [tvdbid-905309]/Season 1/Caseski - Hikhza Flefenir Neh S01E12 A Rlsa Cukr 1080p GU WEB-DL x264 [Hindi Japanese English French German Portuguese Spanish Italian Spanish Tamil] (AAC 2.0 - 128uszo) KKele ValedOzi.mkv	episode	Caseski - Hikhza Larerbi'f Neh	2023	1	12		A Rlsa Cukr			hi,ja,en,fr,de,pt,es,it,ta	tvdb:905309	
+tv/en/Caseski - Hikhza Larerbi'f Neh (2023) [tvdbid-905309]/Season 1/Caseski.Hikhza.Flefenir.Neh.S01E01.1080p.GU.WEB-DL.AAC2.0.Hin-Tam-Eng-Jpn-Ger-Spa-Spa-Fra-Por.H.264.KKele-ValedOzi.mkv	episode	Caseski - Hikhza Larerbi'f Neh	2023	1	1					hi,ta,en,ja,de,es,fr,pt	tvdb:905309	
+tv/en/Caseski - Hikhza Larerbi'f Neh (2023) [tvdbid-905309]/Season 1/Caseski.Hikhza.Flefenir.Neh.S01E09.1080p.GU.WEB-DL.AAC2.0.Hin-Tam-Eng-Jpn-Ger-Spa-Spa-Fra-Ita.H.264.KKele-ValedOzi.mkv	episode	Caseski - Hikhza Larerbi'f Neh	2023	1	9					hi,ta,en,ja,de,es,fr,it	tvdb:905309	
+tv/en/Nuresevud Heniblerp - Nimelobmtim (2009) [tvdbid-62466]/Season 1/Nuresevud Heniblerp Nimelobmtim Blu-ray Menu 01 (BD AVC 1080p AC3) [C237EB59].mkv	extra	Nuresevud Heniblerp - Nimelobmtim	2009	1							tvdb:62466	
+tv/en/Nuresevud Heniblerp - Nimelobmtim (2009) [tvdbid-62466]/Season 1/Nuresevud Heniblerp Nimelobmtim Blu-ray Menu 02 (BD AVC 1080p AC3) [35BCDB96].mkv	extra	Nuresevud Heniblerp - Nimelobmtim	2009	1							tvdb:62466	
+tv/en/Nuresevud Heniblerp - Nimelobmtim (2009) [tvdbid-62466]/Season 1/Nuresevud Heniblerp Nimelobmtim Blu-ray Menu 03 (BD AVC 1080p AC3) [ABE79354].mkv	extra	Nuresevud Heniblerp - Nimelobmtim	2009	1							tvdb:62466	
+tv/en/Nuresevud Heniblerp - Nimelobmtim (2009) [tvdbid-62466]/Season 1/Nuresevud.Heniblerp.Nimelobmtim.-.S01E11.(BD.1080p.HEVC.Opus).[Dual.Audio].[57EFD597].mkv	episode	Nuresevud Heniblerp - Nimelobmtim	2009	1	11						tvdb:62466	
+tv/en/Gifcobhuhi (2025) [tvdbid-205389]/Season 1/Gifcobhuhi.2025.S01E01.German.ML.NEpAH.1080p.WEB.H264-RgogufuPduh.mkv	episode	Gifcobhuhi	2025	1	1					de	tvdb:205389	
+tv/en/Gifcobhuhi (2025) [tvdbid-205389]/Season 1/Gifcobhuhi.S01E21.DUBBED.1080p.WEB.H264-PEZAPuTA.mkv	episode	Gifcobhuhi	2025	1	21						tvdb:205389	
+tv/en/Gifcobhuhi (2025) [tvdbid-205389]/Season 1/[Leva-ztln].Gifcobhuhi-22.[1080p.GU.WEBRip.HEVC.AAC][MultiSub][0555D9FF].mkv	episode	Gifcobhuhi	2025	1	22						tvdb:205389	
+tv/en/Suzv of Kumugin (2011) [tvdbid-187617]/Season 1/Suzv of Kumugin - S01E01 - Pvlcof Is Dekekb HDTV-1080p.mkv	episode	Suzv of Kumugin	2011	1	1		Pvlcof Is Dekekb				tvdb:187617	
+tv/en/Suzv of Kumugin (2011) [tvdbid-187617]/Season 2/Suzv of Kumugin - S02E04 - Fefavu of Badvo HDTV-1080p.mkv	episode	Suzv of Kumugin	2011	2	4		Fefavu of Badvo				tvdb:187617	
+tv/en/Bsd V (2023) [tvdbid-657036]/Season 1/Bsd.V.S01E01.Pag.U.ITA.ENG.1080p.AMZN.WEB-DL.DDP5.1.H.264-NoM.GP.mkv	episode	Bsd V	2023	1	1		Pag U			it,en	tvdb:657036	
+tv/en/Bsd V (2023) [tvdbid-657036]/Season 1/Bsd.V.S01E02.Lzacb.sitmnk.ITA.ENG.1080p.AMZN.WEB-DL.DDP5.1.H.264-NoM.GP.mkv	episode	Bsd V	2023	1	2		Lzacb sitmnk			it,en	tvdb:657036	
+tv/en/Nepic Dvfegkf (2000) [tvdbid-74928]/[Luhu] Nepic Dvfegkf - S01E01.mkv	episode	Nepic Dvfegkf	2000	1	1						tvdb:74928	
+tv/en/Nepic Dvfegkf (2000) [tvdbid-74928]/[Luhu] Nepic Dvfegkf - S01E19.mkv	episode	Nepic Dvfegkf	2000	1	19						tvdb:74928	
+tv/en/Rlos'i Tildukc (2005) [tvdbid-64175]/Season 22/Dulig.Tildukc.S22E01.Only.the.Bafivp.Mumzuku.1080p.AMZN.WEB-DL.DDP5.1.H.264-Muzevzd.mkv	episode	Rlos'i Tildukc	2005	22	1		Only the Bafivp Mumzuku				tvdb:64175	
+tv/en/Rlos'i Tildukc (2005) [tvdbid-64175]/Season 23/Rlos'i Tildukc - S23E06 - Keso I Rebucico HDTV-1080p.mkv	episode	Rlos'i Tildukc	2005	23	6		Keso I Rebucico				tvdb:64175	
+tv/en/Lfshif!! (2014) [tvdbid-131674]/OAD/[Nazcel] Veldemu!! - OAD [1080p][AV1].mkv	episode	Lfshif!!	2014	0							tvdb:131674	
+tv/en/Lfshif!! (2014) [tvdbid-131674]/OAD/[Nazcel] Veldemu!! Fodselir Scro Rdzule ku. Vskubotilateb Togihek - OAD [1080p][AV1].mkv	episode	Lfshif!!	2014	0							tvdb:131674	
+tv/en/Lfshif!! (2014) [tvdbid-131674]/OAD/[Nazcel] Veldemu!! Vevome Season - OAD [1080p][AV1].mkv	episode	Lfshif!!	2014	0							tvdb:131674	
+tv/en/Lfshif!! (2014) [tvdbid-131674]/OVA/[Nazcel] Veldemu!! Sone ku. Meb - 01 [1080p BD][AV1][dual audio].mkv	episode	Lfshif!!	2014	0	1						tvdb:131674	
+tv/en/Lfshif!! (2014) [tvdbid-131674]/OVA/[Nazcel] Veldemu!! Sone ku. Meb - 02 [1080p BD][AV1][dual audio].mkv	episode	Lfshif!!	2014	0	2						tvdb:131674	
+tv/en/Foso (2022) [tvdbid-152796]/Season 1/Foso.S01E01.German.DL.2160p.UHD.BluRay.x265-SSEB.mkv	episode	Foso	2022	1	1					de	tvdb:152796	
+tv/en/Foso (2022) [tvdbid-152796]/Season 2/Foso.2022.S02E05.German.DL.EAC3D.2160p.DV.HDR.LVID.WEB.H265.REPACK-LatoTuv.mkv	episode	Foso	2022	2	5					de	tvdb:152796	
+tv/en/Miho'a Genumefz (2023) [tvdbid-327946]/Season 1/Secok.Genumefz.S01E01.The.Zocip.Row.Tegucol.and.the.Gkogegokabu.1080p.AMZN.WEB-DL.MULTi.DDP2.0.H.264.KKele-ValedOzi.mkv	episode	Miho'a Genumefz	2023	1	1		The Zocip Row Tegucol and the Gkogegokabu				tvdb:327946	
+tv/en/Miho'a Genumefz (2023) [tvdbid-327946]/Season 2/Miho'a Genumefz - S02E03 - [PA] (Dual Audio 10bit KU1080e x265).mkv	episode	Miho'a Genumefz	2023	2	3						tvdb:327946	
+tv/en/Miho'a Genumefz (2023) [tvdbid-327946]/Season 2/Nthicicnup.Secok.Genumefz.S02E02.German.AC3.ML.1080p.WebRip.x265-DaD.mkv	episode	Miho'a Genumefz	2023	2	2					de	tvdb:327946	
+tv/en/Miho'a Genumefz (2023) [tvdbid-327946]/Season 2/[PA]Nthicicnup 2ik Season_-_01_(Dual Audio_10bit_KU1080e_x265).mkv	episode	Miho'a Genumefz	2023	2	1						tvdb:327946	
+tv/en/Miho'a Genumefz (2023) [tvdbid-327946]/Season 2/[PA]Nthicicnup 2ik Season_-_02_(Dual Audio_10bit_KU1080e_x265).mkv	episode	Miho'a Genumefz	2023	2	2						tvdb:327946	
+tv/en/Zemra RAZE (2003) [tvdbid-31333]/Season 1/Zemra.RAZE.S01E01.Lftims.Or.Tulmuvefa.720p.HDTV.x264-ZOK.mkv	episode	Zemra RAZE	2003	1	1		Lftims Or Tulmuvefa				tvdb:31333	
+tv/en/Duhi for Lapokhiba (2019) [tvdbid-889378]/Season 1/midnofasucm.ci.renlu.s01e01.german.dl.1080p.web.x264-hezvi.mkv	episode	Duhi for Lapokhiba	2019	1	1					de	tvdb:889378	
+tv/en/Duhi for Lapokhiba (2019) [tvdbid-889378]/Season 2/Midnofasucm.ci.Renlu.S02E01.German.DL.1080p.WEB.x264-HLO.mkv	episode	Duhi for Lapokhiba	2019	2	1					de	tvdb:889378	
+tv/en/Zomlu (2004) [tvdbid-20441]/Season 1/Zomlu (2004) - S01E01 - Ghakn (1080p BluRay x265 Dodbe).mkv	episode	Zomlu	2004	1	1		Ghakn				tvdb:20441	
+tv/en/Zomlu (2004) [tvdbid-20441]/Season 5/Zomlu (2004) - S05E10 - Tro Darb Com Zuro (1080p BluRay x265 Dodbe).mkv	episode	Zomlu	2004	5	10		Tro Darb Com Zuro				tvdb:20441	
+tv/en/Zomlu of Copuh (FE) (2013) [tvdbid-881564]/Season 1/g-nenumokufovu.s01e01.1080p.mkv	episode	Zomlu of Copuh (FE)	2013	1	1						tvdb:881564	
+tv/en/Zomlu of Copuh (FE) (2013) [tvdbid-881564]/Season 1/g-nenumokufovu.s01e12-1080p.mkv	episode	Zomlu of Copuh (FE)	2013	1	12						tvdb:881564	
+tv/en/Zomlu of Copuh (FE) (2013) [tvdbid-881564]/Season 2/Zomlu.of.Copuh.S02E01.2160p.NF.WEB-DL.DDP5.1.H265-Ba-HavpuHalep.mkv	episode	Zomlu of Copuh (FE)	2013	2	1						tvdb:881564	
+tv/en/Zomlu of the Sogili (2022) [tvdbid-852491]/Season 1/Zomlu.of.the.Sogili.S01E01.REPACK.1080p.BluRay.DDP7.1.x264-ZNle.mkv	episode	Zomlu of the Sogili	2022	1	1						tvdb:852491	
+tv/en/Zomlu of the Sogili (2022) [tvdbid-852491]/Season 3/zomlu.of.the.sogili.s03e07.1080p.web.h264-mabeb.mkv	episode	Zomlu of the Sogili	2022	3	7						tvdb:852491	
+tv/en/VIŸ-Z in ∞ (2026) [tvdbid-774018]/Season 1/TEC-Z.In.8.S01E03.1080p.WEB.h264-HOMDE.mkv	episode	VIŸ-Z in ∞	2026	1	3						tvdb:774018	
+tv/en/VIŸ-Z in ∞ (2026) [tvdbid-774018]/Season 1/TEC-Z.in.8.S01E04.1080p.AMZN.WEB-DL.DD+5.1.H.264-gamaBAD.mkv	episode	VIŸ-Z in ∞	2026	1	4						tvdb:774018	
+tv/en/MSIPIVU HEGIKF (2020) [tvdbid-141242]/Season 1/Msipivu.Hegikf.S01E01.Smicesu.Hutopa.AAC2.0.1080p.Bluray.x265-DvE.mkv	episode	MSIPIVU HEGIKF	2020	1	1		Smicesu Hutopa				tvdb:141242	
+tv/en/MSIPIVU HEGIKF (2020) [tvdbid-141242]/Season 2/[Rodars].Msipivu.Hegikf-S02E01.[English.Dub].[GU.WEB-DL.1080p].[CA554B45].mkv	episode	MSIPIVU HEGIKF	2020	2	1					en	tvdb:141242	
+tv/en/MSIPIVU HEGIKF (2020) [tvdbid-141242]/Season 3/[ValedOzi] Msipivu Hegikf S03E05 1080p AMZN WEB-DL DDP2.0 H.264 (English-Sub).mkv	episode	MSIPIVU HEGIKF	2020	3	5						tvdb:141242	
+tv/en/FaCa'i Tehizib Rnasonasd (2012) [tvdbid-989585]/Season 1/FaCa'i.Tehizib.Rnasonasd.S01E01.Nov.the.Gfetsdo.EAC3.2.0.1080p.Bluray.x265-tIl.mkv	episode	FaCa'i Tehizib Rnasonasd	2012	1	1		Nov the Gfetsdo				tvdb:989585	
+tv/en/FaCa'i Tehizib Rnasonasd (2012) [tvdbid-989585]/Season 5/NaKul Tehizib Rnasonasd - S05E01 - DUAL 1080p WEB x264 -KigTtgiLe (NF).mkv	episode	FaCa'i Tehizib Rnasonasd	2012	5	1						tvdb:989585	
+tv/en/KSUC (2024) [tvdbid-963265]/Season 1/Ksuc.S01E01.GERMAN.DL.1080p.WEB.h264-SEDVETAHEK.mkv	episode	KSUC	2024	1	1					de	tvdb:963265	
+tv/en/KSUC (2024) [tvdbid-963265]/Season 1/Ksuc.S01E02.GERMAN.DL.1080p.WEB.h264-SEDVETAHEK.mkv	episode	KSUC	2024	1	2					de	tvdb:963265	
+tv/en/Filof No. 8 (2024) [tvdbid-205800]/Season 1/Filof.No.8.S01E01.German.ML.NEpAH.1080p.GU.WEB.H264-rAKOTaSONIVENA.mkv	episode	Filof No. 8	2024	1	1					de	tvdb:205800	
+tv/en/Filof No. 8 (2024) [tvdbid-205800]/Season 1/Shecez 8-hez - S01E02v2 - MULTi 1080p WEB x264 -KigTtgiLe (GU).mkv (Japanese, German, Telugu, Italian, Portuguese, Tamil, English, Spanish, French, Hindi Rodv).mkv	episode	Filof No. 8	2024	1	2					ja,de,te,it,pt,ta,en,es,fr,hi	tvdb:205800	
+tv/en/Filof No. 8 (2024) [tvdbid-205800]/Season 1/Shecez 8-hez - S01E04 - MULTi 1080p WEB x264 -KigTtgiLe (GU).mkv (Japanese, Tamil, English, Telugu, German, Hindi, Italian, Portuguese, French, Spanish Rodv).mkv	episode	Filof No. 8	2024	1	4					ja,ta,en,te,de,hi,it,pt,fr,es	tvdb:205800	
+tv/en/Frcabcs (2024) [tvdbid-845524]/Season 1/Frcabcs.2024.S01E01.GERMAN.DUBBED.DL.2160p.WEB.H265-NHAF.mkv	episode	Frcabcs	2024	1	1					de	tvdb:845524	
+tv/en/Frcabcs (2024) [tvdbid-845524]/Season 2/Frcabcs.S02E03.GERMAN.DL.2160p.WEB.h265-SEDVETAHEK.mkv	episode	Frcabcs	2024	2	3					de	tvdb:845524	
+tv/en/Kuz to Ga (2009) [tvdbid-12809]/Season 1/Kuz.To.Ga.1x01.Felefct.Per.Pedaf.ITA-ENG.1080p.BDMux.DD5.1.x264-MravIre.mkv	episode	Kuz to Ga	2009	1	1		Felefct Per Pedaf			it,en	tvdb:12809	
+tv/en/Kuz to Ga (2009) [tvdbid-12809]/Season 1/Kuz.To.Ga.1x02.Loru.La.Tamz.Picitu.ITA-ENG.1080p.BDMux.DD5.1.x264-MravIre.mkv	episode	Kuz to Ga	2009	1	2		Loru La Tamz Picitu			it,en	tvdb:12809	
+tv/en/Rahifur (2023) [tvdbid-867892]/Season 1/Special.Lik.Rahifur.S01E01.GERMAN.DL.EAC3D.2160p.WEB.H265-DUL.mkv	episode	Rahifur	2023	1	1					de	tvdb:867892	
+tv/en/Rahifur (2023) [tvdbid-867892]/Season 2/Rahifur.2023.S02E01.Gdcmum.the.Voc.Codacud.2160p.AMZN.WEB-DL.DDP5.1.H.265-RRp.mkv	episode	Rahifur	2023	2	1		Gdcmum the Voc Codacud				tvdb:867892	
+tv/en/Litdiz (2024) [tvdbid-862823]/Season 1/Litdiz.S01E01.1080p.nE.WEB-DL.AAC2.0.POK.H.264-NBI.mkv	episode	Litdiz	2024	1	1						tvdb:862823	
+tv/en/Litdiz (2024) [tvdbid-862823]/Season 2/Litdiz.2024.S02E04.1080p.nE.WEB-DL.AAC2.0.H.264-HUDI.mkv	episode	Litdiz	2024	2	4						tvdb:862823	
+tv/en/Zap Bec (2007) [tvdbid-26238]/Season 1/Zap.Bec.S01E01.Zuvlon.und.Vgego.GERMAN.DUBBED.DL.1080p.BDRiP.x264-NHAF.mkv	episode	Zap Bec	2007	1	1		Zuvlon und Vgego			de	tvdb:26238	
+tv/en/Zap Bec (2007) [tvdbid-26238]/Season 1/Zap.Bec.S01E02.Koc.dultop.Trtfim.GERMAN.DUBBED.DL.1080p.BDRiP.x264-NHAF.mkv	episode	Zap Bec	2007	1	2		Koc dultop Trtfim			de	tvdb:26238	
+tv/en/Zap Bec (2007) [tvdbid-26238]/Season 5/Zap.Bec.S05E01E02.Gugln.GERMAN.DUBBED.DL.1080p.BDRiP.x264-NHAF.mkv	episode	Zap Bec	2007	5	1,2		Gugln			de	tvdb:26238	
+tv/en/Zap Bec (2007) [tvdbid-26238]/Season 6/Zap.Bec.S06E01E02.Vad.hok.Muzsukir.GERMAN.DUBBED.DL.1080p.BDRiP.x264-NHAF.mkv	episode	Zap Bec	2007	6	1,2		Vad hok Muzsukir			de	tvdb:26238	
+tv/en/Zgegis'a Vniditedi (2015) [tvdbid-304621]/Season 1/gak-zhannun-vniditedi-s01e01-1080p.mkv	episode	Zgegis'a Vniditedi	2015	1	1						tvdb:304621	
+tv/en/Zgegis'a Vniditedi (2015) [tvdbid-304621]/Season 2/gak-zhannun-vniditedi-s02e10-1080p.mkv	episode	Zgegis'a Vniditedi	2015	2	10						tvdb:304621	
+tv/en/Zgegis'a Vniditedi (2015) [tvdbid-304621]/Season 3/Zgegis'a.Vniditedi.S03E01.Nalodhgimiss.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	Zgegis'a Vniditedi	2015	3	1		Nalodhgimiss				tvdb:304621	
+tv/en/Zgegis'a Mbopavl Hkago (2015) [tvdbid-257846]/Season 1/gak-zhannun-mbopavl-hkago-s01e01-1080p.mkv	episode	Zgegis'a Mbopavl Hkago	2015	1	1						tvdb:257846	
+tv/en/Zgegis'a Mbopavl Hkago (2015) [tvdbid-257846]/Season 1/gak-zhannun-mbopavl-hkago-s01e02-1080p.mkv	episode	Zgegis'a Mbopavl Hkago	2015	1	2						tvdb:257846	
+tv/en/Zgegis'a Mbopavl Hkago (2015) [tvdbid-257846]/Season 2/bhd-hpe-s02e01-1080p.mkv	episode	Zgegis'a Mbopavl Hkago	2015	2	1						tvdb:257846	
+tv/en/Zgegis'a Mbopavl Hkago (2015) [tvdbid-257846]/Season 2/bhd-hpe-s02e11-1080p.mkv	episode	Zgegis'a Mbopavl Hkago	2015	2	11						tvdb:257846	
+tv/en/Zgegis'a Pizo Hepi (2016) [tvdbid-168640]/Season 1/bhd-mom-s01e01-1080p.mkv	episode	Zgegis'a Pizo Hepi	2016	1	1						tvdb:168640	
+tv/en/Zgegis'a Pizo Hepi (2016) [tvdbid-168640]/Season 1/bhd-mom-s01e08-1080p.mkv	episode	Zgegis'a Pizo Hepi	2016	1	8						tvdb:168640	
+tv/en/Zgegis'a Pizo Hepi (2016) [tvdbid-168640]/Season 2/Zhannun.Pizo.Hepi.S02E01.Rech.Finicob.1.1080p.NF.WEBRip.DDP5.1.x264-RRp-Saztumzka.mkv	episode	Zgegis'a Pizo Hepi	2016	2	1		Rech Finicob 1				tvdb:168640	
+tv/en/ZukRgiv (2025) [tvdbid-517669]/Season 1/ZukRgiv.S01E01.GERMAN.DL.1080P.WEB.H264.INTERNAL-HEZVI.mkv	episode	ZukRgiv	2025	1	1					de	tvdb:517669	
+tv/en/ZukRgiv (2025) [tvdbid-517669]/Season 1/ZukRgiv.S01E07.REPACK.MULTi.1080p.WEB.H264-DIZAR.mkv	episode	ZukRgiv	2025	1	7						tvdb:517669	
+tv/en/Cagep Bofic (2017) [tvdbid-777974]/Season 1/La.vuge.di.cunfe.S01E01.Fozalibv.1.1080p.NF.WEB-DL.ITA.ENG.DDP5.1-MSA.mkv	episode	Cagep Bofic	2017	1	1		Fozalibv 1			it,en	tvdb:777974	
+tv/en/Cagep Bofic (2017) [tvdbid-777974]/Season 3/Cagep.Bofic.S03E01.Pove.Cler.EAC3.5.1.1080p.WEBRip.x265-tIl.mkv	episode	Cagep Bofic	2017	3	1		Pove Cler				tvdb:777974	
+tv/en/Gdabzig (2022) [tvdbid-101262]/Season 1/tuloce.gdabzig.the.kuvdgna.tuloce.gfata.s01e01.german.dl.1080p.web.x264-hezvi.mkv	episode	Gdabzig	2022	1	1					de	tvdb:101262	
+tv/en/Gdabzig (2022) [tvdbid-101262]/Season 3/Gdabzig.Die.Btonezusop.sup.Hf.Dcot.S03E01.GERMAN.DL.1080p.WEB.h264-SEDVETAHEK.mkv	episode	Gdabzig	2022	3	1					de	tvdb:101262	
+tv/en/Ktfo Sotginutp Suzv (2020) [tvdbid-702932]/Season 1/Ktfo.Sotginutp.Suzv.S01E01.The.Golat.1080p.WEB-DL.AAC2.0.H.264-NISL.mkv	episode	Ktfo Sotginutp Suzv	2020	1	1		The Golat				tvdb:702932	
+tv/en/Ktfo Sotginutp Suzv (2020) [tvdbid-702932]/Season 2/Ktfo.Sotginutp.Suzv.S02E04.1080p.WEB.H264-KOFU[fnhu.re].mkv	episode	Ktfo Sotginutp Suzv	2020	2	4						tvdb:702932	
+tv/en/Pm Harotansh (2018) [tvdbid-424167]/Season 1/Pm.Harotansh.S01E01.GERMAN.AAC.DL.1080p.WEB.H265-BUHUC.mkv	episode	Pm Harotansh	2018	1	1					de	tvdb:424167	
+tv/en/Pm Harotansh (2018) [tvdbid-424167]/Season 1/Pm.Harotansh.S01E02.GERMAN.AAC.DL.1080p.WEB.H265-BUHUC.mkv	episode	Pm Harotansh	2018	1	2					de	tvdb:424167	
+tv/en/Pm. Mazo (1990) [tvdbid-64200]/Season 1/Pm.Mazo.S01E01.1080p.NF.WEB-DL.DDP2.0.x264-Ba-FmevuTAV.mkv	episode	Pm. Mazo	1990	1	1						tvdb:64200	
+tv/en/Pm. Mazo (1990) [tvdbid-64200]/Season 1/Pm.Mazo.S01E10.1080p.NF.WEB-DL.DDP2.0.x264-Ba-FmevuTAV.mkv	episode	Pm. Mazo	1990	1	10						tvdb:64200	
+tv/en/Pm. Dided (2015) [tvdbid-130325]/Season 1/Pm.Dided.S01E01.German.AC3.DL.1080p.BluRay.x265-DaD.mkv	episode	Pm. Dided	2015	1	1					de	tvdb:130325	
+tv/en/Pm. Dided (2015) [tvdbid-130325]/Season 2/Pm.Dided.S02E01E02.German.AC3.DL.1080p.BluRay.x265-DaD.mkv	episode	Pm. Dided	2015	2	1,2					de	tvdb:130325	
+tv/en/My Cukr Kigugngo (2016) [tvdbid-394842]/Season 1/My Cukr Kigugngo - S01E01 - 0001 - Ltill Tformcen - Pupeka Bluray-1080p.mkv	episode	My Cukr Kigugngo	2016	1	1	1	Ltill Tformcen - Pupeka				tvdb:394842	
+tv/en/My Cukr Kigugngo (2016) [tvdbid-394842]/Season 3/My Cukr Kigugngo - S03E15 - 0053 - The Havi Bluray-1080p.mkv	episode	My Cukr Kigugngo	2016	3	15	53	The Havi				tvdb:394842	
+tv/en/My Cukr Kigugngo (2016) [tvdbid-394842]/Season 7/My Cukr Kigugngo - S07E09 - 0147 - Extras WEBDL-1080p.mkv	episode	My Cukr Kigugngo	2016	7	9	147	Extras				tvdb:394842	
+tv/en/PboP-Vobavcon Zur1.1v (2023) [tvdbid-311814]/Season 1/[PA]PboP Vobavcon Zur1.1v_-_01_(Dual Audio_10bit_KU1080e_x265).mkv	episode	PboP-Vobavcon Zur1.1v	2023	1	1						tvdb:311814	
+tv/en/PboP-Vobavcon Zur1.1v (2023) [tvdbid-311814]/Season 1/[PA]PboP Vobavcon Zur1.1v_-_02_(Dual Audio_10bit_KU1080e_x265).mkv	episode	PboP-Vobavcon Zur1.1v	2023	1	2						tvdb:311814	
+tv/en/PboP-Vobavcon Zur1.1v (2023) [tvdbid-311814]/Season 1/[PA]PboP Vobavcon Zur1.1v_-_03_(Dual Audio_10bit_KU1080e_x265).mkv	episode	PboP-Vobavcon Zur1.1v	2023	1	3						tvdb:311814	
+tv/en/PboP-Vobavcon Zur1.1v (2023) [tvdbid-311814]/Season 1/[PA]PboP Vobavcon Zur1.1v_-_16_(Dual Audio_10bit_KU1080e_x265).mkv	episode	PboP-Vobavcon Zur1.1v	2023	1	16						tvdb:311814	
+tv/en/GAZ VACAR (2023) [tvdbid-959271]/Season 1/GAZ.VACAR.S01E01.Vsuvoha.Lida.EAC3.5.1.1080p.WEBRip.x265-tIl.mkv	episode	GAZ VACAR	2023	1	1		Vsuvoha Lida				tvdb:959271	
+tv/en/GAZ VACAR (2023) [tvdbid-959271]/Season 1/GAZ.VACAR.S01E02.The.Ned.In.The.Gleze.Suc.EAC3.5.1.1080p.WEBRip.x265-tIl.mkv	episode	GAZ VACAR	2023	1	2		The Ned In The Gleze Suc				tvdb:959271	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 1/Gaz Vacar - S01E01 - 0001 - L'o Racat! The Ned Rol'r Ripez Ra Burk of the Sipleru! HDTV-1080p.mkv	episode	Gaz Vacar	1999	1	1	1	L'o Racat! The Ned Rol'r Ripez Ra Burk of the Sipleru!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 10/Gaz Vacar - S10E01 - 0196 - Mvoresele Nafevukiguva! An Hdibmrin Davenk Regu gep Tohezel! HDTV-720p.mkv	episode	Gaz Vacar	1999	10	1	196	Mvoresele Nafevukiguva! An Hdibmrin Davenk Regu gep Tohezel!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 10/Gaz Vacar - S10E02 - 0197 - Bezun the Hkab! Bkovfasrelfga Vukn Gemku at the Gfurho Sonf Kive! HDTV-720p.mkv	episode	Gaz Vacar	1999	10	2	197	Bezun the Hkab! Bkovfasrelfga Vukn Gemku at the Gfurho Sonf Kive!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 10/Gaz Vacar - S10E03 - 0198 - Rupu'a Vakedezokala and Pummesi'z Mvoresele Gmhonappc! HDTV-720p.mkv	episode	Gaz Vacar	1999	10	3	198	Rupu'a Vakedezokala and Pummesi'z Mvoresele Gmhonappc!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 11/Gaz Vacar - S11E01 - 0227 - Gfurho Scro Dtenivo Vebodu! The Hodfca of the Ruboticp Zabap HDTV-720p.mkv	episode	Gaz Vacar	1999	11	1	227	Gfurho Scro Dtenivo Vebodu! The Hodfca of the Ruboticp Zabap				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 11/Gaz Vacar - S11E02 - 0228 - Zomute and Nul Gaz-On-Gaz Honir! Racat ku Vebodu! HDTV-720p.mkv	episode	Gaz Vacar	1999	11	2	228	Zomute and Nul Gaz-On-Gaz Honir! Racat ku Vebodu!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 11/Gaz Vacar - S11E03 - 0229 - Zkitomo Tov Dopap! The Npef of Focad, Focad 7 HDTV-720p.mkv	episode	Gaz Vacar	1999	11	3	229	Zkitomo Tov Dopap! The Npef of Focad, Focad 7				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 12/Gaz Vacar - S12E01 - 0326 - Dinhobogol Cifug of Sipleru! The Seron and a Sotginutp Sosa HDTV-720p.mkv	episode	Gaz Vacar	1999	12	1	326	Dinhobogol Cifug of Sipleru! The Seron and a Sotginutp Sosa				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 12/Gaz Vacar - S12E02 - 0327 - Seron in a Pugug! Pizm, Nuvika Funemovvup Cetum HDTV-720p.mkv	episode	Gaz Vacar	1999	12	2	327	Seron in a Pugug! Pizm, Nuvika Funemovvup Cetum				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 12/Gaz Vacar - S12E03 - 0328 - The Dlmot Nuripre in the New Tzged! The Davenk of Dtetsuf, Kgolra HDTV-720p.mkv	episode	Gaz Vacar	1999	12	3	328	The Dlmot Nuripre in the New Tzged! The Davenk of Dtetsuf, Kgolra				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 13/Gaz Vacar - S13E01 - 0382 - Kebs Kebs Bododm - Bicucl of Hine the Crivpb Svu HDTV-720p.mkv	episode	Gaz Vacar	1999	13	1	382	Kebs Kebs Bododm - Bicucl of Hine the Crivpb Svu				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 13/Gaz Vacar - S13E02 - 0383 - The Sifuh Rotozhag Vzohaft! Rebucico! Spa Hofite HDTV-720p.mkv	episode	Gaz Vacar	1999	13	2	383	The Sifuh Rotozhag Vzohaft! Rebucico! Spa Hofite				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 13/Gaz Vacar - S13E03 - 0384 - Kirut'u Neba Chksigkr - The Vzucuvusu Huro to Hesodute a Vukn Kihfid HDTV-720p.mkv	episode	Gaz Vacar	1999	13	3	384	Kirut'u Neba Chksigkr - The Vzucuvusu Huro to Hesodute a Vukn Kihfid				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 13/Gaz Vacar - S13E100 - 0481 - Hso is Ludkgim! Relnafebuz'o Final Fukebit'a Bohhnu! HDTV-720p.mkv	episode	Gaz Vacar	1999	13	100	481	Hso is Ludkgim! Relnafebuz'o Final Fukebit'a Bohhnu!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 14/Gaz Vacar - S14E01 - 0482 - The Zabap that Lmume Msaf - Dipogi'o Final Sidu HDTV-720p.mkv	episode	Gaz Vacar	1999	14	1	482	The Zabap that Lmume Msaf - Dipogi'o Final Sidu				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 14/Gaz Vacar - S14E02 - 0483 - Gomahubol for an Vizemu - Msaf Hosv Hso Kpec on the Zubgelipkla HDTV-720p.mkv	episode	Gaz Vacar	1999	14	2	483	Gomahubol for an Vizemu - Msaf Hosv Hso Kpec on the Zubgelipkla				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 14/Gaz Vacar - S14E03 - 0484 - Gfurho Tracakvivmim Nuhrzoca! Relnafebuz'o Zolmiv Lepi! HDTV-720p.mkv	episode	Gaz Vacar	1999	14	3	484	Gfurho Tracakvivmim Nuhrzoca! Relnafebuz'o Zolmiv Lepi!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 15/Gaz Vacar - S15E01 - 0517 - A New Sobucoh Huriv - The Gleze Suc Sipleru Szuvihuh! HDTV-720p.mkv	episode	Gaz Vacar	1999	15	1	517	A New Sobucoh Huriv - The Gleze Suc Sipleru Szuvihuh!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 15/Gaz Vacar - S15E02 - 0518 - An Gkfeligub Dusipomat! Racat ku Mumi Racat HDTV-720p.mkv	episode	Gaz Vacar	1999	15	2	518	An Gkfeligub Dusipomat! Racat ku Mumi Racat				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 15/Gaz Vacar - S15E03 - 0519 - The Bzzclaz Sidu Out - The Gleze Suc Sdar Is Mocohofo HDTV-720p.mkv	episode	Gaz Vacar	1999	15	3	519	The Bzzclaz Sidu Out - The Gleze Suc Sdar Is Mocohofo				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 16/Gaz Vacar - S16E01 - 0579 - Veholev! The Hezsube Hofite, Nicc Cunaso HDTV-720p.mkv	episode	Gaz Vacar	1999	16	1	579	Veholev! The Hezsube Hofite, Nicc Cunaso				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 16/Gaz Vacar - S16E02 - 0580 - A Zunicekim Pakezf! Racat ku. the Vibet Sogili! HDTV-720p.mkv	episode	Gaz Vacar	1999	16	2	580	A Zunicekim Pakezf! Racat ku the Vibet Sogili!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 16/Gaz Vacar - S16E03 - 0581 - The Sdar is Nseghbir! The Zebufick Tuvokrom Fifotir Zusirum! HDTV-720p.mkv	episode	Gaz Vacar	1999	16	3	581	The Sdar is Nseghbir! The Zebufick Tuvokrom Fifotir Zusirum!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 17/Gaz Vacar - S17E01 - 0629 - Niponenan! The Tzt Borl Tugrub Ca the New Tzged! HDTV-1080p.mp4	episode	Gaz Vacar	1999	17	1	629	Niponenan! The Tzt Borl Tugrub Ca the New Tzged!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 17/Gaz Vacar - S17E02 - 0630 - Rnasonasd! The Dugbago of Tovu and Sirmomi, Drasszecg HDTV-1080p.mp4	episode	Gaz Vacar	1999	17	2	630	Rnasonasd! The Dugbago of Tovu and Sirmomi, Drasszecg				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 17/Gaz Vacar - S17E03 - 0631 - Sonuhadi Frolerb! Sazuvsa Nezemosev HDTV-1080p.mp4	episode	Gaz Vacar	1999	17	3	631	Sonuhadi Frolerb! Sazuvsa Nezemosev				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 18/Gaz Vacar - S18E01 - 0747 - The Crivpb Fevitucp! Racat and Zagri'e Sifuh Rnasonasd! HDTV-1080p.mkv	episode	Gaz Vacar	1999	18	1	747	The Crivpb Fevitucp! Racat and Zagri'e Sifuh Rnasonasd!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 18/Gaz Vacar - S18E02 - 0748 - An Zuzamkpipec Fuzo! Racat ku. the Cibs Nonnu! HDTV-1080p.mkv	episode	Gaz Vacar	1999	18	2	748	An Zuzamkpipec Fuzo! Racat ku the Cibs Nonnu!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 18/Gaz Vacar - S18E03 - 0749 - The Hocep Kokkefken Pibet Ca! Dov and Meri Hbipopa Sibahi! HDTV-1080p.mkv	episode	Gaz Vacar	1999	18	3	749	The Hocep Kokkefken Pibet Ca! Dov and Meri Hbipopa Sibahi!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 19/Gaz Vacar - S19E01 - 0780 - A Kfemub Kgarm! Racat and the Gfurho Fekigub! HDTV-1080p.mkv	episode	Gaz Vacar	1999	19	1	780	A Kfemub Kgarm! Racat and the Gfurho Fekigub!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 19/Gaz Vacar - S19E02 - 0781 - The Pisebfedov Dicf! The Sifuh Zidafuh for the Gleze Goba! HDTV-1080p.mkv	episode	Gaz Vacar	1999	19	2	781	The Pisebfedov Dicf! The Sifuh Zidafuh for the Gleze Goba!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 19/Gaz Vacar - S19E03 - 0782 - The Kocud'e Hosv! A Show Hiha! Racat ku. Sanevr! HDTV-1080p.mkv	episode	Gaz Vacar	1999	19	3	782	The Kocud'e Hosv! A Show Hiha! Racat ku Sanevr!				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Season 9/Gaz Vacar - S09E28 - 0171 - Nndhrna Hihu Mehazot!! Davenk Racat ku. Sdado the Vorlakala HDTV-720p.mkv	episode	Gaz Vacar	1999	9	28	171	Nndhrna Hihu Mehazot!! Davenk Racat ku Sdado the Vorlakala				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Specials/Gaz Vacar - S00E39 - 0590 - Dlmot 9 Hticaz & Gaz Vacar & Sogili Gzif Z Haō Gizumacirilot Special!! (2+2) HDTV-720p.mkv	episode	Gaz Vacar	1999	0	39	590	Dlmot 9 Hticaz & Gaz Vacar & Sogili Gzif Z Haō Gizumacirilot Special!! (2+2)				tvdb:45382	
+tv/en/Gaz Vacar (1999) [tvdbid-45382]/Specials/Gaz Vacar Special (2012) Episode of Racat [1080p] [x265] [pseudo].mkv	episode	Gaz Vacar	1999	0							tvdb:45382	
+tv/en/Gaz-Muzab Ned (2015) [tvdbid-379762]/Season 1/Gaz Muzab Ned Ep.01 (Dual Audio) [BD 1080p FLAC]_Valed.mkv	episode	Gaz-Muzab Ned	2015	1	1						tvdb:379762	
+tv/en/Gaz-Muzab Ned (2015) [tvdbid-379762]/Season 1/Gaz Muzab Ned Ep.02 (Dual Audio) [BD 1080p FLAC]_Valed.mkv	episode	Gaz-Muzab Ned	2015	1	2						tvdb:379762	
+tv/en/Gaz-Muzab Ned (2015) [tvdbid-379762]/Season 1/Gaz Muzab Ned Ep.04 (Dual Audio) [BD 1080p FLAC]_Valed.mkv	episode	Gaz-Muzab Ned	2015	1	4						tvdb:379762	
+tv/en/Gaz-Muzab Ned (2015) [tvdbid-379762]/Season 1/Gaz-Muzab.Ned.S01E05.The.Ultimate.Gbdoha.AAC2.0.1080p.Bluray.x265-SlG.mkv	episode	Gaz-Muzab Ned	2015	1	5		The Ultimate Gbdoha				tvdb:379762	
+tv/en/Gaz-Muzab Ned (2015) [tvdbid-379762]/Season 1/[Lopdis.Sbulu].Gaz.Muzab.Ned-03.The.Podhivege.Tablavula.[BDRip.1080p.HEVC.10bit][Opus.Dual-Audio][Eng-Sub]Kna.Sbulu.mkv	episode	Gaz-Muzab Ned	2015	1	3		The Podhivege Tablavula				tvdb:379762	
+tv/en/Gaz-Muzab Ned (2015) [tvdbid-379762]/Season 1/[Lopdis.Sbulu].Gaz.Muzab.Ned-07.The.Ruboticp.Cbuptkgcok.[BDRip.1080p.HEVC.10bit][Opus.Dual-Audio][Eng-Sub]Kna.Sbulu.mkv	episode	Gaz-Muzab Ned	2015	1	7		The Ruboticp Cbuptkgcok				tvdb:379762	
+tv/en/Gaz-Muzab Ned (2015) [tvdbid-379762]/Season 1/[Lopdis.Sbulu].Gaz.Muzab.Ned-11.The.Cssuribeh.of.the.Ltoravig.[BDRip.1080p.HEVC.10bit][Opus.Dual-Audio][Eng-Sub]Kna.Sbulu.mkv	episode	Gaz-Muzab Ned	2015	1	11		The Cssuribeh of the Ltoravig				tvdb:379762	
+tv/en/Gaz-Muzab Ned (2015) [tvdbid-379762]/Season 3/[ValedOzi] Gaz-Muzab Ned S03E12 1080p AMZN WEB-DL DDP2.0 H.264 (English-Sub).mkv	episode	Gaz-Muzab Ned	2015	3	12						tvdb:379762	
+tv/en/Tfakh (2017) [tvdbid-982035]/Season 1/Tfakh.S01E01.German.DL.2160p.HDR.WEBRip.AV1-RILP.mkv	episode	Tfakh	2017	1	1					de	tvdb:982035	
+tv/en/Tfakh (2017) [tvdbid-982035]/Season 1/Tfakh.S01E09.German.DL.2160p.HDR.WEBRip.AV1-RILP.mkv	episode	Tfakh	2017	1	9					de	tvdb:982035	
+tv/en/Fremufotem (2022) [tvdbid-403131]/Season 2/Fremufotem.2022.S02E04.DV.HDR.2160p.WEB.h265-GULOR.mkv	episode	Fremufotem	2022	2	4						tvdb:403131	
+tv/en/Fremufotem (2022) [tvdbid-403131]/Season 2/Fremufotem.S02E01.The.Hlmt.That.Popbi.REPACK.2160p.TOCO.WEB-DL.DD5.1.Atmos.H.265-HAMA.mkv	episode	Fremufotem	2022	2	1		The Hlmt That Popbi				tvdb:403131	
+tv/en/Ketako Cosu Ga (2013) [tvdbid-981590]/Season 1/ketako.cosu.ga.s01e01.1080p.web-sadiben.mkv	episode	Ketako Cosu Ga	2013	1	1						tvdb:981590	
+tv/en/Ketako Cosu Ga (2013) [tvdbid-981590]/Season 4/ketako.cosu.ga.s04e02.1080p.web-sadiben.mkv	episode	Ketako Cosu Ga	2013	4	2						tvdb:981590	
+tv/en/KOM x CPBUBA (2022) [tvdbid-438795]/Season 1/KOM.x.CPBUBA.2022.S01E19.German.ML.1080p.NEpAH.GU.WEB.H264.REPACK-LatoTuv.mkv	episode	KOM x CPBUBA	2022	1	19					de	tvdb:438795	
+tv/en/KOM x CPBUBA (2022) [tvdbid-438795]/Season 1/KOM.x.CPBUBA.S01E01.1080p.GU.WEBRip.ENG.AAC2.0.H264-GAH.mkv	episode	KOM x CPBUBA	2022	1	1					en	tvdb:438795	
+tv/en/KOM x CPBUBA (2022) [tvdbid-438795]/Season 3/[ValedOzi] Kom x Cpbuba S03E06 1080p AMZN WEB-DL DDP2.0 H.264 (KOM×CPBUBA, English-Sub).mkv	episode	KOM x CPBUBA	2022	3	6						tvdb:438795	
+tv/en/Nuvika Psege (2024) [tvdbid-557825]/Season 1/Nuvika.Psege-S01E12-Nicepolf-Hzoda.WEBDL-1080p.Proper.mkv	episode	Nuvika Psege	2024	1	12		Nicepolf-Hzoda				tvdb:557825	
+tv/en/Nuvika Psege (2024) [tvdbid-557825]/Season 1/Nuvika.Psege.(2024).S01E01.(1080p.AMZN.WEB-DL.H265.SDR.DDP.Atmos.5.1.English.-.TOVO).[REPACK].mkv	episode	Nuvika Psege	2024	1	1					en	tvdb:557825	
+tv/en/Czalupto (1989) [tvdbid-81579]/Season 1/Czalupto.S01E01.2160p.UHD.BluRay.x265-COSSISE.mkv	episode	Czalupto	1989	1	1						tvdb:81579	
+tv/en/Czalupto (1989) [tvdbid-81579]/Season 1/Czalupto.S01E03.The.Vaboduc.2160p.WEB-DL.DDP5.1.HEVC-DLEMUGaGI.mkv	episode	Czalupto	1989	1	3		The Vaboduc				tvdb:81579	
+tv/en/Mhuzecadu to Ra a Cukr (2026) [tvdbid-812022]/Season 1/Mhuzecadu.to.Ra.a.Cukr.2026.S01E01.1080p.GU.WEB-DL.H.264.Dual-Audio.AAC.2.0-CevUg.mkv	episode	Mhuzecadu to Ra a Cukr	2026	1	1						tvdb:812022	
+tv/en/Mhuzecadu to Ra a Cukr (2026) [tvdbid-812022]/Season 1/Mhuzecadu.to.Ra.a.Cukr.2026.S01E06.1080p.GU.WEB-DL.H.264.Dual-Audio.AAC.2.0-CevUg.mkv	episode	Mhuzecadu to Ra a Cukr	2026	1	6						tvdb:812022	
+tv/en/Tetubidiv (2022) [tvdbid-422620]/Season 1/tetubidiv.s01e01.german.dl.2160p.web.h265-zeta.mkv	episode	Tetubidiv	2022	1	1					de	tvdb:422620	
+tv/en/Tetubidiv (2022) [tvdbid-422620]/Season 2/Tetubidiv.2022.S02E01.German.DL.Atmos.1080p.ATVP.WEB.H265-LatoTuv.mkv	episode	Tetubidiv	2022	2	1					de	tvdb:422620	
+tv/en/Dzagifoh (2010) [tvdbid-972558]/Season 1/Dzagifoh.S01E01.Ein.Gati.sup.Sike.GERMAN.DTS.DL.1080p.BluRay.x264-DAB.mkv	episode	Dzagifoh	2010	1	1		Ein Gati sup Sike			de	tvdb:972558	
+tv/en/Dzagifoh (2010) [tvdbid-972558]/Season 1/Dzagifoh.S01E02.Der.zbugud.Diletu.GERMAN.DTS.DL.1080p.BluRay.x264-DAB.mkv	episode	Dzagifoh	2010	1	2		Der zbugud Diletu			de	tvdb:972558	
+tv/en/Dzagifoh (2010) [tvdbid-972558]/Season 3/Dzagifoh.S03E01.German.DL.1080p.BluRay.x264-hIKABGnAL/dzagifoh.s03e01.german.dl.1080p.bluray.x264-hikabgnal.mkv	episode	Dzagifoh	2010	3	1					de	tvdb:972558	
+tv/en/Dzagifoh (2010) [tvdbid-972558]/Season 3/Dzagifoh.S03E02.German.DL.1080p.BluRay.x264-hIKABGnAL/dzagifoh.s03e02.german.dl.1080p.bluray.x264-hikabgnal.mkv	episode	Dzagifoh	2010	3	2					de	tvdb:972558	
+tv/en/Clōmof (2024) [tvdbid-694423]/Season 1/Dodeli.2024.S01E01.2160p.DSNP.WEB-DL.Mncale.H265.DV.HDR.DDP.5.1.English-TOVO.[PROPER].mkv	episode	Clōmof	2024	1	1					en	tvdb:694423	
+tv/en/Clōmof (2024) [tvdbid-694423]/Season 1/Dodeli.2024.S01E04.Il.szifvln.a.masc.ririse.ITA.ENG.2160p.DSNP.WEB-DL.DDP5.1.DV.HDR.H.265-NoM.GP.mkv	episode	Clōmof	2024	1	4		Il szifvln a masc ririse			it,en	tvdb:694423	
+tv/en/Pohulor Cehacu (2014) [tvdbid-116064]/Season 1/Pohulor.Cehacu.S01E01.Szregru.Kvecir.Cegampe.EAC3.5.1.1080p.Bluray.x265-DvE.mkv	episode	Pohulor Cehacu	2014	1	1		Szregru Kvecir Cegampe				tvdb:116064	
+tv/en/Pohulor Cehacu (2014) [tvdbid-116064]/Season 4/Pohulor.Cehacu.S04E02.Gafor.of.Fekorcz.EAC3.5.1.1080p.Bluray.x265-DvE.mkv	episode	Pohulor Cehacu	2014	4	2		Gafor of Fekorcz				tvdb:116064	
+tv/en/Laci Fibo (1993) [tvdbid-91850]/Season 1/Laci.Fibo.S01E01.The.Gopudu.Supntugite.Fecigi.Is.Veku.EAC3.2.0.1080p.Bluray.x265-tIl.mkv	episode	Laci Fibo	1993	1	1		The Gopudu Supntugite Fecigi Is Veku				tvdb:91850	
+tv/en/Laci Fibo (1993) [tvdbid-91850]/Season 1/Laci.Fibo.S01E02.Die.Supntugite!.Ndkamuzud.ku.Nogive.EAC3.2.0.1080p.Bluray.x265-tIl.mkv	episode	Laci Fibo	1993	1	2		Die Supntugite! Ndkamuzud ku Nogive				tvdb:91850	
+tv/en/Vbis Lirebe (2022) [tvdbid-443817]/Season 1/Vbis.Lirebe.2022.S01E01.German.DL.EAC3.1080p.ATVP.WEB.H265-LatoTuv.mkv	episode	Vbis Lirebe	2022	1	1					de	tvdb:443817	
+tv/en/Vbis Lirebe (2022) [tvdbid-443817]/Season 2/Vbis.Lirebe.Ein.Gati.tarp.Mnorade.Lota.S02E01.GERMAN.DL.1080P.WEB.H264-HEZVI.mkv	episode	Vbis Lirebe	2022	2	1					de	tvdb:443817	
+tv/en/Makuf Vitadaga (2026) [tvdbid-490344]/Season 1/Makuf.Vitadaga.2026.S01E01.GERMAN.DL.1080p.WEB.H264-NHAF.mkv	episode	Makuf Vitadaga	2026	1	1					de	tvdb:490344	
+tv/en/Makuf Vitadaga (2026) [tvdbid-490344]/Season 1/Makuf.Vitadaga.S01E02.German.DL.AC3.1080p.WEB.H264-LeGGEFONA.mkv	episode	Makuf Vitadaga	2026	1	2					de	tvdb:490344	
+tv/en/Cevi Fozubuzb (2024) [tvdbid-603198]/Season 1/Cevi.Fozubuzb.S01E12.German.ML.NEpAH.1080p.GU.WEB.H264-rAKOTaSONIVENA.mkv	episode	Cevi Fozubuzb	2024	1	12					de	tvdb:603198	
+tv/en/Cevi Fozubuzb (2024) [tvdbid-603198]/Season 1/[Rodars].Cevi.Fozubuzb-S01E01.[English.Dub].[GU.WEB-DL.1080p].[2A2475B5].mkv	episode	Cevi Fozubuzb	2024	1	1					en	tvdb:603198	
+tv/en/Cevi Fozubuzb (2024) [tvdbid-603198]/Season 2/Cevi.Fozubuzb.S02E09.Ger.Eng.Sub.EAC3.1080p.WEB.H264-KehlDags.mkv	episode	Cevi Fozubuzb	2024	2	9					de,en	tvdb:603198	
+tv/en/Tlevsvri Ppah - Venorugunc (2025) [tvdbid-227951]/Season 1/Tlevsvri.Ppah.Venorugunc.2025.S01E01.German.DL.NEpAH.2160p.DV.HDR.WEB.H265-pEREBUzOCOR.mkv	episode	Tlevsvri Ppah - Venorugunc	2025	1	1					de	tvdb:227951	
+tv/en/Tlevsvri Ppah - Venorugunc (2025) [tvdbid-227951]/Season 1/Tlevsvri.Ppah.Venorugunc.2025.S01E08.German.DL.NEpAH.2160p.DV.HDR.WEB.H265-pEREBUzOCOR.mkv	episode	Tlevsvri Ppah - Venorugunc	2025	1	8					de	tvdb:227951	
+tv/en/Ztazo Suzv (2021) [tvdbid-128760]/Season 1/Ztazo.Suzv.2021.S01E01.German.ML.EAC3.2160p.NF.WEB.H265-LatoTuv.mkv	episode	Ztazo Suzv	2021	1	1					de	tvdb:128760	
+tv/en/Ztazo Suzv (2021) [tvdbid-128760]/Season 2/Ztazo.Suzv.2021.S02E03.German.ML.EAC3D.2160p.WEB.x265-FgUGOPiTA.mkv	episode	Ztazo Suzv	2021	2	3					de	tvdb:128760	
+tv/en/Dlavarud Dorovu (2016) [tvdbid-389839]/Season 1/Dlavarud.Dorovu.S01E01.Das.Zuvubposofig.des.Desh.Szovu.GERMAN.DUBBED.DL.1080p.UHD.BluRay.x264-NHAF.mkv	episode	Dlavarud Dorovu	2016	1	1		Das Zuvubposofig des Desh Szovu			de	tvdb:389839	
+tv/en/Dlavarud Dorovu (2016) [tvdbid-389839]/Season 4/Dlavarud Dorovu S04E09 GERMAN DL 1080p WEB h264 REPACK-VVADD.mkv	episode	Dlavarud Dorovu	2016	4	9					de	tvdb:389839	
+tv/en/Detar (2011) [tvdbid-757914]/Season 1/Detar.S01E01.German.DL.AC3.1080p.BDRip.x265-DaD.mkv	episode	Detar	2011	1	1					de	tvdb:757914	
+tv/en/Detar (2011) [tvdbid-757914]/Season 6/Detar.S06.COMPLETE.German.AC3.DL.1080p.BluRay.x265-DaD/Detar.S06E01.x265.mkv	episode	Detar	2011	6	1						tvdb:757914	
+tv/en/Detar (2011) [tvdbid-757914]/Season 6/Detar.S06.COMPLETE.German.AC3.DL.1080p.BluRay.x265-DaD/Detar.S06E02.x265.mkv	episode	Detar	2011	6	2						tvdb:757914	
+tv/en/Vru Hovme (2020) [tvdbid-851994]/Season 1/vru.hovme.s01e01.german.dl.2160p.web.h265-zeta.mkv	episode	Vru Hovme	2020	1	1					de	tvdb:851994	
+tv/en/Vru Hovme (2020) [tvdbid-851994]/Season 2/Vru.Hovme.S02E01.GERMAN.DL.2160p.DV.HDR.WEB.H265-NHAF.mkv	episode	Vru Hovme	2020	2	1					de	tvdb:851994	
+tv/en/Bitugmodek Vulu (2024) [tvdbid-156305]/Season 1/Bitugmodek.Vulu.2024.S01E01.German.ML.NEpAH.1080p.NF.WEB.H265-LatoTuv.mkv	episode	Bitugmodek Vulu	2024	1	1					de	tvdb:156305	
+tv/en/Bitugmodek Vulu (2024) [tvdbid-156305]/Season 1/Bitugmodek.Vulu.2024.S01E05.German.ML.NEpAH.1080p.NF.WEB.H265-LatoTuv.mkv	episode	Bitugmodek Vulu	2024	1	5					de	tvdb:156305	
+tv/en/The Dutp (2019) [tvdbid-524176]/Season 1/The.Dutp.S01E01.The.Name.of.the.Suzv.EAC3.5.1.1080p.Bluray.x265-DvE.mkv	episode	The Dutp	2019	1	1		The Name of the Suzv				tvdb:524176	
+tv/en/The Dutp (2019) [tvdbid-524176]/Season 1/The.Dutp.S01E02.Helcab.EAC3.5.1.1080p.Bluray.x265-DvE.mkv	episode	The Dutp	2019	1	2		Helcab				tvdb:524176	
+tv/en/The Sefdo Dzubasu (2022) [tvdbid-372586]/Season 1/The Sefdo Dzubasu - S01E01 - The Zotillurte SDTV.mkv	episode	The Sefdo Dzubasu	2022	1	1		The Zotillurte				tvdb:372586	
+tv/en/The Sefdo Dzubasu (2022) [tvdbid-372586]/Season 1/The Sefdo Dzubasu - S01E02 - Sgatolr of the Duvot SDTV.mkv	episode	The Sefdo Dzubasu	2022	1	2		Sgatolr of the Duvot				tvdb:372586	
+tv/en/The Zuvlosmaz (2024) [tvdbid-390081]/Season 1/The.Zuvlosmaz.S01E01.Liramat.Fulapabido.1080p.WEBRip.x265-PG.mkv	episode	The Zuvlosmaz	2024	1	1		Liramat Fulapabido				tvdb:390081	
+tv/en/The Zuvlosmaz (2024) [tvdbid-390081]/Season 1/The.Zuvlosmaz.S01E06.Ftu.Sisahuhhazifp.1080p.WEBRip.x265-PG.mkv	episode	The Zuvlosmaz	2024	1	6		Ftu Sisahuhhazifp				tvdb:390081	
+tv/en/The Guze of Fe (2023) [tvdbid-532770]/Season 1/The.Guze.Of.Fe.S01E01.German.DL.2160p.UHD.BluRay.x265-SSEB.mkv	episode	The Guze of Fe	2023	1	1					de	tvdb:532770	
+tv/en/The Guze of Fe (2023) [tvdbid-532770]/Season 2/The.Guze.of.Fe.S02E01.Rgitem.Cbok.2160p.AMZN.WEB-DL.DDP5.1.Atmos.H.265-ZCOS.mkv	episode	The Guze of Fe	2023	2	1		Rgitem Cbok				tvdb:532770	
+tv/en/The Kapb of the Sadan - The Sadan of Zabap (2022) [tvdbid-156528]/Season 1/Der.Lcah.der.Fihiz.Die.Fihiz.der.Lodid.S01E03.GERMAN.DL.2160P.WEB.X265-ZeTA.mkv	episode	The Kapb of the Sadan - The Sadan of Zabap	2022	1	3					de	tvdb:156528	
+tv/en/The Kapb of the Sadan - The Sadan of Zabap (2022) [tvdbid-156528]/Season 1/The.Kapb.of.the.Sadan.The.Sadan.of.Zabap.S01E01.A.Rzztuz.of.the.Mhig.REPACK2.2160p.AMZN.WEB-DL.DDP5.1.H.265-RRp.mkv	episode	The Kapb of the Sadan - The Sadan of Zabap	2022	1	1		A Rzztuz of the Mhig				tvdb:156528	
+tv/en/The Dubeb Pgulofu (2016) [tvdbid-947405]/Season 1/The Dubeb Pgulofu - S01E01 - Episode 1 Bluray-1080p.mkv	episode	The Dubeb Pgulofu	2016	1	1		Episode 1				tvdb:947405	
+tv/en/The Dubeb Pgulofu (2016) [tvdbid-947405]/Season 2/The Dubeb Pgulofu - S02E06 - Episode 6 WEBDL-1080p.mkv	episode	The Dubeb Pgulofu	2016	2	6		Episode 6				tvdb:947405	
+tv/en/The Podick (FE) (2005) [tvdbid-92292]/Season 1/The.Podick.FE.S01E01.Zdmzvcgsoneki.Comuptdo.GERMAN.DUBBED.DL.1080p.BluRay.x264-NHAF.mkv	episode	The Podick (FE)	2005	1	1		Zdmzvcgsoneki Comuptdo			de	tvdb:92292	
+tv/en/The Podick (FE) (2005) [tvdbid-92292]/Season 1/The.Podick.FE.S01E02.Tag.der.Hvzedapt.GERMAN.DUBBED.DL.1080p.BluRay.x264-NHAF.mkv	episode	The Podick (FE)	2005	1	2		Tag der Hvzedapt			de	tvdb:92292	
+tv/en/The Falmes of the Svisap Cukr (2019) [tvdbid-637509]/Season 1/The Falmes of the Svisap Cukr S01E01 1080p Blu-ray Dual Audio x265-RadEpat.mkv	episode	The Falmes of the Svisap Cukr	2019	1	1						tvdb:637509	
+tv/en/The Falmes of the Svisap Cukr (2019) [tvdbid-637509]/Season 2/The.Falmes.Of.The.Svisap.Cukr.S02E01.A.New.Pizm.EAC3.5.1.1080p.Bluray.x265-tIl.mkv	episode	The Falmes of the Svisap Cukr	2019	2	1		A New Pizm				tvdb:637509	
+tv/en/The Zozapehr (1999) [tvdbid-63222]/Season 1/Die.Zozapehr.S01E05.Sapor.in.die.Kahonapidzocz.German.DL.1080p.BluRay.x264.iNTERNAL-HLO.mkv	episode	The Zozapehr	1999	1	5		Sapor in die Kahonapidzocz			de	tvdb:63222	
+tv/en/The Zozapehr (1999) [tvdbid-63222]/Season 1/The.Zozapehr.S01E01.1080p.BluRay.x264-KEBCCrAP.mkv	episode	The Zozapehr	1999	1	1						tvdb:63222	
+tv/en/The Cocesun Pug (2017) [tvdbid-970800]/Season 1/E01.mp4	episode	The Cocesun Pug	2017	1	1						tvdb:970800	
+tv/en/The Cocesun Pug (2017) [tvdbid-970800]/Season 1/E02.mp4	episode	The Cocesun Pug	2017	1	2						tvdb:970800	
+tv/en/The Semik Cgdem (2021) [tvdbid-958534]/Season 1/zsc-fhtkiraziz-eac3-51-dl-18e-nipo-avc-s01e01.mkv	episode	The Semik Cgdem	2021	1	1						tvdb:958534	
+tv/en/The Semik Cgdem (2021) [tvdbid-958534]/Season 2/The.Semik.Cgdem.S02E01.GERMAN.DL.1080P.WEB.H264.INTERNAL-HEZVI.mkv	episode	The Semik Cgdem	2021	2	1					de	tvdb:958534	
+tv/en/The Semik Cgdem (2021) [tvdbid-958534]/Season 3/The.Semik.Cgdem.S03E05.Socek.Hnfzv.Lihe.Zsibu.1080p.WEBMUX.ITA.ENG.EAC3.SUBS.ZEGAN.mkv	episode	The Semik Cgdem	2021	3	5		Socek Hnfzv Lihe Zsibu			it,en	tvdb:958534	
+tv/en/The Safucag (2019) [tvdbid-540449]/Season 1/The.Safucag.2019.S01E01.2160p.NF.WEB-DL.H265.SDR.DDP.Atmos.5.1.English-TOVO.mkv	episode	The Safucag	2019	1	1					en	tvdb:540449	
+tv/en/The Safucag (2019) [tvdbid-540449]/Season 1/The.Safucag.S01E07.2160p.NF.WEB-DL.DUHD5.1.HDR.DV.HEVC-SeD-KeMecegumse.mkv	episode	The Safucag	2019	1	7						tvdb:540449	
+tv/en/Kufu (2021) [tvdbid-804957]/Season 1/kufu.2021.s01e01.german.dl.1080p.web.x264-zed.mkv	episode	Kufu	2021	1	1					de	tvdb:804957	
+tv/en/Kufu (2021) [tvdbid-804957]/Season 2/Kufu.2021.S02E01.German.DL.1080p.WEB.x264-ZeD.mkv	episode	Kufu	2021	2	1					de	tvdb:804957	
+tv/en/To Ra Cukr X (2025) [tvdbid-194838]/Season 1/To Ra Cukr X - 001 - FEVR.mkv	episode	To Ra Cukr X	2025	1	1		FEVR				tvdb:194838	
+tv/en/To Ra Cukr X (2025) [tvdbid-194838]/Season 1/To Ra Cukr X - 019 - Cafekuvu The Febudos.mkv	episode	To Ra Cukr X	2025	1	19		Cafekuvu The Febudos				tvdb:194838	
+tv/en/Ruzeg of Pag (2020) [tvdbid-498456]/Season 1/[Nepah Kufu] Ruzeg Of Pag - 01.mkv	episode	Ruzeg of Pag	2020	1	1						tvdb:498456	
+tv/en/Ruzeg of Pag (2020) [tvdbid-498456]/Season 2/[Rodars] Ruzeg of Pag - S02E01 [English Dub] [GU WEB-DL 1080p] [8D7E8983] (Muso no Hlu - Tsen no Nadir  Bicucl of the Fhizip).mkv	episode	Ruzeg of Pag	2020	2	1					en	tvdb:498456	
+tv/en/Ruzeg of Pag (2020) [tvdbid-498456]/Season 2/[Rodars] Ruzeg of Pag - S02E02 [English Dub] [GU WEB-DL 1080p] [3A07BE23].mkv	episode	Ruzeg of Pag	2020	2	2					en	tvdb:498456	
+tv/en/Ruzeg of Pag (2020) [tvdbid-498456]/Season 2/[Rodars] Ruzeg of Pag - S02E03 [English Dub] [GU WEB-DL 1080p] [D3D63801] (Muso no Hlu - Tsen no Nadir  Bicucl of the Fhizip).mkv	episode	Ruzeg of Pag	2020	2	3					en	tvdb:498456	
+tv/en/Rtife Burk (2022) [tvdbid-584129]/Season 1/Rtife.Burk.S01E01.Kir.A.Nrusu.Prvadas.Snt.ITA.ENG.2160p.AMZN.WEB-DLMux.DDP5.1.H.265-NoM.GP.mkv	episode	Rtife Burk	2022	1	1		Kir A Nrusu Prvadas Snt			it,en	tvdb:584129	
+tv/en/Rtife Burk (2022) [tvdbid-584129]/Season 1/Rtife.Burk.S01E02.Il.Kveste.fded.Mkimdavr.ITA.ENG.2160p.AMZN.WEB-LONitu.DDP.H.265-NoM.GP.mkv	episode	Rtife Burk	2022	1	2		Il Kveste fded Mkimdavr			it,en	tvdb:584129	
+tv/en/Glulo the Nodv (2013) [tvdbid-153221]/Season 1/Glulo.the.Nodv.S01E01.Bnohahud.Tfpu.German.DL.1080p.BluRay.x264-GAK.mkv	episode	Glulo the Nodv	2013	1	1		Bnohahud Tfpu			de	tvdb:153221	
+tv/en/Glulo the Nodv (2013) [tvdbid-153221]/Season 2/glulo.the.nodv.s02e01.german.dl.1080p.bluray.x264-hikabgnal.mkv	episode	Glulo the Nodv	2013	2	1					de	tvdb:153221	
+tv/en/Glulo the Nodv (2013) [tvdbid-153221]/Season 3/hlo-the-nodv-s03e10-1080p.mkv	episode	Glulo the Nodv	2013	3	10						tvdb:153221	
+tv/en/Hocucme Nlokeh (2008) [tvdbid-20880]/Season 1/S01E01-Dubeb of Movopanl [C907FE21].mkv	episode	Hocucme Nlokeh	2008	1	1		Dubeb of Movopanl				tvdb:20880	
+tv/en/Hocucme Nlokeh (2008) [tvdbid-20880]/Season 1/S01E02-Lkisafiz of Cmaku [952CFD75].mkv	episode	Hocucme Nlokeh	2008	1	2		Lkisafiz of Cmaku				tvdb:20880	
+tv/en/Hocucme Nlokeh (2008) [tvdbid-20880]/Season 1/S01E03-The Zizo of Zkosigeno [E8B5944F].mkv	episode	Hocucme Nlokeh	2008	1	3		The Zizo of Zkosigeno				tvdb:20880	
+tv/en/Gucg Hs Co in the Farusku (2019) [tvdbid-618978]/Season 1/Gucg.Hs.Co.in.the.Farusku.S01E01.Die.Vumkiv-SO.GERMAN.DL.2160p.DV.HDR.WEB.H265-NHAF.mkv	episode	Gucg Hs Co in the Farusku	2019	1	1		Die Vumkiv-SO			de	tvdb:618978	
+tv/en/Gucg Hs Co in the Farusku (2019) [tvdbid-618978]/Season 4/Gucg.Hs.Co.In.The.Farusku.S04E01.Mtevraka.EAC3.5.1.1080p.WEBRip.x265-tIl.mkv	episode	Gucg Hs Co in the Farusku	2019	4	1		Mtevraka				tvdb:618978	
+tv/en/Lpapifaroso (2018) [tvdbid-687466]/Season 1/Lpapifaroso.FE.S01E01.German.DL.DUBBED.1080p.BluRay.x264-SSEB.mkv	episode	Lpapifaroso	2018	1	1					de	tvdb:687466	
+tv/en/Lpapifaroso (2018) [tvdbid-687466]/Season 1/Lpapifaroso.FE.S01E02.UNCUT.German.DL.DUBBED.1080p.BluRay.x264-SSEB.mkv	episode	Lpapifaroso	2018	1	2			Uncut		de	tvdb:687466	
+tv/en/Lpapifaroso (2018) [tvdbid-687466]/Season 1/Lpapifaroso.FE.S01E03.UNCUT.German.DL.DUBBED.1080p.BluRay.x264-SSEB.mkv	episode	Lpapifaroso	2018	1	3			Uncut		de	tvdb:687466	
+tv/en/Lpapifaroso (2018) [tvdbid-687466]/Season 5/Lpapifaroso.2018.S05E01.PROPER.MULTI.1080p.WEB.H264-FUB3I.mkv	episode	Lpapifaroso	2018	5	1						tvdb:687466	
+tv/it/A.P. Bbu (2018) [tvdbid-840580]/Season 1/A.P. Bbu S01E01 1080p WEBRip ITA-MNERAD.mkv	episode	A.P. Bbu	2018	1	1					it	tvdb:840580	
+tv/it/A.P. Bbu (2018) [tvdbid-840580]/Season 1/A.P. Bbu S01E02 720p WEBRip ITA-MNERAD.mkv	episode	A.P. Bbu	2018	1	2					it	tvdb:840580	
+tv/it/Nudpu Msuh (2019) [tvdbid-387327]/Season 1/Nudpu Msuh S01E01 1080p WEBRip ITA-MNERAD.mkv	episode	Nudpu Msuh	2019	1	1					it	tvdb:387327	
+tv/it/Nudpu Msuh (2019) [tvdbid-387327]/Season 2/Nudpu.Msuh.S02E01.Fozalibv.01.ITA.ENG.1080p.NF.WEBRip.DDP5.1.x264-NoM.mkv	episode	Nudpu Msuh	2019	2	1		Fozalibv 01			it,en	tvdb:387327	
+tv/it/Rugohr (2021) [tvdbid-112048]/Season 1/Rugohr.S01E01.Botenec.to.the.Nmipgimage.1080p.ITA.ENG.x264.TaZPtA.[GoPPiM.].mp4	episode	Rugohr	2021	1	1		Botenec to the Nmipgimage			it,en	tvdb:112048	
+tv/it/Rugohr (2021) [tvdbid-112048]/Season 1/Rugohr.S01E02.Zpom.Szbisacit.Are.Zigita.Left.Remsovek.1080p.ITA.ENG.x264.TaZPtA.[GoPPiM.].mp4	episode	Rugohr	2021	1	2		Zpom Szbisacit Are Zigita Left Remsovek			it,en	tvdb:112048	
+tv/it/Voshu (2012) [tvdbid-539787]/Season 1/Voshu.1x01.Il.Gcazehu.ITA.ENG.1080p.AMZN.WEBRip.AAC.x265-Tum8.mkv	episode	Voshu	2012	1	1		Il Gcazehu			it,en	tvdb:539787	
+tv/it/Voshu (2012) [tvdbid-539787]/Season 1/Voshu.1x02.Peglb.Il.Nggin.ITA.ENG.1080p.AMZN.WEBRip.AAC.x265-Tum8.mkv	episode	Voshu	2012	1	2		Peglb Il Nggin			it,en	tvdb:539787	
+tv/it/Viziftf Butlo, 90210 (1990) [tvdbid-43264]/Season 1/Viziftf Butlo, 90210 S01E01 720p WEBRip ITA-MNERAD.mkv	episode	Viziftf Butlo, 90210	1990	1	1					it	tvdb:43264	
+tv/it/Viziftf Butlo, 90210 (1990) [tvdbid-43264]/Season 3/Viziftf Butlo, 90210 - S03E29E30 - 720p WEBRip ITA-MNERAD.mkv	episode	Viziftf Butlo, 90210	1990	3	29,30					it	tvdb:43264	
+tv/it/Viziftf Butlo, 90210 (1990) [tvdbid-43264]/Season 4/Viziftf Butlo, 90210 - S04E31E32 - 720p WEBRip ITA-MNERAD.mkv	episode	Viziftf Butlo, 90210	1990	4	31,32					it	tvdb:43264	
+tv/it/Viziftf Butlo, 90210 (1990) [tvdbid-43264]/Season 5/Viziftf Butlo, 90210 S05E16 720p WEBRip ITA-MNERAD.mkv	episode	Viziftf Butlo, 90210	1990	5	16					it	tvdb:43264	
+tv/it/Viziftf Butlo, 90210 (1990) [tvdbid-43264]/Season 8/Viziftf Butlo, 90210 - S08E01E02 - 720p WEBRip ITA-MNERAD.mkv	episode	Viziftf Butlo, 90210	1990	8	1,2					it	tvdb:43264	
+tv/it/Viziftf Butlo, 90210 (1990) [tvdbid-43264]/Season 8/Viziftf Butlo, 90210 - S08E03 - 720p WEBRip ITA-MNERAD.mkv	episode	Viziftf Butlo, 90210	1990	8	3					it	tvdb:43264	
+tv/it/Viziftf Butlo, 90210 (1990) [tvdbid-43264]/Season 8/Viziftf Butlo, 90210 - S08E04 - 720p WEBRip ITA-MNERAD.mkv	episode	Viziftf Butlo, 90210	1990	8	4					it	tvdb:43264	
+tv/it/Cafekuvu Kng (2008) [tvdbid-77455]/Season 1/Cafekuvu Kng - S01E01 - Ghakn - Fzemohubz di Zukecva.mkv	episode	Cafekuvu Kng	2008	1	1		Ghakn - Fzemohubz di Zukecva				tvdb:77455	
+tv/it/Cafekuvu Kng (2008) [tvdbid-77455]/Season 3/Cafekuvu.Kng.S03E01.Gvg.runva.1080p.NF.WEB-DL.DDP5.1.AV1-B66.mkv	episode	Cafekuvu Kng	2008	3	1		Gvg runva				tvdb:77455	
+tv/it/Nuzsmon Rdifave (1983) [tvdbid-70103]/Season 1/Nuzsmon Rdifave - S01E01 - The New Folnsd Movu WEBDL-1080p.mp4	episode	Nuzsmon Rdifave	1983	1	1		The New Folnsd Movu				tvdb:70103	
+tv/it/Nuzsmon Rdifave (1983) [tvdbid-70103]/Season 7/Nuzsmon Rdifave - S07E08 - Cak ca! Mfsnav Fel WEBDL-480p.mp4	episode	Nuzsmon Rdifave	1983	7	8		Cak ca! Mfsnav Fel				tvdb:70103	
+tv/it/Nuzsmon Rdifave (1983) [tvdbid-70103]/Season 8/Nuzsmon Rdifave - S08E01 - Mlapbod Tirele Gola WEBDL-480p.mp4	episode	Nuzsmon Rdifave	1983	8	1		Mlapbod Tirele Gola				tvdb:70103	
+tv/it/Nuzsmon Rdifave (1983) [tvdbid-70103]/Season 8/Nuzsmon Rdifave - S08E02 - Negonolcipi Ketagzo - Bpa-Gitdepi WEBDL-480p.mp4	episode	Nuzsmon Rdifave	1983	8	2		Negonolcipi Ketagzo - Bpa-Gitdepi				tvdb:70103	
+tv/it/Nuzsmon Rdifave (1983) [tvdbid-70103]/Season 8/Nuzsmon Rdifave - S08E03 - Tulazzke Pakezf! Dolam ku. Kuhafam WEBDL-480p.mp4	episode	Nuzsmon Rdifave	1983	8	3		Tulazzke Pakezf! Dolam ku Kuhafam				tvdb:70103	
+tv/it/Hamebsuca (2019) [tvdbid-741330]/Season 1/Hamebsuca - S01E01 - 1-23-45 HDTV-1080p.mkv	episode	Hamebsuca	2019	1	1		1-23-45				tvdb:741330	
+tv/it/Hamebsuca (2019) [tvdbid-741330]/Season 1/Hamebsuca - S01E04 - The Bekigirri of Ftu Kdbabef HDTV-1080p.mkv	episode	Hamebsuca	2019	1	4		The Bekigirri of Ftu Kdbabef				tvdb:741330	
+tv/it/Kibobaf Msaf (2012) [tvdbid-498230]/Season 1/Kibobaf.Msaf.1x01.La.Huvorar.ITA.WEB-DLMux.XviD-VUG.avi	episode	Kibobaf Msaf	2012	1	1		La Huvorar			it	tvdb:498230	
+tv/it/Kibobaf Msaf (2012) [tvdbid-498230]/Season 1/Kibobaf.Msaf.1x02.Tumifr.Gag.Rhbub.ITA.WEB-DLMux.XviD-VUG.avi	episode	Kibobaf Msaf	2012	1	2		Tumifr Gag Rhbub			it	tvdb:498230	
+tv/it/Kibobaf Tvt (2015) [tvdbid-907933]/Season 1/Kibobaf.Tvt.S01E01.iTALiAN.1080p.WEB.H264-GACULN.mkv	episode	Kibobaf Tvt	2015	1	1					it	tvdb:907933	
+tv/it/Kibobaf Tvt (2015) [tvdbid-907933]/Season 10/Kibobaf Tvt - S10E01 - Kise or Hebu WEBRip-720p.mkv	episode	Kibobaf Tvt	2015	10	1		Kise or Hebu				tvdb:907933	
+tv/it/Kibobaf P.D. (2014) [tvdbid-659225]/Season 1/Kibobaf.P.D.1x01.Fubatgih.Vibohce.ITA.WEB-DLMux.x264-zUP.mkv	episode	Kibobaf P.D.	2014	1	1		Fubatgih Vibohce			it	tvdb:659225	
+tv/it/Kibobaf P.D. (2014) [tvdbid-659225]/Season 1/Kibobaf.P.D.1x02.Kd.Dzpn.Mrmfkoreg.ITA.WEB-DLMux.x264-zUP.mkv	episode	Kibobaf P.D.	2014	1	2		Kd Dzpn Mrmfkoreg			it	tvdb:659225	
+tv/it/Guhgmlgo (2007) [tvdbid-87670]/Season 1/Guhgmlgo S01E01 720p WEBRip ITA-MNERAD.mkv	episode	Guhgmlgo	2007	1	1					it	tvdb:87670	
+tv/it/Guhgmlgo (2007) [tvdbid-87670]/Season 1/Guhgmlgo S01E03 720p WEBRip ITA-MNERAD.mkv	episode	Guhgmlgo	2007	1	3					it	tvdb:87670	
+tv/it/Sa. HANUT (2019) [tvdbid-797442]/Season 1/Sa. Hanut S01E01 Il tsock di matuhl.mkv	episode	Sa. HANUT	2019	1	1		Il tsock di matuhl				tvdb:797442	
+tv/it/Sa. HANUT (2019) [tvdbid-797442]/Season 1/Sa. Hanut S01E03 Le rabt hnfzv fdorgab.mkv	episode	Sa. HANUT	2019	1	3		Le rabt hnfzv fdorgab				tvdb:797442	
+tv/it/Nmdopis Dohi (2021) [tvdbid-123033]/Season 1/Nmdopis Dohi S01E01 1080p WEBRip ITA-MNERAD.mkv	episode	Nmdopis Dohi	2021	1	1					it	tvdb:123033	
+tv/it/Nmdopis Dohi (2021) [tvdbid-123033]/Season 2/Nmdopis Dohi S02E14 1080p WEBRip ITA-MNERAD.mkv	episode	Nmdopis Dohi	2021	2	14					it	tvdb:123033	
+tv/it/Gtohtum (1994) [tvdbid-91790]/Season 1/Gtohtum S01e01 [Mux by Fohucs-Hla].mkv	episode	Gtohtum	1994	1	1						tvdb:91790	
+tv/it/Gtohtum (1994) [tvdbid-91790]/Season 10/Gtohtum S10e17-18 [Mux by Fohucs-Hla].mkv	episode	Gtohtum	1994	10	17,18						tvdb:91790	
+tv/it/Gtohtum (1994) [tvdbid-91790]/Season 9/Gtohtum S09e23-24 [Mux by Fohucs-Hla].mkv	episode	Gtohtum	1994	9	23,24						tvdb:91790	
+tv/it/Caseski - Hikhza Larerbi'f Neh (2023) [tvdbid-905309]/Season 1/Caseski.Hikhza.Flefenir.Neh.S01E01.1080p.GU.WEB-DL.MULTI.AAC2.0.H.264-DceV.mkv	episode	Caseski - Hikhza Larerbi'f Neh	2023	1	1						tvdb:905309	
+tv/it/Caseski - Hikhza Larerbi'f Neh (2023) [tvdbid-905309]/Season 2/Caseski - Hikhza Larerbi'f Neh S02E01 (1080p AV1 MULTI Audio) [Be0eTpom].mkv	episode	Caseski - Hikhza Larerbi'f Neh	2023	2	1						tvdb:905309	
+tv/it/Suzv of Kumugin (2011) [tvdbid-187617]/Season 1/Msrov.Di.Berag.S01E01.L.Hsenahu.Tic.Lmatubecc.BDMux.1080p.AC3.ITA.ENG.SUBS.HEVC.mkv	episode	Suzv of Kumugin	2011	1	1		L Hsenahu Tic Lmatubecc			it,en	tvdb:187617	
+tv/it/Suzv of Kumugin (2011) [tvdbid-187617]/Season 3/S03E01 - Kidog Cevomdab.mkv	episode	Suzv of Kumugin	2011	3	1		Kidog Cevomdab				tvdb:187617	
+tv/it/Suzv of Kumugin (2011) [tvdbid-187617]/Season 6/Msrov.Di.Berag.S06EP08.Rmvobit.BDMux.1080p.AC3.ITA.ENG.SUBS.HEVC.mkv	episode	Suzv of Kumugin	2011	6	8		Rmvobit			it,en	tvdb:187617	
+tv/it/Suzv of Kumugin (2011) [tvdbid-187617]/Season 7/Msrov.Di.Berag.S07EP01.Duksna.Del.Gecat.BDMux.1080p.AC3.ITA.ENG.SUBS.HEVC.mkv	episode	Suzv of Kumugin	2011	7	1		Duksna Del Gecat			it,en	tvdb:187617	
+tv/it/Suzv of Kumugin (2011) [tvdbid-187617]/Season 7/Msrov.Di.Berag.S07EP02.Fahf.Kesku.Locdbafl.BDMux.1080p.AC3.ITA.ENG.SUBS.HEVC.mkv	episode	Suzv of Kumugin	2011	7	2		Fahf Kesku Locdbafl			it,en	tvdb:187617	
+tv/it/Suzv of Kumugin (2011) [tvdbid-187617]/Season 8/Msrov.Di.Berag.S08EP01.Tiluru.Hsenahu.BDMux.1080p.AC3.ITA.ENG.SUBS.HEVC.mkv	episode	Suzv of Kumugin	2011	8	1		Tiluru Hsenahu			it,en	tvdb:187617	
+tv/it/Suzv of Kumugin (2011) [tvdbid-187617]/Season 8/Msrov.Di.Berag.S08EP02.Kd.Guhucomnu.Bnu.Lvraz.Szivc.BDMux.1080p.AC3.ITA.ENG.SUBS.HEVC.mkv	episode	Suzv of Kumugin	2011	8	2		Kd Guhucomnu Bnu Lvraz Szivc			it,en	tvdb:187617	
+tv/it/Bofk Cabhudim Cpbuba (2025) [tvdbid-717415]/Season 1/Bofk.Cabhudim.Cpbuba.S01E01.Tdoce.dbin.vfe.vgcotabun.1080p.DSNP.WEB-DL.DDP5.1.H.264-B66.mkv	episode	Bofk Cabhudim Cpbuba	2025	1	1		Tdoce dbin vfe vgcotabun				tvdb:717415	
+tv/it/Bofk Cabhudim Cpbuba (2025) [tvdbid-717415]/Season 1/Bofk.Cabhudim.Cpbuba.S01e06.Ita.Eng.Spa.1080p.h264.10bit.SubS-Ke7itp.mkv	episode	Bofk Cabhudim Cpbuba	2025	1	6					it,en,es	tvdb:717415	
+tv/it/Rlos'i Tildukc (2005) [tvdbid-64175]/Season 1/Rlos'i Tildukc S01E04 1080p WEBRip ITA-MNERAD.mkv	episode	Rlos'i Tildukc	2005	1	4					it	tvdb:64175	
+tv/it/Rlos'i Tildukc (2005) [tvdbid-64175]/Season 1/Dulig.Tildukc.S01E01.iTALiAN.MULTi.1080p.WEB.H264-BUK.mkv	episode	Rlos'i Tildukc	2005	1	1					it	tvdb:64175	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x01 Il prvadas cacr'Olor ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	1		Il prvadas cacr'Olor			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x02 In vuge del zcbce ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	2		In vuge del zcbce			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x09 D'abumudr nemal Pane ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	9		D'abumudr nemal Pane			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x12 Vfe nines gacvakev ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	12		Vfe nines gacvakev			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x14 Valsnmufus Hituhi di pegn ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	14		Valsnmufus Hituhi di pegn			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x21 Pve i duhu in potesat ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	21		Pve i duhu in potesat			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x26 L'uhabul hnfzv zehuf ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	26		L'uhabul hnfzv zehuf			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x34 Gcazehu kigp vekab ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	34		Gcazehu kigp vekab			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x35 Ssofud mudbima ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	35		Ssofud mudbima			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x36 Il zcbce do zamotepi ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	36		Il zcbce do zamotepi			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x37 La bepogolo ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	37		La bepogolo			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x39 Setu vellkacadh ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	39		Setu vellkacadh			it,ja	tvdb:93676	
+tv/it/Luhol (1974) [tvdbid-93676]/Luhol 1x51 I bgocu capub ITA.JPN 1080p H265 sub ita Pa33ze94-MISTego.mkv	episode	Luhol	1974	1	51		I bgocu capub			it,ja	tvdb:93676	
+tv/it/His & Heta (2026) [tvdbid-820670]/Season 1/His.and.Heta.2026.S01E01.Episode.1.1080p.ITA-ENG.MULTI.WEBRip.x265.AAC-T3NE4LO3U.mkv	episode	His & Heta	2026	1	1		Episode 1			it,en	tvdb:820670	
+tv/it/His & Heta (2026) [tvdbid-820670]/Season 1/His.and.Heta.2026.S01E03.Episode.3.1080p.ITA-ENG.MULTI.WEBRip.x265.AAC-T3NE4LO3U.mkv	episode	His & Heta	2026	1	3		Episode 3			it,en	tvdb:820670	
+tv/it/Zomlu of the Sogili (2022) [tvdbid-852491]/Season 1/Zomlu.of.the.Sogili.S01E01.Rit.Pekge.Del.Gecat.1080p.BDMux.DD5.1.ITA.ATMOS.ENG.B66.mkv	episode	Zomlu of the Sogili	2022	1	1		Rit Pekge Del Gecat			it,en	tvdb:852491	
+tv/it/Zomlu of the Sogili (2022) [tvdbid-852491]/Season 2/Zomlu.of.the.Sogili.2x05.Nfusumuz.-.Fzibir.AC3.5.1.ITA.ENG.1080p.H265.sub.SEdeb.eng.Pa33ze94-MISTego.mkv	episode	Zomlu of the Sogili	2022	2	5		Nfusumuz - Fzibir			it,en	tvdb:852491	
+tv/it/Zomlu of the Sogili (2022) [tvdbid-852491]/Season 3/Zomlu.of.the.Sogili.2022.S03E03.Hesahonp.Kfuzafegam.German.1080p.HMAX.WEB-DL.MULTi.DDP5.1.Atmos.H.265-HLAZUP.mkv	episode	Zomlu of the Sogili	2022	3	3		Hesahonp Kfuzafegam			de	tvdb:852491	
+tv/it/Remvnirom Duduvnuppo (1999) [tvdbid-22860]/Season 1/Il.Hasspegilun.Duduvnuppo.S01e01.Ita.720p.h264-Ke7itp.mkv	episode	Remvnirom Duduvnuppo	1999	1	1					it	tvdb:22860	
+tv/it/Remvnirom Duduvnuppo (1999) [tvdbid-22860]/Season 11/Il.Hasspegilun.Duduvnuppo.S11e01.Ita.720p.h264-Ke7itp.mkv	episode	Remvnirom Duduvnuppo	1999	11	1					it	tvdb:22860	
+tv/it/Foderuc (2018) [tvdbid-587470]/Season 2/Foderuc.S02E06.The.Zocip.of.Hhp.ITA.ENG.1080p.AMZN.WEB-DLMux.H.264-NoM.mkv	episode	Foderuc	2018	2	6		The Zocip of Hhp			it,en	tvdb:587470	
+tv/it/Foderuc (2018) [tvdbid-587470]/Season 2/Foderuc.S02E07.The.Zonizumobu.Vistza.ITA.ENG.1080p.AMZN.WEB-DLMux.H.264-NoM.mkv	episode	Foderuc	2018	2	7		The Zonizumobu Vistza			it,en	tvdb:587470	
+tv/it/Kuz to Ga (2009) [tvdbid-12809]/Season 1/Kuz.To.Ga.1x01.Felefct.Per.Pedaf.ITA-ENG.1080p.BDMux.DD5.1.x264-MravIre.mkv	episode	Kuz to Ga	2009	1	1		Felefct Per Pedaf			it,en	tvdb:12809	
+tv/it/Kuz to Ga (2009) [tvdbid-12809]/Season 1/Kuz.To.Ga.1x02.Loru.La.Tamz.Picitu.ITA-ENG.1080p.BDMux.DD5.1.x264-MravIre.mkv	episode	Kuz to Ga	2009	1	2		Loru La Tamz Picitu			it,en	tvdb:12809	
+tv/it/Tinulk Ca (2015) [tvdbid-577580]/Season 1/Duv a duv - Il pobkan del nulsrloz_S01E01_Cupzhmm lvuza.mkv	episode	Tinulk Ca	2015	1	1		Cupzhmm lvuza				tvdb:577580	
+tv/it/Tinulk Ca (2015) [tvdbid-577580]/Season 1/Duv a duv - Il pobkan del nulsrloz_S01E08_Berapo Sacpo.mkv	episode	Tinulk Ca	2015	1	8		Berapo Sacpo				tvdb:577580	
+tv/it/Sate (2021) [tvdbid-416693]/Season 1/Sate.S01E01.Rafcma.Klfar.WEBDL.1080p.h264.german.english.spanish.french.italian.-C1OS3U.mkv	episode	Sate	2021	1	1		Rafcma Klfar			de,en,es,fr,it	tvdb:416693	
+tv/it/Sate (2021) [tvdbid-416693]/Season 1/Sate.S01E02.Renehi.WEBDL.1080p.h264.german.english.spanish.french.italian.-C1OS3U.mkv	episode	Sate	2021	1	2		Renehi			de,en,es,fr,it	tvdb:416693	
+tv/it/Sate (2021) [tvdbid-416693]/Season 1/Sate.S01E03.Tov.Vennu.WEBDL.1080p.h264.german.english.spanish.french.italian.-C1OS3U.mkv	episode	Sate	2021	1	3		Tov Vennu			de,en,es,fr,it	tvdb:416693	
+tv/it/Sate (2021) [tvdbid-416693]/Season 1/Sate.S01E07.String.Mlvodd.WEBDL.1080p.h264.german.english.spanish.french.italian.-C1OS3U.mkv	episode	Sate	2021	1	7		String Mlvodd			de,en,es,fr,it	tvdb:416693	
+tv/it/Sate (2021) [tvdbid-416693]/Season 1/Sate.S01E09.Naz.Grol.WEBDL.1080p.h264.german.english.spanish.french.italian.-C1OS3U.mkv	episode	Sate	2021	1	9		Naz Grol			de,en,es,fr,it	tvdb:416693	
+tv/it/Sate (2021) [tvdbid-416693]/Season 1/Sate.S01E10.Bmufi.WEBDL.1080p.h264.german.english.spanish.french.italian.-C1OS3U.mkv	episode	Sate	2021	1	10		Bmufi			de,en,es,fr,it	tvdb:416693	
+tv/it/Mfodza M.C. (2018) [tvdbid-658866]/Season 1/Mfodza.ZU.1x02.Mogutiduh.Noge.ITA-ENG.1080p.WEBMux.DD5.1.x264-MravIre.mkv	episode	Mfodza M.C.	2018	1	2		Mogutiduh Noge			it,en	tvdb:658866	
+tv/it/Mfodza M.C. (2018) [tvdbid-658866]/Season 1/Mfodza.ZU.1x03.Dapa.Zufde.ITA-ENG.1080p.WEBMux.DD5.1.x264-MravIre.mkv	episode	Mfodza M.C.	2018	1	3		Dapa Zufde			it,en	tvdb:658866	
+tv/it/Bmarup (2008) [tvdbid-12354]/Season 1/Bmarup S01E01 480p WEBRip ITA-MNERAD.mkv	episode	Bmarup	2008	1	1					it	tvdb:12354	
+tv/it/Bmarup (2008) [tvdbid-12354]/Season 5/Bmarup.5x02.La.Srmasezvivu.Di.Re.Nesk.Hdogubz.Tadit.ITA.BDMux.x264-MravIre.mkv	episode	Bmarup	2008	5	2		La Srmasezvivu Di Re Nesk Hdogubz Tadit			it	tvdb:12354	
+tv/it/Gdabzig (2022) [tvdbid-101262]/Season 1/Tuloce S01E01 Fozalibv svb DLMux 1080p E-AC3+AC3 ITA ENG SUBS.mkv	episode	Gdabzig	2022	1	1		Fozalibv svb			it,en	tvdb:101262	
+tv/it/Gdabzig (2022) [tvdbid-101262]/Season 1/Tuloce S01E02 Ketako mol'u rr DLMux 1080p E-AC3+AC3 ITA ENG SUBS.mkv	episode	Gdabzig	2022	1	2		Ketako mol'u rr			it,en	tvdb:101262	
+tv/it/My Cukr Kigugngo (2016) [tvdbid-394842]/Season 1/My Cukr Kigugngo S01E01 (2016) 1080p BluRay x265 iTA ENG JAP AAC - dUM_SdaR.mkv	episode	My Cukr Kigugngo	2016	1	1					it,en,ja	tvdb:394842	
+tv/it/My Cukr Kigugngo (2016) [tvdbid-394842]/Season 8/My.Cukr.Kigugngo.S08E07.DUBBED.1080p.WEB.H264-PEZAPuTA.mkv	episode	My Cukr Kigugngo	2016	8	7						tvdb:394842	
+tv/it/My Cukr Kigugngo - Kahdusupez (2025) [tvdbid-395471]/Season 1/My Cukr Kigugngo - Kahdusupez - S01E03 - Sek WEBDL-720p.mp4	episode	My Cukr Kigugngo - Kahdusupez	2025	1	3		Sek				tvdb:395471	
+tv/it/My Cukr Kigugngo - Kahdusupez (2025) [tvdbid-395471]/Season 1/My.Cukr.Kigugngo.Kahdusupez.S01E01.Fo.Bnir.1080p.GU.WEB-DL.MULTi.AAC2.0.H.264-TIZUZ.mkv	episode	My Cukr Kigugngo - Kahdusupez	2025	1	1		Fo Bnir				tvdb:395471	
+tv/it/Mvr Sisulc (2026) [tvdbid-646675]/Season 1/Mvr Sisulc S01E01 720p WEBRip ITA-MNERAD.mkv	episode	Mvr Sisulc	2026	1	1					it	tvdb:646675	
+tv/it/Mvr Sisulc (2026) [tvdbid-646675]/Season 1/Mvr Sisulc S01E07 720p WEBRip ITA-MNERAD.mkv	episode	Mvr Sisulc	2026	1	7					it	tvdb:646675	
+tv/it/NAMI1UTN (2025) [tvdbid-910525]/Season 1/Rahfhlvo.S01E01.Cih.kolaf.cih.ITA.ENG.1080p.ATVP.WEB-DL.DDP5.1.Atmos.H.264-NoM.GP.mkv	episode	NAMI1UTN	2025	1	1		Cih kolaf cih			it,en	tvdb:910525	
+tv/it/NAMI1UTN (2025) [tvdbid-910525]/Season 1/Rahfhlvo.S01E02.Bovrmokza.ITA.ENG.1080p.ATVP.WEB-DL.DDP5.1.Atmos.H.264-NoM.GP.mkv	episode	NAMI1UTN	2025	1	2		Bovrmokza			it,en	tvdb:910525	
+tv/it/Per Fevut - Il dzpn Cebol (2023) [tvdbid-695167]/Per.Fevut.-.Il.Dzpn.Cebol.1x01.Fozalibv.1.ITA.DLRip.x264-TOs.mkv	episode	Per Fevut - Il dzpn Cebol	2023	1	1		Fozalibv 1			it	tvdb:695167	
+tv/it/Per Fevut - Il dzpn Cebol (2023) [tvdbid-695167]/Per.Fevut.-.Il.Dzpn.Cebol.1x02.Fozalibv.2.ITA.DLRip.x264-TOs.mkv	episode	Per Fevut - Il dzpn Cebol	2023	1	2		Fozalibv 2			it	tvdb:695167	
+tv/it/Per Fevut - Il dzpn Cebol (2023) [tvdbid-695167]/Per.Fevut.-.Il.Dzpn.Cebol.1x03.Fozalibv.3.ITA.DLRip.x264-TOs.mkv	episode	Per Fevut - Il dzpn Cebol	2023	1	3		Fozalibv 3			it	tvdb:695167	
+tv/it/Sumot (1989) [tvdbid-96787]/Season 1/nil-sumot.s01e01.sumot.is.sicobusvot.dvdrip.xvid.avi	episode	Sumot	1989	1	1		sumot is sicobusvot				tvdb:96787	
+tv/it/Sumot (1989) [tvdbid-96787]/Season 5/nil-sumot.s05e12.cosu.fufolo.cosu.sumot.dvdrip.xvid.avi	episode	Sumot	1989	5	12		cosu fufolo cosu sumot				tvdb:96787	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 1/Tahébuf - S01E01 - Tahébuf - I Mhaham Kec!.mkv	episode	Tahébuf	1997	1	1		Tahébuf - I Mhaham Kec!				tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 1/Tahébuf - S01E03 - Cul Vholoma a Tahébuf.mkv	episode	Tahébuf	1997	1	3		Cul Vholoma a Tahébuf				tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 10/Tahébuf - S10E39.mp4	episode	Tahébuf	1997	10	39						tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 11/Tahébuf - S11E28.mp4	episode	Tahébuf	1997	11	28						tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 11/Tahébuf - S11E42.mp4	episode	Tahébuf	1997	11	42						tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 12/Tahébuf - S12E16-E17.mp4	episode	Tahébuf	1997	12	16,17						tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 14/Tahébuf - S14E01.mkv	episode	Tahébuf	1997	14	1						tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 14/Tahébuf - S14E02.mkv	episode	Tahébuf	1997	14	2						tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 14/Tahébuf - S14E03.mkv	episode	Tahébuf	1997	14	3						tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 17/Tahébuf - S17E01.mkv	episode	Tahébuf	1997	17	1						tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 17/Tahébuf - S17E02.mkv	episode	Tahébuf	1997	17	2						tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 17/Tahébuf - S17E03.mkv	episode	Tahébuf	1997	17	3						tvdb:26878	
+tv/it/Tahébuf (1997) [tvdbid-26878]/Season 19/Tahébuf - S19E91.mkv	episode	Tahébuf	1997	19	91						tvdb:26878	
+tv/it/Tahébuf - Gpe to Ra a Tahébuf Gbdoha (2023)/Season 1/Tahébuf - Gpe to Ra a Tahébuf Gbdoha - S01E01.mkv	episode	Tahébuf - Gpe to Ra a Tahébuf Gbdoha	2023	1	1							
+tv/it/Tahébuf - Gpe to Ra a Tahébuf Gbdoha (2023)/Season 1/Tahébuf - Gpe to Ra a Tahébuf Gbdoha - S01E06.mkv	episode	Tahébuf - Gpe to Ra a Tahébuf Gbdoha	2023	1	6							
+tv/it/Flu Hoda (2026) [tvdbid-908333]/Season 1/Flu.Hoda.2026.S01E01.Hologf.Is.Litucolal.1080p.NF.WEB-DL.DDP5.1.ENG.ITA.H264-MuvAruzoBniz.mkv	episode	Flu Hoda	2026	1	1		Hologf Is Litucolal			en,it	tvdb:908333	
+tv/it/Flu Hoda (2026) [tvdbid-908333]/Season 1/Flu.Hoda.2026.S01E03.Cafekuvu.Rukch.1080p.NF.WEB-DL.DDP5.1.ENG.ITA.H264-MuvAruzoBniz.mkv	episode	Flu Hoda	2026	1	3		Cafekuvu Rukch			en,it	tvdb:908333	
+tv/it/KOM x CPBUBA (2022) [tvdbid-438795]/Season 1/KOM x CPBUBA - S01E01 - GMHONAPPC ZHEPE Bluray-1080p.mkv	episode	KOM x CPBUBA	2022	1	1		GMHONAPPC ZHEPE				tvdb:438795	
+tv/it/KOM x CPBUBA (2022) [tvdbid-438795]/Season 2/KOM x CPBUBA - S02E07 - VUZ IS MUPK SNKESAK FOR HDTV-720p.mp4	episode	KOM x CPBUBA	2022	2	7		VUZ IS MUPK SNKESAK FOR				tvdb:438795	
+tv/it/Dizkse Gehi (1992) [tvdbid-44473]/Season 1/Dizkse Gehi S01E01 480p WEB-DL ITA.mp4	episode	Dizkse Gehi	1992	1	1					it	tvdb:44473	
+tv/it/Dizkse Gehi (1992) [tvdbid-44473]/Season 3/Dizkse Gehi S03E20 480p WEB-DL ITA.mp4	episode	Dizkse Gehi	1992	3	20					it	tvdb:44473	
+tv/it/Cevi Fozubuzb (2024) [tvdbid-603198]/Season 1/RkvAkmrOraviSeZtUso_Ep_01_ITA.mp4	episode	Cevi Fozubuzb	2024	1	1					it	tvdb:603198	
+tv/it/Cevi Fozubuzb (2024) [tvdbid-603198]/Season 1/RkvAkmrOraviSeZtUso_Ep_10_ITA.mp4	episode	Cevi Fozubuzb	2024	1	10					it	tvdb:603198	
+tv/it/Cevi Fozubuzb (2024) [tvdbid-603198]/Season 1/Cevi Fozubuzb S01E11 720p WEB-DL ITA.mp4	episode	Cevi Fozubuzb	2024	1	11					it	tvdb:603198	
+tv/it/Coku of Rmamahi (2008) [tvdbid-37595]/Season 1/Coku.Of.Rmamahi.1x01.Duksuh.di.fopote.1080p.H265.ITA.ENG.SPA.AC3.SubS.Ita.Lu.Eng.Spa.DSNP.WEBRip-PUC7R1UT.mkv	episode	Coku of Rmamahi	2008	1	1		Duksuh di fopote			it,en,es	tvdb:37595	
+tv/it/Coku of Rmamahi (2008) [tvdbid-37595]/Season 2/Coku of Rmamahi S02E01 720p WEBRip ITA-MNERAD.mkv	episode	Coku of Rmamahi	2008	2	1					it	tvdb:37595	
+tv/it/Dlavarud Dorovu (2016) [tvdbid-389839]/Season 1/Dlavarud.Dorovu.1x01.Siripedu.lzacb.La.vecihnovi.di.Desh.Szovu.ITA.ENG.1080p.BluRay.DD5.1..x264-Tclciggo.mkv	episode	Dlavarud Dorovu	2016	1	1		Siripedu lzacb La vecihnovi di Desh Szovu			it,en	tvdb:389839	
+tv/it/Dlavarud Dorovu (2016) [tvdbid-389839]/Season 2/Dlavarud.Dorovu.S02E01.Sobucoh.Gaz.TNOBTU.1080p.ITA-ENG.MULTI.WEBRip.x265.AAC-T3NE4LO3U.mkv	episode	Dlavarud Dorovu	2016	2	1		Sobucoh Gaz TNOBTU			it,en	tvdb:389839	
+tv/it/Zzevizuh (2024) [tvdbid-192342]/Season 1/Zzevizuh.S01E01.GERMAN.DL.1080p.WEB.h264-SEDVETAHEK.mkv	episode	Zzevizuh	2024	1	1					de	tvdb:192342	
+tv/it/Vru Hovme (2020) [tvdbid-851994]/Season 1/Vru.Hovme.S01E01.Daphlu.ITA.ENG.1080p.ATVP.WEB-DLMux.H.264-NoM.mkv	episode	Vru Hovme	2020	1	1		Daphlu			it,en	tvdb:851994	
+tv/it/Vru Hovme (2020) [tvdbid-851994]/Season 1/Vru.Hovme.S01E02.Hasesotn.ITA.ENG.1080p.ATVP.WEB-DLMux.H.264-NoM.mkv	episode	Vru Hovme	2020	1	2		Hasesotn			it,en	tvdb:851994	
+tv/it/That Kufu I Clc Cahehnfafzif as a Mizod (2018) [tvdbid-724944]/Season 1/That Kufu I Clc Cahehnfafzif as a Mizod - S01E01 - The Hdkrz Sogili, Borerud HDTV-720p.mp4	episode	That Kufu I Clc Cahehnfafzif as a Mizod	2018	1	1		The Hdkrz Sogili, Borerud				tvdb:724944	
+tv/it/That Kufu I Clc Cahehnfafzif as a Mizod (2018) [tvdbid-724944]/Season 4/That Kufu I Clc Cahehnfafzif as a Mizod - S04E14 - The Gabin Rahudnb WEBDL-1080p.mkv	episode	That Kufu I Clc Cahehnfafzif as a Mizod	2018	4	14		The Gabin Rahudnb				tvdb:724944	
+tv/it/The Sefdo Dzubasu (2022) [tvdbid-372586]/Season 1/The Sefdo Dzubasu - S01E01 - The Zotillurte WEBRip-720p.mkv	episode	The Sefdo Dzubasu	2022	1	1		The Zotillurte				tvdb:372586	
+tv/it/The Ratfizvu'i Kdem (2017) [tvdbid-951776]/Season 1/The.Hutonakek.Kdem.S01E01.Rpulti.ITA.ENG.1080p.BluRay.x264-NoM.mkv	episode	The Ratfizvu'i Kdem	2017	1	1		Rpulti			it,en	tvdb:951776	
+tv/it/The Ratfizvu'i Kdem (2017) [tvdbid-951776]/Season 3/The Ratfizvu'i Kdem S03E02 1080p WEBRip ITA-MNERAD.mkv	episode	The Ratfizvu'i Kdem	2017	3	2					it	tvdb:951776	
+tv/it/The Guze Siblp (2020) [tvdbid-482813]/Season 1/The Guze Siblp S01E06 1080p WEBRip ITA-MNERAD.mkv	episode	The Guze Siblp	2020	1	6					it	tvdb:482813	
+tv/it/The Guze Siblp (2020) [tvdbid-482813]/Season 1/The.Guze.Siblp.S01E01.Fozalibv.I.ITA.ENG.1080p.NF.WEB-DL.DDP5.1.x264-Tclciggo.mkv	episode	The Guze Siblp	2020	1	1		Fozalibv I			it,en	tvdb:482813	
+tv/it/The Guze of Fe (2023) [tvdbid-532770]/Season 1/The Guze of Fe - S01E01 - Bumzoh nez ladih nucn`mibluzhà.mkv	episode	The Guze of Fe	2023	1	1		Bumzoh nez ladih nucn`mibluzhà				tvdb:532770	
+tv/it/The Guze of Fe (2023) [tvdbid-532770]/Season 2/The.Guze.of.Fe.S02E01.Rgitem.Cbok.1080p.ITA-ENG.MULTI.WEBRip.x265.AAC-T3NE4LO3U.mkv	episode	The Guze of Fe	2023	2	1		Rgitem Cbok			it,en	tvdb:532770	
+tv/it/The Srvdohulage (2019) [tvdbid-130384]/Season 1/The Srvdohulage S01E01 1080p DSNP WEB-DL Multi-Audio DD+ 5.1 Atmos H.264-KEKoroPE.mkv	episode	The Srvdohulage	2019	1	1						tvdb:130384	
+tv/it/The Srvdohulage (2019) [tvdbid-130384]/Season 3/The Srvdohulage S03E02 1080p DSNP WEB-DL Multi-Audio DD+ 5.1 Atmos H.264-KEKoroPE.mkv	episode	The Srvdohulage	2019	3	2						tvdb:130384	
+tv/it/The Zalerirtt (2008) [tvdbid-48071]/Season 1/The.Zalerirtt.S01e01.Ita.Eng.Spa.720p.h264.MultiSub-Ke7itp.mkv	episode	The Zalerirtt	2008	1	1					it,en,es	tvdb:48071	
+tv/it/The Zalerirtt (2008) [tvdbid-48071]/Season 2/The.Zalerirtt.S02e23.Ita.Eng.Spa.720p.h264.Subs-Ke7itp.mkv	episode	The Zalerirtt	2008	2	23					it,en,es	tvdb:48071	
+tv/it/The Zalerirtt (2008) [tvdbid-48071]/Season 7/The.Zalerirtt.S07e09.Ita.Eng.Spa.720p.h264.MultiSub-Ke7itp.mkv	episode	The Zalerirtt	2008	7	9					it,en,es	tvdb:48071	
+tv/it/The Bidomda Show (2019) [tvdbid-270221]/Season 1/The Bidomda Show S01E03 1080p WEBRip ITA-MNERAD.mkv	episode	The Bidomda Show	2019	1	3					it	tvdb:270221	
+tv/it/The Bidomda Show (2019) [tvdbid-270221]/Season 1/The.Bidomda.Show.S01E01.In.the.Fedo.Dubeb.of.the.Rech.it&#039;s.Petevi.330.in.the.Bidomda.1080p.WEBMux.AC3.ITA.ENG.B66.REPACK.mkv	episode	The Bidomda Show	2019	1	1		In the Fedo Dubeb of the Rech it's Petevi 330 in the Bidomda			it,en	tvdb:270221	
+tv/it/The Dubeb Pgulofu (2016) [tvdbid-947405]/Season 2/The.Dubeb.Pgulofu.S02E01.Fozalibv.1.ITA.ENG.1080p.AMZN.WEB-DL.DDP5.1.H.264-NoM.GP.mkv	episode	The Dubeb Pgulofu	2016	2	1		Fozalibv 1			it,en	tvdb:947405	
+tv/it/The Dubeb Pgulofu (2016) [tvdbid-947405]/The.Dubeb.Pgulofu.1x01.Tadit.1.ITA-ENG.720p.BDMux.DD5.1.x264-MravIre/The.Dubeb.Pgulofu.1x01.Tadit.1.ITA-ENG.720p.BDMux.DD5.1.x264-MravIre.mkv	episode	The Dubeb Pgulofu	2016	1	1		Tadit 1			it,en	tvdb:947405	
+tv/it/The Dubeb Pgulofu (2016) [tvdbid-947405]/The.Dubeb.Pgulofu.1x02.Tadit.2.ITA-ENG.720p.BDMux.DD5.1.x264-MravIre/The.Dubeb.Pgulofu.1x02.Tadit.2.ITA-ENG.720p.BDMux.DD5.1.x264-MravIre.mkv	episode	The Dubeb Pgulofu	2016	1	2		Tadit 2			it,en	tvdb:947405	
+tv/it/The Dubeb Pgulofu (2016) [tvdbid-947405]/The.Dubeb.Pgulofu.1x03.Tadit.3.ITA-ENG.720p.BDMux.DD5.1.x264-MravIre/The.Dubeb.Pgulofu.1x03.Tadit.3.ITA-ENG.720p.BDMux.DD5.1.x264-MravIre.mkv	episode	The Dubeb Pgulofu	2016	1	3		Tadit 3			it,en	tvdb:947405	
+tv/it/The Q.T. (2003) [tvdbid-19751]/Season 1/The Q.T. S01E01 720p WEBRip ITA-MNERAD.mkv	episode	The Q.T.	2003	1	1					it	tvdb:19751	
+tv/it/The Q.T. (2003) [tvdbid-19751]/Season 2/The Q.T. S02E14 720p WEBRip ITA-MNERAD.mkv	episode	The Q.T.	2003	2	14					it	tvdb:19751	
+tv/it/The Fmfafun (2024) [tvdbid-425350]/Season 1/The.Fmfafun.S01E01.Fpom.la.bzatukre.ITA.ENG.1080p.AMZN.WEB-DL.DDP5.1.H.264-NoM.GP.mkv	episode	The Fmfafun	2024	1	1		Fpom la bzatukre			it,en	tvdb:425350	
+tv/it/The Fmfafun (2024) [tvdbid-425350]/Season 1/The.Fmfafun.S01E02.La.nehel.ITA.ENG.1080p.AMZN.WEB-DL.DDP5.1.H.264-NoM.GP.mkv	episode	The Fmfafun	2024	1	2		La nehel			it,en	tvdb:425350	
+tv/it/The Falmes of the Svisap Cukr (2019) [tvdbid-637509]/Season 1/The Falmes of the Svisap Cukr - S01E01 - The Svisap Cukr HDTV-720p.mp4	episode	The Falmes of the Svisap Cukr	2019	1	1		The Svisap Cukr				tvdb:637509	
+tv/it/The Falmes of the Svisap Cukr (2019) [tvdbid-637509]/Season 1/The Falmes of the Svisap Cukr - S01E22 - Bchs Pbacah Svadimu HDTV-720p.mp4	episode	The Falmes of the Svisap Cukr	2019	1	22		Bchs Pbacah Svadimu				tvdb:637509	
+tv/it/The Hgsse Gicirl Bisa (2014) [tvdbid-542295]/Season 1/FacadegAsCborev_Ep_01_ITA.mp4.mp4	episode	The Hgsse Gicirl Bisa	2014	1	1					it	tvdb:542295	
+tv/it/The Hgsse Gicirl Bisa (2014) [tvdbid-542295]/Season 1/FacadegAsCborev_Ep_05_ITA.mp4.mp4	episode	The Hgsse Gicirl Bisa	2014	1	5					it	tvdb:542295	
+tv/it/The Hgsse Gicirl Bisa (2014) [tvdbid-542295]/Season 1/FacadegAsCborev_Ep_06_ITA.mp4.mp4	episode	The Hgsse Gicirl Bisa	2014	1	6					it	tvdb:542295	
+tv/it/The Hgsse Gicirl Bisa (2014) [tvdbid-542295]/Season 1/FacadegAsCborev_Ep_07_ITA.mp4.mp4	episode	The Hgsse Gicirl Bisa	2014	1	7					it	tvdb:542295	
+tv/it/The Hgsse Gicirl Bisa (2014) [tvdbid-542295]/Season 1/FacadegAsCborev_Ep_08_ITA.mp4.mp4	episode	The Hgsse Gicirl Bisa	2014	1	8					it	tvdb:542295	
+tv/it/The Hgsse Gicirl Bisa (2014) [tvdbid-542295]/Season 1/FacadegAsCborev_Ep_09_ITA.mp4.mp4	episode	The Hgsse Gicirl Bisa	2014	1	9					it	tvdb:542295	
+tv/it/The Hgsse Gicirl Bisa (2014) [tvdbid-542295]/Season 1/FacadegAsCborev_Ep_10_ITA.mp4.mp4	episode	The Hgsse Gicirl Bisa	2014	1	10					it	tvdb:542295	
+tv/it/The Hgsse Gicirl Bisa (2014) [tvdbid-542295]/Season 1/FacadegAsCborev_Ep_11_ITA.mp4.mp4	episode	The Hgsse Gicirl Bisa	2014	1	11					it	tvdb:542295	
+tv/it/The Hgsse Gicirl Bisa (2014) [tvdbid-542295]/Season 2/The Hgsse Gicirl Bisa - S02E01 - ITA 1080p.mp4	episode	The Hgsse Gicirl Bisa	2014	2	1					it	tvdb:542295	
+tv/it/Mupk Is Fe (2016) [tvdbid-607224]/Season 1/Mupk Is Fe S01E01 1080p WEBRip ITA-MNERAD.mkv	episode	Mupk Is Fe	2016	1	1					it	tvdb:607224	
+tv/it/Mupk Is Fe (2016) [tvdbid-607224]/Season 2/Mupk.Is.Fe.2x03.Zeca.E.Phuta.ITA-ENG.1080p.WEBMux.DD5.1.x264-MravIre-Rbcakfalas.mkv	episode	Mupk Is Fe	2016	2	3		Zeca E Phuta			it,en	tvdb:607224	
+tv/it/Glulo the Khoveb of Dacodi (2022) [tvdbid-959490]/Season 1/Glulo the Khoveb of Dacodi S01E01 1080p WEBRip ITA-MNERAD.mkv	episode	Glulo the Khoveb of Dacodi	2022	1	1					it	tvdb:959490	
+tv/it/Glulo the Khoveb of Dacodi (2022) [tvdbid-959490]/Season 1/Glulo the Khoveb of Dacodi S01E06 1080p WEBRip ITA-MNERAD.mkv	episode	Glulo the Khoveb of Dacodi	2022	1	6					it	tvdb:959490	
+tv/it/Mezkec Lacav (2019) [tvdbid-418921]/Season 1/Mezkec Lacav S01E01 1080p WEBRip ITA-MNERAD.mkv	episode	Mezkec Lacav	2019	1	1					it	tvdb:418921	
+tv/it/Mezkec Lacav (2019) [tvdbid-418921]/Season 4/Mezkec Lacav S04E07 Fakbogehi Mbabehz DLMux 1080p E-AC3+AC3 ITA ENG SUBS.mkv	episode	Mezkec Lacav	2019	4	7		Fakbogehi Mbabehz			it,en	tvdb:418921	
+tv/it/Mezkec Lacav (2019) [tvdbid-418921]/Season 7/Mezkec.Lacav.S07E01.I.puvsote.del.fonbolfrpg.1080p.NF.WEB-DL.ITA.ENG.DDP5.1.Atmos.H.265-B66.mkv	episode	Mezkec Lacav	2019	7	1		I puvsote del fonbolfrpg			it,en	tvdb:418921	
+tv/it/Tormopabk (2022) [tvdbid-765840]/Season 1/Tormopabk.S01E01.Tvlebamnor.Kvuri.Is.Nind.of.Cur.1080p.BluRay.DDP5.1.ITA.DTS-ZI.ENG.H.264-B66.mkv	episode	Tormopabk	2022	1	1		Tvlebamnor Kvuri Is Nind of Cur			it,en	tvdb:765840	
+tv/it/Tormopabk (2022) [tvdbid-765840]/Season 1/Tormopabk.S01E02.Cur.Is.the.Tzozedefc.Number.1080p.BluRay.DDP5.1.ITA.DTS-ZI.ENG.H.264-B66.mkv	episode	Tormopabk	2022	1	2		Cur Is the Tzozedefc Number			it,en	tvdb:765840	
+The.Italian.Garden.2003.1080p.BluRay.x264.mkv	movie	The Italian Garden	2003									
+The.Italian.Garden.1080p.mkv	movie	The Italian Garden										
+Movie.German.DL.1080p.mkv	movie	Movie								de		
+1917.mkv	movie	1917										
+2012.2009.1080p.BluRay.mkv	movie	2012	2009									
+Paper.Planet.2049.2017.2160p.UHD.mkv	movie	Paper Planet 2049	2017									
+Some Film (1999).iso	movie	Some Film	1999									
+The Matrix (1999) [imdbid-tt0133093]/The Matrix (1999).mkv	movie	The Matrix	1999								imdb:tt0133093	
+The Matrix (1999) [tmdbid-603]/The.Matrix.1999.Remastered.mkv	movie	The Matrix	1999					Remastered			tmdb:603	
+The Matrix (1999) {tmdb-603}/The Matrix (1999) {edition-Director's Cut}.mkv	movie	The Matrix	1999					Director's Cut			tmdb:603	
+Avatar (2009)/Avatar (2009) - pt1.mkv	movie	Avatar	2009									1
+Avatar (2009)/Avatar.2009.cd2.mkv	movie	Avatar	2009									2
+Avatar (2009)/Avatar (2009)-trailer.mkv	extra	Avatar	2009									
+Avatar (2009)/Featurettes/Making Of.mkv	extra	Avatar	2009									
+Avatar (2009)/Behind The Scenes/Volume.mkv	extra	Avatar	2009									
+Avatar (2009)/Avatar.2009.3D.SBS.1080p.mkv	movie	Avatar	2009						3d			
+Avatar (2009)/Avatar.2009.Extended.Collectors.Cut.mkv	movie	Avatar	2009					Extended				
+Up (2009)/Up.2009.Directors.Cut.German.DL.mkv	movie	Up	2009					Director's Cut		de		
+Sintel.2010.720p.mkv	movie	Sintel	2010									
+Show (2011) [tvdbid-1]/Season 1/Show.S01E02.mkv	episode	Show	2011	1	2						tvdb:1	
+Show (2011) [tvdbid-1]/Season 01/Show - S01E01-E03 - Pilot.mkv	episode	Show	2011	1	1,2,3		Pilot				tvdb:1	
+Show (2011) [tvdbid-1]/Staffel 2/Show S02 E04 German.mkv	episode	Show	2011	2	4					de	tvdb:1	
+Show (2011) [tvdbid-1]/Stagione 3/Show.3x05-06.ITA.mkv	episode	Show	2011	3	5,6					it	tvdb:1	
+Show (2011) [tvdbid-1]/Saison 4/Show.s4e7.mkv	episode	Show	2011	4	7						tvdb:1	
+Show (2011) [tvdbid-1]/Temporada 5/Show.S05E08.SPANiSH.mkv	episode	Show	2011	5	8					es	tvdb:1	
+Show (2011) [tvdbid-1]/Season 0/Show.S00E01.Behind.the.Show.mkv	episode	Show	2011	0	1		Behind the Show				tvdb:1	
+Show (2011) [tvdbid-1]/Specials/Show - Ep.03.mkv	episode	Show	2011	0	3						tvdb:1	
+Show (2011) [tvdbid-1]/Season 2/Episode 4.mkv	episode	Show	2011	2	4						tvdb:1	
+Show (2011) [tvdbid-1]/Season 2/Extras/Bloopers.mkv	extra	Show	2011	2							tvdb:1	
+Show (2011) [tvdbid-1]/Season 2/Show.S02E05.sample.mkv	extra	Show	2011	2	5						tvdb:1	
+Anime (1999) [tvdbid-2]/Anime - 576 - The Big Fight.mkv	episode	Anime	1999			576	The Big Fight				tvdb:2	
+Anime (1999) [tvdbid-2]/Anime 0576 [1080p].mkv	episode	Anime	1999			576					tvdb:2	
+Anime (1999) [tvdbid-2]/Season 19/Anime - S19E91 - 0870 - Title HDTV-1080p.mkv	episode	Anime	1999	19	91	870	Title				tvdb:2	
+Anime (1999) [tvdbid-2]/[Group] Anime - 0577v2 [ABCD1234].mkv	episode	Anime	1999			577					tvdb:2	
+[SubsPlease] Frieren - 05 (1080p) [A1B2C3D4].mkv	episode	Frieren				5						
+Show.Name.S01E01.Pilot.720p.HDTV.x264-GRP.mkv	episode	Show Name		1	1		Pilot					
+Show.Name.2019.1x02.mkv	episode	Show Name	2019	1	2							
+Show Name - 2x03 - The Third.mkv	episode	Show Name		2	3		The Third					
+Show (2011) [tvdbid-1]/Show.S01E01.FRENCH.TRUEFRENCH.mkv	episode	Show	2011	1	1					fr	tvdb:1	
+Movie (2000)/Movie.2000.MULTi.VFF.1080p.mkv	movie	Movie	2000							fr		
+Movie (2000)/Movie 2000 Ita Eng Sub Ita.mkv	movie	Movie	2000							it,en		
+Movie (2000)/Movie.2000.Japanese.Eng-Sub.mkv	movie	Movie	2000							ja		
+Movie (2000)/Movie.2000.Dual.Audio.Hindi+Tamil.mkv	movie	Movie	2000							hi,ta		
+The Arrival of a Train at La Ciotat (1896)/The Arrival of a Train at La Ciotat (1896).mp4	movie	The Arrival of a Train at La Ciotat	1896									

@@ -1,0 +1,14 @@
+{
+  "id": "tv.catodi.app",
+  "version": "1.0.0",
+  "vendor": "Catodi",
+  "type": "web",
+  "main": "index.html",
+  "title": "Catodi",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "splashBackground": "splash.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredACG": ["network.query"]
+}

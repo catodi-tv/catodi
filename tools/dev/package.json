@@ -1,0 +1,13 @@
+{
+  "name": "@catodi/dev",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "postgres": "3.4.9"
+  }
+}

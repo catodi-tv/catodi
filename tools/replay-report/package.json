@@ -1,0 +1,17 @@
+{
+  "name": "@catodi/replay-report",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./replay.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@catodi/playback-decision": "workspace:*",
+    "@catodi/transcode": "workspace:*"
+  }
+}

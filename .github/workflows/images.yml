@@ -1,0 +1,55 @@
+name: images
+
+# The catodi, catodi-worker and catodi-music images to ghcr.io/catodi-tv, as :<build> and :latest. Development and its
+# checks run on the internal repo; each push here is a checked, exported tree (one tag `src-<commit>` per export). The
+# images carry that commit, not this repo's, because the apps link their source by the tag. For GitHub only: Gitea reads
+# only .gitea/workflows while that folder exists.
+# Secret TMDB_TOKEN (optional): the TMDB read access token the image uses when a household sets none of its own.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: images
+  cancel-in-progress: false
+
+env:
+  REGISTRY_USER: ${{ github.actor }}
+  REGISTRY_TOKEN: ${{ github.token }}
+
+jobs:
+  catodi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The exported commit
+        run: |
+          tag=$(git describe --tags --exact-match --match 'src-*') || { echo "::error::push the src-<commit> tag with the tree"; exit 1; }
+          echo "CATODI_BUILD=${tag#src-}" >>"$GITHUB_ENV"
+      # Both images are built and smoke-tested as a pair before either is pushed; the second call reuses the first's layers.
+      - name: Build, install smoke, push
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: deploy/ci.sh image server --push && deploy/ci.sh image worker --push
+
+  music:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The exported commit
+        run: |
+          tag=$(git describe --tags --exact-match --match 'src-*') || { echo "::error::push the src-<commit> tag with the tree"; exit 1; }
+          echo "CATODI_BUILD=${tag#src-}" >>"$GITHUB_ENV"
+      - name: Build, start, push
+        run: deploy/ci.sh image music --push

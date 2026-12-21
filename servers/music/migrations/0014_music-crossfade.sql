@@ -1,0 +1,1 @@
+ALTER TABLE "music_playback_pref" ADD COLUMN "crossfade" integer DEFAULT 0 NOT NULL;

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Now playing phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone col" style="background: linear-gradient(180deg, lch(16% 14 200) 0%, lch(9% 10 200) 70%)">
+<header class="row g8" style="height: 52px; margin-top: 44px; padding: 0 8px">
+<a href="PhoneHome.dc.html" class="btn icon ghost" aria-label="Player schliessen" style="color: var(--cream)"><span class="i i-lg i-down"></span></a>
+<a href="#" class="col ac grow"><span class="over sand">Läuft vom Album</span><span class="b cap" style="font-weight: 700">Salt &amp; Static</span></a>
+<button type="button" class="btn icon ghost" aria-label="Mehr" style="color: var(--cream)"><span class="i i-more"></span></button>
+</header>
+<div class="cover a-light" role="img" aria-label="Cover: Salt & Static" style="width: 326px; margin: 12px auto 0; border-radius: 16px; box-shadow: 0 30px 60px rgba(0,0,0,0.5)"></div>
+
+<div class="row g4" style="padding: 22px 8px 0 20px">
+<div class="col grow"><h1 class="t2" style="font-size: 24px">Tidewater</h1><span class="sand">Halden Vey feat. Mirela Okonjo</span></div>
+<button type="button" class="btn icon ghost" aria-label="Gefällt mir, an" style="color: var(--glow)"><span class="i i-lg i-heart"></span></button>
+</div>
+<div class="col g6" style="padding: 14px 20px 0">
+<div class="scrub" style="height: 4px"><div class="pos" style="width: 38%"></div><div class="thumb" style="left: 38%; width: 14px; height: 14px; margin: -7px 0 0 -7px"></div></div>
+<div class="row sb cap mono sand"><span>1:38</span><span class="badge" style="font-family: var(--font-sans)">FLAC 16/44,1</span><span>−2:40</span></div>
+</div>
+<div class="row ac jc g24" style="padding-top: 10px">
+<button type="button" class="btn icon ghost" aria-label="Zufall, an" style="color: var(--glow)"><span class="i i-shuffle"></span></button>
+<button type="button" class="btn icon ghost" aria-label="Zurück" style="color: var(--cream); transform: scaleX(-1)"><span class="i i-lg i-skip"></span></button>
+<button type="button" class="btn icon" aria-label="Pause" style="width: 72px; min-height: 72px; background: var(--glow); color: var(--on-glow)"><span class="i i-xl i-pause"></span></button>
+<button type="button" class="btn icon ghost" aria-label="Weiter" style="color: var(--cream)"><span class="i i-lg i-skip"></span></button>
+<button type="button" class="btn icon ghost" aria-label="Wiederholen: aus"><span class="i i-repeat"></span></button>
+</div>
+<div class="row sb ac" style="padding: 14px 12px 0">
+<button type="button" class="btn icon ghost" aria-label="Songtext"><span class="i i-lyrics"></span></button>
+<a href="PhoneRooms.dc.html" class="out remote" aria-label="Läuft im Wohnzimmer und in der Küche. Ändern"><span class="i i-sm i-cast"></span>Wohnzimmer + Küche</a>
+<button type="button" class="btn icon ghost" aria-label="Schlaf-Timer"><span class="i i-moon"></span></button>
+<button type="button" class="btn icon ghost" aria-label="Warteschlange"><span class="i i-queue"></span></button>
+</div>
+<section class="sheet col g6" style="margin-top: 16px; flex: 1; border-radius: 24px 24px 0 0; padding: 10px 12px 0; background: lch(14% 12 200)">
+<div aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: var(--dust)"></div>
+<div class="row sb" style="padding: 4px 4px 0"><span class="b">Als Nächstes</span><span class="cap sand">6 Titel · 21 Min.</span></div>
+<div class="tr" style="padding: 0 4px"><span class="cover a-glut" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">Glasshouse Summer</span><span class="cap sand">Mirela Okonjo</span></span><span class="cap mono sand">3:48</span></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "name": "@catodi/music",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@catodi/access": "workspace:*",
+    "@catodi/audit": "workspace:*",
+    "@catodi/contract": "workspace:*",
+    "@catodi/files": "workspace:*",
+    "@catodi/i18n": "workspace:*",
+    "@catodi/identity": "workspace:*",
+    "@catodi/ids": "workspace:*",
+    "@catodi/jobs": "workspace:*",
+    "@catodi/kernel": "workspace:*",
+    "@catodi/profiles": "workspace:*",
+    "@catodi/requests": "workspace:*",
+    "@catodi/settings": "workspace:*",
+    "@catodi/share": "workspace:*",
+    "@catodi/tokenbox": "workspace:*",
+    "@catodi/transcode": "workspace:*",
+    "@catodi/upnp": "workspace:*",
+    "@hono/zod-openapi": "1.6.3",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.19",
+    "music-metadata": "12.8.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@catodi/fake-renderer": "workspace:*",
+    "@catodi/testdb": "workspace:*"
+  }
+}

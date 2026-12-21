@@ -1,0 +1,63 @@
+{
+  "name": "@catodi/music-app",
+  "version": "0.9.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "main": "index.ts",
+  "scripts": {
+    "start": "bun scripts/fonts.ts && expo start",
+    "web": "bun scripts/fonts.ts && expo start --web",
+    "export:web": "bun scripts/fonts.ts && NODE_OPTIONS=--max-old-space-size=3072 expo export -p web",
+    "postexport:web": "bun ../../tools/route-preload.ts dist && bun ../../tools/precompress.ts dist",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test src native.test.ts",
+    "e2e:design": "bun e2e/design.ts"
+  },
+  "dependencies": {
+    "@catodi/account": "workspace:*",
+    "@catodi/account-ui": "workspace:*",
+    "@catodi/client": "workspace:*",
+    "@catodi/i18n": "workspace:*",
+    "@catodi/ui-core": "workspace:*",
+    "@catodi/upnp": "workspace:*",
+    "@expo/metro-runtime": "~58.0.17",
+    "@tanstack/react-query": "5.105.0",
+    "expo": "~58.0.26",
+    "expo-audio": "~58.0.12",
+    "expo-camera": "~58.0.14",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.8",
+    "expo-file-system": "~58.0.14",
+    "expo-linking": "~58.0.17",
+    "expo-localization": "~58.0.5",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.0.32",
+    "expo-secure-store": "~58.0.3",
+    "expo-splash-screen": "~58.0.14",
+    "expo-status-bar": "~58.0.5",
+    "expo-web-browser": "~58.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "npm:react-native-tvos@0.88.1-0",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "~0.21.4",
+    "react-native-worklets": "0.13.0"
+  },
+  "devDependencies": {
+    "@catodi/contract": "workspace:*",
+    "@catodi/fake-renderer": "workspace:*",
+    "@types/react": "~19.3.0",
+    "zod": "4.6.7"
+  },
+  "expo": {
+    "autolinking": {
+      "buildFromSource": [
+        "expo-audio"
+      ]
+    }
+  }
+}

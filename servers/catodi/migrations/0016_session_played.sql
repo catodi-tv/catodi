@@ -1,0 +1,1 @@
+ALTER TABLE "playback_session" ADD COLUMN "played" boolean DEFAULT false NOT NULL;

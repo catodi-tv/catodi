@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Requests desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr col" style="width: 1440px; height: 1108px">
+<div class="row grow" style="min-height: 0; align-items: stretch">
+<nav class="mside" aria-label="Catodi Music">
+<span class="row g10" style="padding: 4px 12px 18px"><svg viewBox="14 7 72 90" width="24" height="30" aria-hidden="true"><path d="M30 31 L32 11 L44 22 Q50 20.5 56 22 L68 11 L70 31 Q72 53 50 53 Q28 53 30 31 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><circle cx="50" cy="66" r="28" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></circle><circle cx="50" cy="66" r="10" fill="#F6B648"></circle></svg><span class="wordmark" style="font-size: 19px"><span>Cat</span>odi <span style="font-weight: 400; color: var(--sand)">Music</span></span></span>
+<a href="Main.dc.html"><span class="i i-home"></span><span class="grow">Start</span></a>
+<a href="Library1900.dc.html"><span class="i i-list"></span><span class="grow">Mediathek</span></a>
+<a href="DeskSearch.dc.html"><span class="i i-search"></span><span class="grow">Suche</span></a>
+<p class="sect">Entdecken</p>
+<a href="DeskCharts.dc.html"><span class="i i-pulse"></span><span class="grow">Charts</span></a>
+<a href="DeskPodcasts.dc.html"><span class="i i-sound"></span><span class="grow">Podcasts</span></a>
+<a href="DeskRequests.dc.html" class="on" aria-current="page"><span class="i i-wish"></span><span class="grow">Wünsche</span><span class="badge count">2</span></a>
+<p class="sect" style="display: flex; align-items: center; justify-content: space-between"><a href="PlaylistsDesk.dc.html" style="min-height: 0; padding: 0; color: inherit; font: inherit">Playlists</a><button type="button" class="btn icon ghost" aria-label="Neue Playlist" style="min-height: 28px; width: 28px; color: var(--sand)"><span class="i i-sm i-plus"></span></button></p>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Sonntagmorgen</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Auto</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Für Luca</span></a>
+</nav>
+<main class="mmain rel">
+<div class="row g8" style="padding: 16px 40px 0"><button type="button" class="btn icon glass" aria-label="Zurück"><span class="i i-back"></span></button><button type="button" class="btn icon glass" aria-label="Vor"><span class="i i-next"></span></button><span class="grow"></span><button type="button" class="avatar" aria-label="Konto: Max">M</button></div>
+<div class="row as g48" style="padding: 40px 64px">
+<section class="col g16 grow" aria-label="Wünsche">
+<div class="row sb ae"><h1 class="t1">Wünsche</h1><div class="seg"><button type="button" class="on">Meine Wünsche</button><button type="button">Zu entscheiden · 2</button><button type="button">Alle</button></div></div>
+<sc-for list="{{reqs}}" as="r" hint-placeholder-count="4">
+<div class="group row g16" style="padding: 16px">
+<span class="cover {{r.art}}" style="width: 72px; border-radius: 8px"></span>
+<div class="col g4 grow"><span class="t3">{{r.t}}</span><span class="cap sand">{{r.m}}</span><span class="status" style="color: {{r.c}}">{{r.s}}</span><sc-if value="{{r.note}}" hint-placeholder-val="{{false}}"><span class="cap sand">{{r.note}}</span></sc-if></div>
+<sc-if value="{{r.act}}" hint-placeholder-val="{{false}}"><button type="button" class="btn outline">{{r.act}}</button></sc-if>
+</div>
+</sc-for>
+</section>
+
+<section class="col g16 none" style="width: 440px" aria-label="Was fehlt dir?">
+<h2 class="t2">Was fehlt dir?</h2>
+<div class="group row g14" style="padding: 14px"><span class="cover a-bleu" style="width: 72px; border-radius: 8px"></span><span class="col grow"><span class="b">Blue Hour</span><span class="cap sand">Mirela Okonjo · Album · 2026</span><span class="cap sand row g6" style="margin-top: 4px"><span class="i i-sm i-check" style="color: var(--available)"></span>Gewünscht. Ein Verwalter gibt das frei.</span></span></div>
+<div class="group col" style="padding: 14px; gap: 12px"><div class="row g14"><span class="cast none" style="width: 72px"><span class="ph ph-3" style="display: block"></span></span><span class="col grow"><span class="b">Mirela Okonjo</span><span class="cap sand">3 Alben da · 7 fehlen</span></span><button type="button" class="btn" aria-haspopup="menu" aria-expanded="true">Wünschen<span class="i i-sm i-down"></span></button></div>
+<div class="menu" role="menu" style="align-self: flex-end; width: 280px"><div class="mi" role="menuitem"><span class="col grow"><span class="b">Alle fehlenden Alben</span><span class="cap sand">7 Alben</span></span></div><div class="mi" role="menuitem"><span class="col grow"><span class="b">Nur neue Alben</span><span class="cap sand">Was ab jetzt erscheint</span></span></div></div></div>
+<p class="cap dust">Ein Tipp genügt. Was du wünschst, siehst du links mit seinem Stand.</p>
+</section>
+</div>
+</main>
+</div>
+<footer class="pbar" aria-label="Wiedergabe">
+<div class="row g12" style="width: 300px"><span class="cover a-light" style="width: 56px"></span><span class="col grow" style="min-width: 0"><span class="b">Tidewater</span><span class="cap sand">Halden Vey</span></span><button type="button" class="btn icon ghost" aria-label="Gefällt mir" aria-pressed="true" style="color: var(--glow)"><span class="i i-heart"></span></button></div>
+<div class="col ac grow" style="gap: 2px"><div class="row g8"><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Zufällig"><span class="i i-shuffle"></span></button><button type="button" class="btn icon ghost" aria-label="Zurück" style="color: var(--cream); transform: scaleX(-1)"><span class="i i-skip"></span></button><button type="button" class="btn icon" aria-label="Pause" style="background: var(--cream); color: var(--ink-000)"><span class="i i-pause"></span></button><button type="button" class="btn icon ghost" aria-label="Weiter" style="color: var(--cream)"><span class="i i-skip"></span></button><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Wiederholen"><span class="i i-repeat"></span></button></div>
+<div class="row g10"><span class="cap mono sand">1:38</span><div class="scrub" style="height: 4px; width: 440px"><div class="pos" style="width: 38%"></div></div><span class="cap mono sand">−2:40</span></div></div>
+<div class="row g8" style="width: 300px; justify-content: flex-end"><a href="PlayOnDesk.dc.html" class="out remote" aria-label="Läuft im Wohnzimmer. Ändern"><span class="i i-sm i-cast"></span>Wohnzimmer</a><button type="button" class="btn icon ghost" aria-label="Warteschlange" style="color: var(--cream)"><span class="i i-queue"></span></button><span class="i i-sound sand" aria-hidden="true"></span><div role="slider" aria-label="Lautstärke" aria-valuenow="60" style="width: 80px; height: 4px; border-radius: 2px; background: var(--line)"><div style="width: 60%; height: 4px; border-radius: 2px; background: var(--cream)"></div></div></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1108}}'>
+class Component extends DCLogic {
+renderVals() {
+return { reqs: [
+{ art: 'a-rocket', t: 'Rocket Summer', m: 'The Starlings · Album · gewünscht von Luca vor 2 Std.', s: 'Unterwegs · 62 % da', c: 'var(--requested)', act: 'Zurückziehen' },
+{ art: 'a-nebel', t: 'Grey Lantern', m: 'Halden Vey · Album · gewünscht von dir gestern', s: 'Wartet auf Freigabe', c: 'var(--sand)', act: 'Zurückziehen' },
+{ art: 'a-cucina', t: 'Cucina Notturna', m: 'Dario Bellante · EP · freigegeben von Giulia', s: 'In deiner Bibliothek', c: 'var(--available)', act: 'Abspielen' },
+{ art: 'a-s3', t: 'First Light EP', m: 'Halden Vey · EP', s: 'Fehlgeschlagen: Tidal hat es nicht', c: 'var(--danger)', act: 'Erneut versuchen' },
+{ art: 'a-kites', t: 'Paper Kites (Single)', m: 'Kaede Mori', s: 'Abgelehnt', c: 'var(--danger)', note: 'Grund: Ist schon auf dem Album „Kites“ drauf.' }
+] };
+}
+}
+</script>
+</body>
+</html>

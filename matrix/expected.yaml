@@ -1,0 +1,183 @@
+# The release matrix (architecture §16, principle 4): every row a release candidate must pass on its real machine.
+# `tools/matrix run <row>` runs one row and writes its result; `tools/matrix report` merges the rows into
+# matrix-report.json; `tools/release` tags only when every row passed for that exact commit (or the owner skipped it
+# with a written reason).
+#
+# Codec rows (`backend` set) run the worker's self-test (`catodi-worker selftest`) over the whole golden set in the
+# shipped image. What each case must end as (`pass`, or `unsupported` where the backend refuses it on purpose) is
+# `EXPECTED` in protocols/transcode/golden.ts, read from there for the row's backend: one table, never a copy here.
+# The worker's probe must also pick the row's backend.
+#
+# Every other row lists its expected results under `checks` (check id: what passes); the row passes only when every
+# check passed. A row without either (install, c1-hello) passes on its script's verdict, named in `what`.
+#
+# Pending: a row waits while its runner is not registered (`runners`, D12, deploy/runners/README.md) or while it has
+# its own `pending` note (its flow, build or device is missing; tools/matrix refuses a row without a flow that has no
+# note). A pending row still blocks a release until it passes or the owner skips it. `bun tools/matrix list` is the dry
+# run: every row, its runner, its expected results and what it waits for.
+
+# Dolby Vision cannot be generated with ffmpeg, so these cases read a real file, relative to CATODI_MATRIX_MEDIA (a
+# read-only folder; the self-test cuts it to 10 s). Without it the cases are skipped and the row fails. The repo names
+# neutral paths; a runner whose files sit elsewhere points CATODI_MATRIX_SOURCES at a local YAML of the same shape
+# (case: path), which wins per case (tools/matrix/spec.md). No real library file names in the repo.
+sources:
+  dv-8.1: dolby-vision/dv-8.1-1080p-eac3.mkv
+  dv-5: dolby-vision/dv-5-2160p.mkv
+
+# The self-hosted Gitea runners (D12). `pending`: not registered yet, so its rows wait.
+runners:
+  main:
+    machine: the existing CI runner on the main server (10 GB host)
+  gpu-intel:
+    machine: main server, Arc A750 (renderD129) and UHD 770 (renderD128)
+    pending: not registered (D12)
+  gpu-nvenc:
+    machine: RTX 4070 box, or the owner's PC (RTX 5090)
+    pending: not registered; the RTX 4070 box is not reachable yet (D12)
+  gpu-vt:
+    machine: Mac mini M4 (launchd, no Docker)
+    pending: not registered; the Mac mini is not reachable yet (D12)
+  mac-host:
+    machine: Mac mini M4 host (not its runner VM), simulators driven by an agent over tools/mac/ssh.sh
+    pending: no runner on the host by design (the Tart VM is the Gitea runner); an agent runs these rows by hand
+  device-lab:
+    machine: main server on the TV's LAN, LG C1 over ares-cli, Android phone and Android TV over adb
+    pending: not registered; no devices attached, the C1's Developer Mode needs renewing (D12)
+
+# The client flows (architecture §16), the same on every client: each client row expects all of them.
+flows: &flows
+  sign-in: find the server on its own and sign in by code
+  home: browse home
+  direct-play: play a direct-play fixture for 30 s
+  transcode: play a transcode fixture for 30 s
+  seek: seek, and playback goes on from the new point
+  tracks: switch audio and subtitles
+  resume: resume on another client in another language
+  report: tap "Report a problem" and read the report back through MCP
+
+rows:
+  install:
+    runner: main
+    what: deploy/compose.yaml unchanged under a throwaway project, health, version, hello, openapi, worker probe (tools/smoke.sh --compose)
+  server:
+    runner: main
+    what: The API end to end against the real composition, fakes only (test Postgres, fake arrs, fake OIDC, fake TMDB)
+    # Check id = the test file; `bun test <file>` must pass.
+    checks:
+      tools/e2e/doors.test.ts: every door without a session, the sign-in paths, OAuth and /mcp
+      tools/e2e/household.test.ts: scan and match with the fake TMDB, requests with fake arrs to available, shares, lists
+      servers/catodi/server.test.ts: the generated client (packages/client), CORS, openapi, /mcp with an agent token, events
+      servers/catodi/onboarding.test.ts: setup link, first admin, invite, TV sign-in by code
+      servers/catodi/worker.test.ts: a worker enrols, claims a job and uploads its result
+  cpu:
+    runner: main
+    backend: cpu
+    what: The golden set on the CPU fallback in the catodi-worker image (the runner needs CATODI_MATRIX_MEDIA)
+  vaapi:
+    runner: gpu-intel
+    backend: vaapi
+    what: The golden set over VAAPI on the Arc A750 (CATODI_RENDER_NODE); run on the PC's Arrow Lake iGPU meanwhile
+  qsv:
+    runner: gpu-intel
+    backend: qsv
+    what: The golden set over QSV on the Arc A750
+    pending: >-
+      the worker's probe takes QSV only when it beats VAAPI by 10 % on the same node, and VAAPI wins on the Arc and the
+      Arrow Lake iGPU, so the self-test cannot be pointed at QSV yet (needs `catodi-worker selftest --backend qsv`)
+  nvenc:
+    runner: gpu-nvenc
+    backend: nvenc
+    what: The golden set over NVDEC, NVENC and libplacebo (Vulkan) on the RTX box (or the PC's RTX 5090)
+  videotoolbox:
+    runner: gpu-vt
+    backend: videotoolbox
+    what: The golden set over VideoToolbox on the Mac mini M4, the worker from source with Homebrew ffmpeg (CATODI_FFMPEG)
+  c1-hello:
+    runner: device-lab
+    what: tv-web .ipk installed on the real LG C1 with ares-cli; it finds the matrix server and says hello
+    helloWithinS: 20
+  web:
+    runner: device-lab
+    what: The client flows in the web app with Playwright on Chromium, Firefox and WebKit against the matrix stack
+    checks: *flows
+    pending: no flow script in tools/matrix yet (the web player is in; apps/app/e2e/web.ts covers screens, not the flows)
+  android-phone:
+    runner: device-lab
+    what: The client flows on the household Android phone over adb (Maestro), the APK from release.yml's apks job
+    checks: *flows
+    pending: no Maestro flows yet; no phone attached to the device lab
+  android-tv:
+    runner: device-lab
+    what: The client flows on the household Android TV over adb with D-pad keys (Maestro), the TV APK from the apks job
+    checks: *flows
+    pending: >-
+      no Maestro flows yet; no Android TV attached; the emulator run (W7.8) found the Continue button cut off and no
+      sign-in code first
+  ios:
+    runner: mac-host
+    what: >-
+      The client flows in the iPhone 17 Pro and iPad Pro 11 (M5) simulators (iOS 26.4) on the Mac mini host, by an
+      agent: `bun tools/matrix run ios` runs `tools/ios-tour/tour.ts iphone ipad --flows` and `music iphone ipad
+      --flows` (Maestro taps on the Release builds, a local fixture server through the ssh tunnel) and judges the
+      steps (matrix.ts TOURS). Not covered yet: the network sweep (the tunnel has no LAN), transcode, tracks, resume on another
+      client and the report flow; TestFlight needs the owner's Apple account
+    checks:
+      sign-in: point the app at the server by link and sign in by code (both apps, both devices)
+      home: browse Home and Movies
+      search: type a search and open the title from its results
+      direct-play: play a direct-play fixture; the server sees the position move
+      seek: pause, Forward 10 seconds three times (the paused position moves 30 s), play on from there
+      back: Back leaves the player for the title; no session keeps playing
+      music: open an album, Play (the server's queue plays), Next (the queue moves), Now playing with the scrubber
+  tvos:
+    runner: mac-host
+    what: >-
+      The client flows in the Apple TV 4K simulator (tvOS 26.4) on the Mac mini host, by an agent: `bun tools/matrix
+      run tvos` runs `tools/ios-tour/tour.ts tv --flows` (the XCUITest remote, tools/ios-tour/remote, one session for
+      the flow) and judges the steps. Not covered yet: discovery, transcode, tracks, resume on another client and the
+      report flow; Apple TV is not released until this row passes (D10, D12)
+    checks:
+      sign-in: point the app at the server by link and sign in with the code the TV shows
+      home: focus down, across and back on Home's rows; Movies from the top bar
+      direct-play: Select opens The Matrix and plays it; the server sees the position move
+      seek: Play/Pause pauses, Forward 10 seconds three times moves the paused position 30 s, Play/Pause plays on
+      back: Menu leaves the player for the title (the app stays in front); no session stays open
+  webos:
+    runner: device-lab
+    what: The client flows in tv-web on the real LG C1 through ares-cli and DevTools, first card under 2 s
+    checks: *flows
+    pending: no flow script in tools/matrix yet (c1-hello only says hello); the tv-web player never ran on the C1
+  tizen:
+    runner: device-lab
+    what: The client flows in tv-web's .wgt (bun run package:tizen) on the Tizen TV emulator, a real Samsung TV when the household has one
+    checks: *flows
+    pending: >-
+      the emulator refuses the .wgt without a Samsung-issued distributor certificate (Samsung account, owner;
+      apps/tv-web/spec.md); no flow script yet
+  # Catodi Music (D13, D21): its own image, its own stack (deploy/compose.music.yaml), no worker.
+  music-boot:
+    runner: main
+    what: deploy/compose.music.yaml unchanged under a throwaway project with the candidate's catodi-music image
+    checks:
+      health: /api/v1/health answers ok
+      version: /api/v1/version names the version
+      hello: /api/v1/hello names the server and its ID
+      setup: the log prints a setup link with a one-time code, and sign-in methods say setup is needed
+  music-scan:
+    runner: main
+    what: The generated music fixture library scanned in the music stack, rescanned, a file renamed
+    checks:
+      scan: every fixture track, album and artist found with its tags and MusicBrainz IDs
+      rescan: a rescan without changes takes seconds and changes nothing
+      rename: a renamed file keeps its track ID
+      loudness: loudness and credits read from the fixtures
+    pending: the scan (W7.1) is not on main yet; the flow comes with W7.11's music journey
+  music-stream:
+    runner: main
+    what: A queue played from the music stack to a fake UPnP/DLNA renderer
+    checks:
+      queue: the fake renderer plays a queue of fixture tracks in order
+      transcode: a track the renderer cannot play arrives transcoded by the image's audio ffmpeg
+      token: a stream URL stops working once its token expires
+      takeover: taking over a room that is playing asks first
+    pending: playback (W7.2) is not on main yet; the flow comes with W7.11's music journey

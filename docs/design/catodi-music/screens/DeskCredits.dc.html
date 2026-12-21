@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Credits desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr col" style="width: 1440px; height: 988px">
+<div class="row grow" style="min-height: 0; align-items: stretch">
+<nav class="mside" aria-label="Catodi Music">
+<span class="row g10" style="padding: 4px 12px 18px"><svg viewBox="14 7 72 90" width="24" height="30" aria-hidden="true"><path d="M30 31 L32 11 L44 22 Q50 20.5 56 22 L68 11 L70 31 Q72 53 50 53 Q28 53 30 31 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><circle cx="50" cy="66" r="28" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></circle><circle cx="50" cy="66" r="10" fill="#F6B648"></circle></svg><span class="wordmark" style="font-size: 19px"><span>Cat</span>odi <span style="font-weight: 400; color: var(--sand)">Music</span></span></span>
+<a href="Main.dc.html"><span class="i i-home"></span><span class="grow">Start</span></a>
+<a href="Library1900.dc.html" class="on" aria-current="page"><span class="i i-list"></span><span class="grow">Mediathek</span></a>
+<a href="DeskSearch.dc.html"><span class="i i-search"></span><span class="grow">Suche</span></a>
+<p class="sect">Entdecken</p>
+<a href="DeskCharts.dc.html"><span class="i i-pulse"></span><span class="grow">Charts</span></a>
+<a href="DeskPodcasts.dc.html"><span class="i i-sound"></span><span class="grow">Podcasts</span></a>
+<a href="DeskRequests.dc.html"><span class="i i-wish"></span><span class="grow">Wünsche</span><span class="badge count">2</span></a>
+<p class="sect" style="display: flex; align-items: center; justify-content: space-between"><a href="PlaylistsDesk.dc.html" style="min-height: 0; padding: 0; color: inherit; font: inherit">Playlists</a><button type="button" class="btn icon ghost" aria-label="Neue Playlist" style="min-height: 28px; width: 28px; color: var(--sand)"><span class="i i-sm i-plus"></span></button></p>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Sonntagmorgen</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Auto</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Für Luca</span></a>
+</nav>
+<main class="mmain rel">
+<div class="row as g40" style="padding: 28px 40px">
+<section class="col g20 grow">
+<div class="row g8" style="padding: 0"><button type="button" class="btn icon glass" aria-label="Zurück"><span class="i i-back"></span></button><button type="button" class="btn icon glass" aria-label="Vor"><span class="i i-next"></span></button><span class="grow"></span><button type="button" class="avatar" aria-label="Konto: Max">M</button></div>
+<div class="row ae g20"><span class="row ac jc none" style="width: 120px; height: 120px; border-radius: 50%; background: var(--ink-300)"><span class="i i-xl i-person sand"></span></span><div class="col g6"><p class="over sand">Person · Komponistin, Sängerin, Produzentin</p><h1 class="t1" style="font-size: 44px; line-height: 48px">Mirela Okonjo</h1><p class="sand">Wirkte an 38 Titeln in deiner Mediathek mit</p></div></div>
+<div class="chips"><button type="button" class="chip on">Alle · 38</button><button type="button" class="chip">Komposition · 21</button><button type="button" class="chip">Gesang · 14</button><button type="button" class="chip">Produktion · 6</button><button type="button" class="chip">Soundtracks · 3</button></div>
+<div class="col">
+<div class="row g12 over dust" style="padding: 0 12px 8px; box-shadow: inset 0 -1px 0 var(--line)"><span class="grow">Titel</span><span style="width: 220px">Rolle</span><span style="width: 52px">Dauer</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<div class="tr"><span class="cover {{r.art}}" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">{{r.t}}</span><span class="cap sand">{{r.a}}</span></span><span class="cap sand" style="width: 220px">{{r.role}}</span><span class="cap mono sand" style="width: 52px">{{r.d}}</span></div>
+</sc-for>
+</div>
+</section>
+<aside class="group col g12 none" style="width: 340px; padding: 20px" aria-label="Credits zu Tidewater">
+<p class="over sand">Credits zu „Tidewater“</p>
+<div class="col g10">
+<div class="col"><span class="cap dust">Komposition</span><span><a href="#" class="b">Halden Vey</a>, <a href="#" class="b glow">Mirela Okonjo</a></span></div>
+<div class="col"><span class="cap dust">Gesang</span><span><a href="#" class="b">Halden Vey</a>, <a href="#" class="b glow">Mirela Okonjo</a></span></div>
+<div class="col"><span class="cap dust">Kontrabass</span><a href="#" class="b">Dario Bellante</a></div>
+<div class="col"><span class="cap dust">Produktion</span><a href="#" class="b">Kaede Mori</a></div>
+<div class="col"><span class="cap dust">Aufnahme</span><span>Studio Fjordlys, Bergen · 2023</span></div>
+<div class="col"><span class="cap dust">Label</span><span>Saltwater Records</span></div>
+</div>
+</aside>
+</div>
+</main>
+</div>
+<footer class="pbar" aria-label="Wiedergabe">
+<div class="row g12" style="width: 300px"><span class="cover a-light" style="width: 56px"></span><span class="col grow" style="min-width: 0"><span class="b">Tidewater</span><span class="cap sand">Halden Vey</span></span><button type="button" class="btn icon ghost" aria-label="Gefällt mir" aria-pressed="true" style="color: var(--glow)"><span class="i i-heart"></span></button></div>
+<div class="col ac grow" style="gap: 2px"><div class="row g8"><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Zufällig"><span class="i i-shuffle"></span></button><button type="button" class="btn icon ghost" aria-label="Zurück" style="color: var(--cream); transform: scaleX(-1)"><span class="i i-skip"></span></button><button type="button" class="btn icon" aria-label="Pause" style="background: var(--cream); color: var(--ink-000)"><span class="i i-pause"></span></button><button type="button" class="btn icon ghost" aria-label="Weiter" style="color: var(--cream)"><span class="i i-skip"></span></button><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Wiederholen"><span class="i i-repeat"></span></button></div>
+<div class="row g10"><span class="cap mono sand">1:38</span><div class="scrub" style="height: 4px; width: 440px"><div class="pos" style="width: 38%"></div></div><span class="cap mono sand">−2:40</span></div></div>
+<div class="row g8" style="width: 300px; justify-content: flex-end"><a href="PlayOnDesk.dc.html" class="out remote" aria-label="Läuft im Wohnzimmer. Ändern"><span class="i i-sm i-cast"></span>Wohnzimmer</a><button type="button" class="btn icon ghost" aria-label="Warteschlange" style="color: var(--cream)"><span class="i i-queue"></span></button><span class="i i-sound sand" aria-hidden="true"></span><div role="slider" aria-label="Lautstärke" aria-valuenow="60" style="width: 80px; height: 4px; border-radius: 2px; background: var(--line)"><div style="width: 60%; height: 4px; border-radius: 2px; background: var(--cream)"></div></div></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":988}}'>
+class Component extends DCLogic {
+renderVals() {
+return { rows: [
+{ art: 'a-light', t: 'Tidewater', a: 'Halden Vey feat. Mirela Okonjo', role: 'Komposition, Gesang', d: '4:18' },
+{ art: 'a-glut', t: 'Glasshouse Summer', a: 'Mirela Okonjo', role: 'Komposition, Gesang, Produktion', d: '3:48' },
+{ art: 'a-glut', t: 'Blue Hour Drive', a: 'Mirela Okonjo', role: 'Komposition, Gesang', d: '3:41' },
+{ art: 'a-kumo', t: 'Title Theme', a: 'Tomasz Ellery · Hollow Kingdom OST', role: 'Gesang (Soundtrack)', d: '2:54' },
+{ art: 'a-cucina', t: 'Notte a Trastevere', a: 'Dario Bellante', role: 'Komposition', d: '5:12' },
+{ art: 'a-kites', t: 'Paper Kites', a: 'Kaede Mori', role: 'Produktion', d: '3:20' },
+{ art: 'a-ferr', t: 'Ferragosto', a: 'Dario Bellante', role: 'Gesang', d: '4:02' }
+] };
+}
+}
+</script>
+</body>
+</html>

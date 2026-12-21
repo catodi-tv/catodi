@@ -1,0 +1,29 @@
+{
+  "name": "@catodi/tv-web",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "bun build.ts",
+    "package:webos": "bun build.ts && bun package-webos.ts",
+    "package:tizen": "bun build.ts && bun tizen/package.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "e2e": "bun e2e.ts",
+    "e2e:screens": "bun e2e-screens.ts"
+  },
+  "dependencies": {
+    "@catodi/account": "workspace:*",
+    "@catodi/client": "workspace:*",
+    "@catodi/i18n": "workspace:*",
+    "@catodi/lang": "workspace:*",
+    "@catodi/ui-tv": "workspace:*",
+    "hls.js": "1.7.4",
+    "preact": "11.2.0",
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "es-check": "9.9.0"
+  }
+}

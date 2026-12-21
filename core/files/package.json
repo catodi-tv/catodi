@@ -1,0 +1,29 @@
+{
+  "name": "@catodi/files",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@catodi/audit": "workspace:*",
+    "@catodi/contract": "workspace:*",
+    "@catodi/ids": "workspace:*",
+    "@catodi/jobs": "workspace:*",
+    "@catodi/kernel": "workspace:*",
+    "@catodi/lang": "workspace:*",
+    "@catodi/parse-name": "workspace:*",
+    "@catodi/transcode": "workspace:*",
+    "@hono/zod-openapi": "1.6.3",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "postgres": "3.4.9"
+  }
+}

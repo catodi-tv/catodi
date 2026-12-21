@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TV · Schaust du noch?</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr tv" style="width: 1920px; height: 1080px; position: relative; overflow: hidden">
+<div class="abs a-harbor" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0"></div><div class="abs" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,0.72)"></div>
+<div class="abs col ac" style="left: 0; right: 0; top: 330px">
+<span class="tv-cap sand">Northern Fields · S2 · F7 ist pausiert</span>
+<h1 class="tv-hero" style="margin-top: 14px">Schaust du noch?</h1>
+<p class="tv-cap sand" style="margin-top: 12px">Drei Folgen ohne Tastendruck.</p>
+<div class="row" style="margin-top: 48px"><span class="btn tvfocus"><span class="i i-play"></span>Weiterschauen</span><span class="btn glass" style="margin-left: 48px">Aufhören</span></div>
+<p class="tv-cap dust" style="margin-top: 40px">Ohne Antwort geht der Fernseher nach 5 Minuten zum Bildschirmschoner. Der Stand ist gespeichert.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

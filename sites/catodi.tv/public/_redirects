@@ -1,0 +1,3 @@
+# The docs live on their own site (owner, 4 Dec 2026).
+/docs https://docs.catodi.tv/ 301
+/docs/* https://docs.catodi.tv/:splat 301

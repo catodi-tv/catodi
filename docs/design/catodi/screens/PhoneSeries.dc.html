@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Series page · phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr" style="width: 390px; height: 1800px">
+<div class="backdrop a-light" role="img" aria-label="Backdrop: Northern Fields" style="height: 340px"></div>
+<div class="backdrop veil-bottom" aria-hidden="true" style="height: 340px"></div>
+
+<div class="rel row sb" style="height: 52px; margin-top: 48px; padding: 0 12px">
+<a href="PhoneHome.dc.html" class="btn icon" aria-label="Zurück" style="background: rgba(11,9,8,0.55)"><span class="i i-back"></span></a>
+<button type="button" class="btn icon" aria-label="Mehr" style="background: rgba(11,9,8,0.55)"><span class="i i-more"></span></button>
+</div>
+
+<div class="rel col g16" style="margin-top: 130px; padding: 0 16px">
+<div class="col g8">
+<h1 class="display-sm">Northern Fields</h1>
+<p class="cap sand">2021–2024 · FSK 12 · Drama · 3 Staffeln · IMDb 8,1</p>
+</div>
+<a href="PhonePlayer.dc.html" class="btn primary lg block hero-glow"><span class="i i-play"></span>S2 · F4 weiterschauen</a>
+
+<div class="row g8">
+<div class="seg grow" role="radiogroup" aria-label="Sprache" style="display: flex">
+<button type="button" role="radio" aria-checked="true" class="on grow">Deutsch</button>
+<button type="button" role="radio" aria-checked="false" class="grow">English</button>
+</div>
+</div>
+<p class="cap sand">8 von 10 Folgen auf Deutsch · <a href="#" class="req b">Den Rest auf Deutsch wünschen</a></p>
+
+<div class="row g8 scroll-x" role="tablist" aria-label="Staffeln" style="margin: 0 -16px; padding: 0 16px">
+<button type="button" role="tab" aria-selected="false" class="chip none">Staffel 1</button>
+<button type="button" role="tab" aria-selected="true" class="chip on none">Staffel 2</button>
+<button type="button" role="tab" aria-selected="false" class="chip none">Staffel 3</button>
+<button type="button" role="tab" aria-selected="false" class="chip none">Specials</button>
+</div>
+
+<div class="col g4">
+<sc-for list="{{eps}}" as="e" hint-placeholder-count="5">
+<a href="PhonePlayer.dc.html" class="ep {{e.cls}}" style="gap: 12px">
+<div class="still {{e.art}}" style="width: 128px; height: 72px; opacity: {{e.op}}"><sc-if value="{{e.p}}" hint-placeholder-val="{{false}}"><div class="prog" style="left: 6px; right: 6px; bottom: 6px; height: 3px"><i style="width: {{e.p}}"></i></div></sc-if></div>
+<div class="col grow" style="gap: 2px">
+<span class="b" style="font-size: 12px; letter-spacing: 0.04em; color: {{e.kc}}">{{e.k}}</span>
+<span class="b">{{e.t}}</span>
+<span class="cap sand">{{e.m}}</span>
+</div>
+</a>
+</sc-for>
+</div>
+
+<section class="col g12" aria-label="Besetzung">
+<div class="row sb ac"><h2 class="t3">Besetzung</h2><a href="#" class="cap sand b">Alle 20</a></div>
+<div class="row g12 as scroll-x" style="margin: 0 -16px; padding: 0 16px"><a href="PhonePerson.dc.html" class="cast"><div class="ph ph-3" role="img" aria-label="Foto: Sigrid Holm"></div><span class="nm">Sigrid Holm</span><span class="rl">Ingrid</span></a><a href="PhonePerson.dc.html" class="cast"><div class="ph ph-2" role="img" aria-label="Foto: Erik Dahl"></div><span class="nm">Erik Dahl</span><span class="rl">Johan</span></a><a href="PhonePerson.dc.html" class="cast"><div class="ph ph-5" role="img" aria-label="Foto: Maren Lund"></div><span class="nm">Maren Lund</span><span class="rl">Astrid</span></a><a href="PhonePerson.dc.html" class="cast"><div class="ph ph-4" role="img" aria-label="Foto: Tobias Brandt"></div><span class="nm">Tobias Brandt</span><span class="rl">Der Fremde</span></a><a href="PhonePerson.dc.html" class="cast"><div class="ph" aria-hidden="true">NV</div><span class="nm">Nora Vik</span><span class="rl">Liv · 12 Folgen</span></a><a href="PhonePerson.dc.html" class="cast"><div class="ph ph-6" role="img" aria-label="Foto: Anders Moe"></div><span class="nm">Anders Moe</span><span class="rl">Bürgermeister</span></a><a href="PhonePerson.dc.html" class="cast"><div class="ph ph-1" role="img" aria-label="Foto: Kari Solberg"></div><span class="nm">Kari Solberg</span><span class="rl">Idee</span></a></div>
+</section>
+<section class="col g12" aria-label="Mehr wie das">
+<h2 class="t3">Mehr wie das</h2>
+<div class="row g12 as scroll-x" style="margin: 0 -16px; padding: 0 16px"><div class="card none" style="width: 120px"><a class="cl" href="#"><div class="art poster a-kumo"><div class="eps"><span class="g"><b>1.293</b> / 1.504</span> <span class="g">Folgen</span></div></div><span class="ctitle">Kumo no Uta</span><span class="cmeta"><span><span class="kind">Serie</span> · 4 Staffeln</span></span><span class="why">Ähnliche Stimmung</span></a></div><div class="card seen none" style="width: 120px"><a class="cl" href="#"><div class="art poster a-orto"><div class="eps"><span class="g"><b>8</b> / 8</span> <span class="g">Folgen&nbsp;<span class="ck">✓</span></span></div></div><span class="ctitle">Der Garten</span><span class="cmeta"><span><span class="kind">Serie</span> · 2 Staffeln</span></span><span class="why">Auch mit Sigrid Holm</span></a></div><div class="card none" style="width: 120px"><a class="cl" href="#"><div class="art poster a-s4"><div class="eps"><span class="g"><b>6</b> Folgen</span></div></div><span class="ctitle">Die Nachtwache</span><span class="cmeta"><span><span class="kind">Serie</span> · 1 Staffel</span></span><span class="why">Ähnliche Stimmung</span></a></div><div class="card none" style="width: 120px"><a class="cl" href="#"><div class="art poster a-kites"><div class="eps"><span class="g"><b>9</b> / 30</span> <span class="g">Folgen</span></div></div><span class="ctitle">Drachenwind</span><span class="cmeta"><span><span class="kind">Serie</span> · 3 Staffeln</span></span><span class="why">Gleiche Schöpferin</span></a></div><div class="card none" style="width: 120px"><a class="cl" href="#"><div class="art poster a-hotel"></div><span class="ctitle">Moonrise Hotel</span><span class="cmeta">Film · 2024</span><span class="why">Ähnliche Stimmung</span></a></div><div class="card none" style="width: 120px"><a class="cl" href="#"><div class="art poster a-cucina"><div class="eps"><span class="g new"><span class="dot"></span>2 neu</span> <span class="g"><b>14</b> / 16</span> <span class="g">Folgen</span></div></div><span class="ctitle">La cucina</span><span class="cmeta"><span><span class="kind">Serie</span> · 2 Staffeln</span></span><span class="why">Ähnliche Stimmung</span></a></div><div class="card pending none" style="width: 120px"><div class="art poster">Fjordlicht</div><span class="ctitle">Fjordlicht</span><span class="cmeta">Serie · 2 Staffeln</span><span class="cmeta"><span class="badge reqd">Wünschen</span></span></div></div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1800}}'>
+class Component extends DCLogic {
+renderVals() {
+var e = function (art, k, t, m, p, st) {
+var next = st === 'next', virt = st === 'virtual';
+return { art: art, k: k, t: t, m: m, p: p || '', cls: next ? 'next' : '', kc: next ? 'var(--glow)' : 'var(--dust)', op: virt ? '0.35' : '1' };
+};
+return { eps: [
+e('a-s1', 'F3 · GESEHEN', 'Ebbe', '48 Min.', '100%'),
+e('a-s2', 'F4 · ALS NÄCHSTES', 'Der Leuchtturm', 'noch 41 Min.', '20%', 'next'),
+e('a-s3', 'F5', 'Nordwind', '52 Min.'),
+e('a-s4', 'F6', 'Das Logbuch', '49 Min. · nur Englisch'),
+e('a-s5', 'F7', 'Ankunft', 'Nicht in der Mediathek', '', 'virtual')
+] };
+}
+}
+</script>
+</body>
+</html>

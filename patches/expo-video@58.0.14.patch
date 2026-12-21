@@ -1,0 +1,53 @@
+diff --git a/android/src/main/java/expo/modules/video/player/VideoPlayer.kt b/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
+index 7ccce9681477328701755792fdc3bab09b428e30..32fae6218c36622518526df87942e1389dd5d26c 100644
+--- a/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
++++ b/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
+@@ -498,7 +498,9 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+       PlaybackError(it)
+     }
+ 
+-    if (playbackError == null && player.playbackState == Player.STATE_ENDED) {
++    // catodi: an empty player (created with no source, or emptied with replace(null)) is ENDED too, but played
++    // nothing: its late playToEnd ended the next source at 0 before its first segment (cold start on Android TV).
++    if (playbackError == null && player.playbackState == Player.STATE_ENDED && player.mediaItemCount > 0) {
+       sendEvent(PlayerEvent.PlayedToEnd())
+     }
+ 
+diff --git a/android/src/main/java/expo/modules/video/records/PlaybackError.kt b/android/src/main/java/expo/modules/video/records/PlaybackError.kt
+index 005844ff5e857d21f75ddbcbd479f7f57f534572..fc21e5799578e61d5e9129c5120f1c0d51d79fd7 100644
+--- a/android/src/main/java/expo/modules/video/records/PlaybackError.kt
++++ b/android/src/main/java/expo/modules/video/records/PlaybackError.kt
+@@ -15,7 +15,8 @@ class PlaybackError(
+   companion object {
+     private fun errorMessageFromException(exception: PlaybackException): String {
+       val reason = "${exception.localizedMessage} ${exception.cause?.localizedMessage ?: ""}"
+-      return "A playback exception has occurred: $reason"
++      // catodi: ExoPlayer's code and its name go with the text, so a playback report says why.
++      return "A playback exception has occurred: $reason (PlaybackException ${exception.errorCode}; ${exception.errorCodeName})"
+     }
+   }
+ }
+diff --git a/ios/VideoPlayerObserver.swift b/ios/VideoPlayerObserver.swift
+index adf5820b4848be7da35d212d9cff91172aacdb2a..8d5c701e4be045c7f6cdec1e14e9397f68ff9d1a 100644
+--- a/ios/VideoPlayerObserver.swift
++++ b/ios/VideoPlayerObserver.swift
+@@ -470,7 +470,18 @@ class VideoPlayerObserver: VideoSourceLoaderListener {
+     // The AVPlayerItem.error can't be modified, so we have a custom field for caching errors
+     if newStatus == .error {
+       let playerItemError = (playerItem as? VideoPlayerItem)?.urlAsset.transportError ?? playerItem.error ?? error
+-      error = PlayerItemLoadException(playerItemError?.localizedDescription)
++      // catodi: the error's domain and code, the CoreMedia error under it and AVPlayer's last error-log entry go with
++      // the text, so a playback report says why the item failed ("Cannot Open" alone does not).
++      let ns = playerItemError.map { $0 as NSError }
++      let under = ns?.userInfo[NSUnderlyingErrorKey] as? NSError
++      let logged = playerItem.errorLog()?.events.last
++      let detail = [
++        ns.map { "\($0.domain) \($0.code)" },
++        under.map { "\($0.domain) \($0.code)" },
++        logged.map { "log \($0.errorDomain) \($0.errorStatusCode) \($0.errorComment ?? "")" },
++      ].compactMap { $0 }.joined(separator: "; ")
++      let text = playerItemError?.localizedDescription
++      error = PlayerItemLoadException(detail.isEmpty ? text : "\(text ?? "error") (\(detail))")
+       status = .error
+     }
+ 

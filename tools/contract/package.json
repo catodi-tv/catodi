@@ -1,0 +1,19 @@
+{
+  "name": "@catodi/contract-gen",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@catodi/kernel": "workspace:*",
+    "@catodi/server": "workspace:*",
+    "postgres": "3.4.9"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

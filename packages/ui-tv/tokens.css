@@ -1,0 +1,199 @@
+/* The Catodi design tokens for tv-web: the Cinema theme of docs/design/catodi/system/tokens.json (tokens.test.ts
+   checks every value), the TV type scale (nothing below 22px), the fonts, and the 10-foot focus (TvFocus):
+   `tvfocus` for buttons, `tvf` for cards; scale on transform only, the bloom switches without animating. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-weight: 400;
+  src: url("./node_modules/@expo-google-fonts/atkinson-hyperlegible-next/400Regular/AtkinsonHyperlegibleNext_400Regular.ttf");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-weight: 700;
+  src: url("./node_modules/@expo-google-fonts/atkinson-hyperlegible-next/700Bold/AtkinsonHyperlegibleNext_700Bold.ttf");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-weight: 800;
+  src: url("./node_modules/@expo-google-fonts/atkinson-hyperlegible-next/800ExtraBold/AtkinsonHyperlegibleNext_800ExtraBold.ttf");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-weight: 500;
+  src: url("./node_modules/@expo-google-fonts/atkinson-hyperlegible-mono/500Medium/AtkinsonHyperlegibleMono_500Medium.ttf");
+  font-display: swap;
+}
+/* Until a file is in, a system font sized to Atkinson's width and metrics, so the swap does not reflow (measured in
+   Chromium against Arimo, which has Arial's metrics). */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next Fallback";
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT"), local("Helvetica"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 98.6%;
+  ascent-override: 99.8%;
+  descent-override: 32%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next Fallback";
+  font-weight: 700;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Liberation Sans Bold"),
+    local("Arimo Bold");
+  size-adjust: 99.3%;
+  ascent-override: 99.1%;
+  descent-override: 31.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next Fallback";
+  font-weight: 800;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Liberation Sans Bold"),
+    local("Arimo Bold");
+  size-adjust: 102.9%;
+  ascent-override: 95.6%;
+  descent-override: 30.7%;
+  line-gap-override: 0%;
+}
+:root {
+  --ink-000: #0b0908;
+  --ink-100: #12100d;
+  --ink-200: #1b1713;
+  --ink-300: #262019;
+  --line: #3b3128;
+  --cream: #f6ecdd;
+  --sand: #cdbda8;
+  --dust: #9a8b7a;
+  --glow: #f6b648;
+  --glow-hot: #ffdfa3;
+  --glow-pressed: #d99a2e;
+  --on-glow: #1e1206;
+  --glow-fill: rgba(246, 182, 72, 0.12);
+  --glow-haze: rgba(246, 182, 72, 0.22);
+  --detail: #1e1206;
+  --available: #bdf2cf;
+  --requested: #a9c8f2;
+  --danger: #ffa08f;
+  --veil: rgba(11, 9, 8, 0.62);
+  --avatar-1: #b4532a;
+  --avatar-2: #3f6b5c;
+  --avatar-3: #5b4a86;
+  --avatar-4: #7a5a2a;
+  --on-avatar: #ffffff;
+  --cover-teal: #2f5d4f;
+  --cover-plum: #4a2c66;
+  --cover-rust: #8e3b2a;
+  --cover-ochre: #6e5126;
+  --cover-indigo: #2c3d6b;
+  --cover-wine: #6b2638;
+  --cover-moss: #46552a;
+  --cover-slate: #3a4650;
+  /* Glass (tokens.json): the TV never blurs; screens use ink-200 solid. Kept so the values match the design system. */
+  --glass-bar: rgba(11, 9, 8, 0.8);
+  --glass-layer: rgba(27, 23, 19, 0.88);
+  --focus-ring: 0 0 0 3px #0b0908, 0 0 0 6px #f6b648;
+  --focus-bloom: 0 0 0 4px #f6b648, 0 0 48px 8px rgba(246, 182, 72, 0.35);
+  --float: 0 16px 48px rgba(0, 0, 0, 0.55);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --touch: 44px;
+  --tv-safe-x: 96px;
+  --tv-safe-y: 54px;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+  --scanline: 0.18;
+  --disabled: 0.4;
+  --state-hover: 8%;
+  --state-press: 16%;
+  --glass-blur: 20px;
+  --font-sans: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Fallback", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tv-hero {
+  font-size: 72px;
+  line-height: 76px;
+  font-weight: 800;
+}
+.tv-title {
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 700;
+}
+.tv-body {
+  font-size: 26px;
+  line-height: 36px;
+  font-weight: 400;
+}
+.tv-label {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+.tv-caption {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.overline {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sand {
+  color: var(--sand);
+}
+.glow {
+  color: var(--glow);
+}
+.req {
+  color: var(--requested);
+}
+.ok {
+  color: var(--available);
+}
+.danger {
+  color: var(--danger);
+}
+.tvfocus,
+.tvf {
+  transition: transform 180ms var(--ease);
+}
+.tvfocus {
+  transform: scale(1.06);
+  transform-origin: left center;
+  box-shadow: var(--focus-bloom);
+  background: var(--glow);
+  color: var(--on-glow);
+}
+.tvf {
+  transform: scale(1.08);
+  transform-origin: center bottom;
+  box-shadow: var(--focus-bloom);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tvfocus,
+  .tvf {
+    transition: none;
+  }
+}

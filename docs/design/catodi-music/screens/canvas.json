@@ -1,0 +1,593 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-25T03:00:00Z"
+ },
+ "title": "Catodi Music screens",
+ "launch": {
+  "view": "canvas",
+  "page": "core"
+ },
+ "pages": [
+  {
+   "id": "core",
+   "name": "Home, album, player"
+  },
+  {
+   "id": "rooms",
+   "name": "Rooms and casting"
+  },
+  {
+   "id": "new",
+   "name": "Never-designed screens"
+  },
+  {
+   "id": "more",
+   "name": "Weitere Screens und Breiten"
+  },
+  {
+   "id": "answers",
+   "name": "Playlists, Mix, Podcast, Now playing, Tablet"
+  },
+  {
+   "id": "small",
+   "name": "Phone und Tablet: Suche, Album, Künstler, Charts, Podcasts, Wünsche"
+  },
+  {
+   "id": "extra",
+   "name": "Wrapped, Menüs, Sleep-Timer, leere Zustände"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Home · desktop (sidebar + queue + player bar)",
+   "page": "core"
+  },
+  "PhoneHome.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Home · phone",
+   "page": "core"
+  },
+  "PaperHome.dc.html": {
+   "x": 1990,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Home · phone, Paper theme",
+   "page": "core"
+  },
+  "PhoneNowPlaying.dc.html": {
+   "x": 2460,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Now playing · phone",
+   "page": "core"
+  },
+  "DeskAlbum.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 960,
+   "title": "Album · desktop",
+   "page": "core"
+  },
+  "DeskArtist.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 1088,
+   "title": "Artist with missing albums · desktop",
+   "page": "core"
+  },
+  "PhoneRooms.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Play on: one rooms model · phone",
+   "page": "rooms"
+  },
+  "PhoneTakeover.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Someone wants your room · phone",
+   "page": "rooms"
+  },
+  "DeskRequests.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1108,
+   "title": "Requests + request form · desktop",
+   "page": "new"
+  },
+  "DeskCharts.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1048,
+   "title": "Charts · desktop",
+   "page": "new"
+  },
+  "DeskPodcasts.dc.html": {
+   "x": 0,
+   "y": 1168,
+   "w": 1440,
+   "h": 1048,
+   "title": "Podcasts · desktop",
+   "page": "new"
+  },
+  "DeskAdmin.dc.html": {
+   "x": 1520,
+   "y": 1168,
+   "w": 1440,
+   "h": 960,
+   "title": "Admin, grouped and searchable · desktop",
+   "page": "new"
+  },
+  "PhoneDownloads.dc.html": {
+   "x": 0,
+   "y": 2248,
+   "w": 390,
+   "h": 844,
+   "title": "Downloads · phone",
+   "page": "new"
+  },
+  "PhoneWrapped.dc.html": {
+   "x": 470,
+   "y": 2248,
+   "w": 390,
+   "h": 844,
+   "title": "Wrapped · phone",
+   "page": "new"
+  },
+  "PhoneSettings.dc.html": {
+   "x": 940,
+   "y": 2248,
+   "w": 390,
+   "h": 1300,
+   "title": "Settings with search · phone",
+   "page": "new"
+  },
+  "DeskSearch.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1048,
+   "title": "Search with 'Nicht in der Mediathek' · desktop",
+   "page": "more"
+  },
+  "DeskCredits.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 988,
+   "title": "Credits and composers · desktop",
+   "page": "more"
+  },
+  "DeskSettings.dc.html": {
+   "x": 0,
+   "y": 1108,
+   "w": 1440,
+   "h": 1048,
+   "title": "Settings · desktop",
+   "page": "more"
+  },
+  "Library1900.dc.html": {
+   "x": 1520,
+   "y": 1108,
+   "w": 1900,
+   "h": 1060,
+   "title": "Library · 1900 wide (sidebar + queue)",
+   "page": "more"
+  },
+  "PhoneLyrics.dc.html": {
+   "x": 0,
+   "y": 2228,
+   "w": 390,
+   "h": 844,
+   "title": "Lyrics with translation · phone",
+   "page": "more"
+  },
+  "PhoneQueue.dc.html": {
+   "x": 470,
+   "y": 2228,
+   "w": 390,
+   "h": 844,
+   "title": "Queue editor: drag or tap · phone",
+   "page": "more"
+  },
+  "ContrastHome.dc.html": {
+   "x": 940,
+   "y": 2228,
+   "w": 390,
+   "h": 844,
+   "title": "Home · phone, Contrast theme",
+   "page": "more"
+  },
+  "TabletDownloads.dc.html": {
+   "x": 1410,
+   "y": 2228,
+   "w": 768,
+   "h": 1024,
+   "title": "Downloads · tablet 768 (icon rail)",
+   "page": "more"
+  },
+  "Home1024.dc.html": {
+   "x": 2258,
+   "y": 2228,
+   "w": 1024,
+   "h": 768,
+   "title": "Home · 1024 (rail + top bar)",
+   "page": "more"
+  },
+  "PlaylistsDesk.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 988,
+   "title": "Playlists · desktop (cover grid, Neue Playlist)",
+   "page": "answers"
+  },
+  "PlaylistDesk.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 988,
+   "title": "One playlist · desktop",
+   "page": "answers"
+  },
+  "MixDesk.dc.html": {
+   "x": 0,
+   "y": 1108,
+   "w": 1440,
+   "h": 988,
+   "title": "Mix \"Täglich für dich\" · desktop (with reasons)",
+   "page": "answers"
+  },
+  "PodcastShowDesk.dc.html": {
+   "x": 1520,
+   "y": 1108,
+   "w": 1440,
+   "h": 988,
+   "title": "A podcast and its episodes · desktop",
+   "page": "answers"
+  },
+  "NowPlayingDesk.dc.html": {
+   "x": 0,
+   "y": 2216,
+   "w": 1440,
+   "h": 988,
+   "title": "Now playing · desktop full window, ⋯ menu open, sleep timer running",
+   "page": "answers"
+  },
+  "PlayOnDesk.dc.html": {
+   "x": 1520,
+   "y": 2216,
+   "w": 1440,
+   "h": 900,
+   "title": "Play on · desktop popover above the output",
+   "page": "answers"
+  },
+  "Home768.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 768,
+   "h": 1024,
+   "title": "Home · tablet 768 (rail, top row, Wrapped card in season)",
+   "page": "answers"
+  },
+  "PhoneSearch.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 1100,
+   "title": "Catodi Music · Suche · phone",
+   "page": "small"
+  },
+  "TabSearch.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 768,
+   "h": 1024,
+   "title": "Catodi Music · Suche · tablet 768",
+   "page": "small"
+  },
+  "PhoneAlbum.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 390,
+   "h": 1300,
+   "title": "Catodi Music · Album · phone",
+   "page": "small"
+  },
+  "TabAlbum.dc.html": {
+   "x": 1830,
+   "y": 0,
+   "w": 768,
+   "h": 1180,
+   "title": "Catodi Music · Album · tablet 768",
+   "page": "small"
+  },
+  "PhoneArtist.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 390,
+   "h": 1660,
+   "title": "Catodi Music · Künstler · phone",
+   "page": "small"
+  },
+  "TabArtist.dc.html": {
+   "x": 3190,
+   "y": 0,
+   "w": 768,
+   "h": 1300,
+   "title": "Catodi Music · Künstler · tablet 768",
+   "page": "small"
+  },
+  "PhoneCharts.dc.html": {
+   "x": 0,
+   "y": 1860,
+   "w": 390,
+   "h": 1060,
+   "title": "Catodi Music · Charts · phone",
+   "page": "small"
+  },
+  "TabCharts.dc.html": {
+   "x": 470,
+   "y": 1860,
+   "w": 768,
+   "h": 1024,
+   "title": "Catodi Music · Charts · tablet 768",
+   "page": "small"
+  },
+  "PhonePodcasts.dc.html": {
+   "x": 1360,
+   "y": 1860,
+   "w": 390,
+   "h": 1180,
+   "title": "Catodi Music · Podcasts · phone",
+   "page": "small"
+  },
+  "TabPodcasts.dc.html": {
+   "x": 1830,
+   "y": 1860,
+   "w": 768,
+   "h": 1024,
+   "title": "Catodi Music · Podcasts · tablet 768",
+   "page": "small"
+  },
+  "PhoneRequests.dc.html": {
+   "x": 2720,
+   "y": 1860,
+   "w": 390,
+   "h": 1100,
+   "title": "Catodi Music · Wünsche · phone",
+   "page": "small"
+  },
+  "TabRequests.dc.html": {
+   "x": 3190,
+   "y": 1860,
+   "w": 768,
+   "h": 1024,
+   "title": "Catodi Music · Wünsche · tablet 768",
+   "page": "small"
+  },
+  "DeskWrapped.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2060,
+   "title": "Catodi Music · Wrapped · desktop",
+   "page": "extra"
+  },
+  "DeskTrackMenu.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Catodi Music · Track menu and playlist picker · desktop",
+   "page": "extra"
+  },
+  "DeskEmpty.dc.html": {
+   "x": 1520,
+   "y": 1060,
+   "w": 1440,
+   "h": 900,
+   "title": "Catodi Music · Nothing playing, empty queue · desktop",
+   "page": "extra"
+  },
+  "PhoneTrackMenu.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Catodi Music · Track menu · phone",
+   "page": "extra"
+  },
+  "PhonePlaylistPicker.dc.html": {
+   "x": 3510,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Catodi Music · Add to playlist · phone",
+   "page": "extra"
+  },
+  "PhoneSleep.dc.html": {
+   "x": 3040,
+   "y": 1060,
+   "w": 390,
+   "h": 844,
+   "title": "Catodi Music · Sleep timer · phone",
+   "page": "extra"
+  },
+  "PhoneEmptyNow.dc.html": {
+   "x": 3510,
+   "y": 1060,
+   "w": 390,
+   "h": 844,
+   "title": "Catodi Music · Now playing, nothing playing · phone",
+   "page": "extra"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "PhoneHome.dc.html",
+  "PaperHome.dc.html",
+  "PhoneNowPlaying.dc.html",
+  "DeskAlbum.dc.html",
+  "DeskArtist.dc.html",
+  "PhoneRooms.dc.html",
+  "PhoneTakeover.dc.html",
+  "DeskRequests.dc.html",
+  "DeskCharts.dc.html",
+  "DeskPodcasts.dc.html",
+  "DeskAdmin.dc.html",
+  "PhoneDownloads.dc.html",
+  "PhoneWrapped.dc.html",
+  "PhoneSettings.dc.html",
+  "DeskSearch.dc.html",
+  "DeskCredits.dc.html",
+  "DeskSettings.dc.html",
+  "Library1900.dc.html",
+  "PhoneLyrics.dc.html",
+  "PhoneQueue.dc.html",
+  "ContrastHome.dc.html",
+  "TabletDownloads.dc.html",
+  "Home1024.dc.html",
+  "PlaylistsDesk.dc.html",
+  "PlaylistDesk.dc.html",
+  "MixDesk.dc.html",
+  "PodcastShowDesk.dc.html",
+  "NowPlayingDesk.dc.html",
+  "PlayOnDesk.dc.html",
+  "Home768.dc.html",
+  "PhoneSearch.dc.html",
+  "TabSearch.dc.html",
+  "PhoneAlbum.dc.html",
+  "TabAlbum.dc.html",
+  "PhoneArtist.dc.html",
+  "TabArtist.dc.html",
+  "PhoneCharts.dc.html",
+  "TabCharts.dc.html",
+  "PhonePodcasts.dc.html",
+  "TabPodcasts.dc.html",
+  "PhoneRequests.dc.html",
+  "TabRequests.dc.html",
+  "DeskWrapped.dc.html",
+  "DeskTrackMenu.dc.html",
+  "DeskEmpty.dc.html",
+  "PhoneTrackMenu.dc.html",
+  "PhonePlaylistPicker.dc.html",
+  "PhoneSleep.dc.html",
+  "PhoneEmptyNow.dc.html"
+ ],
+ "notes": {
+  "t_core": {
+   "x": 0,
+   "y": -300,
+   "text": "Catodi Music: same room, record on",
+   "kind": "title1",
+   "maxW": 2850,
+   "page": "core"
+  },
+  "t_rooms": {
+   "x": 0,
+   "y": -300,
+   "text": "Rooms: you pick rooms, Catodi finds the way",
+   "kind": "title1",
+   "maxW": 860,
+   "page": "rooms"
+  },
+  "t_new": {
+   "x": 0,
+   "y": -300,
+   "text": "Screens that were never designed",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "new"
+  },
+  "rooms_note": {
+   "x": 940,
+   "y": 0,
+   "w": 420,
+   "text": "One model: the list is rooms and people, never protocols. This phone, speakers, TVs and family phones sit in one list. The route (direct, Chromecast, DLNA, through your phone) shows only when it changes what you must do, e.g. 'spielt über dein Handy, lass es im WLAN'. Taking over someone's room asks them first, with a 10 s countdown.",
+   "fill": "orange",
+   "page": "rooms"
+  },
+  "t_more": {
+   "x": 0,
+   "y": -300,
+   "text": "More screens and every width",
+   "kind": "title1",
+   "maxW": 3420,
+   "page": "more"
+  },
+  "t_answers": {
+   "x": 0,
+   "y": -300,
+   "text": "Boards the builder asked for first (26 Nov)",
+   "kind": "title1",
+   "maxW": 3800,
+   "page": "answers"
+  },
+  "answers_note": {
+   "x": 3040,
+   "y": 1120,
+   "w": 460,
+   "page": "answers",
+   "fill": "orange",
+   "text": "Answers to all 36 builder questions are in the design system README, 'Catodi Music: build answers'. Boards on the other pages were changed to match: one player bar per size, top row with back/forward, no Radio entry, Wünsche, one-tap requests, single-choice rooms, take-over with equal buttons, no offline on desktop."
+  },
+  "t_small": {
+   "x": 0,
+   "y": -300,
+   "text": "Phone and tablet: the same screens, narrower",
+   "kind": "title1",
+   "maxW": 3900,
+   "page": "small"
+  },
+  "small_note": {
+   "x": 0,
+   "y": 3820,
+   "w": 900,
+   "page": "small",
+   "text": "Phone uses the bottom tabs and the mini player; tablet (768) uses the rail. On phone, shuffle is icon-only next to Abspielen so the row never wraps. Same content order as desktop."
+  },
+  "t_extra": {
+   "x": 0,
+   "y": -300,
+   "text": "Wrapped, menus, sleep timer, empty states",
+   "kind": "title1",
+   "maxW": 3900,
+   "page": "extra"
+  },
+  "extra_note": {
+   "x": 3040,
+   "y": 2000,
+   "w": 860,
+   "page": "extra",
+   "text": "Track menu and the add-to-playlist picker are glass layers; on desktop the picker opens beside the menu, never over the player bar. Empty states say what to do next in one line, left-aligned, with one button."
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Catodi",
+   "namespace": "catodi",
+   "artifact": "https://claude.ai/artifact/RvWYrYCwzLSfUygKKjWuMy",
+   "version": "1795727621-ccf2",
+   "copiedAt": "2026-11-27T10:00:00Z"
+  }
+ ]
+}

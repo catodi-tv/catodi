@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Player · phone hochkant (Tippen zeigt nur die Steuerung)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone" style="width: 390px; height: 844px; position: relative; overflow: hidden">
+
+<div class="abs" style="top: 0; right: 0; bottom: 0; left: 0; background: #000"></div>
+<header class="abs row g8" style="left: 12px; right: 12px; top: 52px; align-items: flex-start">
+<a href="#" class="btn icon glass" aria-label="Zurück"><span class="i i-back"></span></a>
+<div class="col grow" style="min-width: 0; padding-top: 2px"><span class="b" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">Spider-Man 2: Die vollständige Fassung</span><span class="cap sand">endet um 22:25</span></div>
+<button type="button" class="btn icon glass" aria-label="Auf anderem Gerät"><span class="i i-cast"></span></button>
+</header>
+<div class="abs a-compart" style="left: 0; right: 0; top: 200px; height: 219px"></div>
+<div class="abs row ac jc" style="left: 0; right: 0; top: 200px; height: 219px; background: rgba(0,0,0,0.35)">
+<span class="btn icon glass" aria-label="10 s zurück"><span class="i i-rew"></span></span>
+<span class="btn icon lg" style="margin: 0 28px; background: var(--cream); color: var(--ink-000)" aria-label="Pause"><span class="i i-pause"></span></span>
+<span class="btn icon glass" aria-label="10 s vor"><span class="i i-fwd"></span></span></div>
+<div class="abs col g8" style="left: 16px; right: 16px; top: 444px">
+<div class="scrub"><div class="buf" style="width: 70%"></div><div class="pos" style="width: 41%"></div><div class="thumb" style="left: 41%"></div></div>
+<div class="row sb cap mono"><span>52:10</span><span class="sand">−1:15:02</span></div></div>
+<div class="abs row g8" style="left: 16px; right: 16px; top: 504px">
+<button type="button" class="btn glass grow"><span class="i i-sound"></span>Ton</button>
+<button type="button" class="btn glass grow"><span class="i i-sub"></span>Untertitel</button>
+<button type="button" class="btn icon glass" aria-label="Mehr"><span class="i i-more"></span></button>
+<button type="button" class="btn icon glass" aria-label="Vollbild"><span class="i i-full"></span></button></div>
+<p class="abs cap dust" style="left: 16px; right: 16px; top: 584px">Erstes Tippen auf das Bild zeigt nur die Steuerung. Pause nur über den Knopf. Doppeltippen links/rechts springt 10 s. Drehen zum Querformat.</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

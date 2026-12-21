@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Approve a TV · phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone">
+<div class="row g8" style="height: 52px; margin-top: 48px; padding: 0 12px"><a href="#" class="btn icon" aria-label="Zurück"><span class="i i-back"></span></a><h1 class="t3">Fernseher anmelden</h1></div>
+<div class="col g20" style="padding: 12px 16px 0">
+<p class="sand">Dein Fernseher zeigt einen Code und einen QR-Code. Scanne ihn oder tippe den Code ein.</p>
+<div class="art" role="img" aria-label="Kamera-Sucher" style="height: 200px; background: #000; display: flex; align-items: center; justify-content: center"><div style="width: 140px; height: 140px; border-radius: 18px; box-shadow: 0 0 0 3px var(--glow), 0 0 0 2000px rgba(0,0,0,0.5)"></div></div>
+<label class="field"><span class="label">Code auf dem Fernseher</span><span class="input code" style="font-size: 22px">4815 2342</span></label>
+
+<div class="card-panel col g16" style="padding: 20px">
+<div class="row g12"><span class="btn icon none" style="background: var(--ink-300)"><span class="i i-tv"></span></span><span class="col"><span class="b">LG TV (LG webOS) als Max anmelden?</span><span class="cap sand mono">Code 4815 2342</span></span></div>
+<div class="row g10"><a href="#" class="btn primary lg grow">Erlauben</a><a href="#" class="btn lg grow">Ablehnen</a></div>
+</div>
+<p class="toast" style="align-self: flex-start"><span class="i ok i-check"></span>Fertig. Dein Fernseher meldet sich jetzt an.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Share with a guest · phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone">
+<div class="backdrop a-train" aria-hidden="true" style="height: 300px"></div>
+<div class="abs" aria-hidden="true" style="inset: 0; background: rgba(11,9,8,0.72)"></div>
+<section role="dialog" aria-label="Mit einem Gast teilen" class="abs sheet col g16" style="left: 0; right: 0; bottom: 0; padding: 12px 16px 36px; border-radius: 24px 24px 0 0">
+<div aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: var(--dust)"></div>
+<div class="row sb"><h2 class="t2">Mit einem Gast teilen</h2><button type="button" class="btn icon ghost" aria-label="Schliessen"><span class="i i-close"></span></button></div>
+<p class="sand">Ein Link, der diesen Film ohne Konto abspielt, für ein paar Tage. Wer den Link hat, kann ihn schauen.</p>
+<div class="field"><span class="label">Sprache</span><div class="seg" style="display: flex"><button type="button" class="on grow">Deutsch</button><button type="button" class="grow">Italiano</button></div></div>
+<div class="field"><span class="label">Gültig für</span><div class="seg" style="display: flex"><button type="button" class="grow">1 Tag</button><button type="button" class="on grow">7 Tage</button><button type="button" class="grow">30 Tage</button></div></div>
+<label class="row g12 as" style="min-height: 44px"><span class="box"></span><span class="col"><span class="b">Nur einmal abspielbar</span><span class="hint">Der Link geht nicht mehr, sobald der Gast abgespielt hat.</span></span></label>
+<a href="GuestDesk.dc.html" class="btn primary lg block"><span class="i i-link"></span>Link erstellen</a>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

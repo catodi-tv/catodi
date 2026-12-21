@@ -1,0 +1,27 @@
+ffmpeg and fpcalc in this image: licences and source code offer
+
+/usr/local/bin/ffmpeg, ffprobe and the libav* libraries in /usr/local/lib are FFmpeg 8.1.3, licensed under the GNU
+Lesser General Public License 2.1 or later (licenses/ffmpeg). /usr/local/bin/fpcalc is Chromaprint 1.6.0, MIT with
+parts under LGPL 2.1 (licenses/chromaprint), linked to those libraries. Both are built unmodified from the upstream
+release tarballs:
+
+  https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz
+    sha256 7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3
+  https://github.com/acoustid/chromaprint/releases/download/v1.6.0/chromaprint-1.6.0.tar.gz
+    sha256 9d33482e56a1389a37a0d6742c376139fa43e3b8a63d29003222b93db2cb40da
+
+Build commands (Alpine Linux, with its opus, lame, soxr and zlib packages, whose sources Alpine publishes at
+https://gitlab.alpinelinux.org/alpine/aports):
+
+  ffmpeg:      ./configure --prefix=/usr/local --enable-shared --disable-static --disable-doc --disable-ffplay
+                 --disable-debug --disable-autodetect --disable-avdevice --enable-zlib
+                 --enable-libopus --enable-libmp3lame --enable-libsoxr
+               make && make install
+  chromaprint: cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_TOOLS=ON -DBUILD_SHARED_LIBS=OFF -DFFT_LIB=kissfft .
+               make fpcalc
+
+The libraries are shared, so you may replace them with a modified build of the same version.
+
+Written offer: for at least three years after we last distribute this image, anyone who received it may ask the
+Catodi project (https://catodi.tv) for a copy of that source, which we will provide for no more than the cost of
+physically performing the distribution.

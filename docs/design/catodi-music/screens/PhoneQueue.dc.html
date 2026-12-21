@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Queue editor phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone col">
+<header class="row g8" style="height: 56px; margin-top: 44px; padding: 0 8px 0 16px">
+<h1 class="t2 grow" style="font-size: 24px">Warteschlange</h1>
+<a href="PhoneNowPlaying.dc.html" class="btn icon ghost" aria-label="Schliessen" style="color: var(--cream)"><span class="i i-close"></span></a>
+</header>
+<div class="col" style="padding: 0 8px"><p class="cap dust row g8" style="padding: 4px 8px 0"><span class="i i-sm i-up"></span>Nach oben wischen: zuletzt gespielt</p></div>
+<div class="col" style="padding: 0 8px">
+<p class="over dust" style="padding: 8px 8px 4px">Jetzt</p>
+<div class="tr playing"><span class="cover a-light" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">Tidewater</span><span class="cap sand">Halden Vey</span></span><span class="eq" aria-label="läuft"><i style="height: 60%"></i><i style="height: 100%"></i><i style="height: 40%"></i></span></div>
+<div class="row sb ac" style="padding: 12px 8px 4px"><span class="over dust">Als Nächstes · von dir</span><button type="button" class="cap b sand" style="min-height: 32px">Leeren</button></div>
+<div class="tr"><span class="cover a-glut" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">Glasshouse Summer</span><span class="cap sand">Mirela Okonjo</span></span><span class="grip" aria-label="Glasshouse Summer verschieben. Ziehen, oder tippen für Menü"><span class="i i-grip"></span></span></div>
+<div class="drop-line" aria-hidden="true"></div>
+<div class="tr dragging"><span class="cover a-kumo" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">Title Theme</span><span class="cap sand">wird verschoben · Position 2</span></span><span class="grip" style="color: var(--cream)"><span class="i i-grip"></span></span></div>
+<p class="over dust" style="padding: 12px 8px 4px">Dann aus Salt &amp; Static</p>
+<div class="tr disliked"><span class="cover a-light" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">Salt &amp; Static</span><span class="cap sand">Gefällt dir nicht · wird übersprungen</span></span><span class="grip"><span class="i i-grip"></span></span></div>
+<div class="tr"><span class="cover a-light" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="tt">Low Sun</span><span class="cap sand">Halden Vey</span></span><span class="grip"><span class="i i-grip"></span></span></div>
+</div>
+<section role="dialog" aria-label="Harbour Lights: verschieben" class="abs sheet col g4" style="left: 0; right: 0; bottom: 0; padding: 10px 12px 34px; border-radius: 24px 24px 0 0; box-shadow: var(--float)">
+<div aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: var(--dust)"></div>
+<div class="row g12" style="padding: 8px 8px 10px"><span class="cover a-light" style="width: 40px; border-radius: 6px"></span><span class="col grow"><span class="b">Harbour Lights</span><span class="cap sand">Position 6 von 9</span></span></div>
+<button type="button" class="mi"><span class="ck"><span class="i i-skip"></span></span>Als Nächstes spielen</button>
+<button type="button" class="mi"><span class="ck"><span class="i i-up"></span></span>Nach oben</button>
+<button type="button" class="mi"><span class="ck"><span class="i i-down"></span></span>Nach unten</button>
+<button type="button" class="mi danger"><span class="ck"><span class="i i-trash"></span></span>Aus der Warteschlange entfernen</button>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

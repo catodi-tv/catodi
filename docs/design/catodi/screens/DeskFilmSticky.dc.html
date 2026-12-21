@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Film · desktop, scrolled (sticky bar)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="width: 1440px; height: 1000px">
+<div class="stickybar">
+<a href="DeskFilm.dc.html" class="btn icon ghost" aria-label="Zurück" style="color: var(--cream)"><span class="i i-back"></span></a>
+<div class="art poster a-train none" style="width: 32px; border-radius: 6px" aria-hidden="true"></div>
+<span class="col grow"><span class="t3">Il treno di notte</span><span class="cap sand">2019 · 112 Min. · Deutsch</span></span>
+<a href="DeskPlayer.dc.html" class="btn primary"><span class="i i-play"></span>Fortsetzen ab 1:14:02</a>
+<button type="button" class="btn icon outline" aria-label="Auf meiner Liste"><span class="i i-check"></span></button>
+<button type="button" class="btn icon ghost" aria-label="Suchen (/)" style="color: var(--cream)"><span class="i i-search"></span></button>
+</div>
+<div class="col g48" style="padding: 112px 48px 0">
+<section class="col g20" aria-label="Besetzung"><div class="rowhead"><h2 class="t2">Besetzung</h2><a href="#" class="sand b cap">Alle 20 zeigen</a></div><div class="row g24 as"><a href="DeskPerson.dc.html" class="cast is-hover"><div class="ph ph-1"></div><span class="nm">Alba Ferri</span><span class="rl">Giulia</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-2"></div><span class="nm">Jonas Keller</span><span class="rl">Der Schaffner</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-3"></div><span class="nm">Inès Marchand</span><span class="rl">Hélène</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-4"></div><span class="nm">Paolo Venturi</span><span class="rl">Marco</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-5"></div><span class="nm">Greta Lindqvist</span><span class="rl">Die Witwe</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph">EB</div><span class="nm">Ettore Bassi</span><span class="rl">Zollbeamter</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-6"></div><span class="nm">Lucia Moretti</span><span class="rl">Regie</span></a></div></section>
+<section class="col g20" aria-label="Mehr wie das"><div class="rowhead"><h2 class="t2">Mehr wie das</h2><span class="cap dust">Ähnliche Stimmung, gleiche Leute, aus deiner Mediathek</span></div><div class="row g20 as"><div class="card none" style="width: 160px"><a class="cl" href="DeskFilm.dc.html"><div class="art poster a-compart"></div><span class="ctitle">Das Abteil</span><span class="cmeta">2021 · Drama</span><span class="why">Auch mit Alba Ferri</span></a></div><div class="card none" style="width: 160px"><a class="cl" href="DeskFilm.dc.html"><div class="art poster a-nebel"></div><span class="ctitle">Nebelland</span><span class="cmeta">2017 · Thriller</span><span class="why">Ähnliche Stimmung</span></a></div><div class="card none" style="width: 160px"><a class="cl" href="DeskFilm.dc.html"><div class="art poster a-volpe"></div><span class="ctitle">La volpe</span><span class="cmeta">2020 · Thriller</span><span class="why">Gleiche Regisseurin</span></a></div><div class="card none" style="width: 160px"><a class="cl" href="DeskFilm.dc.html"><div class="art poster a-bleu"></div><span class="ctitle">La Nuit bleue</span><span class="cmeta">2018 · Drama</span><span class="why">Ähnliche Stimmung</span></a></div><div class="card none" style="width: 160px"><a class="cl" href="DeskFilm.dc.html"><div class="art poster a-salt"></div><span class="ctitle">Salzwiesen</span><span class="cmeta">2022 · Drama</span><span class="why">Auch mit Jonas Keller</span></a></div><div class="card none" style="width: 160px"><a class="cl" href="DeskFilm.dc.html"><div class="art poster a-ferr"></div><span class="ctitle">Ferragosto</span><span class="cmeta">2023 · Komödie</span><span class="why">Ähnliche Stimmung</span></a></div></div></section>
+<section class="group row g20 ac" style="padding: 20px 24px" aria-label="Sammlung">
+<div class="row none" style="width: 132px; height: 92px; position: relative" aria-hidden="true"><div class="art poster a-train" style="position: absolute; width: 60px; left: 0; top: 0"></div><div class="art poster a-compart" style="position: absolute; width: 60px; left: 36px; top: 0"></div><div class="art poster" style="position: absolute; width: 60px; left: 72px; top: 0; background: var(--ink-300)"></div></div>
+<span class="col grow"><span class="over sand">Teil der Sammlung</span><span class="t3">Nachtzüge</span><span class="cap sand">3 Titel · 2 in der Mediathek, 1 kannst du dir wünschen</span></span>
+<a href="#" class="btn outline">Sammlung öffnen</a>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

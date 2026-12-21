@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Catodi transcode worker on macOS (architecture §12, §14): the compiled darwin-arm64 Bun binary as a
+  LaunchDaemon, outbound only. Install (see spikes/bun-launchd/README.md):
+    sudo install -d -o "$USER" /usr/local/catodi /Users/Shared/catodi-worker
+    sudo install -m 755 catodi-worker-darwin-arm64 /usr/local/catodi/catodi-worker
+    sudo install -m 644 tv.catodi.worker.plist /Library/LaunchDaemons/
+    sudo launchctl bootstrap system /Library/LaunchDaemons/tv.catodi.worker.plist
+  Edit CATODI_SERVER and UserName first. The first start logs an 8-digit code; approve it with the MCP tool
+  worker_enrol. The token is then kept in CATODI_DATA.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>tv.catodi.worker</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/catodi/catodi-worker</string>
+  </array>
+  <key>UserName</key>
+  <string>catodi</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>CATODI_SERVER</key>
+    <string>https://catodi.example.com</string>
+    <key>CATODI_DATA</key>
+    <string>/Users/Shared/catodi-worker</string>
+    <key>CATODI_FFMPEG</key>
+    <string>/opt/homebrew/bin/ffmpeg</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <!-- Restart after any exit, crash or kill; at most every 10 s. -->
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <!-- SIGTERM on unload; the worker hands its attempt back, then exits. SIGKILL after 30 s. -->
+  <key>ExitTimeOut</key>
+  <integer>30</integer>
+  <key>ProcessType</key>
+  <string>Standard</string>
+  <key>StandardOutPath</key>
+  <string>/Users/Shared/catodi-worker/worker.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/Shared/catodi-worker/worker.log</string>
+</dict>
+</plist>

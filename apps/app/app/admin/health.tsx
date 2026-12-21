@@ -1,0 +1,215 @@
+// Admin → Health (products/video/health), board AdminHealth: four tiles (files, missing, unmatched, unreadable),
+// the problems of one kind as a table (unmatched titles open identify), each library's last scan, and the request
+// targets with a status word. Trash is left out of the apps (D20), so its count is not shown.
+import { spaceLine, spaceLow } from "@catodi/account";
+import type { Schemas } from "@catodi/client";
+import { Button, Choice, color, Notice, Row, Section, space, type } from "@catodi/ui-core";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Text, View } from "react-native";
+import { codeKey } from "../../src/admin";
+import { AdminPage, Stat, Stats, Status, Table } from "../../src/admin-ui";
+import { api, call } from "../../src/api";
+import { useAction, useLoad } from "../../src/hooks";
+import { issueKey } from "../../src/household";
+import { lang, t, when } from "../../src/i18n";
+
+type Kind = Schemas["HealthIssueKind"];
+const counted: Record<Kind, "missing" | "unmatched" | "probeFailed"> = {
+  missing: "missing",
+  unmatched: "unmatched",
+  "probe-failed": "probeFailed",
+};
+
+export default function Health() {
+  const health = useLoad(() => call(api().GET("/api/v1/library-health")), []);
+  const [kind, setKind] = useState<Kind>("missing");
+  // ponytail: the oldest 200 issues of a kind; a cursor when a household has more.
+  const issues = useLoad(
+    () => call(api().GET("/api/v1/library-health/issues", { params: { query: { kind, limit: 200 } } })),
+    [kind],
+  );
+  const act = useAction();
+  const [done, setDone] = useState<string | null>(null);
+  const h = health.data;
+  // One action per count (W14.8): scan what is missing again, identify what is unmatched, read what failed again.
+  const scanMissing = () =>
+    act.run(async () => {
+      for (const l of h?.libraries.filter((x) => x.missing > 0) ?? [])
+        await call(api().POST("/api/v1/libraries/{lb}/scans", { params: { path: { lb: l.id } } }));
+      health.reload();
+    });
+  const retry = () =>
+    act.run(async () => {
+      await call(api().POST("/api/v1/library-health/retry-unreadable"));
+      setDone(t("healthRetried"));
+      health.reload();
+    });
+  const libName = (lb: string) => h?.libraries.find((l) => l.id === lb)?.name ?? "";
+  const n = (v: number) => v.toLocaleString(lang());
+  const codeText = (code: string | null) => {
+    const key = codeKey(code);
+    return key ? t(key) : (code ?? "");
+  };
+
+  return (
+    <AdminPage title={t("adminHealth")} loading={!h && !health.error}>
+      {h ? (
+        <Stats>
+          <Stat
+            label={t("healthFiles")}
+            value={n(h.totals.files)}
+            note={t("healthInLibraries", { n: h.libraries.length })}
+          />
+          <Stat
+            label={t("healthMissing")}
+            value={n(h.totals.missing)}
+            tint={color.danger}
+            note={t("healthMissingNote")}
+            action={
+              h.totals.missing ? (
+                <Button label={t("healthActScan")} variant="outline" onPress={scanMissing} disabled={act.busy} />
+              ) : undefined
+            }
+          />
+          <Stat
+            label={t("healthUnmatched")}
+            value={n(h.totals.unmatched)}
+            tint={color.requested}
+            note={t("healthUnmatchedNote")}
+            action={
+              h.totals.unmatched ? (
+                <Button
+                  label={t("healthActIdentify")}
+                  variant="outline"
+                  onPress={() => router.push("/admin/identify")}
+                />
+              ) : undefined
+            }
+          />
+          <Stat
+            label={t("healthProbeFailed")}
+            value={n(h.totals.probeFailed)}
+            tint={color.sand}
+            action={
+              h.totals.probeFailed ? (
+                <Button label={t("healthActRetry")} variant="outline" onPress={retry} disabled={act.busy} />
+              ) : undefined
+            }
+          />
+        </Stats>
+      ) : null}
+      <Notice text={done} />
+      {h ? (
+        <Notice
+          text={
+            h.analysisQueue.queued + h.analysisQueue.running ? t("healthQueue", h.analysisQueue) : t("healthQueueIdle")
+          }
+        />
+      ) : null}
+      {h?.thumbnails.total ? (
+        <Notice text={t("healthThumbnails", { done: n(h.thumbnails.done), total: n(h.thumbnails.total) })} />
+      ) : null}
+      <Section title={t("healthIssues")}>
+        <Choice<Kind>
+          label={t("healthShow")}
+          value={kind}
+          onChange={setKind}
+          options={(Object.keys(issueKey) as Kind[]).map((k) => ({
+            value: k,
+            label: h ? `${t(issueKey[k])} · ${n(h.totals[counted[k]])}` : t(issueKey[k]),
+          }))}
+        />
+        {issues.data && !issues.data.items.length ? <Notice text={t("healthNoIssues")} /> : null}
+        {issues.data?.items.length ? (
+          <Table
+            label={t(issueKey[kind])}
+            columns={[
+              { label: t("healthTitle"), flex: 1.2 },
+              { label: t("healthWhere"), flex: 2.4 },
+              { label: t("healthSince") },
+            ]}
+            rows={issues.data.items.map((i) => ({
+              key: `${i.kind}/${i.fileId ?? i.titleId}/${i.path}`,
+              onPress:
+                i.kind === "unmatched" && i.titleId
+                  ? () => router.push({ pathname: "/admin/identify/[ti]", params: { ti: i.titleId ?? "" } })
+                  : undefined,
+              cells: [
+                <Text key="n" style={type.label}>
+                  {i.name ?? "–"}
+                </Text>,
+                <View key="w" style={{ gap: space[1] }}>
+                  <Text style={[type.mono, { color: color.sand }]}>{`${libName(i.libraryId)} · ${i.path}`}</Text>
+                  {i.code ? <Text style={[type.caption, { color: color.danger }]}>{codeText(i.code)}</Text> : null}
+                </View>,
+                when(i.since),
+              ],
+            }))}
+          />
+        ) : null}
+      </Section>
+      {h?.folders.length ? (
+        <Section title={t("healthFree")}>
+          {h.folders.map((f) => (
+            <Row
+              key={`${f.libraryId}${f.path}`}
+              title={f.path}
+              detail={`${libName(f.libraryId)} · ${spaceLine(f, lang())}`}
+              end={spaceLow(f) ? <Status kind="danger" text={t("healthFreeLow")} /> : null}
+            />
+          ))}
+        </Section>
+      ) : null}
+      {h?.libraries.length ? (
+        <Section title={t("healthLibraries")}>
+          {h.libraries.map((l) => (
+            <Row
+              key={l.id}
+              title={l.name}
+              detail={[
+                t("healthLibraryLine", {
+                  files: n(l.files),
+                  missing: n(l.missing),
+                  unmatched: n(l.unmatched),
+                  probeFailed: n(l.probeFailed),
+                  duplicates: n(l.duplicates),
+                  versions: n(l.versions),
+                }),
+                l.lastScan
+                  ? t(l.lastScan.state === "done" ? "healthScanDone" : "healthScanFailed", {
+                      when: when(l.lastScan.at),
+                      code: codeText(l.lastScan.code),
+                    }) + (l.lastScan.skipped ? ` · ${t("scanSkipped", { n: l.lastScan.skipped })}` : "")
+                  : t("healthScanNever"),
+              ].join("\n")}
+            />
+          ))}
+        </Section>
+      ) : null}
+      {h?.requestTargets.length ? (
+        <Section title={t("healthTargets")}>
+          {h.requestTargets.map((x) => (
+            <Row
+              key={x.id}
+              title={x.name}
+              detail={x.checkedAt ? t("healthTargetSince", { when: when(x.checkedAt) }) : undefined}
+              end={
+                !x.enabled ? (
+                  <Status kind="plain" text={t("healthTargetOff")} />
+                ) : x.ok == null ? (
+                  <Status kind="plain" text={t("healthTargetUnknown")} />
+                ) : x.ok ? (
+                  <Status kind="ok" text={t("healthTargetOk")} />
+                ) : (
+                  <Status kind="danger" text={x.code ? codeText(x.code) : t("errorGeneric")} />
+                )
+              }
+            />
+          ))}
+        </Section>
+      ) : null}
+      <Notice text={act.error ?? health.error ?? issues.error ?? null} danger />
+    </AdminPage>
+  );
+}

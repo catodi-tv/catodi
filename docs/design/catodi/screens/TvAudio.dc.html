@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Player · TV, Ton panel with offset</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr tv">
+<div class="abs a-train" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0"></div><div class="abs" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, rgba(0,0,0,0.25), rgba(0,0,0,0.55))"></div><div class="abs col" style="left: 96px; top: 54px"><span class="tv-title">Il treno di notte</span><span class="tv-cap sand">Deutsch · Untertitel aus</span></div><aside class="tvpanel" aria-label="Ton">
+<div class="row sb"><h2 class="tv-title">Ton</h2><span class="row tvtabs"><span class="tvtab on">Ton</span><span class="tvtab">Untertitel</span></span></div>
+<p class="pgh">Deine Sprachen</p><div class="pr on"><span class="grow"><span class="nm">Deutsch</span><span class="sub">Stereo</span></span><span class="i ck i-check"></span></div><div class="pr tvf"><span class="grow"><span class="nm">Italiano</span><span class="sub">5.1 · Originalsprache</span></span></div><p class="pgh">Weitere Sprachen</p><div class="pr"><span class="grow"><span class="nm">English</span><span class="sub">Stereo</span></span></div><div class="pr"><span class="grow"><span class="nm">Español</span><span class="sub">Stereo</span></span></div><p class="pgh">Kommentare</p><div class="pr"><span class="grow"><span class="nm">Italiano</span><span class="sub">Kommentar der Regisseurin</span></span></div><div class="hair" style="margin: 18px 0 6px"></div>
+<p class="pgh">Tonversatz</p>
+<div class="row" style="padding: 0 24px"><span class="btn icon glass" aria-label="Früher">−</span><span class="col ac" style="width: 220px"><span class="mono" style="font-size: 30px; line-height: 36px">0 ms</span><span class="tv-cap sand">synchron</span></span><span class="btn icon glass" aria-label="Später">+</span></div>
+<p class="tv-cap dust" style="padding: 0 24px">Gilt für diesen Film auf diesem Fernseher.</p>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

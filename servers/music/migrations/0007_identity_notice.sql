@@ -1,0 +1,1 @@
+ALTER TABLE "identity" ADD COLUMN "notice" boolean DEFAULT false NOT NULL;

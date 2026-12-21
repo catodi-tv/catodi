@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Series page · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="height: 2140px">
+<div class="backdrop a-light" role="img" aria-label="Backdrop: Northern Fields" style="height: 620px"></div>
+<div class="backdrop veil-left" aria-hidden="true" style="height: 620px"></div>
+
+<header class="topnav rel">
+<a href="Main.dc.html" class="btn glass"><span class="i i-back"></span>Zurück</a>
+<div class="grow"></div>
+<button type="button" class="btn icon glass" aria-label="Suchen"><span class="i i-search"></span></button>
+<button type="button" class="avatar" aria-label="Max: Profil und Einstellungen">M</button>
+</header>
+
+<div class="rel row as g48" style="margin-top: 96px; padding: 0 48px">
+<div class="art poster a-light none" role="img" aria-label="Poster: Northern Fields" style="width: 240px; box-shadow: 0 24px 60px rgba(0,0,0,0.6)"></div>
+<section class="col g16" style="max-width: 760px; padding-top: 24px">
+<h1 class="display">Northern Fields</h1>
+<p class="sand">2021–2024 · FSK 12 · Drama · 3 Staffeln · IMDb 8,1 (42.910 Stimmen)</p>
+<p class="body-lg sand">Auf einer Insel vor der norwegischen Küste versucht Ingrid, den Hof ihres Vaters zu retten, und stößt auf ein Geheimnis, das die ganze Insel betrifft.</p>
+<div class="row g12 wrap" style="margin-top: 8px">
+<a href="DeskPlayer.dc.html" class="btn primary lg hero-glow"><span class="i i-play"></span>S2 · F4 weiterschauen</a>
+<button type="button" class="btn glass lg"><span class="i i-plus"></span>Auf meine Liste</button>
+<button type="button" class="btn glass icon lg" aria-label="Mehr"><span class="i i-more"></span></button>
+</div>
+</section>
+</div>
+
+<div class="rel row as g48" style="margin-top: 72px; padding: 0 48px">
+<section class="col g20 grow" aria-label="Folgen">
+<div class="row sb ac">
+<div class="seg" role="tablist" aria-label="Staffeln">
+<button type="button" role="tab" aria-selected="false">Staffel 1</button>
+<button type="button" role="tab" aria-selected="true" class="on">Staffel 2</button>
+<button type="button" role="tab" aria-selected="false">Staffel 3</button>
+<button type="button" role="tab" aria-selected="false">Specials</button>
+</div>
+<span class="sand">10 Folgen</span>
+</div>
+<div class="col g4">
+<sc-for list="{{eps}}" as="e" hint-placeholder-count="5">
+<a href="DeskPlayer.dc.html" class="ep {{e.cls}}">
+<div class="still {{e.art}}" style="width: 208px; height: 117px; opacity: {{e.op}}"><sc-if value="{{e.p}}" hint-placeholder-val="{{false}}"><div class="prog" style="left: 8px; right: 8px; bottom: 8px"><i style="width: {{e.p}}"></i></div></sc-if></div>
+<div class="col g4 grow" style="padding-top: 4px">
+<span class="cap b" style="color: {{e.kc}}; letter-spacing: 0.04em">{{e.k}}</span>
+<span class="t3">{{e.t}}</span>
+<span class="cap sand">{{e.m}}</span>
+<span class="cap sand" style="max-width: 620px">{{e.o}}</span>
+</div>
+</a>
+</sc-for>
+</div>
+</section>
+
+<aside class="col g12 none" style="width: 360px" aria-label="Sprachen">
+<p class="over sand">Sprachen</p>
+<div class="ltab" role="radiogroup" aria-label="Sprache">
+<button type="button" role="radio" aria-checked="true" class="lrow"><span class="radio on"></span><span class="col grow"><span class="b">Deutsch</span><span class="cap sand">8 von 10 Folgen auf Deutsch</span></span></button>
+<button type="button" role="radio" aria-checked="false" class="lrow"><span class="radio"></span><span class="col grow"><span class="b">English</span><span class="cap sand">Originalsprache · alle 10 Folgen</span></span></button>
+</div>
+<button type="button" class="btn outline" style="align-self: flex-start; color: var(--requested); box-shadow: inset 0 0 0 1.5px var(--requested)"><span class="i i-plus"></span>Den Rest auf Deutsch wünschen</button>
+<p class="cap dust">Der Fortschritt gilt für alle Sprachen.</p>
+</aside>
+</div>
+<div class="rel col g48" style="margin-top: 64px; padding: 0 48px">
+<section class="col g20" aria-label="Besetzung">
+<div class="rowhead"><h2 class="t2">Besetzung</h2><a href="#" class="sand b cap">Alle 20 zeigen</a></div>
+<div class="row g24 as"><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-3" role="img" aria-label="Foto: Sigrid Holm"></div><span class="nm">Sigrid Holm</span><span class="rl">Ingrid</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-2" role="img" aria-label="Foto: Erik Dahl"></div><span class="nm">Erik Dahl</span><span class="rl">Johan</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-5" role="img" aria-label="Foto: Maren Lund"></div><span class="nm">Maren Lund</span><span class="rl">Astrid</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-4" role="img" aria-label="Foto: Tobias Brandt"></div><span class="nm">Tobias Brandt</span><span class="rl">Der Fremde</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph" aria-hidden="true">NV</div><span class="nm">Nora Vik</span><span class="rl">Liv · 12 Folgen</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-6" role="img" aria-label="Foto: Anders Moe"></div><span class="nm">Anders Moe</span><span class="rl">Bürgermeister</span></a><a href="DeskPerson.dc.html" class="cast"><div class="ph ph-1" role="img" aria-label="Foto: Kari Solberg"></div><span class="nm">Kari Solberg</span><span class="rl">Idee</span></a></div>
+</section>
+<section class="col g20" aria-label="Mehr wie das">
+<div class="rowhead"><h2 class="t2">Mehr wie das</h2><span class="cap dust">Ähnliche Stimmung, gleiche Leute, aus deiner Mediathek</span></div>
+<div class="row g20 as"><div class="card none" style="width: 160px"><a class="cl" href="#"><div class="art poster a-kumo"><div class="eps"><span class="g"><b>1.293</b> / 1.504</span> <span class="g">Folgen</span></div></div><span class="ctitle">Kumo no Uta</span><span class="cmeta"><span><span class="kind">Serie</span> · 4 Staffeln</span></span><span class="why">Ähnliche Stimmung</span></a></div><div class="card seen none" style="width: 160px"><a class="cl" href="#"><div class="art poster a-orto"><div class="eps"><span class="g"><b>8</b> / 8</span> <span class="g">Folgen&nbsp;<span class="ck">✓</span></span></div></div><span class="ctitle">Der Garten</span><span class="cmeta"><span><span class="kind">Serie</span> · 2 Staffeln</span></span><span class="why">Auch mit Sigrid Holm</span></a></div><div class="card none" style="width: 160px"><a class="cl" href="#"><div class="art poster a-s4"><div class="eps"><span class="g"><b>6</b> Folgen</span></div></div><span class="ctitle">Die Nachtwache</span><span class="cmeta"><span><span class="kind">Serie</span> · 1 Staffel</span></span><span class="why">Ähnliche Stimmung</span></a></div><div class="card none" style="width: 160px"><a class="cl" href="#"><div class="art poster a-kites"><div class="eps"><span class="g"><b>9</b> / 30</span> <span class="g">Folgen</span></div></div><span class="ctitle">Drachenwind</span><span class="cmeta"><span><span class="kind">Serie</span> · 3 Staffeln</span></span><span class="why">Gleiche Schöpferin</span></a></div><div class="card none" style="width: 160px"><a class="cl" href="#"><div class="art poster a-hotel"></div><span class="ctitle">Moonrise Hotel</span><span class="cmeta">Film · 2024</span><span class="why">Ähnliche Stimmung</span></a></div><div class="card none" style="width: 160px"><a class="cl" href="#"><div class="art poster a-cucina"><div class="eps"><span class="g new"><span class="dot"></span>2 neu</span> <span class="g"><b>14</b> / 16</span> <span class="g">Folgen</span></div></div><span class="ctitle">La cucina</span><span class="cmeta"><span><span class="kind">Serie</span> · 2 Staffeln</span></span><span class="why">Ähnliche Stimmung</span></a></div><div class="card pending none" style="width: 160px"><div class="art poster">Fjordlicht</div><span class="ctitle">Fjordlicht</span><span class="cmeta">Serie · 2 Staffeln</span><span class="cmeta"><span class="badge reqd">Wünschen</span></span></div></div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2140}}'>
+class Component extends DCLogic {
+renderVals() {
+var e = function (art, k, t, m, o, p, st) {
+var next = st === 'next', virt = st === 'virtual';
+return { art: art, k: k, t: t, m: m, o: o, p: p || '', cls: next ? 'next' : '', kc: next ? 'var(--glow)' : 'var(--dust)', op: virt ? '0.35' : '1' };
+};
+return { eps: [
+e('a-s1', 'FOLGE 3 · GESEHEN', '3. Ebbe', '48 Min. · DE EN', 'Der Sturm reißt den Steg weg, und Ingrid muss mit dem alten Boot hinaus.', '100%'),
+e('a-s2', 'FOLGE 4 · ALS NÄCHSTES', '4. Der Leuchtturm', 'noch 41 Min. · DE EN', 'Ingrid findet im Logbuch ihres Vaters eine Karte, die es nicht geben dürfte.', '20%', 'next'),
+e('a-s3', 'FOLGE 5', '5. Nordwind', '52 Min. · DE EN', 'Der Gemeinderat stimmt über den Verkauf der Insel ab.'),
+e('a-s4', 'FOLGE 6', '6. Das Logbuch', '49 Min. · nur EN', 'Ein Fremder kennt den Namen auf der Karte.'),
+e('a-s5', 'FOLGE 7', '7. Ankunft', 'Nicht in der Mediathek', 'Noch nicht als Datei vorhanden.', '', 'virtual')
+] };
+}
+}
+</script>
+</body>
+</html>

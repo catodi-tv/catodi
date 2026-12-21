@@ -1,0 +1,10 @@
+# The request service of `bun run dev` (servers/requests, port 8780) in front of the fake Radarr and Sonarr.
+# Dev only: pair a target in Admin → Requests with the address http://127.0.0.1:8780 and this token.
+token: dev-requests-token-not-a-secret-0001
+backends:
+  - type: radarr
+    url: http://127.0.0.1:7878
+    apiKey: fake-arr-key-0001
+  - type: sonarr
+    url: http://127.0.0.1:8989
+    apiKey: fake-arr-key-0001

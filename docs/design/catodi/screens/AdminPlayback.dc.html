@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Admin playback · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk row as" style="height: 1000px">
+<nav class="side" aria-label="Verwaltung" style="height: 1000px">
+<a href="SettingsDesk.dc.html" class="row g8" style="margin-bottom: 18px"><span class="i i-back"></span>Zurück</a>
+<p class="t2" style="padding: 0 12px 4px">Verwaltung</p>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="14">
+<sc-if value="{{n.sect}}" hint-placeholder-val="{{false}}"><p class="sect">{{n.sect}}</p></sc-if>
+<sc-if value="{{n.t}}" hint-placeholder-val="{{true}}"><a href="{{n.href}}" class="{{n.on}}"><span class="i {{n.i}}"></span><span class="grow">{{n.t}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{false}}"><span class="badge count">{{n.badge}}</span></sc-if></a></sc-if>
+</sc-for>
+</nav>
+
+<main class="col g32 grow" style="padding: 48px 64px">
+<h1 class="t1">Wiedergabe</h1>
+<section class="col g12">
+<p class="over sand">Läuft gerade</p>
+<sc-for list="{{now}}" as="n" hint-placeholder-count="2">
+<div class="group row g16" style="padding: 16px">
+<div class="art wide none {{n.art}}" style="width: 160px; border-radius: 10px"><div class="prog" style="left: 8px; right: 8px; bottom: 8px"><i style="width: {{n.p}}"></i></div></div>
+<div class="col g4 grow"><span class="t3">{{n.t}}</span><span class="cap sand">{{n.who}}</span><span class="cap" style="color: {{n.mc}}">{{n.mode}}</span></div>
+<button type="button" class="btn ghost" style="color: var(--danger)">Beenden</button>
+</div>
+</sc-for>
+</section>
+<section class="col g12">
+<div class="row sb ac"><p class="over sand">Problemberichte</p><div class="seg"><button type="button" class="on">Gesendet</button><button type="button">Aufbewahrt</button><button type="button">Erledigt</button></div></div>
+<div class="group">
+<a href="#" class="li"><span class="i i-flag danger"></span><span class="col grow"><span class="b">Northern Fields · Nordwind</span><span class="cap sand">Giulia · Samsung Tizen · heute, 20:12 · jemand hat Melden gedrückt, es hat gestockt</span><span class="cap dust mono">Umgewandelt · transcode.stalled</span><span class="cap" style="margin-top: 4px">„Bild bleibt nach 10 Minuten hängen.“</span></span><span class="i i-next dust"></span></a>
+<a href="#" class="li"><span class="i i-flag sand"></span><span class="col grow"><span class="b">Kumo no Uta · Folge 112</span><span class="cap sand">Luca · Android TV · gestern · der Player ist fehlgeschlagen</span><span class="cap dust mono">Direkt · player.decode</span></span><span class="i i-next dust"></span></a>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+var active = 'Läuft gerade und Berichte';
+var items = [
+['Haushalt'], ['Personen', 'i-user', 'AdminPeople.dc.html'], ['Geräte', 'i-device'], ['Agenten', 'i-bot'], ['Anmeldung', 'i-lock'],
+['Mediathek'], ['Mediatheken', 'i-folder', 'AdminLibraries.dc.html'], ['Zuordnen', 'i-search', '', '3'], ['Zustand', 'i-pulse', 'AdminHealth.dc.html'], ['Papierkorb', 'i-trash'], ['Inhaltsmeldungen', 'i-flag', '', '2'],
+['Wiedergabe'], ['Läuft gerade und Berichte', 'i-play', 'AdminPlayback.dc.html'], ['Worker', 'i-cpu'], ['Wünsche: Ziele', 'i-wish']
+];
+return {
+nav: items.map(function (x) { return x.length === 1 ? { sect: x[0], t: '' } : { sect: '', t: x[0], i: x[1], href: x[2] || '#', on: x[0] === active ? 'on' : '', badge: x[3] || '' }; }),
+now: [
+{ art: 'a-s2', p: '41%', t: 'Northern Fields · Der Leuchtturm', who: 'Giulia (Luca) auf Wohnzimmer (Samsung Tizen) · 19:40 von 48:12', mode: 'Wird unterwegs umgewandelt · worker-1 · VAAPI', mc: 'var(--requested)' },
+{ art: 'a-train', p: '66%', t: 'Il treno di notte', who: 'Gast von Max auf Webbrowser · 1:14:02 von 1:52:10 · pausiert', mode: 'Spielt die Datei, wie sie ist', mc: 'var(--available)' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

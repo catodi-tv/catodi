@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "credits": {
+    "COMPOSER": { "role": "composer" },
+    "TCOM": { "role": "composer" },
+    "©WRT": { "role": "composer" },
+    "WRITER": { "role": "composer" },
+    "LYRICIST": { "role": "lyricist" },
+    "TEXT": { "role": "lyricist" },
+    "PRODUCER": { "role": "producer" },
+    "TIPL:PRODUCER": { "role": "producer" },
+    "IPLS:PRODUCER": { "role": "producer" },
+    "PERFORMER": { "role": "performer" },
+    "TMCL": { "role": "performer" },
+    "CONDUCTOR": { "role": "conductor" },
+    "TPE3": { "role": "conductor" },
+    "ARRANGER": { "role": "arranger" },
+    "TIPL:ARRANGER": { "role": "arranger" },
+    "IPLS:ARRANGER": { "role": "arranger" },
+    "ENGINEER": { "role": "engineer" },
+    "TIPL:ENGINEER": { "role": "engineer" },
+    "IPLS:ENGINEER": { "role": "engineer" },
+    "MIXER": { "role": "mixer" },
+    "TIPL:MIX": { "role": "mixer" },
+    "IPLS:MIX": { "role": "mixer" },
+    "REMIXER": { "role": "remixer" },
+    "TPE4": { "role": "remixer" }
+  },
+  "artists": {
+    "separators": [";", " / ", ", "]
+  },
+  "genres": {
+    "separators": [";", ",", "/"]
+  },
+  "releaseTypes": {
+    "album": "album",
+    "single": "single",
+    "ep": "ep",
+    "compilation": "compilation",
+    "dj-mix": "compilation",
+    "soundtrack": "soundtrack",
+    "live": "live",
+    "remix": "other",
+    "mixtape/street": "other",
+    "demo": "other",
+    "broadcast": "other",
+    "spokenword": "other",
+    "interview": "other",
+    "audiobook": "other",
+    "audio drama": "other",
+    "other": "other"
+  }
+}

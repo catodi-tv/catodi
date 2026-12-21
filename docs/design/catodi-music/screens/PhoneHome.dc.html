@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Home phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone">
+<div class="col g20" style="padding: 52px 16px 0">
+<div class="row g10"><svg viewBox="14 7 72 90" width="22" height="28" aria-hidden="true"><path d="M30 31 L32 11 L44 22 Q50 20.5 56 22 L68 11 L70 31 Q72 53 50 53 Q28 53 30 31 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><circle cx="50" cy="66" r="28" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></circle><circle cx="50" cy="66" r="10" fill="#F6B648"></circle></svg><h1 class="t1 grow" style="font-size: 26px">Guten Abend</h1><button type="button" class="avatar sm" aria-label="Wer hört zu: Max">M</button></div>
+
+<a href="PhoneWrapped.dc.html" class="group row g14" style="padding: 14px; gap: 14px; background: linear-gradient(120deg, var(--glow), var(--glow-pressed)); color: var(--on-glow)"><span class="col grow"><span class="over">Wrapped</span><span class="t3" style="font-size: 19px">Dein 2026 in Musik</span></span><span class="i i-next"></span></a>
+
+<section class="col g12">
+<h2 class="t2" style="font-size: 20px">Weiterhören</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+<a href="DeskAlbum.dc.html" class="group row g10" style="height: 56px"><span class="cover {{q.art}}" style="height: 56px; border-radius: 0"></span><span class="b cap grow" style="font-weight: 700; font-size: 13px; line-height: 16px">{{q.t}}</span></a>
+</sc-for>
+</div>
+</section>
+
+<section class="col g12">
+<h2 class="t2" style="font-size: 20px">Für dich gemacht</h2>
+<div class="track scroll-x">
+<sc-for list="{{mixes}}" as="m" hint-placeholder-count="3">
+<span class="cover gen {{m.c}}" style="width: 140px"><small>{{m.k}}</small><span style="font-size: 19px">{{m.t}}</span></span>
+</sc-for>
+</div>
+</section>
+</div>
+
+<a href="PhoneNowPlaying.dc.html" class="mini" style="position: absolute; left: 8px; width: 374px; bottom: 92px">
+<span class="cover a-light" style="width: 44px; border-radius: 8px"></span>
+<span class="col grow"><span class="b">Tidewater</span><span class="cap sand">Halden Vey</span></span>
+<span class="out remote" style="min-height: 36px; padding: 0 10px"><span class="i i-sm i-cast"></span>Wohnzimmer</span>
+<span class="btn icon" aria-label="Pause" style="background: var(--cream); color: var(--ink-000); width: 40px; min-height: 40px"><span class="i i-pause"></span></span>
+<span class="p"><i style="width: 38%"></i></span>
+</a>
+<nav class="tabbar" aria-label="Catodi Music">
+<a href="#" class="on" aria-current="page"><span class="i i-lg i-home"></span>Start</a>
+<a href="#"><span class="i i-lg i-list"></span>Mediathek</a>
+<a href="#"><span class="i i-lg i-search"></span>Suche</a>
+<a href="PhoneSettings.dc.html"><span class="i i-lg i-gear"></span>Einstellungen</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+quick: [{ art: 'a-light', t: 'Salt & Static' }, { art: 'a-glut', t: 'Glasshouse Summer' }, { art: 'a-kumo', t: 'Hollow Kingdom OST' }, { art: 'a-ferr', t: 'Lieblingssongs' }],
+mixes: [{ c: 'gen-amber', k: 'Mix 1', t: 'Täglich für dich' }, { c: 'gen-teal', k: 'Mix 2', t: 'Ruhig & akustisch' }, { c: 'gen-ink', k: 'Radio', t: 'Halden Vey Radio' }]
+};
+}
+}
+</script>
+</body>
+</html>

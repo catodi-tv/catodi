@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Player · TV, Untertitel panel</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr tv">
+<div class="abs a-train" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0"></div><div class="abs" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, rgba(0,0,0,0.25), rgba(0,0,0,0.55))"></div><div class="abs col" style="left: 96px; top: 54px"><span class="tv-title">Il treno di notte</span><span class="tv-cap sand">Deutsch · Untertitel aus</span></div><aside class="tvpanel" aria-label="Untertitel">
+<div class="row sb"><h2 class="tv-title">Untertitel</h2><span class="row tvtabs"><span class="tvtab">Ton</span><span class="tvtab on">Untertitel</span></span></div><div class="pr on"><span class="grow"><span class="nm">Aus</span><span class="sub">Schilder auf Deutsch werden immer gezeigt.</span></span><span class="i ck i-check"></span></div><p class="pgh">Deine Sprachen</p><div class="pr"><span class="grow"><span class="nm">Deutsch</span></span></div><div class="pr"><span class="grow"><span class="nm">Deutsch</span><span class="sub">nur Schilder</span></span></div><div class="pr tvf"><span class="grow"><span class="nm">Italiano</span><span class="sub">für Hörgeschädigte</span></span></div><p class="pgh">Weitere Sprachen</p><div class="pr"><span class="grow"><span class="nm">Dansk</span></span></div><div class="pr"><span class="grow"><span class="nm">English</span></span></div><div class="pr"><span class="grow"><span class="nm">Español</span></span></div><div class="pr"><span class="grow"><span class="nm">Suomi</span></span></div><div class="tvfade" aria-hidden="true"></div></aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

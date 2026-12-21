@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Browse films · phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone">
+<div class="col g16" style="padding: 56px 16px 0">
+<div class="row sb ac">
+<h1 class="t1">Filme</h1>
+<button type="button" class="avatar" aria-label="Max: Profil und Mehr">M</button>
+</div>
+<div class="chips scroll-x" role="group" aria-label="Angezeigte Sprachen" style="flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px">
+<button type="button" class="chip on" aria-pressed="true">Deutsch</button>
+<button type="button" class="chip on" aria-pressed="true">Italiano</button>
+<button type="button" class="chip" aria-pressed="false">English</button>
+<button type="button" class="chip" aria-pressed="false">Français</button>
+</div>
+<div class="row g8">
+<button type="button" class="select grow" aria-label="Reihenfolge: Zuletzt hinzugefügt" style="justify-content: space-between">Zuletzt hinzugefügt<span class="i i-sm i-down"></span></button>
+<button type="button" class="select grow" aria-label="Genre: Alle Genres" style="justify-content: space-between">Alle Genres<span class="i i-sm i-down"></span></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px">
+<sc-for list="{{grid}}" as="p" hint-placeholder-count="9">
+<a href="PhoneFilm.dc.html" class="card g6">
+<div class="art poster {{p.art}}" style="border-radius: 12px"><sc-if value="{{p.p}}" hint-placeholder-val="{{false}}"><div class="prog" style="left: 8px; right: 8px; bottom: 8px"><i style="width: {{p.p}}"></i></div></sc-if></div>
+<span class="ctitle" style="font-size: 14px; line-height: 18px">{{p.t}}</span>
+<span class="cmeta">{{p.y}}<span class="lang mine">{{p.l1}}</span><sc-if value="{{p.l2}}" hint-placeholder-val="{{true}}"><span class="lang">{{p.l2}}</span></sc-if></span>
+</a>
+</sc-for>
+</div>
+</div>
+<nav class="tabbar" aria-label="Mediathek">
+<a href="PhoneHome.dc.html"><span class="i i-lg i-home"></span>Start</a>
+<a href="#" class="on" aria-current="page"><span class="i i-lg i-film"></span>Filme</a>
+<a href="#"><span class="i i-lg i-tv"></span>Serien</a>
+<a href="#"><span class="i i-lg i-list"></span>Listen</a>
+<a href="#"><span class="i i-lg i-search"></span>Suchen</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+var c = function (art, t, y, l1, l2, p) { return { art: art, t: t, y: y, l1: l1, l2: l2 || '', p: p || '' }; };
+return { grid: [
+c('a-train', 'Il treno di notte', '2019', 'DE', 'IT', '66%'),
+c('a-glut', 'Die Glut', '2023', 'DE', 'EN'),
+c('a-volpe', 'Die Füchsin', '2021', 'DE', 'EN'),
+c('a-orto', 'L’orto di Nonna', '2022', 'IT'),
+c('a-bleu', 'Le Bleu d’Arles', '2018', 'DE', 'FR'),
+c('a-cucina', 'La cucina di Ada', '2023', 'IT', 'DE'),
+c('a-hotel', 'Moonrise Hotel', '2024', 'DE', 'EN', '45%'),
+c('a-rocket', 'Rocket Summer', '2024', 'DE'),
+c('a-ferr', 'Ferragosto', '2021', 'IT', 'DE')
+] };
+}
+}
+</script>
+</body>
+</html>

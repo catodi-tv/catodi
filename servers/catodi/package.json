@@ -1,0 +1,46 @@
+{
+  "name": "@catodi/server",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "start": "CATODI_DATA=.data bun main.ts",
+    "agent-token": "bun cli.ts agent-token",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --timeout 30000"
+  },
+  "dependencies": {
+    "@catodi/access": "workspace:*",
+    "@catodi/audit": "workspace:*",
+    "@catodi/backup": "workspace:*",
+    "@catodi/client": "workspace:*",
+    "@catodi/contract": "workspace:*",
+    "@catodi/files": "workspace:*",
+    "@catodi/identity": "workspace:*",
+    "@catodi/ids": "workspace:*",
+    "@catodi/jobs": "workspace:*",
+    "@catodi/kernel": "workspace:*",
+    "@catodi/mail": "workspace:*",
+    "@catodi/mcp": "workspace:*",
+    "@catodi/profiles": "workspace:*",
+    "@catodi/requests": "workspace:*",
+    "@catodi/settings": "workspace:*",
+    "@catodi/share": "workspace:*",
+    "@catodi/tokenbox": "workspace:*",
+    "@catodi/transcode": "workspace:*",
+    "@catodi/video": "workspace:*",
+    "@hono/zod-openapi": "1.6.3",
+    "hono": "4.13.19",
+    "postgres": "3.4.9",
+    "zod": "4.6.7"
+  },
+  "exports": {
+    "./app.ts": "./app.ts",
+    "./cli.ts": "./cli.ts"
+  },
+  "devDependencies": {
+    "@catodi/fake-oidc": "workspace:*",
+    "@catodi/ids": "workspace:*"
+  }
+}

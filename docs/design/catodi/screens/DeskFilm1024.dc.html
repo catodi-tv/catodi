@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Film · 1024 breit: Infospalte wandert unter den Text</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="width: 1024px; height: 900px; position: relative; overflow: hidden">
+<header class="topnav" style="box-shadow: inset 0 -1px 0 var(--line)">
+<a href="Main.dc.html" class="row g10" aria-label="Catodi, Start">
+<svg viewBox="14 7 72 90" width="26" height="33" aria-hidden="true"><path d="M30 34 L32 14 L44 25 Q50 23.5 56 25 L68 14 L70 34 Q72 56 50 56 Q28 56 30 34 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="35" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="35" rx="3" ry="4" fill="#1E1206"></ellipse><rect x="20" y="44" width="60" height="48" rx="10" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></rect><path d="M34 51 Q50 48.5 66 51 Q72 51 72 57 Q74.5 67.5 72 78 Q72 84 66 84 Q50 86.5 34 84 Q28 84 28 78 Q25.5 67.5 28 57 Q28 51 34 51 Z" fill="#F6B648"></path></svg>
+<span class="wordmark" style="font-size: 24px"><span>Cat</span>odi</span>
+</a>
+<nav class="tabs" aria-label="Mediathek">
+<a href="Main.dc.html">Start</a>
+<a href="#" class="on" aria-current="page">Filme</a>
+<a href="#">Serien</a>
+<a href="#">Listen</a>
+</nav>
+<div class="grow"></div>
+<button type="button" class="btn icon glass" aria-label="Suchen"><span class="i i-search"></span></button>
+<a href="#" class="btn glass">Wünsche <span class="badge count">2</span></a>
+<button type="button" class="avatar" aria-label="Max: Profil und Einstellungen">M</button>
+</header>
+<div class="abs a-ember" aria-hidden="true" style="left: 0; right: 0; top: 72px; height: 520px"></div>
+<div class="abs" aria-hidden="true" style="left: 0; right: 0; top: 72px; height: 522px; background: linear-gradient(90deg, rgba(11,9,8,0.96) 0%, rgba(11,9,8,0.55) 70%, rgba(11,9,8,0.2) 100%), linear-gradient(0deg, var(--ink-000) 0%, rgba(11,9,8,0) 45%)"></div>
+<main class="rel col g32" style="padding: 120px 40px 0">
+<div class="row g32" style="align-items: flex-end">
+<div class="art poster a-ember none" style="width: 200px; height: 300px"></div>
+<div class="col g10 grow" style="min-width: 0">
+<p class="over sand">Film · 2004 · 2 Std. 7 Min. · ab 12 · endet um 23:54</p>
+<h1 class="t1" style="font-size: 44px; line-height: 48px">Spider-Man 2</h1>
+<p class="sand">IMDb 7,5 · 640.000 Stimmen</p>
+<div class="row g10 wrap"><button type="button" class="btn primary"><span class="i i-play"></span>Abspielen</button><button type="button" class="btn glass"><span class="i i-plus"></span>Meine Liste</button><button type="button" class="btn icon glass" aria-label="Herunterladen"><span class="i i-download"></span></button><button type="button" class="btn icon glass" aria-label="Mehr"><span class="i i-more"></span></button></div>
+</div></div>
+<p class="body-lg" style="max-width: 720px">Peter Parker kämpft mit dem Doppelleben als Student und Held, während Doktor Otto Octavius nach einem missglückten Experiment zur Gefahr für New York wird.</p>
+<div class="group" style="max-width: 944px">
+<div class="li"><span class="b" style="width: 160px">Diese Fassung</span><span class="grow">English · 4K HDR10 · 5.1</span><button type="button" class="select">2 Fassungen<span class="i i-sm i-down"></span></button></div>
+<div class="li"><span class="b" style="width: 160px">Sprachen</span><span class="grow">Ton EN · DE · IT · Untertitel DE IT +28</span></div>
+<div class="li"><span class="b" style="width: 160px">Regie</span><span class="grow">Sam Raimi</span></div>
+</div>
+<p class="cap dust" style="max-width: 944px">Regel: Unter 1200 px gibt es keine dritte Spalte. Die Infos aus der rechten Spalte kommen als Liste unter den Text; der Titel hat immer mindestens 440 px. Sprachen: eine Zeile pro Fassung, Untertitel ab drei Sprachen als „+N“.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

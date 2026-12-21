@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TV · Player · Spulen auf der Leiste</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr tv" style="width: 1920px; height: 1080px; position: relative; overflow: hidden">
+<div class="abs a-train" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0"></div><div class="abs" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0) 48%), linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 22%)"></div><div class="abs col" style="left: 96px; top: 54px"><span class="tv-title">Il treno di notte</span><span class="tv-cap sand">Deutsch · Untertitel aus</span></div><span class="abs tv-label sand" style="right: 96px; top: 60px">21:47</span><section class="abs" style="left: 96px; right: 96px; bottom: 54px">
+<div style="position: relative"><div class="abs col ac" style="left: 61%; bottom: 30px; width: 0">
+<div class="col ac" style="width: 320px; margin-left: 0">
+<div class="a-train" style="width: 320px; height: 180px; border-radius: 14px; box-shadow: 0 0 0 4px var(--glow), 0 16px 40px rgba(0,0,0,0.6)"></div>
+<span class="mono" style="margin-top: 12px; padding: 6px 16px; border-radius: 12px; background: var(--glow); color: var(--on-glow); font-size: 30px; line-height: 36px; font-weight: 700">1:07:32</span>
+<span class="tv-cap" style="margin-top: 8px; color: var(--cream)">−6:30 · OK springt hin</span>
+</div></div></div>
+<div class="row sb tv-cap"><span class="mono" style="font-size: 24px">1:14:02</span><span class="sand">endet um 22:25</span><span class="mono sand" style="font-size: 24px">−38:12</span></div>
+<div style="position: relative; height: 16px; border-radius: 8px; background: rgba(246,236,221,0.25); margin-top: 14px">
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: 66%; border-radius: 8px; background: rgba(246,182,72,0.45)"></div>
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: 61%; border-radius: 8px; background: var(--glow)"></div>
+<div style="position: absolute; left: 61%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 6px rgba(246,182,72,0.35)"></div>
+</div>
+<div class="row" style="margin-top: 32px">
+<span class="btn icon glass" aria-label="10 Sekunden zurück"><span class="i i-rew"></span></span>
+<span class="btn icon glass" style="margin-left: 20px" aria-label="Pause"><span class="i i-pause"></span></span>
+<span class="btn icon glass" style="margin-left: 20px" aria-label="10 Sekunden vor"><span class="i i-fwd"></span></span>
+<span class="btn glass" style="margin-left: 40px"><span class="i i-sound"></span>Ton</span>
+<span class="btn glass" style="margin-left: 20px"><span class="i i-sub"></span>Untertitel</span>
+<span class="btn glass" style="margin-left: 20px">Qualität · Auto</span>
+<div class="grow"></div><span class="btn glass"><span class="i i-flag"></span>Problem melden</span></div>
+</section><p class="abs tv-cap" style="left: 96px; top: 150px; width: 640px; padding: 10px 14px; border-radius: 10px; background: rgba(11,9,8,0.82); color: var(--sand); box-shadow: inset 0 0 0 1.5px var(--line)"><b style="color: var(--glow)">Notiz</b> · Hoch aus den Knöpfen fokussiert die Leiste. Links/rechts verschiebt nur die Vorschau (Bild + Zeit), das Video läuft weiter. OK springt, Zurück bricht ab. Halten beschleunigt: 10 s, dann 30 s, dann 1 min.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

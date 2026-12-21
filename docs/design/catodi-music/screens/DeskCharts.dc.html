@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Charts desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr col" style="width: 1440px; height: 1048px">
+<div class="row grow" style="min-height: 0; align-items: stretch">
+<nav class="mside" aria-label="Catodi Music">
+<span class="row g10" style="padding: 4px 12px 18px"><svg viewBox="14 7 72 90" width="24" height="30" aria-hidden="true"><path d="M30 31 L32 11 L44 22 Q50 20.5 56 22 L68 11 L70 31 Q72 53 50 53 Q28 53 30 31 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><circle cx="50" cy="66" r="28" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></circle><circle cx="50" cy="66" r="10" fill="#F6B648"></circle></svg><span class="wordmark" style="font-size: 19px"><span>Cat</span>odi <span style="font-weight: 400; color: var(--sand)">Music</span></span></span>
+<a href="Main.dc.html"><span class="i i-home"></span><span class="grow">Start</span></a>
+<a href="Library1900.dc.html"><span class="i i-list"></span><span class="grow">Mediathek</span></a>
+<a href="DeskSearch.dc.html"><span class="i i-search"></span><span class="grow">Suche</span></a>
+<p class="sect">Entdecken</p>
+<a href="DeskCharts.dc.html" class="on" aria-current="page"><span class="i i-pulse"></span><span class="grow">Charts</span></a>
+<a href="DeskPodcasts.dc.html"><span class="i i-sound"></span><span class="grow">Podcasts</span></a>
+<a href="DeskRequests.dc.html"><span class="i i-wish"></span><span class="grow">Wünsche</span><span class="badge count">2</span></a>
+<p class="sect" style="display: flex; align-items: center; justify-content: space-between"><a href="PlaylistsDesk.dc.html" style="min-height: 0; padding: 0; color: inherit; font: inherit">Playlists</a><button type="button" class="btn icon ghost" aria-label="Neue Playlist" style="min-height: 28px; width: 28px; color: var(--sand)"><span class="i i-sm i-plus"></span></button></p>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Sonntagmorgen</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Auto</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Für Luca</span></a>
+</nav>
+<main class="mmain rel">
+<div class="row g8" style="padding: 16px 40px 0"><button type="button" class="btn icon glass" aria-label="Zurück"><span class="i i-back"></span></button><button type="button" class="btn icon glass" aria-label="Vor"><span class="i i-next"></span></button><span class="grow"></span><button type="button" class="avatar" aria-label="Konto: Max">M</button></div>
+<div class="col g24" style="padding: 40px 64px; max-width: 1100px">
+<div class="row sb ae wrap g16">
+<div class="col g4"><h1 class="t1">Community Top 100</h1><p class="sand">Von ListenBrainz · aktualisiert heute, 06:00</p></div>
+<div class="row g12 ac"><div class="seg"><button type="button" class="on">Diese Woche</button><button type="button">Monat</button><button type="button">Jahr</button><button type="button">Immer</button></div>
+<label class="row g10" style="min-height: 44px"><span class="switch" role="switch" aria-checked="false"></span><span class="b">Nur was ich habe</span></label></div>
+</div>
+<div class="col">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div class="tr {{r.cls}}" style="min-height: 64px"><span style="width: 40px; font-size: 22px; font-weight: 800; color: {{r.rc}}">{{r.n}}</span><span class="cover {{r.art}}" style="width: 44px; border-radius: 6px; opacity: {{r.op}}"></span><span class="col grow"><span class="tt">{{r.t}}</span><span class="cap sand">{{r.a}}</span></span><span class="cap sand" style="width: 140px">{{r.l}}</span>
+<sc-if value="{{r.req}}" hint-placeholder-val="{{false}}"><button type="button" class="btn outline" style="min-height: 36px; font-size: 13px; color: var(--requested); box-shadow: inset 0 0 0 1.5px var(--requested)">Album wünschen</button></sc-if>
+<sc-if value="{{r.have}}" hint-placeholder-val="{{true}}"><button type="button" class="btn icon ghost" aria-label="Abspielen" style="color: var(--cream)"><span class="i i-play"></span></button></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</main>
+</div>
+<footer class="pbar" aria-label="Wiedergabe">
+<div class="row g12" style="width: 300px"><span class="cover a-light" style="width: 56px"></span><span class="col grow" style="min-width: 0"><span class="b">Tidewater</span><span class="cap sand">Halden Vey</span></span><button type="button" class="btn icon ghost" aria-label="Gefällt mir" aria-pressed="true" style="color: var(--glow)"><span class="i i-heart"></span></button></div>
+<div class="col ac grow" style="gap: 2px"><div class="row g8"><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Zufällig"><span class="i i-shuffle"></span></button><button type="button" class="btn icon ghost" aria-label="Zurück" style="color: var(--cream); transform: scaleX(-1)"><span class="i i-skip"></span></button><button type="button" class="btn icon" aria-label="Pause" style="background: var(--cream); color: var(--ink-000)"><span class="i i-pause"></span></button><button type="button" class="btn icon ghost" aria-label="Weiter" style="color: var(--cream)"><span class="i i-skip"></span></button><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Wiederholen"><span class="i i-repeat"></span></button></div>
+<div class="row g10"><span class="cap mono sand">1:38</span><div class="scrub" style="height: 4px; width: 440px"><div class="pos" style="width: 38%"></div></div><span class="cap mono sand">−2:40</span></div></div>
+<div class="row g8" style="width: 300px; justify-content: flex-end"><a href="PlayOnDesk.dc.html" class="out remote" aria-label="Läuft im Wohnzimmer. Ändern"><span class="i i-sm i-cast"></span>Wohnzimmer</a><button type="button" class="btn icon ghost" aria-label="Warteschlange" style="color: var(--cream)"><span class="i i-queue"></span></button><span class="i i-sound sand" aria-hidden="true"></span><div role="slider" aria-label="Lautstärke" aria-valuenow="60" style="width: 80px; height: 4px; border-radius: 2px; background: var(--line)"><div style="width: 60%; height: 4px; border-radius: 2px; background: var(--cream)"></div></div></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1048}}'>
+class Component extends DCLogic {
+renderVals() {
+var r = function (n, art, t, a, l, have) { return { n: n, art: art, t: t, a: a, l: l, have: have, req: !have, cls: have ? '' : 'missing', op: have ? '1' : '0.45', rc: n <= 3 ? 'var(--glow)' : 'var(--dust)' }; };
+return { rows: [
+r(1, 'a-bleu', 'Blue Hour', 'Mirela Okonjo', '84.210 Plays', false),
+r(2, 'a-light', 'Tidewater', 'Halden Vey feat. Mirela Okonjo', '80.902 Plays', true),
+r(3, 'a-rocket', 'Rocket Summer', 'The Starlings', '77.115 Plays', false),
+r(4, 'a-kites', 'Paper Kites', 'Kaede Mori', '64.310 Plays', true),
+r(5, 'a-glut', 'Glasshouse Summer', 'Mirela Okonjo', '61.005 Plays', true),
+r(6, 'a-ferr', 'Ferragosto', 'Dario Bellante', '58.770 Plays', true),
+r(7, 'a-volpe', 'Fox at Dawn', 'Ane Brun Trio', '51.402 Plays', false),
+r(8, 'a-cucina', 'Cucina Notturna', 'Dario Bellante', '49.880 Plays', true)
+] };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Admin health · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk row as" style="height: 1000px">
+<nav class="side" aria-label="Verwaltung" style="height: 1000px">
+<a href="SettingsDesk.dc.html" class="row g8" style="margin-bottom: 18px"><span class="i i-back"></span>Zurück</a>
+<p class="t2" style="padding: 0 12px 4px">Verwaltung</p>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="14">
+<sc-if value="{{n.sect}}" hint-placeholder-val="{{false}}"><p class="sect">{{n.sect}}</p></sc-if>
+<sc-if value="{{n.t}}" hint-placeholder-val="{{true}}"><a href="{{n.href}}" class="{{n.on}}"><span class="i {{n.i}}"></span><span class="grow">{{n.t}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{false}}"><span class="badge count">{{n.badge}}</span></sc-if></a></sc-if>
+</sc-for>
+</nav>
+
+<main class="col g32 grow" style="padding: 48px 64px">
+<h1 class="t1">Zustand</h1>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+<div class="group col g4" style="padding: 20px"><span class="cap sand">{{s.l}}</span><span style="font-size: 36px; line-height: 42px; font-weight: 800; color: {{s.c}}">{{s.v}}</span><span class="cap dust">{{s.d}}</span></div>
+</sc-for>
+</div>
+<section class="col g12">
+<div class="row sb ac"><p class="over sand">Probleme</p><div class="seg"><button type="button" class="on">Fehlende Dateien · 12</button><button type="button">Nicht zugeordnet · 3</button><button type="button">Nicht lesbar · 1</button></div></div>
+<table class="table">
+<thead><tr><th>Titel</th><th>Mediathek · Pfad</th><th>Seit</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<tr><td class="b">{{r.t}}</td><td class="cap sand mono">{{r.p}}</td><td class="cap sand">{{r.s}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+<section class="col g12">
+<p class="over sand">Ziele für Wünsche</p>
+<div class="group">
+<div class="li"><span class="status ok">Funktioniert</span><span class="grow b">Radarr · Film · Deutsch</span><span class="cap sand">API-Schlüssel gesetzt</span><button type="button" class="btn ghost">Testen</button></div>
+<div class="li"><span class="status danger">Fehler (request.target-unreachable)</span><span class="grow b">Sonarr · Serie · jede Sprache</span><span class="cap sand">API-Schlüssel gesetzt</span><button type="button" class="btn ghost">Testen</button></div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+var active = 'Zustand';
+var items = [
+['Haushalt'], ['Personen', 'i-user', 'AdminPeople.dc.html'], ['Geräte', 'i-device'], ['Agenten', 'i-bot'], ['Anmeldung', 'i-lock'],
+['Mediathek'], ['Mediatheken', 'i-folder', 'AdminLibraries.dc.html'], ['Zuordnen', 'i-search', '', '3'], ['Zustand', 'i-pulse', 'AdminHealth.dc.html'], ['Papierkorb', 'i-trash'], ['Inhaltsmeldungen', 'i-flag', '', '2'],
+['Wiedergabe'], ['Läuft gerade und Berichte', 'i-play', 'AdminPlayback.dc.html'], ['Worker', 'i-cpu'], ['Wünsche: Ziele', 'i-wish']
+];
+return {
+nav: items.map(function (x) { return x.length === 1 ? { sect: x[0], t: '' } : { sect: '', t: x[0], i: x[1], href: x[2] || '#', on: x[0] === active ? 'on' : '', badge: x[3] || '' }; }),
+stats: [
+{ l: 'Dateien', v: '18.204', d: 'in 4 Mediatheken', c: 'var(--cream)' },
+{ l: 'Fehlen', v: '12', d: 'seit dem letzten Scan', c: 'var(--danger)' },
+{ l: 'Nicht zugeordnet', v: '3', d: 'nur über Dateinamen bekannt', c: 'var(--requested)' },
+{ l: 'Im Papierkorb', v: '5', d: 'endgültig gelöscht nach 30 Tagen', c: 'var(--sand)' }
+],
+rows: [
+{ t: 'Salt Flats', p: 'Filme · Deutsch · /media/disk2/filme/Salt Flats (2022).mkv', s: 'vor 3 Tagen' },
+{ t: 'Northern Fields · S2 F7', p: 'Serien · Deutsch · /media/disk1/serien/Northern Fields/S02E07.mkv', s: 'vor 5 Tagen' },
+{ t: 'Nebelland', p: 'Film · Italiano · /media/disk2/film-it/Nebelland.mp4', s: 'vor 2 Wochen' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

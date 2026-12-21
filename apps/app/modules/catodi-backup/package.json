@@ -1,0 +1,7 @@
+{
+  "name": "catodi-backup",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "Keeps a folder out of the iCloud and device backups on iOS (NSURLIsExcludedFromBackupKey): src/device.ts downloads"
+}

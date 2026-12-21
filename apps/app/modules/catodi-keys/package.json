@@ -1,0 +1,7 @@
+{
+  "name": "catodi-keys",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "A hardware keyboard's keys in the player on phones and tablets (iPad keyboard, Bluetooth, Android): src/keys.ts"
+}

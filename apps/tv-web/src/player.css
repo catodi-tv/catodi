@@ -1,0 +1,722 @@
+/* The player (player.tsx, boards TvPlayerBar, TvPlayer, TvResume, TvError, TvAudio, TvSubs): the video fills the
+   screen; the bar is a full-screen layer with the title and the clock at the top and the times, the bar and the
+   controls at the bottom, inside the safe area, on two veils. Resume and error are whole screens on the title's
+   backdrop. Ton and Untertitel are the right-hand panel (panel.css). Chromium 79: margins, no inset, no gap. */
+.player {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #000;
+}
+.player video {
+  width: 100%;
+  height: 100%;
+}
+/* The profile's subtitle look (player.tsx `look`): sizes for the couch, the same steps as apps/app/src/vtt.ts
+   `SUB_PX.tv`; a dark box, or (sub-bare) only a dark edge around the letters. The player draws the cues itself
+   (C1-3: the C1's Chromium 79 draws no ::cue box), on the safe area's bottom (C1-4). T8: lifted above the bar and the
+   preview while they are up (player.tsx sets --sub-lift, play.ts subLift), a transform only, so nothing reflows. */
+.player .cues {
+  position: absolute;
+  left: var(--tv-safe-x);
+  right: var(--tv-safe-x);
+  bottom: var(--tv-safe-y);
+  text-align: center;
+  pointer-events: none;
+  transform: translateY(calc(-1 * var(--sub-lift, 0px)));
+  transition: transform 0.2s ease-out;
+}
+.player .cues span {
+  display: inline-block;
+  padding: 0 0.25em;
+  font-size: 42px;
+  line-height: 1.3;
+  color: #fff;
+  white-space: pre-wrap;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+.player.sub-s .cues span {
+  font-size: 34px;
+}
+.player.sub-l .cues span {
+  font-size: 54px;
+}
+.player.sub-bare .cues span {
+  background-color: transparent;
+  text-shadow:
+    0 0 4px #000,
+    0 0 2px #000,
+    1px 1px 2px #000;
+}
+/* A panel open (owner, 27 Nov): a long cue keeps to the picture left of it, centred there, never under the panel
+   (panel.css, 680px). */
+.player.side .cues {
+  right: 680px;
+}
+.player .center {
+  position: absolute;
+  top: 40%;
+  left: var(--tv-safe-x);
+  right: var(--tv-safe-x);
+}
+.player p {
+  margin: 0;
+  color: var(--cream);
+}
+.player .sand {
+  color: var(--sand);
+}
+.player .dust {
+  color: var(--dust);
+}
+.player .glow {
+  color: var(--glow);
+}
+.player .danger {
+  color: var(--danger);
+}
+.player .grow {
+  flex: 1;
+}
+.player .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pscreen button,
+.osd button,
+.skip button,
+.next button {
+  display: inline-flex;
+  align-items: center;
+  transform-origin: left center;
+}
+.pscreen button .ico,
+.osd button .ico,
+.skip button .ico,
+.next button .ico {
+  flex: none;
+  margin-right: 14px;
+}
+/* At rest the buttons are quiet; only the focused one is amber (TV rules). */
+.pscreen button:not(:focus),
+.osd button:not(:focus),
+.skip button:not(:focus),
+.next button:not(:focus),
+.poffset button:not(:focus) {
+  background: rgba(246, 236, 221, 0.14);
+}
+
+/* Resume and error: the backdrop at full width, a veil from the left, the text column at the safe edge. */
+.pscreen {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  background: var(--ink-000);
+}
+.pscreen .pbg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 33%; /* heroFocusY (packages/ui-core/tokens.ts): faces stay in */
+}
+.pveil {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background:
+    linear-gradient(90deg, rgba(11, 9, 8, 0.96) 0%, rgba(11, 9, 8, 0.8) 40%, rgba(11, 9, 8, 0.15) 75%),
+    linear-gradient(0deg, var(--ink-000) 0%, rgba(11, 9, 8, 0) 45%);
+}
+.pbody {
+  position: absolute;
+  top: 300px;
+  left: var(--tv-safe-x);
+  width: 1100px;
+}
+.pbody h1 {
+  margin: 8px 0 0;
+  /* Two lines at most. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.pbody .tv-title {
+  margin-top: 8px;
+}
+.pbody .actions {
+  margin-top: 44px;
+}
+.pbody .actions button {
+  margin: 0 20px 16px 0;
+}
+.pbody .actions button:first-child {
+  margin-right: 40px;
+}
+.pbody > .tv-caption {
+  margin-top: 12px;
+}
+.pprog {
+  display: flex;
+  align-items: center;
+  width: 640px;
+  margin-top: 26px;
+}
+.pprog .track {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(246, 236, 221, 0.25);
+  overflow: hidden;
+}
+.pprog .fill {
+  display: block;
+  height: 8px;
+  background: var(--glow);
+}
+.pprog .tv-caption {
+  margin-left: 20px;
+}
+.player .note {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--ink-300);
+  color: var(--sand);
+}
+/* The error: the picture at a quarter, ink over the left 30% (TvError). */
+.perror .pbg {
+  opacity: 0.25;
+}
+.perror .pveil {
+  background: linear-gradient(90deg, var(--ink-000) 30%, rgba(11, 9, 8, 0.4) 100%);
+}
+.perror .pbody {
+  top: 250px;
+}
+.perror h1 {
+  font-size: 60px;
+  line-height: 66px;
+}
+.perror .tv-body {
+  max-width: 960px;
+  margin-top: 18px;
+  color: var(--sand);
+}
+.perror .pbody > .tv-caption {
+  margin-top: 12px;
+}
+.perror pre {
+  max-width: 960px;
+  margin: 24px 0 0;
+  padding: 16px 24px;
+  border-radius: var(--radius-md);
+  background: var(--ink-200);
+  color: var(--sand);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  line-height: 30px;
+  white-space: pre-wrap;
+}
+
+/* The bar (TvPlayerBar). */
+.osd {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: var(--tv-safe-y) var(--tv-safe-x);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0) 18%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 40%);
+}
+.osd header {
+  display: flex;
+  align-items: flex-start;
+}
+/* Left the position, in the middle when it ends, right what is left; one line, nothing moves. */
+.osd .times {
+  padding: 0 24px; /* the times start where the track does, inside the scrubber's frame */
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.osd .times .mono {
+  min-width: 200px;
+  font-size: 26px;
+  line-height: 34px;
+}
+.osd .times .mono:last-child {
+  text-align: right;
+}
+.scrub {
+  position: relative;
+  margin: 0 0 12px; /* the focus frame stays inside the safe area (T1's frame sat 24 px outside it) */
+  padding: 24px 24px;
+  border-radius: 16px;
+  outline: none;
+}
+/* W12.1: the focused bar must show from across the room: an amber frame, a thicker track, the knob at the position. */
+.scrub:focus {
+  background: rgba(246, 182, 72, 0.14);
+  box-shadow: var(--focus-ring);
+}
+.scrub:focus .bar-track {
+  height: 16px;
+  border-radius: 8px;
+}
+.scrub .knob {
+  position: absolute;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: var(--glow);
+  /* Principle 7 (TV-N16): it grows by transform only, never by its box. */
+  transform: scale(0);
+  transition: transform 120ms;
+}
+.scrub:focus .knob {
+  transform: scale(1);
+  box-shadow: var(--focus-bloom);
+}
+.scrub .bar-track {
+  margin: 0;
+}
+.bar-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(246, 236, 221, 0.25);
+  overflow: hidden;
+}
+/* A chapter start: a gap in the bar. */
+.bar-track .tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: rgba(0, 0, 0, 0.7);
+}
+.flip {
+  display: inline-flex;
+  margin-right: 14px;
+  transform: scaleX(-1);
+}
+/* Mirrored, the icon's own gap would land on its left: the span keeps it on the right instead. */
+.osd button .flip .ico {
+  margin-right: 0;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--glow);
+  transform-origin: left;
+}
+.controls {
+  display: flex;
+  align-items: center;
+}
+/* 20px apart: a focused pill grows by 6% to each side (style.css), up to ~9px on the widest; 12px let it cover the
+   next one on the C1 (C1-15). */
+.controls button {
+  flex: none;
+  margin: 0 20px 0 0;
+  padding-left: 24px;
+  padding-right: 24px;
+  white-space: nowrap;
+}
+.controls button:last-child {
+  margin-right: 0;
+}
+/* Play and pause: a round 96px button with the icon alone. */
+.controls button.round {
+  justify-content: center;
+  width: 96px;
+  min-height: 96px;
+  padding: 0;
+}
+.controls button.round .ico {
+  margin: 0;
+}
+/* Quality: the picture that plays now as a bordered badge (4K, FHD, HD, SD) instead of a word. */
+.controls .res {
+  padding: 2px 10px;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Ton and Untertitel in the panel: the name and the two tabs on top, group heads, the offset under a line. */
+.player .phead .ptitle {
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 700;
+}
+.player .phead button.tvtab {
+  margin-left: 8px;
+}
+.player .pgroup {
+  margin: 8px 0 12px 24px;
+  color: var(--sand);
+}
+.player .pr + .pgroup {
+  margin-top: 28px;
+}
+.poffset {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 2px solid var(--line);
+}
+.poffset .tv-caption {
+  margin: 12px 0 0 24px;
+}
+/* The −/+ stepper (audio offset): the value between in mono; reset keeps its place while hidden. */
+.stepper {
+  display: flex;
+  align-items: center;
+  margin-left: 24px;
+}
+.stepper > * + * {
+  margin-left: 12px;
+}
+.player .stepper button {
+  justify-content: center;
+  width: 84px;
+  min-height: 84px;
+  margin: 0;
+  padding: 0;
+  font-size: 36px;
+}
+.player .stepper button.reset {
+  width: auto;
+  padding: 0 28px;
+  font-size: 24px;
+}
+.stepper .val {
+  min-width: 168px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.stepper .val small {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 22px;
+  color: var(--sand);
+}
+.stepper .reset[hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
+
+/* The skip button while a marker runs and the bar is hidden: bottom right, OK presses it. */
+.skip {
+  position: absolute;
+  right: var(--tv-safe-x);
+  bottom: var(--tv-safe-y);
+}
+/* Its focus scale grows leftwards: from the left it reached past the right safe edge (TV-N11). */
+.skip button {
+  margin: 0;
+  transform-origin: right center;
+}
+/* TvPlayer's next-episode card over the end credits. */
+.next {
+  position: absolute;
+  right: 96px;
+  bottom: var(--tv-safe-y);
+  width: 720px;
+}
+.next-veil {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.85) 70%);
+}
+.next-row {
+  display: flex;
+  align-items: flex-start;
+  margin: 24px 0;
+}
+.next-row img,
+.next-row .noart {
+  flex: none;
+  width: 320px;
+  height: 180px;
+  margin-right: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--ink-300);
+}
+.next .actions button {
+  margin-right: 40px;
+}
+.next .bar-track {
+  margin-top: 24px;
+  height: 6px;
+}
+.toast {
+  position: absolute;
+  top: var(--tv-safe-y);
+  right: var(--tv-safe-x);
+  padding: 16px 32px;
+  border-radius: var(--radius-md);
+  background: var(--ink-300);
+  box-shadow: var(--float);
+  font-weight: 700;
+}
+/* Below the bar's clock, which sits in the same corner. */
+.player .toast {
+  margin: 0;
+  top: calc(var(--tv-safe-y) + 72px);
+}
+/* TvSeekHint: what a seek did and where it went, centred over the picture while the bar is hidden. */
+.player .seekhint {
+  position: absolute;
+  top: 400px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 360px;
+  margin: 0 0 0 -180px;
+  padding: 22px 0;
+  border-radius: 24px;
+  background: rgba(11, 9, 8, 0.72);
+}
+.seekhint .jump {
+  display: flex;
+  align-items: center;
+  font-size: 44px;
+  line-height: 52px;
+  font-weight: 800;
+}
+.seekhint .jump .ico {
+  margin-right: 14px;
+}
+.seekhint .mono {
+  margin-top: 6px;
+  font-size: 26px;
+}
+/* A seek or a stall under way: the last picture stays, a small ring turns in the middle. */
+.player .ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  box-sizing: border-box;
+  border: 6px solid rgba(246, 236, 221, 0.25);
+  border-top-color: var(--glow);
+  border-radius: 50%;
+  animation: ring 900ms linear infinite;
+}
+@keyframes ring {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* TV-28: a seek still loading after a moment says where it goes on, under the ring. */
+.player .ringwait {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin: 60px auto 0;
+  padding: 8px 24px;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 9, 8, 0.78);
+  color: var(--cream);
+}
+
+/* From OK to the first frame (player.tsx `starting`): the title's picture under the veil, its name and a line that
+   moves (transform only), the words under it. */
+.pstart .pbody {
+  top: 360px;
+}
+/* The bar while the picture loads (owner, 7 Dec): the playing bar's place and look, everything but Quality greyed. */
+.pload button:disabled {
+  opacity: var(--disabled);
+}
+.pwait {
+  display: block;
+  width: 640px;
+  height: 8px;
+  margin: 44px 0 20px;
+  border-radius: 4px;
+  background: rgba(246, 236, 221, 0.18);
+  overflow: hidden;
+}
+.pwait i {
+  display: block;
+  width: 30%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--glow);
+  animation: pwait 1.4s ease-in-out infinite;
+}
+@keyframes pwait {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pwait i {
+    width: 100%;
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* Only the times and the thin bar while a seek peeks: no title, no controls (TvSeekHint). */
+.osd.peek header,
+.osd.peek .controls {
+  visibility: hidden;
+}
+.osd.peek .scrub {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+/* TvSeek: the preview above the knob, the film plays on; the position it left is the paler part of the bar. */
+.osd .foot {
+  position: relative;
+}
+.preview {
+  position: absolute;
+  bottom: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 320px;
+  margin: 0 0 8px -160px;
+}
+.preview .pframe {
+  width: 320px;
+  height: 180px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background-color: var(--ink-300);
+  background-repeat: no-repeat;
+  box-shadow:
+    0 0 0 4px var(--glow),
+    0 16px 40px rgba(0, 0, 0, 0.6);
+}
+.preview .ptime {
+  padding: 6px 16px;
+  border-radius: 12px;
+  background: var(--glow);
+  color: var(--on-glow);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+}
+.preview .tv-caption {
+  margin-top: 8px;
+  white-space: nowrap;
+}
+.bar-track .bar-fill.ghost {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  background: rgba(246, 182, 72, 0.45);
+}
+.bar-track .bar-fill:not(.ghost) {
+  position: relative;
+}
+
+/* TvStillWatching: the next episode's picture at a quarter under ink, the question in the middle. */
+.still .pbg {
+  opacity: 0.25;
+}
+.still .pveil {
+  background: rgba(11, 9, 8, 0.72);
+}
+.stillbody {
+  position: absolute;
+  top: 330px;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.stillbody h1 {
+  margin: 14px 0 0;
+}
+.stillbody .actions {
+  margin-top: 48px;
+}
+.stillbody .actions button {
+  margin: 0 24px;
+}
+.stillbody .tv-caption.dust {
+  margin-top: 40px;
+}
+.osd.peek .times .tv-caption {
+  visibility: hidden;
+}
+
+/* TV-2: the season's episodes under the controls (Down), the one playing now marked; it rises in on transform and
+   opacity only (principle 7). */
+.osd .prow {
+  margin-top: -48px;
+  margin-bottom: -40px;
+  padding-bottom: 40px;
+  animation: prow 180ms var(--ease);
+}
+/* The bar's own button look (a tinted pill, a row of icon and words) is not a card's. */
+.osd .prow .card {
+  display: block;
+  background: none;
+}
+.osd .prow .card .name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.osd .prow .card[data-current] .meta {
+  color: var(--glow);
+}
+@keyframes prow {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .osd .prow {
+    animation: none;
+  }
+}

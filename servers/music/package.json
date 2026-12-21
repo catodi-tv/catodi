@@ -1,0 +1,41 @@
+{
+  "name": "@catodi/music-server",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "start": "CATODI_DATA=.data bun main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@catodi/access": "workspace:*",
+    "@catodi/audit": "workspace:*",
+    "@catodi/backup": "workspace:*",
+    "@catodi/contract": "workspace:*",
+    "@catodi/files": "workspace:*",
+    "@catodi/identity": "workspace:*",
+    "@catodi/jobs": "workspace:*",
+    "@catodi/kernel": "workspace:*",
+    "@catodi/mail": "workspace:*",
+    "@catodi/mcp": "workspace:*",
+    "@catodi/music": "workspace:*",
+    "@catodi/profiles": "workspace:*",
+    "@catodi/requests": "workspace:*",
+    "@catodi/settings": "workspace:*",
+    "@catodi/share": "workspace:*",
+    "@catodi/tokenbox": "workspace:*",
+    "@hono/zod-openapi": "1.6.3",
+    "hono": "4.13.19",
+    "postgres": "3.4.9",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@catodi/client": "workspace:*",
+    "@catodi/fake-oidc": "workspace:*",
+    "@catodi/ids": "workspace:*",
+    "@catodi/request": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  }
+}

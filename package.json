@@ -1,0 +1,52 @@
+{
+  "name": "catodi",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "workspaces": [
+    "core/*",
+    "packages/*",
+    "protocols/*",
+    "servers/*",
+    "workers/*",
+    "connectors/*",
+    "products/*",
+    "apps/*",
+    "tools/*"
+  ],
+  "scripts": {
+    "check": "bun tools/check.ts",
+    "check:changed": "bun tools/check.ts --changed",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome check --write .",
+    "fixtures": "bun tools/fixtures/generate.ts",
+    "notices": "bun tools/notices.ts",
+    "notices:check": "bun tools/notices.ts --check",
+    "site-md": "bun tools/site-md.ts",
+    "reference": "bun tools/gen-reference/index.ts",
+    "reference:check": "bun tools/gen-reference/index.ts --check",
+    "contract": "bun tools/contract/index.ts",
+    "contract:check": "bun tools/contract/index.ts --check",
+    "mcp-coverage": "bun tools/mcp-coverage/index.ts",
+    "dev": "bun tools/dev/index.ts",
+    "migration": "bun tools/migration/index.ts",
+    "migration:check": "bun tools/migration/index.ts --check",
+    "db:reset": "bun tools/dev/reset.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@types/bun": "1.4.5",
+    "drizzle-kit": "0.31.11",
+    "typescript": "7.0.2"
+  },
+  "patchedDependencies": {
+    "expo-audio@58.0.12": "patches/expo-audio@58.0.12.patch",
+    "@react-native-tvos/virtualized-lists@0.88.1-0": "patches/@react-native-tvos%2Fvirtualized-lists@0.88.1-0.patch",
+    "expo-video@58.0.14": "patches/expo-video@58.0.14.patch"
+  },
+  "overrides": {
+    "react-native": "npm:react-native-tvos@0.88.1-0"
+  }
+}

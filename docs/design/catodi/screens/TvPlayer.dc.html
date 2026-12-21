@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Player next episode · TV</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr tv" style="background: #000">
+<div class="abs a-s3" role="img" aria-label="Video frame: end credits" style="top: 0; right: 0; bottom: 0; left: 0"></div>
+<div class="abs" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.85) 70%)"></div>
+
+<section class="abs col g24" style="right: 96px; bottom: 54px; width: 720px">
+<p class="tv-label sand">Nächste Folge in <span class="glow">8 s</span></p>
+<div class="row g24 as">
+<div class="art wide a-s4 none" style="width: 320px"></div>
+<div class="col g8">
+<span class="tv-cap glow b">S2 · F5</span>
+<span class="tv-title">Nordwind</span>
+<span class="tv-cap sand">52 Min. · Deutsch</span>
+</div>
+</div>
+<div class="row g40">
+<button type="button" class="btn tvfocus" style="transform-origin: left center"><span class="i i-skip"></span>Nächste Folge</button>
+<button type="button" class="btn glass">Abbrechen</button>
+</div>
+<div style="height: 6px; border-radius: 3px; background: rgba(246,236,221,0.2)"><div style="width: 20%; height: 6px; border-radius: 3px; background: var(--glow)"></div></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

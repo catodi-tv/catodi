@@ -1,0 +1,17 @@
+{
+  "name": "@catodi/migration",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@catodi/kernel": "workspace:*",
+    "@catodi/music-server": "workspace:*",
+    "@catodi/server": "workspace:*",
+    "@catodi/testdb": "workspace:*",
+    "postgres": "3.4.9"
+  }
+}

@@ -1,0 +1,191 @@
+<!doctype html>
+<!-- By way of apps/app/public/index.html, with the Catodi Music brand (no manifest or service worker yet). -->
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="theme-color" content="#0b0908" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+            <!-- The fonts load with the page, not after the bundle (scripts/fonts.ts copies them here). -->
+    <link rel="preload" href="/fonts/AtkinsonHyperlegibleNext_400Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/AtkinsonHyperlegibleNext_700Bold.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/AtkinsonHyperlegibleNext_800ExtraBold.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/AtkinsonHyperlegibleMono_500Medium.ttf" as="font" type="font/ttf" crossorigin />
+    <style id="catodi-fonts">
+      /* The family names of font() and mono in packages/ui-core/tokens.ts. */
+      @font-face {
+        font-family: "Atkinson-400";
+        src: url("/fonts/AtkinsonHyperlegibleNext_400Regular.ttf") format("truetype");
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Atkinson-700";
+        src: url("/fonts/AtkinsonHyperlegibleNext_700Bold.ttf") format("truetype");
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Atkinson-800";
+        src: url("/fonts/AtkinsonHyperlegibleNext_800ExtraBold.ttf") format("truetype");
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "AtkinsonMono-500";
+        src: url("/fonts/AtkinsonHyperlegibleMono_500Medium.ttf") format("truetype");
+        font-display: swap;
+      }
+      /* Until a file is in, text uses a system font sized to Atkinson's width and vertical metrics, so the swap does
+         not reflow: Arial and its look-alikes, else DejaVu Sans (widths measured in Chromium against Arimo, which has
+         Arial's metrics, and DejaVu Sans; Atkinson's ascent 0.984 and descent 0.316 em). */
+      @font-face {
+        font-family: "Atkinson-400-fallback";
+        src: local("Arial"), local("ArialMT"), local("Helvetica"), local("Liberation Sans"), local("Arimo");
+        size-adjust: 98.6%;
+        ascent-override: 99.8%;
+        descent-override: 32%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: "Atkinson-700-fallback";
+        src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Liberation Sans Bold"),
+          local("Arimo Bold");
+        size-adjust: 99.3%;
+        ascent-override: 99.1%;
+        descent-override: 31.8%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: "Atkinson-800-fallback";
+        src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Liberation Sans Bold"),
+          local("Arimo Bold");
+        size-adjust: 102.9%;
+        ascent-override: 95.6%;
+        descent-override: 30.7%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: "Atkinson-400-fallback-wide";
+        src: local("DejaVu Sans");
+        size-adjust: 86.7%;
+        ascent-override: 113.5%;
+        descent-override: 36.4%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: "Atkinson-700-fallback-wide";
+        src: local("DejaVu Sans Bold");
+        size-adjust: 82.5%;
+        ascent-override: 119.3%;
+        descent-override: 38.3%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: "Atkinson-800-fallback-wide";
+        src: local("DejaVu Sans Bold");
+        size-adjust: 85.5%;
+        ascent-override: 115.1%;
+        descent-override: 37%;
+        line-gap-override: 0%;
+      }
+    </style>
+    <!-- The react-native-web style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background-color: #0b0908;
+      }
+      body {
+        overflow: hidden;
+        /* react-native-web zeroes it only once the bundle runs; the splash must not move 8px then. */
+        margin: 0;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* Keyboard focus (README "Interaction states"): a 3px amber outline at 3px offset, drawn with outline so it
+         never touches layout; never for a mouse click. Text fields show focus with their own inset border. */
+      :focus-visible {
+        outline: 3px solid #f6b648 !important;
+        outline-offset: 3px !important;
+      }
+      input:focus-visible,
+      textarea:focus-visible,
+      :focus:not(:focus-visible) {
+        outline: none !important;
+      }
+      /* The static first paint: the ground and the shell's brand where the app draws it, until the bundle has run
+         (the shell's first layout effect removes it, ui-core `useDropSplash`: React's own first commits can be empty
+         for a while on a slow line, and a splash inside #root went blank then). Measured from the running shell:
+         from 1200 px the side nav (240 wide on ink-100 above the 88 px player bar, brand 24 px in), from 768 the
+         rail (84 wide, no brand), below 768 the phone header's glyph (16, 32). */
+      .shell {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 88px;
+        width: 240px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 24px;
+        background: #12100d;
+        font: 800 19px/30px "Atkinson-800", "Atkinson-800-fallback", "Atkinson-800-fallback-wide", system-ui, sans-serif;
+        letter-spacing: -0.19px;
+        color: #f6ecdd;
+      }
+      .shell svg {
+        flex: none;
+        width: 24px;
+        height: 30px;
+      }
+      .shell i {
+        font-style: normal;
+        font-family: "Atkinson-700", "Atkinson-700-fallback", "Atkinson-700-fallback-wide", system-ui, sans-serif;
+        letter-spacing: normal;
+        color: #cdbda8;
+      }
+      .shell b {
+        font-weight: inherit;
+        color: #f6b648;
+      }
+      @media (max-width: 1199px) {
+        .shell {
+          width: 84px;
+        }
+        .shell > * {
+          display: none;
+        }
+      }
+      @media (max-width: 767px) {
+        .shell {
+          bottom: auto;
+          width: auto;
+          padding: 32px 16px 0;
+          background: none;
+        }
+        .shell svg {
+          display: block;
+          width: 22.4px;
+          height: 28px;
+        }
+      }
+      /* Reduced motion: everything switches at once (the design system's rule). */
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Catodi Music needs JavaScript.</noscript>
+    <div id="splash" class="shell" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="14 7 72 90" width="72" height="90"><path d="M30 31 L32 11 L44 22 Q50 20.5 56 22 L68 11 L70 31 Q72 53 50 53 Q28 53 30 31 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><circle cx="50" cy="66" r="28" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></circle><circle cx="50" cy="66" r="10" fill="#F6B648"></circle></svg><span><b>Cat</b>odi <i>Music</i></span></div><div id="root"></div>
+  </body>
+</html>

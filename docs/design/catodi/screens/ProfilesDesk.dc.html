@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Who is watching · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="height: 820px; background: radial-gradient(ellipse 50% 40% at 50% 45%, rgba(246,182,72,0.1), rgba(246,182,72,0) 70%), var(--ink-000)">
+<div class="col ac g48" style="padding-top: 150px">
+<h1 class="display" style="font-size: 48px; line-height: 52px">Wer schaut?</h1>
+<div class="row g40">
+<sc-for list="{{profiles}}" as="p" hint-placeholder-count="4">
+<a href="Main.dc.html" class="col ac g14" style="width: 168px; gap: 14px">
+<span class="row ac jc" style="width: 152px; height: 152px; border-radius: 40px; font-size: 56px; font-weight: 800; color: #fff; background: {{p.bg}}; box-shadow: {{p.ring}}">{{p.i}}</span>
+<span class="t3">{{p.n}}</span>
+<span class="cap sand" style="text-align: center">{{p.m}}</span>
+</a>
+</sc-for>
+</div>
+<div class="row g12"><a href="#" class="btn outline">Profile verwalten</a></div>
+</div>
+
+<div class="abs card-panel col g16" role="dialog" aria-label="PIN" style="right: 72px; bottom: 72px; width: 340px; padding: 24px">
+<p class="b">Gib die PIN für Max ein.</p>
+<div class="row g10"><span class="input code jc grow" style="font-size: 24px">●</span><span class="input code jc grow" style="font-size: 24px">●</span><span class="input focus-b code jc grow" style="font-size: 24px"> </span><span class="input code jc grow" style="font-size: 24px"> </span></div>
+<div class="row g10"><a href="#" class="btn primary grow">Weiter</a><a href="#" class="btn grow">Abbrechen</a></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return { profiles: [
+{ i: 'M', n: 'Max', m: 'Auf diesem Gerät · PIN', bg: 'var(--avatar-1)', ring: '0 0 0 3px var(--ink-000), 0 0 0 6px var(--glow)' },
+{ i: 'G', n: 'Giulia', m: '', bg: 'var(--avatar-2)', ring: 'none' },
+{ i: 'L', n: 'Luca', m: 'Kinder bis 12', bg: 'var(--avatar-3)', ring: 'none' },
+{ i: 'A', n: 'Nonna Ada', m: '', bg: 'var(--avatar-4)', ring: 'none' }
+] };
+}
+}
+</script>
+</body>
+</html>

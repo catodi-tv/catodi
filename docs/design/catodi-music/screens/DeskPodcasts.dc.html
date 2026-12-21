@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Podcast desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr col" style="width: 1440px; height: 1048px">
+<div class="row grow" style="min-height: 0; align-items: stretch">
+<nav class="mside" aria-label="Catodi Music">
+<span class="row g10" style="padding: 4px 12px 18px"><svg viewBox="14 7 72 90" width="24" height="30" aria-hidden="true"><path d="M30 31 L32 11 L44 22 Q50 20.5 56 22 L68 11 L70 31 Q72 53 50 53 Q28 53 30 31 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="32" rx="3" ry="4" fill="#1E1206"></ellipse><circle cx="50" cy="66" r="28" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></circle><circle cx="50" cy="66" r="10" fill="#F6B648"></circle></svg><span class="wordmark" style="font-size: 19px"><span>Cat</span>odi <span style="font-weight: 400; color: var(--sand)">Music</span></span></span>
+<a href="Main.dc.html"><span class="i i-home"></span><span class="grow">Start</span></a>
+<a href="Library1900.dc.html"><span class="i i-list"></span><span class="grow">Mediathek</span></a>
+<a href="DeskSearch.dc.html"><span class="i i-search"></span><span class="grow">Suche</span></a>
+<p class="sect">Entdecken</p>
+<a href="DeskCharts.dc.html"><span class="i i-pulse"></span><span class="grow">Charts</span></a>
+<a href="DeskPodcasts.dc.html" class="on" aria-current="page"><span class="i i-sound"></span><span class="grow">Podcasts</span></a>
+<a href="DeskRequests.dc.html"><span class="i i-wish"></span><span class="grow">Wünsche</span><span class="badge count">2</span></a>
+<p class="sect" style="display: flex; align-items: center; justify-content: space-between"><a href="PlaylistsDesk.dc.html" style="min-height: 0; padding: 0; color: inherit; font: inherit">Playlists</a><button type="button" class="btn icon ghost" aria-label="Neue Playlist" style="min-height: 28px; width: 28px; color: var(--sand)"><span class="i i-sm i-plus"></span></button></p>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Sonntagmorgen</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Auto</span></a>
+<a href="PlaylistDesk.dc.html"><span class="i i-list"></span><span class="grow">Für Luca</span></a>
+</nav>
+<main class="mmain rel">
+<div class="row g8" style="padding: 16px 40px 0"><button type="button" class="btn icon glass" aria-label="Zurück"><span class="i i-back"></span></button><button type="button" class="btn icon glass" aria-label="Vor"><span class="i i-next"></span></button><span class="grow"></span><button type="button" class="avatar" aria-label="Konto: Max">M</button></div>
+<div class="row as g48" style="padding: 40px 64px">
+<aside class="col g16 none" style="width: 320px">
+<p class="over sand">Deine Podcasts</p>
+<sc-for list="{{subs}}" as="p" hint-placeholder-count="4">
+<a href="#" class="row g12" style="padding: 8px; border-radius: 12px; background: {{p.bg}}"><span class="cover {{p.art}}" style="width: 56px; border-radius: 8px"></span><span class="col grow"><span class="b">{{p.t}}</span><span class="cap sand">{{p.m}}</span></span></a>
+</sc-for>
+<button type="button" class="btn outline"><span class="i i-plus"></span>Feed-Adresse einfügen</button>
+</aside>
+<main class="col g20 grow">
+<div class="row ae g24">
+<span class="cover a-cucina" style="width: 180px; border-radius: 14px"></span>
+<div class="col g8 grow"><p class="over sand">Podcast · Ada Bellante</p><h1 class="t1" style="font-size: 44px; line-height: 48px">Küchengespräche</h1><p class="sand">Episoden: 64 · Ungehört: 3 · geprüft vor 20 Min.</p>
+<div class="row g10 wrap"><button type="button" class="btn primary" style="white-space: nowrap"><span class="i i-play"></span>Neueste abspielen</button><button type="button" class="btn" style="white-space: nowrap">Auf neue Folgen prüfen</button><button type="button" class="btn ghost">Abbestellen</button></div></div>
+</div>
+<div class="row sb ac"><h2 class="t2">Folgen</h2><div class="seg"><button type="button" class="on">Alle</button><button type="button">Ungehört</button></div></div>
+<div class="group">
+<sc-for list="{{eps}}" as="e" hint-placeholder-count="4">
+<div class="li as" style="padding: 14px 16px">
+<span class="col g4 grow"><span class="cap dust">{{e.d}}</span><span class="b">{{e.t}}</span><span class="cap sand">{{e.o}}</span>
+<span class="row g10 ac" style="margin-top: 4px"><sc-if value="{{e.p}}" hint-placeholder-val="{{false}}"><span style="width: 120px; height: 4px; border-radius: 2px; background: var(--line)"><span style="display: block; height: 4px; border-radius: 2px; background: var(--glow); width: {{e.p}}"></span></span></sc-if><span class="cap" style="color: {{e.sc}}">{{e.s}}</span></span></span>
+<button type="button" class="btn icon outline" aria-label="Abspielen"><span class="i i-play"></span></button>
+</div>
+</sc-for>
+</div>
+</main>
+</div>
+</main>
+</div>
+<footer class="pbar" aria-label="Wiedergabe">
+<div class="row g12" style="width: 300px"><span class="cover a-light" style="width: 56px"></span><span class="col grow" style="min-width: 0"><span class="b">Tidewater</span><span class="cap sand">Halden Vey</span></span><button type="button" class="btn icon ghost" aria-label="Gefällt mir" aria-pressed="true" style="color: var(--glow)"><span class="i i-heart"></span></button></div>
+<div class="col ac grow" style="gap: 2px"><div class="row g8"><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Zufällig"><span class="i i-shuffle"></span></button><button type="button" class="btn icon ghost" aria-label="Zurück" style="color: var(--cream); transform: scaleX(-1)"><span class="i i-skip"></span></button><button type="button" class="btn icon" aria-label="Pause" style="background: var(--cream); color: var(--ink-000)"><span class="i i-pause"></span></button><button type="button" class="btn icon ghost" aria-label="Weiter" style="color: var(--cream)"><span class="i i-skip"></span></button><button type="button" class="btn icon ghost" style="color: var(--cream)" aria-label="Wiederholen"><span class="i i-repeat"></span></button></div>
+<div class="row g10"><span class="cap mono sand">1:38</span><div class="scrub" style="height: 4px; width: 440px"><div class="pos" style="width: 38%"></div></div><span class="cap mono sand">−2:40</span></div></div>
+<div class="row g8" style="width: 300px; justify-content: flex-end"><a href="PlayOnDesk.dc.html" class="out remote" aria-label="Läuft im Wohnzimmer. Ändern"><span class="i i-sm i-cast"></span>Wohnzimmer</a><button type="button" class="btn icon ghost" aria-label="Warteschlange" style="color: var(--cream)"><span class="i i-queue"></span></button><span class="i i-sound sand" aria-hidden="true"></span><div role="slider" aria-label="Lautstärke" aria-valuenow="60" style="width: 80px; height: 4px; border-radius: 2px; background: var(--line)"><div style="width: 60%; height: 4px; border-radius: 2px; background: var(--cream)"></div></div></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1048}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+subs: [
+{ art: 'a-cucina', t: 'Küchengespräche', m: '3 ungehört', bg: 'var(--ink-300)' },
+{ art: 'a-rocket', t: 'Sternstunden', m: 'alle gehört', bg: 'transparent' },
+{ art: 'a-orto', t: 'Il giardino', m: '1 ungehört', bg: 'transparent' },
+{ art: 'a-nebel', t: 'Bergfunk', m: 'Feed antwortet nicht', bg: 'transparent' }
+],
+eps: [
+{ d: 'Heute · 48 Min.', t: '42 · Brot backen mit Nonna', o: 'Sauerteig, Geduld und warum der Ofen nie heiss genug ist.', s: 'Auf dem Handy', sc: 'var(--available)' },
+{ d: '18. Nov. · 51 Min.', t: '41 · Gnocchi für Anfänger', o: 'Kartoffeln, Mehl, und das Geheimnis der Gabel.', p: '57%', s: 'noch 22 Min.', sc: 'var(--sand)' },
+{ d: '11. Nov. · 39 Min.', t: '40 · Was ist eigentlich Umami?', o: 'Mit einer Köchin aus Osaka.', s: 'Lädt · wartet auf WLAN', sc: 'var(--requested)' },
+{ d: '4. Nov. · 44 Min.', t: '39 · Die perfekte Tomatensauce', o: 'Drei Zutaten, ein Streit.', s: 'Gehört', sc: 'var(--dust)' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

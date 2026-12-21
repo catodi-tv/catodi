@@ -1,0 +1,11 @@
+{
+  "name": "@catodi/fixtures",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "fixtures": "bun generate.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  }
+}

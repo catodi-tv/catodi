@@ -1,0 +1,7 @@
+{
+  "name": "catodi-airplay",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "The system AirPlay button (AVRoutePickerView) for Catodi Music on iOS (src/playon.tsx)"
+}

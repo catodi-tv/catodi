@@ -1,0 +1,18 @@
+{
+  "name": "@catodi/fake-renderer",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "start": "bun index.ts",
+    "typecheck": "tsc --noEmit",
+    "lab": "./lab.sh",
+    "lab:test": "CATODI_LAB=1 bun test lab.test.ts"
+  },
+  "dependencies": {
+    "@catodi/upnp": "workspace:*"
+  }
+}

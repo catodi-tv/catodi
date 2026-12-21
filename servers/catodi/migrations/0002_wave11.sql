@@ -1,0 +1,1 @@
+ALTER TABLE "request" ADD COLUMN "retried_at" timestamp with time zone;

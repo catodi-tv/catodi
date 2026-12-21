@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Player · desktop, Tastatur auf der Leiste</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="width: 1440px; height: 810px; position: relative; overflow: hidden">
+<div class="abs a-compart" role="img" aria-label="Videobild" style="top: 0; right: 0; bottom: 0; left: 0"></div><div class="abs" aria-hidden="true" style="top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.88) 100%)"></div><header class="abs row g16" style="left: 32px; right: 32px; top: 24px; align-items: flex-start">
+<a href="DeskSeries.dc.html" class="btn glass"><span class="i i-back"></span>Zurück</a>
+<div class="col grow" style="min-width: 0"><span class="b">Northern Fields · Der Leuchtturm</span><span class="cap sand">Staffel 2 · Folge 4 · Deutsch</span></div>
+<div class="col" style="align-items: flex-end"><span class="b mono">21:47</span><span class="cap sand">endet um 22:15</span></div>
+</header><div class="abs col g10" style="left: 32px; right: 32px; bottom: 96px">
+<div class="scrub" role="slider" aria-label="Position" tabindex="0"><div class="buf" style="width: 96%"></div><div class="pos" style="width: 41%"></div><div class="thumb" style="left: 41%"></div><div class="abs" style="left: -6px; right: -6px; top: -8px; bottom: -8px; border-radius: 12px; outline: 3px solid var(--glow)"></div><span class="abs" style="left: 58%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--cream)"></span><div class="abs col ac" style="left: 58%; bottom: 22px; width: 0"><div class="col ac" style="width: 220px">
+<div class="a-compart" style="width: 220px; height: 124px; border-radius: 10px; box-shadow: 0 0 0 2px var(--cream), 0 10px 30px rgba(0,0,0,0.6)"></div>
+<span class="mono b" style="margin-top: 8px; padding: 4px 10px; border-radius: 8px; background: var(--ink-300)">28:02</span></div></div></div>
+</div>
+<div class="abs row g8" style="left: 32px; right: 32px; bottom: 28px">
+<button type="button" class="btn icon lg" aria-label="Pause" style="background: var(--cream); color: var(--ink-000)"><span class="i i-pause"></span></button>
+<button type="button" class="btn icon glass" aria-label="10 Sekunden zurück"><span class="i i-rew"></span></button>
+<button type="button" class="btn icon glass" aria-label="10 Sekunden vor"><span class="i i-fwd"></span></button>
+<span class="row ac g8" style="margin-left: 8px"><span class="i i-sound"></span><span style="position: relative; width: 96px; height: 4px; border-radius: 2px; background: rgba(246,236,221,0.3)"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 70%; border-radius: 2px; background: var(--cream)"></span></span></span>
+<span class="mono" style="margin-left: 12px">19:40 / 48:12</span>
+<div class="grow"></div>
+
+<button type="button" class="btn glass"><span class="i i-sound"></span>Ton</button>
+<button type="button" class="btn glass"><span class="i i-sub"></span>Untertitel</button>
+<button type="button" class="btn icon glass" aria-label="Mehr"><span class="i i-more"></span></button>
+<button type="button" class="btn icon glass" aria-label="Vollbild"><span class="i i-full"></span></button>
+</div><p class="abs cap" style="left: 32px; top: 120px; width: 470px; padding: 10px 14px; border-radius: 10px; background: rgba(11,9,8,0.82); color: var(--sand); box-shadow: inset 0 0 0 1.5px var(--line)"><b style="color: var(--glow)">Notiz</b> · Pfeiltasten auf der Leiste zeigen wie die Maus Vorschau und Zielzeit (2 s nach dem letzten Druck weg). Der Fokusring ist rund, mit Abstand, und liegt nie unter dem Zeitlabel. Lautstärke steht immer neben dem Lautsprecher, nichts verschiebt sich beim Hovern. Ring = Ziel, Füllung = jetzt.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":810}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "@catodi/tv-tour",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "tour": "bun tour.ts",
+    "tour:c1": "bun tour.ts --c1"
+  },
+  "dependencies": {
+    "@catodi/i18n": "workspace:*"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@catodi/client",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./home": "./home.ts",
+    "./playback": "./playback.ts",
+    "./remote": "./remote.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  }
+}

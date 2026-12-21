@@ -1,0 +1,1 @@
+ALTER TABLE "request_target" ADD COLUMN "health_message" text;

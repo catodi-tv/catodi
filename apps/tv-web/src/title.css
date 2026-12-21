@@ -1,0 +1,312 @@
+/* Title (titleview.tsx, boards TvFilm, TvSeries, TvFilmMore): two screens of at least 1080px. The first: the backdrop
+   under a veil strong enough for bright and busy art (left over the text column, bottom into solid ink-000 under the
+   chips and episodes), one column: the text at the top, the languages or seasons and episodes at the bottom with the
+   hint. A long title, overview, request line and progress push the bottom down and the screen grows past the TV
+   (showScreen then shows its bottom for the episodes), never under each other. The second, one Down press below:
+   cast and collection over the dimmed backdrop; it grows when its rows need more than a screen. */
+.title,
+.tmore {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 1080px;
+  margin: 0 calc(-1 * var(--tv-safe-x));
+  padding: 0 var(--tv-safe-x);
+  overflow: hidden;
+  /* Its own stacking context: the picture at the bottom, the veil over it, the text over both. */
+  z-index: 0;
+}
+.title .backdrop,
+.tmore .backdrop {
+  z-index: -1;
+}
+.title::before,
+.tmore::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1920px;
+  height: 1082px;
+}
+.title::before {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(11, 9, 8, 0.97) 0%,
+      rgba(11, 9, 8, 0.9) 45%,
+      /* 0.6, not the board's 0.5: a long overview ends near 1290px, where busy art left it at 2.95:1 (W9.9). */
+      rgba(11, 9, 8, 0.6) 62%,
+      rgba(11, 9, 8, 0.1) 80%
+    ),
+    linear-gradient(0deg, var(--ink-000) 0%, rgba(11, 9, 8, 0.94) 22%, rgba(11, 9, 8, 0.6) 40%, rgba(11, 9, 8, 0) 60%);
+}
+.title .scrim,
+.title .tbottom,
+.tmore .thead,
+.tmore section {
+  position: relative;
+}
+.title {
+  display: flex;
+  flex-direction: column;
+}
+/* The poster at the left edge, the text beside it (TvFilm: 260 × 390 at 150px; TvSeries: 240 × 360 at 110px). */
+.title .thero {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 150px;
+}
+.title.series .thero {
+  padding-top: 110px;
+}
+.tposter {
+  flex: none;
+  box-sizing: border-box;
+  width: 260px;
+  height: 390px;
+  margin-right: 56px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--ink-200);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.title.series .tposter {
+  width: 240px;
+  height: 360px;
+}
+/* No artwork (an unmatched film): a quiet frame with the film glyph, never an empty black page. */
+.tposter.noart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dust);
+  box-shadow:
+    inset 0 0 0 2px var(--line),
+    0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.title .scrim {
+  flex: 1;
+  min-width: 0;
+  max-width: 1000px;
+  padding-top: 0;
+}
+.title.series .scrim {
+  max-width: 980px;
+}
+.title h1 {
+  font-size: 72px;
+  line-height: 76px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 20px;
+  /* Two lines at most (TV rules). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.title .facts .kind {
+  color: var(--cream);
+}
+.title .facts {
+  margin: 0 0 16px;
+  font-size: 22px;
+  line-height: 28px;
+}
+.title .overview {
+  max-width: 900px;
+  font-size: 26px;
+  line-height: 36px;
+  margin: 0 0 16px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.title .request {
+  margin: 0 0 16px;
+}
+.title .actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.title .actions button {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 40px 16px 0;
+  transform-origin: left center;
+}
+.title .actions button:not(:focus) {
+  background: rgba(246, 236, 221, 0.14);
+}
+.title .ico,
+.tmore .ico {
+  flex: none;
+  margin-right: 14px;
+}
+/* The bottom of the first screen: 54px over the TV's bottom edge, the episode track running off its right edge. */
+.title .tbottom {
+  margin: auto calc(-1 * var(--tv-safe-x)) 0 0;
+  padding: 24px 0 var(--tv-safe-y);
+}
+/* A film without a backdrop (unmatched: the quiet frame, often no overview): nothing to show through the middle, so
+   the languages follow the poster and text as one block instead of sitting alone at the bottom edge. */
+.title.quiet .tbottom {
+  margin-top: 32px;
+}
+/* A film's Audio, Subtitles and Version rows (owner, 13 Dec 2026): each row says what it is in a fixed label column;
+   chips wrap within the row. Room above (from the buttons) and below (the hint, then the safe area). */
+.title .trows {
+  margin: 24px 0 16px;
+}
+.title .trow {
+  display: flex;
+  align-items: flex-start;
+}
+.title .trow + .trow {
+  margin-top: 20px;
+}
+.title .rlabel {
+  flex: none;
+  width: 200px;
+  font-size: 24px;
+  line-height: 60px;
+  font-weight: 700;
+  color: var(--sand);
+}
+.title .rtext {
+  margin: 0;
+  font-size: 24px;
+  line-height: 30px;
+  padding: 15px 0;
+  color: var(--cream);
+}
+.title .tlangs,
+.title .tvers {
+  flex: 1;
+  margin: 0 var(--tv-safe-x) -16px 0;
+}
+.title .tlangs > *,
+.title .tvers > * {
+  margin: 0 24px 16px 0;
+}
+.title .tvers {
+  display: flex;
+  flex-wrap: wrap;
+}
+/* Subtitles: read-only chips, smaller and quieter than the Audio ones (owner, 13 Dec 2026), centred on the label's
+   60px line; never focused. */
+.title .tsubs {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  margin: 12px var(--tv-safe-x) -12px 0;
+}
+.title .tsub {
+  height: 40px;
+  margin: 0 12px 12px 0;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 2px var(--line);
+  font-size: 22px;
+  line-height: 40px;
+  color: var(--sand);
+  white-space: nowrap;
+}
+/* The file Play opens, below the media root: quiet, one line, cut at the right edge. */
+.title .tfile {
+  margin: 20px var(--tv-safe-x) 0 200px;
+  font-size: 20px;
+  line-height: 26px;
+  color: var(--dust);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Net 16 px above and none below (the base `.cards` padding minus its negative margins gives the bloom room). */
+.title .tbottom .episodes {
+  padding: 72px var(--tv-safe-x) 40px;
+  margin: -56px calc(-1 * var(--tv-safe-x)) -40px;
+}
+.title .hint,
+.tmore .meta {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--sand);
+}
+/* The second screen: the backdrop at a quarter, fading to ink; the title line, then the rows. */
+.tmore {
+  padding-bottom: var(--tv-safe-y);
+}
+.tmore .backdrop {
+  opacity: 0.25;
+}
+.tmore::before {
+  background: linear-gradient(0deg, var(--ink-000) 30%, rgba(11, 9, 8, 0.6) 100%);
+}
+.tmore .thead {
+  display: flex;
+  align-items: center;
+  padding: 54px 0 32px;
+}
+.tmore section h2 {
+  margin: 24px 0 0;
+}
+.tmore .thead h2 {
+  margin: 0 24px 0 0;
+}
+.tmore .grow {
+  flex: 1;
+}
+.tmore .notice {
+  position: relative;
+  margin: 32px 0 0;
+}
+/* The film's languages (TvFilm) and the series' season tabs: the menu's tvtab, focusable, the one Play opens
+   underlined; a missing language is quiet text in the request colour. */
+.tlangs,
+.tseasons {
+  display: flex;
+  flex-wrap: wrap;
+}
+.tseasons > * + * {
+  margin-left: 16px;
+}
+.tlang {
+  display: inline-block;
+  height: 60px;
+  padding: 0 22px;
+  font-size: 24px;
+  line-height: 60px;
+  font-weight: 700;
+  color: var(--sand);
+  white-space: nowrap;
+}
+.tlang.ask {
+  color: var(--requested);
+}
+.title .tseasons {
+  margin-bottom: 8px;
+}
+/* An episode's name is one line with an ellipsis: a long one wrapped and pushed its card up (T13). */
+.title .episodes .card .name {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* What Play starts in (C1-11), under the buttons. */
+.title .tplays {
+  margin: 16px 0 0;
+  font-size: 24px;
+  line-height: 30px;
+  color: var(--sand);
+}
+/* A film's hint keeps clear of the bottom edge: 24px above the safe area (owner, 13 Dec 2026: "too close to the bottom"). */
+.title .trows ~ .hint {
+  margin-bottom: 24px;
+}

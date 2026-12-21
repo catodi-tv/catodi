@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Profile menu and agents · phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone">
+<div class="col g20" style="padding: 56px 16px 0">
+<div class="row g14" style="gap: 14px"><span class="avatar" style="width: 56px; height: 56px; font-size: 24px">M</span><span class="col grow"><span class="t2">Max</span><span class="cap sand">Admin · Familie Rossi</span></span><a href="ProfilesDesk.dc.html" class="btn outline" style="min-height: 40px; font-size: 14px">Wer schaut?</a></div>
+<div class="group">
+<a href="WishesDesk.dc.html" class="li"><span class="i i-wish glow"></span><span class="grow b">Wünsche</span><span class="badge count">2</span><span class="i i-next dust"></span></a>
+<a href="ApprovePhone.dc.html" class="li"><span class="i i-tv sand"></span><span class="grow b">Fernseher anmelden</span><span class="i i-next dust"></span></a>
+<a href="SettingsDesk.dc.html" class="li"><span class="i i-gear sand"></span><span class="grow b">Einstellungen</span><span class="i i-next dust"></span></a>
+<a href="AdminPeople.dc.html" class="li"><span class="i i-lock sand"></span><span class="grow b">Verwaltung</span><span class="i i-next dust"></span></a>
+</div>
+
+<section class="col g10">
+<p class="over sand">Agenten</p>
+<p class="cap sand">Ein Agenten-Token lässt einen KI-Assistenten Catodi für dich nutzen, nur mit den Rechten, die du ankreuzt.</p>
+<div class="group">
+<div class="li as"><span class="i i-bot glow" style="margin-top: 2px"></span><span class="col grow"><span class="b">Claude auf meinem Laptop</span><span class="cap sand">Mediathek sehen · Wiedergabestand und Listen · gültig bis 23. Feb. · zuletzt genutzt heute</span></span><button type="button" class="btn ghost" style="color: var(--danger); padding: 0 8px">Widerrufen</button></div>
+</div>
+<a href="#" class="btn outline block"><span class="i i-plus"></span>Neues Agenten-Token</a>
+</section>
+<a href="#" class="btn ghost block" style="color: var(--danger)">Abmelden</a>
+</div>
+<nav class="tabbar" aria-label="Mediathek">
+<a href="PhoneHome.dc.html"><span class="i i-lg i-home"></span>Start</a>
+<a href="PhoneBrowse.dc.html"><span class="i i-lg i-film"></span>Filme</a>
+<a href="#"><span class="i i-lg i-tv"></span>Serien</a>
+<a href="#"><span class="i i-lg i-list"></span>Listen</a>
+<a href="SearchPhone.dc.html"><span class="i i-lg i-search"></span>Suchen</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "catodi-ssdp",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "SSDP M-SEARCH for Catodi Music on Android (iOS casts with AirPlay only, D33): finds UPnP AV MediaRenderers on the phone's Wi-Fi (src/lan.ts)"
+}

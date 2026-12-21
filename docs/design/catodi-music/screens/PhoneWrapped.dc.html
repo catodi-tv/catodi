@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Catodi Music · Wrapped phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr phone" style="background: radial-gradient(ellipse 90% 40% at 50% 0%, rgba(246,182,72,0.3), rgba(246,182,72,0) 70%), var(--ink-000)">
+<div class="row sb" style="padding: 52px 12px 0"><a href="PhoneHome.dc.html" class="btn icon ghost" aria-label="Schliessen" style="color: var(--cream)"><span class="i i-close"></span></a><div class="row g4" aria-label="Seite 2 von 6"><span style="width: 20px; height: 3px; background: var(--cream); border-radius: 2px"></span><span style="width: 20px; height: 3px; background: var(--cream); border-radius: 2px"></span><span style="width: 20px; height: 3px; background: var(--line); border-radius: 2px"></span><span style="width: 20px; height: 3px; background: var(--line); border-radius: 2px"></span><span style="width: 20px; height: 3px; background: var(--line); border-radius: 2px"></span><span style="width: 20px; height: 3px; background: var(--line); border-radius: 2px"></span></div><span style="width: 44px"></span></div>
+<div class="col g20" style="padding: 32px 24px 0">
+<p class="over glow">Dein 2026 in Musik</p>
+<p style="font-size: 72px; line-height: 70px; font-weight: 800; letter-spacing: -0.03em">412 Std.</p>
+<p class="body-lg sand">hast du gehört. Das sind 6.204 Titel von 318 Künstlern.</p>
+<div class="col g8" style="margin-top: 8px">
+<p class="over sand">Pro Monat</p>
+<div class="row ae g6" style="height: 120px">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="12"><div class="col ac g4 grow" style="justify-content: flex-end; height: 120px"><div style="width: 100%; border-radius: 4px; background: {{m.c}}; height: {{m.h}}"></div><span style="font-size: 10px; color: var(--dust)">{{m.l}}</span></div></sc-for>
+</div>
+<p class="cap sand">Dein grösster Tag: 3. August, 9 Std. 12 Min.</p>
+</div>
+<div class="group row g14" style="padding: 14px; gap: 14px"><span class="cover a-light" style="width: 64px; border-radius: 8px"></span><span class="col grow"><span class="over sand">Dein Künstler Nr. 1</span><span class="t3">Halden Vey</span><span class="cap sand">1.204 Mal gehört</span></span></div>
+</div>
+<div class="abs" style="left: 24px; right: 24px; bottom: 40px"><button type="button" class="btn primary lg block">Weiter</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+var v = [22, 30, 28, 35, 41, 38, 52, 64, 40, 33, 29, 18], max = 64, L = 'JFMAMJJASOND';
+return { months: v.map(function (x, i) { return { h: Math.round(x / max * 100) + 'px', c: x === max ? 'var(--glow)' : 'var(--line)', l: L[i] }; }) };
+}
+}
+</script>
+</body>
+</html>

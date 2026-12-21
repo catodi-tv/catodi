@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Requests · desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="height: 1060px">
+<header class="topnav" style="box-shadow: inset 0 -1px 0 var(--line)">
+<a href="Main.dc.html" class="btn glass"><span class="i i-back"></span>Zurück</a>
+<h1 class="t2">Wünsche</h1>
+<div class="seg" role="tablist" aria-label="Wünsche"><button type="button" role="tab" aria-selected="true" class="on">Meine Wünsche</button><button type="button" role="tab" aria-selected="false">Zu entscheiden · 2</button></div>
+<div class="grow"></div>
+<button type="button" class="avatar" aria-label="Max">M</button>
+</header>
+<main class="row as g48" style="padding: 40px 48px">
+<section class="col g16 none" style="width: 520px" aria-label="Etwas zum Wünschen finden">
+<p class="over sand">Etwas zum Wünschen finden</p>
+<label class="field"><span class="label">Film oder Serie</span><span class="input focus-b"><span class="i i-search sand"></span>moonlight</span></label>
+<div class="group">
+<sc-for list="{{found}}" as="f" hint-placeholder-count="3">
+<div class="li">
+<div class="art poster none {{f.art}}" style="width: 44px; border-radius: 6px"></div>
+<span class="col grow"><span class="b">{{f.t}}</span><span class="cap sand">{{f.m}}</span></span>
+<sc-if value="{{f.inlib}}" hint-placeholder-val="{{false}}"><a href="#" class="btn outline" style="min-height: 40px; font-size: 14px">Öffnen</a></sc-if>
+<sc-if value="{{f.req}}" hint-placeholder-val="{{true}}"><button type="button" class="btn primary" style="min-height: 40px; font-size: 14px">Wünschen</button></sc-if>
+</div>
+</sc-for>
+</div>
+<p class="hint">Wird in deinen Sprachen gesucht: Deutsch, dann Italiano.</p>
+</section>
+
+<section class="col g16 grow" aria-label="Meine Wünsche">
+<p class="over sand">Meine Wünsche</p>
+<div class="col g12">
+<sc-for list="{{mine}}" as="r" hint-placeholder-count="4">
+<div class="group row g16" style="padding: 16px">
+<div class="art poster none {{r.art}}" style="width: 64px; border-radius: 8px"></div>
+<div class="col g6 grow">
+<span class="t3">{{r.t}}</span>
+<span class="cap sand">{{r.scope}}</span>
+<span class="status" style="color: {{r.c}}">{{r.s}}</span>
+<sc-if value="{{r.bar}}" hint-placeholder-val="{{false}}"><div class="steps" aria-hidden="true"><span class="d"></span><span class="d"></span><span style="background: linear-gradient(90deg, var(--requested) 40%, var(--line) 40%)"></span><span></span></div></sc-if>
+<sc-if value="{{r.note}}" hint-placeholder-val="{{false}}"><span class="cap sand">{{r.note}}</span></sc-if>
+</div>
+<sc-if value="{{r.act}}" hint-placeholder-val="{{false}}"><a href="#" class="btn outline none">{{r.act}}</a></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+found: [
+{ art: 'a-hotel', t: 'Moonrise Hotel (2024)', m: 'Film · in der Mediathek', inlib: true, req: true },
+{ art: 'a-kumo', t: 'Moonlight Garden (2019)', m: 'Film', inlib: false, req: true },
+{ art: 'a-nebel', t: 'Moonlighting (1985)', m: 'Serie', inlib: false, req: true }
+],
+mine: [
+{ art: 'a-rocket', t: 'Moonrise Hotel (2024)', scope: 'Deutsch', s: 'Lädt herunter · 40 %', c: 'var(--requested)', bar: true, act: 'Zurückziehen' },
+{ art: 'a-light', t: 'Northern Fields (2021)', scope: 'Deutsch · Staffeln 3', s: 'Wartet auf Freigabe', c: 'var(--sand)', act: 'Zurückziehen' },
+{ art: 'a-glut', t: 'Die Glut (2023)', scope: 'English', s: 'Verfügbar', c: 'var(--available)', act: 'Ansehen' },
+{ art: 'a-salt', t: 'Salt Flats (2022)', scope: 'Deutsch', s: 'Noch nicht erschienen (erwartet 14. März)', c: 'var(--requested)' },
+{ art: 'a-ferr', t: 'Ferragosto (2021)', scope: 'Deutsch', s: 'Abgelehnt', c: 'var(--danger)', note: 'Grund: Gibt es nur mit schlechter Synchronisation, schau ihn auf Italienisch.' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

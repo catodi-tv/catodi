@@ -1,0 +1,534 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`every test-media class on every reference device 4k-sdr 1`] = `
+{
+  "androidPhone": "transcode (video-level) → hevc 2160p",
+  "androidTv": "transcode (video-level) → hevc 2160p",
+  "c1": "transcode (video-level, audio-codec) → hevc 2160p",
+  "chrome": "transcode (container, video-level) → hevc 2160p",
+  "firefox": "transcode (container, video-codec) → h264 2160p",
+  "iphone": "transcode (container, video-level, audio-codec) → hevc 1440p",
+  "safari": "transcode (container, video-level) → hevc 2160p",
+  "tizen": "transcode (video-level) → hevc 2160p",
+}
+`;
+
+exports[`every test-media class on every reference device anime-absolute 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-play",
+  "firefox": "direct-play",
+  "iphone": "direct-play",
+  "safari": "direct-play",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device audio-dts 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "direct-stream (container, audio-codec)",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device audio-eac3 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "transcode (container, video-codec, audio-codec) → h264 1080p",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device audio-flac 1`] = `
+{
+  "androidPhone": "transcode (video-profile, video-bit-depth) → h264 1080p",
+  "androidTv": "transcode (video-profile, video-bit-depth) → h264 1080p",
+  "c1": "transcode (video-profile, video-bit-depth) → h264 1080p",
+  "chrome": "transcode (container, video-profile, video-bit-depth) → h264 1080p",
+  "firefox": "transcode (container, video-profile, video-bit-depth) → h264 1080p",
+  "iphone": "transcode (container, video-profile, video-bit-depth) → h264 1080p",
+  "safari": "transcode (container, video-profile, video-bit-depth) → h264 1080p",
+  "tizen": "transcode (video-profile, video-bit-depth) → h264 1080p",
+}
+`;
+
+exports[`every test-media class on every reference device audio-mp3 1`] = `
+{
+  "androidPhone": "transcode (container, video-codec) → h264 352p",
+  "androidTv": "transcode (container, video-codec) → h264 352p",
+  "c1": "direct-play",
+  "chrome": "transcode (container, video-codec) → h264 352p",
+  "firefox": "transcode (container, video-codec) → h264 352p",
+  "iphone": "transcode (container, video-codec) → h264 352p",
+  "safari": "transcode (container, video-codec) → h264 352p",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device audio-opus 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-stream (quirk, audio-codec)",
+  "chrome": "direct-stream (container)",
+  "firefox": "transcode (container, video-codec) → h264 1080p",
+  "iphone": "direct-stream (container, audio-codec)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device audio-truehd 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-stream (audio-codec)",
+  "c1": "direct-stream (quirk, audio-codec)",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "transcode (container, video-codec, audio-codec) → h264 1080p",
+  "iphone": "direct-stream (container, audio-codec)",
+  "safari": "direct-stream (container, audio-codec)",
+  "tizen": "direct-stream (audio-codec)",
+}
+`;
+
+exports[`every test-media class on every reference device audio-untagged 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-play",
+  "firefox": "direct-play",
+  "iphone": "direct-play",
+  "safari": "direct-play",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device codec-av1 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "transcode (video-codec) → h264 480p",
+  "c1": "transcode (quirk, audio-codec) → h264 480p",
+  "chrome": "direct-play",
+  "firefox": "direct-play",
+  "iphone": "transcode (container, video-codec, audio-codec) → h264 480p",
+  "safari": "transcode (container, video-codec) → h264 480p",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device codec-mpeg2video 1`] = `
+{
+  "androidPhone": "transcode (video-codec, audio-codec) → h264 1080p",
+  "androidTv": "transcode (audio-codec) → h264 1080p",
+  "c1": "transcode (quirk, audio-codec) → h264 1080p",
+  "chrome": "transcode (container, video-codec, audio-codec) → h264 1080p",
+  "firefox": "transcode (container, video-codec, audio-codec) → h264 1080p",
+  "iphone": "transcode (container, video-codec, audio-codec, bitrate) → h264 1080p",
+  "safari": "transcode (container, video-codec, audio-codec) → h264 1080p",
+  "tizen": "transcode (quirk, audio-codec) → h264 1080p",
+}
+`;
+
+exports[`every test-media class on every reference device codec-mpeg4 1`] = `
+{
+  "androidPhone": "transcode (container, video-codec) → h264 352p",
+  "androidTv": "transcode (container, video-codec) → h264 352p",
+  "c1": "direct-play",
+  "chrome": "transcode (container, video-codec) → h264 352p",
+  "firefox": "transcode (container, video-codec) → h264 352p",
+  "iphone": "transcode (container, video-codec) → h264 352p",
+  "safari": "transcode (container, video-codec) → h264 352p",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device codec-msmpeg4v3 1`] = `
+{
+  "androidPhone": "transcode (container, video-codec) → h264 360p",
+  "androidTv": "transcode (container, video-codec) → h264 360p",
+  "c1": "transcode (video-codec) → h264 360p",
+  "chrome": "transcode (container, video-codec) → h264 360p",
+  "firefox": "transcode (container, video-codec) → h264 360p",
+  "iphone": "transcode (container, video-codec) → h264 360p",
+  "safari": "transcode (container, video-codec) → h264 360p",
+  "tizen": "transcode (video-codec) → h264 360p",
+}
+`;
+
+exports[`every test-media class on every reference device codec-vc1 1`] = `
+{
+  "androidPhone": "transcode (video-codec, audio-codec, subtitle-burn-in) → h264 1080p burn-in",
+  "androidTv": "transcode (video-codec, audio-codec, subtitle-burn-in) → h264 1080p burn-in",
+  "c1": "transcode (audio-codec, subtitle-burn-in) → h264 1080p burn-in",
+  "chrome": "transcode (container, video-codec, audio-codec, subtitle-burn-in) → h264 1080p burn-in",
+  "firefox": "transcode (container, video-codec, audio-codec, subtitle-burn-in) → h264 1080p burn-in",
+  "iphone": "transcode (container, video-codec, audio-codec, bitrate, subtitle-burn-in) → h264 1080p burn-in",
+  "safari": "transcode (container, video-codec, audio-codec, subtitle-burn-in) → h264 1080p burn-in",
+  "tizen": "transcode (audio-codec, subtitle-burn-in) → h264 1080p burn-in",
+}
+`;
+
+exports[`every test-media class on every reference device codec-vp9 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "transcode (quirk, audio-codec) → h264 360p",
+  "chrome": "direct-play",
+  "firefox": "direct-play",
+  "iphone": "transcode (container, video-codec, audio-codec) → h264 360p",
+  "safari": "transcode (container) → h264 360p",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device container-mov 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-play",
+  "firefox": "direct-play",
+  "iphone": "direct-play",
+  "safari": "direct-play",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device container-ts 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "direct-stream (container, audio-codec)",
+  "iphone": "direct-stream (container, bitrate)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device copies-two-langs 1`] = `
+{
+  "androidPhone": "transcode (container, video-codec) → h264 256p",
+  "androidTv": "transcode (container, video-codec) → h264 256p",
+  "c1": "direct-play",
+  "chrome": "transcode (container, video-codec) → h264 256p",
+  "firefox": "transcode (container, video-codec) → h264 256p",
+  "iphone": "transcode (container, video-codec) → h264 256p",
+  "safari": "transcode (container, video-codec) → h264 256p",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device movie-de-h264 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "direct-stream (container, audio-codec)",
+  "iphone": "transcode (container, bitrate) → h264 804p",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device movie-de-hevc-sdr 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "transcode (container, video-codec, audio-codec) → h264 800p",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device movie-en-h264 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-play",
+  "firefox": "direct-play",
+  "iphone": "direct-play",
+  "safari": "direct-play",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device movie-en-hevc-sdr 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container)",
+  "firefox": "transcode (container, video-codec) → h264 1080p",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device movie-it-h264 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "direct-stream (container, audio-codec)",
+  "iphone": "transcode (container, bitrate) → h264 1036p",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device movie-it-hevc-sdr 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "transcode (container, video-codec, audio-codec) → h264 1080p",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device multi-audio-3plus 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container)",
+  "firefox": "transcode (container, video-codec) → h264 1080p",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device range-DOVI 1`] = `
+{
+  "androidPhone": "transcode (dv-profile, audio-codec) → hevc 2160p tonemap",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "transcode (container, dv-profile, audio-codec) → hevc 2160p tonemap",
+  "firefox": "transcode (container, video-codec, dv-profile, audio-codec) → h264 2160p tonemap",
+  "iphone": "direct-stream (container)",
+  "safari": "transcode (container, dv-profile) → hevc 2160p tonemap",
+  "tizen": "transcode (dv-profile) → hevc 2160p tonemap",
+}
+`;
+
+exports[`every test-media class on every reference device range-DOVIInvalid 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-stream (audio-codec)",
+  "c1": "direct-stream (quirk, audio-codec)",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "transcode (container, video-codec, video-range, audio-codec) → h264 2076p tonemap",
+  "iphone": "transcode (container, audio-codec, bitrate) → hevc 1440p tonemap",
+  "safari": "direct-stream (container, audio-codec)",
+  "tizen": "direct-stream (audio-codec)",
+}
+`;
+
+exports[`every test-media class on every reference device range-DOVIWithEL 1`] = `
+{
+  "androidPhone": "transcode (audio-codec, subtitle-burn-in) → hevc 2160p tonemap burn-in",
+  "androidTv": "transcode (audio-codec, subtitle-burn-in) → hevc 2160p tonemap burn-in",
+  "c1": "transcode (audio-codec, subtitle-burn-in) → hevc 2160p tonemap burn-in",
+  "chrome": "transcode (container, audio-codec, subtitle-burn-in) → hevc 2160p tonemap burn-in",
+  "firefox": "transcode (container, video-codec, video-range, audio-codec, subtitle-burn-in) → h264 2160p tonemap burn-in",
+  "iphone": "transcode (container, audio-codec, subtitle-burn-in) → hevc 1440p tonemap burn-in",
+  "safari": "transcode (container, audio-codec, subtitle-burn-in) → hevc 2160p tonemap burn-in",
+  "tizen": "transcode (audio-codec, subtitle-burn-in) → hevc 2160p tonemap burn-in",
+}
+`;
+
+exports[`every test-media class on every reference device range-DOVIWithHDR10 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "transcode (container, video-codec, video-range, audio-codec) → h264 960p tonemap",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device range-DOVIWithHDR10Plus 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "transcode (container, video-codec, video-range, audio-codec) → h264 1080p tonemap",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device range-HDR10 1`] = `
+{
+  "androidPhone": "transcode (video-codec, video-range, audio-codec) → hevc 1608p tonemap",
+  "androidTv": "transcode (video-codec, video-range) → hevc 1608p tonemap",
+  "c1": "transcode (video-codec, video-range) → hevc 1608p tonemap",
+  "chrome": "transcode (container, video-codec, video-range, audio-codec) → hevc 1608p tonemap",
+  "firefox": "transcode (container, video-codec, video-range, audio-codec) → h264 1608p tonemap",
+  "iphone": "transcode (container, video-codec, video-range) → hevc 1440p tonemap",
+  "safari": "transcode (container, video-codec, video-range) → hevc 1608p tonemap",
+  "tizen": "transcode (video-codec, video-range) → hevc 1608p tonemap",
+}
+`;
+
+exports[`every test-media class on every reference device range-HDR10Plus 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "transcode (container, video-codec, video-range, audio-codec) → h264 2160p tonemap",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device subs-ass 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container)",
+  "firefox": "transcode (container, video-codec) → h264 720p",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device subs-external 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container)",
+  "firefox": "direct-stream (container)",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device subs-movtext 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-play",
+  "firefox": "direct-play",
+  "iphone": "direct-play",
+  "safari": "direct-play",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device tv-de-season 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "transcode (container, video-codec, audio-codec) → h264 1080p",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device tv-en-season 1`] = `
+{
+  "androidPhone": "direct-play",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container)",
+  "firefox": "transcode (container, video-codec) → h264 720p",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device tv-it-season 1`] = `
+{
+  "androidPhone": "transcode (container, video-codec) → h264 432p",
+  "androidTv": "transcode (container, video-codec) → h264 432p",
+  "c1": "direct-play",
+  "chrome": "transcode (container, video-codec) → h264 432p",
+  "firefox": "transcode (container, video-codec) → h264 432p",
+  "iphone": "transcode (container, video-codec) → h264 432p",
+  "safari": "transcode (container, video-codec) → h264 432p",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device tv-specials 1`] = `
+{
+  "androidPhone": "transcode (container, video-codec) → h264 432p",
+  "androidTv": "transcode (container, video-codec) → h264 432p",
+  "c1": "direct-play",
+  "chrome": "transcode (container, video-codec) → h264 432p",
+  "firefox": "transcode (container, video-codec) → h264 432p",
+  "iphone": "transcode (container, video-codec) → h264 432p",
+  "safari": "transcode (container, video-codec) → h264 432p",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device versions-same-movie 1`] = `
+{
+  "androidPhone": "direct-stream (audio-codec)",
+  "androidTv": "direct-play",
+  "c1": "direct-play",
+  "chrome": "direct-stream (container, audio-codec)",
+  "firefox": "transcode (container, video-codec, audio-codec) → h264 1040p",
+  "iphone": "direct-stream (container)",
+  "safari": "direct-stream (container)",
+  "tizen": "direct-play",
+}
+`;
+
+exports[`every test-media class on every reference device x-interlaced-dvd 1`] = `
+{
+  "androidPhone": "transcode (container, video-codec, audio-codec) → h264 576p deinterlace",
+  "androidTv": "transcode (container) → h264 576p deinterlace",
+  "c1": "direct-play",
+  "chrome": "transcode (container, video-codec, audio-codec) → h264 576p deinterlace",
+  "firefox": "transcode (container, video-codec, audio-codec) → h264 576p deinterlace",
+  "iphone": "transcode (container, video-codec) → h264 576p deinterlace",
+  "safari": "transcode (container, video-codec) → h264 576p deinterlace",
+  "tizen": "direct-play",
+}
+`;

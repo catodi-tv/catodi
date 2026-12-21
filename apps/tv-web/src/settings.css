@@ -1,0 +1,110 @@
+/* Settings (settings.tsx, boards TvSettings and TvSignOut): the rail at the left under the menu, the section from
+   640px. Rows reuse the panel's `pr`. Chromium 79: margins instead of flex gap. */
+.tvsettings {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 10px;
+}
+.tvsettings .rail {
+  flex: none;
+  width: 440px;
+  margin-right: 104px;
+}
+.tvsettings .railhint {
+  margin: 24px 22px 0;
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--dust);
+}
+.tvsettings .rail h1 {
+  margin: 0 0 24px;
+}
+button.railitem {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  margin: 0 0 4px;
+  padding: 0 22px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--sand);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  text-align: left;
+  transition: none;
+}
+button.railitem.on {
+  color: var(--cream);
+  background: var(--ink-200);
+}
+button.railitem:focus {
+  color: var(--on-glow);
+  background: var(--glow);
+  box-shadow: var(--focus-bloom);
+  transform: none;
+}
+.tvsettings .pane {
+  flex: 1;
+  min-width: 0;
+  padding-top: 70px;
+}
+.tvsettings .over {
+  margin: 0 0 16px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sand);
+}
+.tvsettings .pr.wide {
+  margin-bottom: 0;
+}
+.tvsettings .pr .tvtabs {
+  flex: none;
+}
+.tvsettings .note {
+  margin: 20px 0 0;
+  padding: 0 24px;
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--dust);
+}
+.tvsettings .about {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  grid-row-gap: 20px;
+  margin: 0;
+  font-size: 26px;
+  line-height: 36px;
+}
+.tvsettings .about dt {
+  color: var(--sand);
+}
+.tvsettings .about dd {
+  margin: 0;
+  color: var(--cream);
+  overflow-wrap: anywhere;
+}
+.tvsettings .signout h2 {
+  margin: 0 0 16px;
+}
+.tvsettings .signout p:not(.over) {
+  max-width: 900px;
+  margin: 0 0 40px;
+}
+.tvsettings .actions {
+  display: flex;
+}
+.tvsettings button.danger:not(:focus) {
+  background: transparent;
+  color: var(--danger);
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+/* Playback: the section heads sit apart from the rows above them. */
+.tvsettings .playback .over:not(:first-child) {
+  margin-top: 36px;
+}

@@ -1,0 +1,7 @@
+{
+  "name": "catodi-cast",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "Casting with the screen off for Catodi Music on Android: a foreground service with the speaker's media session and remote volume (src/cast-native.ts)"
+}

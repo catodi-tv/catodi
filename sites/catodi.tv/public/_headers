@@ -1,0 +1,35 @@
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'none'; connect-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  X-Frame-Options: DENY
+  Link: </llms.txt>; rel="describedby"; type="text/markdown"
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/img/*
+  Cache-Control: public, max-age=604800
+
+/site.css
+  Cache-Control: public, max-age=3600
+
+/review/*
+  X-Robots-Tag: noindex
+
+# For AI agents: each page has a Markdown copy (tools/site-md.ts).
+/
+  Link: </index.md>; rel="alternate"; type="text/markdown"
+
+/:page/
+  Link: </:page/index.md>; rel="alternate"; type="text/markdown"
+
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8

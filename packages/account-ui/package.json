@@ -1,0 +1,32 @@
+{
+  "name": "@catodi/account-ui",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./config": "./config.ts",
+    "./i18n": "./i18n.ts",
+    "./native": "./native.ts",
+    "./events": "./events.ts",
+    "./server": "./server.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@catodi/account": "workspace:*",
+    "@catodi/client": "workspace:*",
+    "@catodi/i18n": "workspace:*",
+    "@catodi/lang": "workspace:*",
+    "@catodi/ui-core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "19.3.0",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0"
+  }
+}

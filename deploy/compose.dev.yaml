@@ -1,0 +1,21 @@
+# Development Postgres for `bun run dev` (tools/dev). Not the household install (that is deploy/compose.yaml).
+# The password is a throwaway for a database that only listens on loopback.
+name: catodi-dev
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: catodi
+      POSTGRES_PASSWORD: catodi
+      POSTGRES_DB: catodi
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U catodi -d catodi"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:

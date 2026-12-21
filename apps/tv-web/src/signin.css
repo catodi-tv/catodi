@@ -1,0 +1,123 @@
+/* Sign-in and Who is watching (W6.4, boards TvSignIn and ProfilesDesk at TV size). Text wraps, never truncates. */
+.brand {
+  display: flex;
+  align-items: center;
+  margin: 0 0 96px;
+}
+/* Chromium 79 has no flex gap: the space sits on the second child on. */
+.brand > * + * {
+  margin-left: 12px;
+}
+.wordmark {
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  color: var(--cream);
+}
+.wordmark span {
+  color: var(--glow);
+}
+.signin .tv-hero {
+  font-size: 64px;
+  line-height: 70px;
+  max-width: 860px;
+  margin: 0 0 32px;
+}
+.signin .pair {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.signin .steps {
+  max-width: 860px;
+}
+.signin .code {
+  font-size: 104px;
+  line-height: 110px;
+  margin: 32px 0;
+}
+.waiting {
+  display: flex;
+  align-items: center;
+}
+.waiting .dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--glow);
+  margin-right: 16px;
+  flex: none;
+}
+.qrbox {
+  flex: none;
+  margin: 0 104px 0 64px;
+}
+.signin .pair .qrbox svg {
+  display: block;
+  margin: 0;
+  padding: 30px;
+  background: #fff;
+  border-radius: 28px;
+  box-shadow: 0 0 120px 20px rgba(246, 182, 72, 0.18);
+}
+/* "Anderen Server wählen" under the code, with what was found beside it (TvSignIn); D22. */
+.elsewhere {
+  display: flex;
+  align-items: center;
+  max-width: 900px;
+  margin-top: 40px;
+}
+.elsewhere button {
+  flex: none;
+  margin: 0 40px 0 0;
+}
+.elsewhere button:not(:focus) {
+  background: var(--ink-300);
+}
+.elsewhere p {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+}
+/* The start screen (D23, D28): servers the quiet sweep found above the address field. */
+.start {
+  max-width: 1200px;
+}
+.start .error {
+  color: var(--glow);
+  font-weight: 700;
+}
+.start .found {
+  min-height: 72px;
+  margin: 24px 0 32px;
+}
+.start .found .suggest {
+  display: block;
+  margin: 0 0 16px;
+  text-align: left;
+}
+.start .over {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sand);
+}
+.start form {
+  display: flex;
+  align-items: flex-end;
+}
+.start input {
+  width: 720px;
+  margin: 0 24px 0 0;
+  font-size: 30px;
+}
+.start .hint {
+  max-width: 1000px;
+  margin-top: 32px;
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--sand);
+}

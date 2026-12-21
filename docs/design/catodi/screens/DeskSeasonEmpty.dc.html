@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Series · desktop, angekündigte Staffel ohne Folgen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/catodi/tokens.css">
+<link rel="stylesheet" href="ds/catodi/components/bundle.css">
+<link rel="stylesheet" href="placeholder-art.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr desk" style="width: 1440px; height: 470px; position: relative; overflow: hidden">
+<header class="topnav" style="box-shadow: inset 0 -1px 0 var(--line)">
+<a href="Main.dc.html" class="row g10" aria-label="Catodi, Start">
+<svg viewBox="14 7 72 90" width="26" height="33" aria-hidden="true"><path d="M30 34 L32 14 L44 25 Q50 23.5 56 25 L68 14 L70 34 Q72 56 50 56 Q28 56 30 34 Z" fill="#F6ECDD" stroke="#F6ECDD" stroke-width="3" stroke-linejoin="round"></path><ellipse cx="42" cy="35" rx="3" ry="4" fill="#1E1206"></ellipse><ellipse cx="58" cy="35" rx="3" ry="4" fill="#1E1206"></ellipse><rect x="20" y="44" width="60" height="48" rx="10" fill="#16110D" stroke="#F6ECDD" stroke-width="5"></rect><path d="M34 51 Q50 48.5 66 51 Q72 51 72 57 Q74.5 67.5 72 78 Q72 84 66 84 Q50 86.5 34 84 Q28 84 28 78 Q25.5 67.5 28 57 Q28 51 34 51 Z" fill="#F6B648"></path></svg>
+<span class="wordmark" style="font-size: 24px"><span>Cat</span>odi</span>
+</a>
+<nav class="tabs" aria-label="Mediathek">
+<a href="Main.dc.html">Start</a>
+<a href="#">Filme</a>
+<a href="#" class="on" aria-current="page">Serien</a>
+<a href="#">Listen</a>
+</nav>
+<div class="grow"></div>
+<button type="button" class="btn icon glass" aria-label="Suchen"><span class="i i-search"></span></button>
+<a href="#" class="btn glass">Wünsche <span class="badge count">2</span></a>
+<button type="button" class="avatar" aria-label="Max: Profil und Einstellungen">M</button>
+</header>
+<main class="col g20" style="padding: 36px 48px 0">
+<div class="row g16 ae"><h1 class="t1" style="font-size: 36px">Wednesday</h1><span class="sand" style="padding-bottom: 6px">2022 · Serie · 3 Staffeln</span><div class="grow"></div><button type="button" class="btn primary"><span class="i i-play"></span>Weiterschauen · S2 · F5</button></div>
+<div class="seg" role="tablist" style="align-self: flex-start"><button type="button">Staffel 1</button><button type="button">Staffel 2</button><button type="button" class="on">Staffel 3</button></div>
+<div class="row g20" style="padding: 28px; border-radius: 18px; background: var(--ink-100); align-items: center">
+<span class="i i-xl i-history glow"></span>
+<div class="col g4 grow"><span class="t3">Staffel 3 ist angekündigt, aber noch nicht erschienen</span><span class="sand">8 Folgen erwartet · ab 6. August 2027. Wenn du sie wünschst, holt Catodi die Folgen, sobald sie erscheinen.</span></div>
+<button type="button" class="btn outline">Staffel 3 wünschen</button></div>
+<p class="cap dust">Regel: Eine Staffel ohne Folgen bekommt immer einen Satz, warum (angekündigt · nicht in der Mediathek · Dateien fehlen). Der Abspielknopf oben hängt nie an der gewählten Staffel.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":470}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
