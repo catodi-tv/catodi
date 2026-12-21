@@ -187,6 +187,8 @@ export const playbackModule = defineModule<OpenAPIHono, Playback>({
     workers.steer((s) => p.steerHeld(s));
     workers.busy(() => p.playing());
     workers.selftestSources(() => p.selftestSources());
+    // A worker that starts with the media folder mounted now finds the files the last one could not.
+    workers.onRegistered(() => files.retryUnreadable("system", "probe.file-not-found"));
     // Probes queue the keyframe index, which is stored; a failed live job ends its session (spec.md).
     ctx.need(eventsModule).onEvent((e) => {
       if (e.type === "job.finished" && e.subject)

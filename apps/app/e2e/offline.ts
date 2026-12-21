@@ -104,7 +104,7 @@ try {
   await ab("anna", "open", url("/browse/movie"));
   await see("anna", "Paper Lanterns");
   await ab("anna", "find", "text", "Paper Lanterns", "click");
-  await ab("anna", "wait", `[aria-label="${en.titleLanguages}"]`); // the language table (W6.2)
+  await ab("anna", "wait", `[aria-label="${en.titleAudio}"]`); // the language list
   // The German copy: the sheet then defaults to its sound (the web build takes one track).
   await choose("anna", "radio", "Deutsch");
   await see("anna", en.dlTile);

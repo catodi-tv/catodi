@@ -4,6 +4,7 @@
 // writes, framing in sse.ts) with the session as `Authorization: Bearer`, and reconnect with a growing pause.
 import { useEffect, useRef } from "react";
 import { authHeaders, isWeb, serverBase } from "./server.ts";
+import { useSession } from "./session.tsx";
 import { parseSse } from "./sse.ts";
 
 export type Event = { type: string; subject: string; data: unknown };
@@ -166,13 +167,17 @@ function bind(type: string) {
   });
 }
 
-/** Calls `fn` for every event of `types` while mounted (and `on`). */
+/**
+ * Calls `fn` for every event of `types` while mounted (and `on`) and someone is signed in: the stream answers anyone
+ * else 401, over and over (the setup and sign-in pages sit in the same shell as the rest).
+ */
 export function useEvents(types: readonly string[], fn: (e: Event) => void, on = true) {
+  const open = !!useSession().me && on;
   const latest = useRef(fn);
   latest.current = fn;
   const key = types.join(",");
   useEffect(() => {
-    if (!on || (isWeb && typeof EventSource === "undefined")) return;
+    if (!open || (isWeb && typeof EventSource === "undefined")) return;
     const l: Listener = { types: key.split(","), fn: (e) => latest.current(e) };
     listeners.add(l);
     if (!source) {
@@ -189,5 +194,5 @@ export function useEvents(types: readonly string[], fn: (e: Event) => void, on =
         source = null;
       }
     };
-  }, [key, on]);
+  }, [key, open]);
 }

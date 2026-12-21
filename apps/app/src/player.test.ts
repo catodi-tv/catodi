@@ -1,7 +1,9 @@
 // The player's pure parts (W3.7): the device probes, WebVTT cues, times, trickplay frames, the event log, the copy
 // to open. The device profiles are checked against the contract's schema, so the server takes what we send.
+
 import { expect, test } from "bun:test";
 import { playback } from "@catodi/contract";
+import { version } from "../package.json";
 import {
   activeMarker,
   appBuild,
@@ -1184,7 +1186,7 @@ test("appBuild: the native build number first, else the web bundle's commit, els
     appVersion: "0.0.2",
     appBuild: "202612061755",
   });
-  expect(appBuild(null, "4c267cf1a2b3")).toEqual({ appVersion: "0.9.0", appBuild: "4c267cf1a2b3" });
+  expect(appBuild(null, "4c267cf1a2b3")).toEqual({ appVersion: version, appBuild: "4c267cf1a2b3" });
   expect(appBuild(null, undefined).appBuild).toBe("dev");
 });
 

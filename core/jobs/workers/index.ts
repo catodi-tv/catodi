@@ -45,7 +45,7 @@ import {
   TrickplayResult,
 } from "@catodi/transcode";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, eq, gt, inArray, lt, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, notInArray, or, type SQL, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { BACKGROUND, type Claim, type Jobs, jobErrors, jobsModule } from "../index.ts";
@@ -214,7 +214,7 @@ export function createWorkers(deps: {
   db: Db;
   /** Where approvals and revocations are recorded. */
   audit: Pick<Audit, "record">;
-  jobs: Pick<Jobs, "claim" | "heartbeat" | "complete" | "fail" | "enqueue" | "release">;
+  jobs: Pick<Jobs, "claim" | "heartbeat" | "complete" | "fail" | "enqueue" | "release" | "cancel">;
   events: Pick<Events, "onEvent">;
   log: Logger;
   data: string;
@@ -242,6 +242,7 @@ export function createWorkers(deps: {
   /** Each worker's memory use of its container limit from its newest claim (`ClaimRequest.memoryPct`). */
   const memoryPct = new Map<string, number>();
   let sourcesFn: SelftestSources | undefined;
+  let registeredFn: (() => Promise<unknown>) | undefined;
 
   /** The token row behind `Authorization: Bearer ctk_w_…`, or 401. */
   async function auth(header: string | undefined) {
@@ -320,6 +321,36 @@ export function createWorkers(deps: {
         .set({ capabilities: { ...caps, ...(tonemap.length ? { tonemap } : {}) } })
         .where(eq(worker.id, wk));
     });
+  }
+
+  /**
+   * Drops the rows a recreated built-in container left behind (a new hostname, so a new name): on the join token,
+   * quiet for two long polls, and last seen before `w` first registered. An enrolled worker's row stays. One dropped
+   * by mistake (it was only away) gets 404 at its next call and registers again.
+   */
+  async function dropReplaced(w: typeof worker.$inferSelect) {
+    if (!w.sameHost) return;
+    const gone = await db.db
+      .delete(worker)
+      .where(
+        and(
+          eq(worker.tokenHash, w.tokenHash),
+          eq(worker.sameHost, true),
+          lt(worker.lastSeenAt, w.registeredAt),
+          lt(worker.lastSeenAt, at(-2 * longPollMs)),
+          polls.size ? notInArray(worker.id, [...polls.keys()]) : undefined,
+        ),
+      )
+      .returning({ id: worker.id });
+    if (!gone.length) return;
+    const ids = gone.map((g) => g.id);
+    deps.log("info", "dropped workers this one replaced", { workerId: w.id, dropped: ids });
+    // Their self-tests are pinned to them: nobody else would ever run them.
+    const pinned = await db.db
+      .select({ id: job.id })
+      .from(job)
+      .where(and(eq(job.kind, SELFTEST), inArray(job.dedupeKey, ids), inArray(job.state, ["queued", "running"])));
+    for (const p of pinned) await jobs.cancel(p.id);
   }
 
   return {
@@ -493,6 +524,7 @@ export function createWorkers(deps: {
       const wk = row?.id ?? "";
       // A new worker, or new ffmpeg or driver: prove the golden set again.
       if (!old || old.ffmpeg !== sent.ffmpeg || old.driver !== sent.driver) await queueSelftest(wk, sent.kinds);
+      void registeredFn?.().catch((err) => deps.log("warn", "worker registration hook failed", { err }));
       return { workerId: wk, protocol: PROTOCOL };
     },
 
@@ -504,6 +536,7 @@ export function createWorkers(deps: {
       given?: AbortSignal,
     ): Promise<z.infer<typeof ClaimedJob> | null> {
       const w = await own(tokenHash, wk);
+      await dropReplaced(w);
       if (body.parallel) parallel.set(wk, body.parallel as Record<string, number>);
       if (body.memoryPct !== undefined) memoryPct.set(wk, body.memoryPct);
       // One poll per worker: a new one ends the one before (its worker gave up on it, maybe before the server saw
@@ -684,6 +717,11 @@ export function createWorkers(deps: {
     /** Set once at start by `video.playback`: true while a playback session is open; background jobs wait meanwhile. */
     busy(fn: () => Promise<boolean>) {
       busyFn = fn;
+    },
+
+    /** Set once at start by `video.playback`: runs after every registration (files no worker found are read again). */
+    onRegistered(fn: () => Promise<unknown>) {
+      registeredFn = fn;
     },
 
     async list() {

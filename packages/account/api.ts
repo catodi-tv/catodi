@@ -19,9 +19,10 @@ export class ApiError extends Error {
 /**
  * The i18n key for an error: its code (packages/i18n has a message for every code a person can meet). Nothing
  * answering, or an answer without a code (a proxy's or gateway's page), is `network`; the generic message is left
- * for a code only a newer server knows.
+ * for a code only a newer server knows. A file the worker cannot find says so (`playback.unreadable` names why).
  */
 export function errorKey(e: unknown): Key {
+  if (e instanceof ApiError && e.params.code === "probe.file-not-found") return "probe.file-not-found";
   const code = e instanceof ApiError && e.code !== "http" ? e.code : "network";
   return code in strings.en ? (code as Key) : "errorGeneric";
 }

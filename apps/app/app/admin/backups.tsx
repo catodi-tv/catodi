@@ -6,7 +6,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { AdminPage } from "../../src/admin-ui";
 import { api, call } from "../../src/api";
-import { useAction, useLoad } from "../../src/hooks";
+import { useAction, useBackupNow, useLoad } from "../../src/hooks";
 import { t, when } from "../../src/i18n";
 
 const KEEP = [3, 7, 14, 30] as const;
@@ -14,18 +14,13 @@ const KEEP = [3, 7, 14, 30] as const;
 export default function Backups() {
   const list = useLoad(() => call(api().GET("/api/v1/backups")), []);
   const [open, setOpen] = useState<string | null>(null);
-  const [started, setStarted] = useState(false);
   const act = useAction();
+  const backup = useBackupNow(list.reload);
   const b = list.data;
   const set = (values: Record<string, unknown>) =>
     act.run(async () => {
       await call(api().PATCH("/api/v1/settings", { body: { values } }));
       list.reload();
-    });
-  const now = () =>
-    act.run(async () => {
-      await call(api().POST("/api/v1/backups"));
-      setStarted(true);
     });
 
   return (
@@ -33,9 +28,9 @@ export default function Backups() {
       title={t("adminBackups")}
       subtitle={b ? t("backupsFolder", { folder: b.folder }) : null}
       loading={!b && !list.error}
-      action={<Button label={t("backupNow")} onPress={now} primary disabled={act.busy} />}
+      action={<Button label={t("backupNow")} onPress={() => act.run(backup.start)} primary disabled={act.busy} />}
     >
-      {started ? <Notice text={t("backupStarted")} /> : null}
+      <Notice text={backup.note} danger={backup.failed} />
       {b ? (
         <View style={styles.schedule}>
           <Choice<"daily" | "weekly">
@@ -55,7 +50,7 @@ export default function Backups() {
           />
         </View>
       ) : null}
-      {b && !b.files.length ? <Empty title={t("backupNone")} body={t("backupStarted")} /> : null}
+      {b && !b.files.length ? <Empty title={t("backupNone")} /> : null}
       {b?.files.length ? (
         <View style={{ gap: 8 }}>
           {b.files.map((f) => (

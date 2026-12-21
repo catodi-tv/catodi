@@ -37,7 +37,7 @@ Each app's route file reads its parameters and mounts the screen.
 | `Setup` | `/setup` | First run; the product passes how it offers its first libraries (`Libraries`). |
 | `ConsentPage` | `/oauth/consent` | OAuth consent; the sign-in first when signed out. |
 | `Approve` | `/approve/<ap>` | Tier 2 approvals; `OnceLink` for a link shown once. |
-| `NewAgent`, `AgentList` | settings, admin | Agent tokens; a new one is shown once with Copy, this server's `/mcp` address and a ready MCP config (`mcpSetup`). |
+| `NewAgent`, `AgentList` | settings, admin | Agent tokens; a new one is shown once with Copy (`copyText`: also on plain http, where `navigator.clipboard` is missing), this server's `/mcp` address and a ready MCP config (`mcpSetup`). |
 | `useSecurity` | settings | Two-step and the OIDC link; each app draws it. |
 | `DeleteAccount`, `canDeleteAccount` | settings, last section | Delete account (APP-54): the warning (this server only, cannot be undone), the link step-up (code field, or `SignIn again` over the page), then signed out to the start screen. Each app draws the section around it; hidden for a locked account and on a kids profile. |
 

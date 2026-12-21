@@ -34,10 +34,11 @@ export function call<T>(
 
 /**
  * The i18n key for a refused call: its code (packages/i18n has a message for every code a person can meet); nothing
- * answering, or an answer without a known code, is `network`.
+ * answering, or an answer without a known code, is `network`. The app's twin is packages/account/api.ts.
  */
 export const errorKey = (e: unknown): Key => {
-  const code = e ? (e as ApiError).code : "";
+  const { code, params } = (e || {}) as Partial<ApiError>;
+  if (params && params.code === "probe.file-not-found") return "probe.file-not-found";
   return typeof code === "string" && code in strings.en ? (code as Key) : "network";
 };
 

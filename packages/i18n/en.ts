@@ -1087,6 +1087,7 @@ export const en = {
   healthLibraryLine:
     "Files: {{files}} · missing: {{missing}} · unmatched: {{unmatched}} · unreadable: {{probeFailed}} · duplicates: {{duplicates}} · with several versions: {{versions}}",
   "probe.unreadable": "The file could not be read; it may be damaged or not a video.",
+  "probe.file-not-found": "The worker cannot find this file. Check that the media folder is mounted in the worker too.",
   dupSameHint: "Catodi only reads your media. If you do not need one of these files, remove it in your file manager.",
   deviceSignedOut: "Device signed out.",
   serverDownBody: "Check that you are on the same network.",
@@ -1520,6 +1521,7 @@ export const en = {
   personPhoto: "Photo: {{name}}",
   linkCopied: "Link copied.",
   copied: "Copied.",
+  copyFailed: "Could not copy. Select the text and copy it yourself.",
   quickTitle: "Quick search",
   quickPlaceholder: "Titles, people or pages",
   quickRecent: "Recently watched",

@@ -22,11 +22,12 @@ import { languages } from "@catodi/i18n";
 import { languageName } from "@catodi/lang/streams";
 import { Button, Check, Choice, Field, Notice, Row, Section, space, type } from "@catodi/ui-core";
 import { type ReactNode, useState } from "react";
-import { Share, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { CopyButton } from "./approve.tsx";
 import { byProduct, config } from "./config.ts";
 import { useAction, useLoad, useStepUp } from "./hooks.tsx";
 import { t } from "./i18n.ts";
-import { api, isWeb } from "./server.ts";
+import { api } from "./server.ts";
 import { useSession } from "./session.tsx";
 import { SignIn } from "./sign-in.tsx";
 
@@ -254,14 +255,6 @@ function TargetFormView({
       await call(api().DELETE("/api/v1/request-targets/{tg}", { params: { path: { tg: target.id } } }));
       back();
     });
-  const copy = (url: string) => {
-    if (isWeb && navigator.clipboard)
-      void navigator.clipboard.writeText(url).then(
-        () => setDone(t("targetCopied")),
-        () => {},
-      );
-    else void Share.share({ message: url }).catch(() => {});
-  };
 
   const langs = [...new Set([...languages, ...libraries.flatMap((l) => (l.language ? [l.language] : []))])];
   const urlChanged = !!target && f.url.trim() !== c?.url;
@@ -372,7 +365,7 @@ function TargetFormView({
               </Text>
               <Text style={type.meta}>{t("targetHookHint")}</Text>
               <Buttons>
-                <Button label={t("targetCopy")} icon="copy" onPress={() => copy(c.hookUrl)} variant="outline" />
+                <CopyButton text={c.hookUrl} label={t("targetCopy")} done={t("targetCopied")} />
               </Buttons>
               <Field
                 label={t("targetHookBase")}

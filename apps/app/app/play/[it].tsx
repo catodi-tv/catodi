@@ -4,6 +4,7 @@
 // trickplay on hover), sound and subtitle Menus grouped by the profile's languages with the audio offset Stepper,
 // why it plays like this, the skip button while a marker runs, the next-episode card, a heartbeat that feeds play
 // state and the report, and the error screen over the dimmed last frame. No cat here (principle 8).
+import { copyText } from "@catodi/account-ui";
 import type { Schemas } from "@catodi/client";
 import {
   createRun,
@@ -731,7 +732,7 @@ export function Playing(p: {
   const [phase, setPhase] = useState<Phase>("starting");
   const [failure, setFailure] = useState<Failure>({ code: "", lines: [], kept: false });
   const [reporting, setReporting] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
   const [from, setFrom] = useState(p.startMs);
   const [pos, setPos] = useState(p.startMs);
   const [playing, setPlaying] = useState(false);
@@ -2031,14 +2032,7 @@ export function Playing(p: {
     session ? [t(modeKey[session.mode]), ...session.reasons.map((r) => r.code)].join(" · ") : null,
     ps ? `session ${ps}` : null,
   ].filter((x): x is string => !!x);
-  const copyDetails =
-    isWeb && typeof navigator !== "undefined" && navigator.clipboard
-      ? () =>
-          void navigator.clipboard.writeText(details.join("\n")).then(
-            () => setCopied(true),
-            () => {},
-          )
-      : undefined;
+  const copyDetails = isWeb ? () => void copyText(details.join("\n")).then(setCopied) : undefined;
 
   return (
     <PlayerRoot
@@ -2564,7 +2558,7 @@ export function Playing(p: {
             phase === "error"
               ? {
                   label: t("playerErrorDetails"),
-                  lines: copied ? [...details, t("playerErrorCopied")] : details,
+                  lines: copied === null ? details : [...details, t(copied ? "playerErrorCopied" : "copyFailed")],
                   copy: copyDetails ? { label: t("playerErrorCopy"), onPress: copyDetails } : undefined,
                 }
               : undefined

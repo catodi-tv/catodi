@@ -85,6 +85,9 @@ after an answer asked for it, the running tool's capture. A 404 or 409 on any at
 job to someone else: the worker stops the tool and sends nothing more for that attempt. On SIGTERM running attempts
 fail as retryable `worker.stopping`.
 
+After a failed server call the worker registers again before its next claim, so the server answers at once and the log
+says `reconnected to the server` (a claim alone could wait out a 25 s long poll first).
+
 - **Answers.** `cancel` kills the tool (SIGKILL, after a capture asked for is sent): a parked live job resumes from
   its folder, which must hold no cut-short segment. `throttle: true` pauses it (SIGSTOP), `false` resumes it. `restartAt: n`
   kills ffmpeg (SIGKILL: a polite stop would name the cut-short segment as whole) and starts it again at segment `n` in the same folder (segments already written stay). `capture` asks
@@ -148,7 +151,7 @@ fail as retryable `worker.stopping`.
 
 | Kind | Does | Fails as |
 |---|---|---|
-| `probe` | ffprobe JSON → `ProbeResult` | `probe.unreadable` (retryable only when killed) |
+| `probe` | ffprobe JSON → `ProbeResult` | `probe.unreadable` (retryable only when killed); `probe.file-not-found` when ffprobe says "No such file or directory" |
 | `keyframes` | The container index (MKV Cues; MP4 stss with stts, ctts and the edit list), read alone (well under 1 MB), when it passes `trustIndex`: the duration known, every gap at most 12 s (to the end too) and exactly the packet scan's list in a 10 s window at the start and, from a minute long, one in the middle → `KeyframesResult`, keyframe times in ms from the container's start. Otherwise (no Cues, fragmented MP4, sample groups, other containers) `{ timesMs: [], needsScan: true }`, and the server queues `keyframes-scan` | `keyframes.unreadable` (retryable only when killed) |
 | `keyframes-scan` | ffprobe of the first video stream's packets over the whole file (no decoding) → `KeyframesResult` | `keyframes.unreadable` (retryable only when killed) |
 | `live` | `buildArgv` → CMAF/fMP4 (or TS) HLS segments, `init.mp4` | `transcode.unsupported` (the backend refuses on purpose), `transcode.ffmpeg-failed`; neither retryable |

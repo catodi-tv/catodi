@@ -9,6 +9,7 @@ export * from "./code-sign-in.tsx";
 export * from "./config.ts";
 export * from "./connect.tsx";
 export * from "./consent.tsx";
+export * from "./copy.ts";
 export * from "./delete-account.tsx";
 export * from "./hooks.tsx";
 export * from "./i18n.ts";

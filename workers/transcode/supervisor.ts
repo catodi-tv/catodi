@@ -253,6 +253,8 @@ export function createSupervisor(o: SupervisorOptions) {
   let liveOnly = !!o.liveOnly;
   /** The capabilities changed since the server saw them. */
   let stale = false;
+  /** The last call failed: the loop registers again, so the first answer comes at once and not after a long poll. */
+  let down = false;
   const tuner = createTuner({
     cpus: o.env.threads ?? availableParallelism(),
     kinds: o.capabilities.kinds,
@@ -675,11 +677,13 @@ export function createSupervisor(o: SupervisorOptions) {
       while (!o.signal.aborted) {
         try {
           if (!token) await findToken();
-          if (!workerId || stale) {
+          if (!workerId || stale || down) {
             const sent = o.capabilities;
             await register();
             // Only once the server took them: a refused registration tries again with the new ones.
             if (o.capabilities === sent) stale = false;
+            if (down) o.log("info", "reconnected to the server");
+            down = false;
           }
           // A fresh reading before every claim: two small reads, and the claim weighs what runs now.
           look();
@@ -719,6 +723,7 @@ export function createSupervisor(o: SupervisorOptions) {
           launch(job);
         } catch (err) {
           if (o.signal.aborted) break;
+          down = true;
           o.log("warn", "server call failed; retrying", { err: String(err) });
           await Bun.sleep(retryMs);
         }

@@ -43,7 +43,7 @@ RUN mkdir -p /etc/catodi && printf '%s' '{"file_format_version":"1.0.1","ICD":{"
 RUN useradd -u 1000 -m catodi && mkdir /data /cache && chown catodi:catodi /data /cache
 COPY --from=ffmpeg /opt/ffmpeg /opt/ffmpeg
 COPY workers/transcode/ffmpeg-SOURCE.txt /opt/ffmpeg/SOURCE.txt
-LABEL tv.catodi.ffmpeg.source="https://github.com/catodi-tv/catodi/releases/download/ffmpeg-source-n8.1.3-27-g8dca1586f4-linux64-gpl-shared-8.1/"
+LABEL tv.catodi.ffmpeg.source="https://github.com/catodi-tv/catodi/releases#n8.1.3-27-g8dca1586f4-linux64-gpl-shared-8.1"
 COPY --from=binary /out/catodi-worker /usr/local/bin/catodi-worker
 ENV PATH=/opt/ffmpeg/bin:$PATH LD_LIBRARY_PATH=/opt/ffmpeg/lib \
   NVIDIA_DRIVER_CAPABILITIES=compute,video,utility,graphics VK_ADD_DRIVER_FILES=/etc/catodi/nvidia-egl-icd.json

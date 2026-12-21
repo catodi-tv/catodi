@@ -125,6 +125,14 @@ test("a Blu-ray image says so, unmatched rows show the parsed name, two parts of
     .where(eq(mediaFile.id, iso?.id ?? ""));
   const failed = (await health.issues({ kind: "probe-failed", library: lb.id, limit: 10 })).items;
   expect(failed).toMatchObject([{ fileId: iso?.id, code: "probe.bluray-iso", name: "The Glow" }]);
+  // One the worker cannot find says so: its kind is not the reason.
+  await k.db.db
+    .update(mediaFile)
+    .set({ probeError: "probe.file-not-found" })
+    .where(eq(mediaFile.id, iso?.id ?? ""));
+  expect((await health.issues({ kind: "probe-failed", library: lb.id, limit: 10 })).items[0]?.code).toBe(
+    "probe.file-not-found",
+  );
   const un = (await health.issues({ kind: "unmatched", library: lb.id, limit: 10 })).items;
   expect(un.map((i) => i.name).toSorted()).toEqual([
     "Nobody Knows This (2004)",

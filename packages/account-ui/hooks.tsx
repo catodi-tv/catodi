@@ -1,10 +1,11 @@
 // The hooks every account screen uses, the same in both apps: load data, run an action with a busy flag and a
 // translated error, "Confirm it's you", and the one-time value of a link's fragment.
-import { attempt, errorKey, fragment, type Need } from "@catodi/account";
+import { attempt, call, errorKey, fragment, jobLine, type Need } from "@catodi/account";
 import { Button, Field, Notice } from "@catodi/ui-core";
 import { createContext, type DependencyList, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { t } from "./i18n.ts";
-import { isWeb } from "./server.ts";
+import { useEvents } from "./events.ts";
+import { lang, t } from "./i18n.ts";
+import { api, isWeb } from "./server.ts";
 import { useSession } from "./session.tsx";
 
 /**
@@ -62,6 +63,30 @@ export function useAction() {
     }
   }, []);
   return { busy, error, setError, run };
+}
+
+/**
+ * "Back up now" (Admin → Backups): `start` queues it, `reload` reads the list again when its job ended. `note` says it
+ * runs, then why it failed (`failed`); nothing once the list shows it.
+ */
+export function useBackupNow(reload: () => void) {
+  const job = useRef<string | null>(null);
+  const [state, setState] = useState<{ note: string | null; failed: boolean }>({ note: null, failed: false });
+  useEvents(["job.finished"], (e) => {
+    if (e.subject !== job.current) return;
+    const end = e.data as { state: string; error?: string };
+    const failed = end.state === "failed";
+    const row = { ...end, error: end.error ?? null, progress: null, startedAt: null };
+    setState({ note: failed ? jobLine(row, Date.now(), lang()) : null, failed });
+    reload();
+  });
+  const start = async () => {
+    job.current = (await call(api().POST("/api/v1/backups"))).jobId;
+    setState({ note: t("backupStarted"), failed: false });
+    // One that ended before its ID was here is in the list already.
+    reload();
+  };
+  return { ...state, start };
 }
 
 /** The sign-in form over a page (link step-up need "sign-in"): done once the server confirmed it, or cancelled. */

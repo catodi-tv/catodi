@@ -42,11 +42,12 @@ the duplicate classes read audio languages, and core must not read product table
   folder offered.
 - **Suggestions** (W5.0a; in both folder answers, `suggestions`): the libraries the picker ticks. A candidate is a
   folder no library holds (nor holds a folder in or around it) whose name is made only of language and kind words
-  (`de`, `Filme (DE)`, `english-shows`, `movies` inside a language folder) and carries no four-digit year, so a
+  (`de`, `Filme (DE)`, `english-shows`, `films`, `movies` inside a language folder) and carries no four-digit year, so a
   title such as `It (2017)` never counts; a candidate holding another candidate is dropped (`de` when `de/movies`
-  is offered). The kind comes from the nearest folder name with a kind word (`movies movie films film filme kino
-  cinema peliculas` → movies; `tv series serie serien shows show telefilm` → tv). Candidates with the same kind
-  and language are one library across roots (`movies-nas/de` + `movies-one18T/de` = `Movies · de`); a candidate of
+  is offered). The kind comes from the nearest folder name with a kind word (`movies movie films film filme
+  spielfilme kino cine cinema pelicula peliculas` → movies; `tv series serie serien fernsehserien shows show tvshows
+  tvseries telefilm` → tv; case and accents do not matter). Candidates with the same kind
+  and language are one library across roots (`movies-nas/de` + `movies-one18T/de` = `Movies · de`; `films` alone = `Movies`, no language); a candidate of
   unknown kind is its own library named by its path below the root. Names are unique (case-insensitive), also
   against the existing libraries (`Movies · de 2`). The apps show the kind and language in the person's words
   ("Filme · Deutsch"). `trash`, `scripts`, parents and hidden folders are never suggested; they stay pickable by
@@ -150,7 +151,8 @@ the folders, so `scanSummary` keeps showing the last full scan.
 - The worker completes it with a `ProbeResult`; core/files stores `container`, `durationMs`, `bitrateKbps` and the
   streams, sets `probedAt`, and calls `onScanned` for the library (at most once per 10 s per library, so a scan of
   500 new files does not place them 500 times).
-- A probe that fails for good (`probe.unreadable`, or the file vanished) sets `probeError`; the file counts as
+- A probe that fails for good (`probe.unreadable`; `probe.file-not-found` when the worker has no such file, mostly a
+  media folder not mounted in its container, read again by itself when a worker registers) sets `probeError`; the file counts as
   unreadable in the summary and stays playable-unknown. An `.iso` keeps whatever ffprobe can say (often nothing).
 - Stream language: `packages/lang` `baseCode(tag)`; `und`, `mul`, `zxx` and anything unknown → null.
   `hearingImpaired` comes from the stream's disposition, and also from a title or file name with `SDH` or `CC`.

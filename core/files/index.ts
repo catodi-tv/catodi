@@ -66,8 +66,9 @@ export type Files = {
   /** Queues a scan of the library, or returns the one queued or running. `by` is `us_…`, `ag_…` or `system`. */
   scan(libraryId: string, by: string): Promise<ScanSummary>;
   scanSummary(libraryId: string): Promise<ScanSummary>;
-  /** Clears every present file's "could not be read" mark and scans the libraries that had some; the count read again. */
-  retryUnreadable(by: string): Promise<number>;
+  /** Clears every present file's "could not be read" mark and scans the libraries that had some; the count read again.
+   *  `code`: only the files that failed with it. */
+  retryUnreadable(by: string, code?: string): Promise<number>;
   /** Called after every finished scan, and after a probe changed a file's streams (the product matches then). */
   onScanned(fn: (libraryId: string) => Promise<void>): void;
   /** The extensions scans pick up instead of the video ones; Catodi Music passes `AUDIO` at start (spec "Walk"). */
@@ -200,7 +201,7 @@ export const filesModule = defineModule<OpenAPIHono, Files>({
       create: lib.create,
       scan: (id, by) => sc.scan(id, by),
       scanSummary: (id) => sc.scanSummary(id),
-      retryUnreadable: (by) => sc.retryUnreadable(by),
+      retryUnreadable: (by, code) => sc.retryUnreadable(by, code),
       onScanned: (fn) => sc.onScanned(fn),
       useExtensions: sc.useExtensions,
       unplaced: sc.unplaced,

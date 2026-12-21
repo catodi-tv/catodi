@@ -3,7 +3,7 @@
 // so Restore shows the one command.
 
 import { bytesText, restoreCommand } from "@catodi/account";
-import { SourceLinks } from "@catodi/account-ui";
+import { SourceLinks, useBackupNow } from "@catodi/account-ui";
 import { Button, Choice, color, Notice, radius, space, type } from "@catodi/ui-core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -20,14 +20,16 @@ export function Backups() {
   const [open, setOpen] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const b = list.data;
-  const run = async (fn: () => Promise<unknown>, ok?: string) => {
+  const reload = () => void qc.invalidateQueries({ queryKey: ["admin", "backups"] });
+  const backup = useBackupNow(reload);
+  const run = async (fn: () => Promise<unknown>) => {
     try {
       await fn();
-      setNote(ok ?? null);
+      setNote(null);
     } catch (e) {
       setNote(t(errorKey(e)));
     }
-    qc.invalidateQueries({ queryKey: ["admin", "backups"] });
+    reload();
   };
   const set = (values: Record<string, unknown>) =>
     run(() => call(api().PATCH("/api/v1/settings", { body: { values } })));
@@ -36,13 +38,7 @@ export function Backups() {
       <Head
         title={t("adminBackups")}
         note={b ? t("backupsFolder", { folder: b.folder }) : undefined}
-        end={
-          <Button
-            label={t("backupNow")}
-            variant="outline"
-            onPress={() => run(() => call(api().POST("/api/v1/backups")), t("backupStarted"))}
-          />
-        }
+        end={<Button label={t("backupNow")} variant="outline" onPress={() => run(backup.start)} />}
       />
       {b ? (
         <>
@@ -87,7 +83,7 @@ export function Backups() {
           ))}
         </>
       ) : null}
-      <Notice text={note ?? (list.error ? t(errorKey(list.error)) : null)} />
+      <Notice text={note ?? backup.note ?? (list.error ? t(errorKey(list.error)) : null)} />
     </View>
   );
 }
@@ -97,7 +93,13 @@ export function About() {
   return (
     <View style={styles.group}>
       <Head title={t("adminAbout")} />
-      {server.data ? <Text style={type.body}>{t("aboutServer", { version: server.data.version })}</Text> : null}
+      {server.data ? (
+        // The build's commit tells two builds of one version apart, as on the video app's About page.
+        <View>
+          <Text style={type.body}>{t("aboutServer", { version: server.data.version })}</Text>
+          <Text style={type.meta}>{t("aboutBuild", { commit: server.data.commit })}</Text>
+        </View>
+      ) : null}
       <Text style={type.body}>{t("aboutApp", { version: deviceInput().appVersion })}</Text>
       <Text style={[type.meta, { color: color.dust }]}>{t("aboutLicencesBody")}</Text>
       <SourceLinks />

@@ -315,6 +315,9 @@ test("setup: the code is in one warning line; wrong codes look the same and are 
 
   const methods = await json(await call("GET", "/api/v1/auth/methods"));
   expect(methods.setupNeeded).toBe(true);
+  // A character outside the code's alphabet (an O for a 0) is a wrong code too, not "something does not fit".
+  const typo = await call("POST", "/api/v1/setup/folders", { body: { code: "OIL-U!" }, ip: "192.0.2.8" });
+  expect([typo.status, (await json(typo)).code]).toEqual([401, "setup.code-invalid"]);
   const folders = await call("POST", "/api/v1/setup/folders", { body: { code: code.toUpperCase() } });
   expect(await json(folders)).toEqual({
     items: [{ path: "/media/de", language: "de", libraryId: null }],

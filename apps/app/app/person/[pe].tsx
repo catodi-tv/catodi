@@ -3,6 +3,7 @@
 // role under each (chips Alle · Filme · Serien when both kinds are there); "Nicht in der Mediathek" from TMDB with a
 // Wünschen button for people who may request (cards on desktop, a list on phone); the TMDB notice. Desktop sits under
 // the shell's Back bar, phone has Back and Teilen at the shared place. `p` plays all (src/quick-ui.tsx).
+import { copyText } from "@catodi/account-ui";
 import type { Schemas } from "@catodi/client";
 import { nextUp, playTarget, queueParams } from "@catodi/client/playback";
 import {
@@ -95,11 +96,7 @@ export default function PersonPage() {
   const top = phone ? insets.top + 16 + 44 + space[2] : space[8];
   const share = () => {
     const url = isWeb ? location.href : `${serverBase()}/person/${pe}`;
-    if (isWeb && !navigator.share)
-      void navigator.clipboard?.writeText(url).then(
-        () => toast(t("linkCopied")),
-        () => toast(url),
-      );
+    if (isWeb && !navigator.share) void copyText(url).then((ok) => toast(ok ? t("linkCopied") : url));
     else void Share.share({ url, message: url }).catch(() => {});
   };
 

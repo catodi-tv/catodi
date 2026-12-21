@@ -1016,13 +1016,15 @@ export function createScanner(deps: {
 
     /**
      * Clears the "could not be read" mark of every present file and scans the libraries that had some: the scan
-     * queues their probes again. Returns how many files will be read again.
+     * queues their probes again. Returns how many files will be read again. `code`: only those that failed with it.
      */
-    async retryUnreadable(by: string): Promise<number> {
+    async retryUnreadable(by: string, code?: string): Promise<number> {
       const rows = await db.db
         .update(mediaFile)
         .set({ probeError: null })
-        .where(and(isNull(mediaFile.missingSince), isNotNull(mediaFile.probeError)))
+        .where(
+          and(isNull(mediaFile.missingSince), code ? eq(mediaFile.probeError, code) : isNotNull(mediaFile.probeError)),
+        )
         .returning({ libraryId: mediaFile.libraryId });
       for (const lb of new Set(rows.map((r) => r.libraryId))) await this.scan(lb, by);
       return rows.length;

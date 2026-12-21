@@ -3,7 +3,7 @@
 
 import { join } from "node:path";
 import { notePeer } from "@catodi/identity";
-import { createLogger, logRequest, noIndex, parseLevel, robotsTxt } from "@catodi/kernel";
+import { createLogger, logRequest, noIndex, parseLevel, robotsTxt, stopOnSignal } from "@catodi/kernel";
 import { logBuffer } from "@catodi/music";
 import { buildApp, MAX_IDLE_S } from "./app.ts";
 import { appNotFound, firstDir, webFiles } from "./web.ts";
@@ -13,7 +13,7 @@ const log = createLogger(parseLevel(process.env.LOG_LEVEL), (line) => {
   console.log(line);
   logBuffer.push(line);
 });
-const { app } = await buildApp({
+const { app, close } = await buildApp({
   env: { CATODI_MIGRATIONS: join(import.meta.dir, "migrations"), ...process.env },
   log,
 });
@@ -21,7 +21,7 @@ const { app } = await buildApp({
 const appDir = firstDir(join(import.meta.dir, "web"), join(import.meta.dir, "../../apps/music/dist"));
 const web = webFiles(appDir);
 const missing = appNotFound(appDir);
-Bun.serve({
+const server = Bun.serve({
   port: 7787,
   idleTimeout: MAX_IDLE_S,
   fetch: async (req, server) => {
@@ -36,4 +36,5 @@ Bun.serve({
     return res;
   },
 });
+stopOnSignal(server, close, log);
 log("info", "listening", { port: 7787 });

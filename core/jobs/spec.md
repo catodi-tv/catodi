@@ -60,8 +60,9 @@ These are code, not settings: no household changes them.
 `job.finished` event commits. `runDue` claims the kinds that have a `run` as `by: "server"` until nothing is due and
 runs each attempt with a heartbeat every `leaseMs / 3`. A handler's return value is stored as `result`. A throw fails
 the attempt as retryable unless the error has `retryable: false`; its `code`, when it is a string, becomes the error.
-A cancelled or lost attempt is aborted (`ctx.signal`). `stop()` aborts running attempts; they fail as retryable
-`job.interrupted` and run again after the backoff.
+A cancelled or lost attempt is aborted (`ctx.signal`). `stop()` (the server's clean stop, core/kernel spec) aborts
+running attempts; they fail as retryable `job.interrupted`, whatever they threw, and run again after the backoff. One
+that does not end in time keeps its lease and is claimed again when it runs out, as after a crash.
 
 ## Schedules
 

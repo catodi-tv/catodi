@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Catodi",
-    "version": "0.0.0"
+    "version": "1.0.0"
   },
   "components": {
     "schemas": {
@@ -13009,7 +13009,7 @@
                 "properties": {
                   "code": {
                     "type": "string",
-                    "pattern": "^[0-9a-hjkmnp-tv-zA-HJKMNP-TV-Z]{8}$"
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -13049,7 +13049,7 @@
                 "properties": {
                   "code": {
                     "type": "string",
-                    "pattern": "^[0-9a-hjkmnp-tv-zA-HJKMNP-TV-Z]{8}$"
+                    "maxLength": 100
                   },
                   "name": {
                     "type": "string",

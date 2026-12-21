@@ -8,7 +8,7 @@ import { newId } from "@catodi/ids";
 import { defineError, Problem } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
 import type { Events, Tx } from "@catodi/kernel/events";
-import { KIND_WORDS, kindOfName, languageOfName } from "@catodi/lang";
+import { fold, KIND_WORDS, kindOfName, languageOfName } from "@catodi/lang";
 
 export { kindOfName };
 
@@ -51,7 +51,7 @@ export const guessLanguage = (path: string, root: string) =>
 const inside = (child: string, parent: string) =>
   child === parent || child.startsWith(parent.endsWith(sep) ? parent : parent + sep);
 
-const words = (name: string) => name.toLowerCase().split(/\P{L}+/u);
+const words = (name: string) => fold(name).split(/\P{L}+/u);
 /**
  * A name made only of language and kind words (`de`, `Filme (DE)`, `english-shows`, `movies`), never a title's
  * (`It (2017)`, `The Italian Job`): only such folders are suggested or looked into.
@@ -100,7 +100,7 @@ export async function folderSpace(libs: { id: string; paths: string[] }[]): Prom
 
 /**
  * The libraries to offer from the folders no library holds (spec.md "Suggestions"). A candidate is a folder named
- * after a language (`movies-nas/de`), or one with a kind name inside a language folder (`de/movies`); a candidate
+ * after a language (`movies-nas/de`) or a kind (`films`, `de/movies`); a candidate
  * holding another is left out (`de` when `de/movies` is offered). Candidates of the same kind and language are one
  * library across roots; a candidate of unknown kind is its own, named by its path below the root. Folders in, around
  * or equal to an existing library's are left out; names are unique, also against the existing libraries'.
@@ -112,7 +112,7 @@ export function suggest(
 ): Suggestion[] {
   const held = libraries.flatMap((l) => l.paths);
   const cands = folders
-    .filter((f) => f.language && plain(basename(f.path)))
+    .filter((f) => (f.language || kindOfName(basename(f.path))) && plain(basename(f.path)))
     .filter((f) => !held.some((h) => inside(f.path, h) || inside(h, f.path)))
     .filter((f, _, all) => !all.some((g) => g !== f && inside(g.path, f.path)));
   const groups = new Map<string, Suggestion>();
@@ -120,7 +120,7 @@ export function suggest(
     const rel = relative(root, f.path);
     const kind = rel.split(sep).reduceRight<"movies" | "tv" | null>((k, seg) => k ?? kindOfName(seg), null);
     const key = kind ? `${kind}:${f.language}` : rel;
-    const name = kind ? `${kind === "movies" ? "Movies" : "TV"} · ${f.language}` : rel;
+    const name = kind ? [kind === "movies" ? "Movies" : "TV", f.language].filter(Boolean).join(" · ") : rel;
     const g = groups.get(key) ?? { name, kind, language: f.language, paths: [] };
     g.paths.push(f.path);
     groups.set(key, g);

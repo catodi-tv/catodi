@@ -548,7 +548,7 @@ export function createJobs(deps: {
         const e = err as { code?: unknown; retryable?: unknown } | null;
         const code = stopping ? "job.interrupted" : typeof e?.code === "string" ? e.code : "job.failed";
         if (!stopping) log("error", "job failed", { kind: c.kind, id: c.id, attempt: c.attempt, err });
-        await api.fail(c.id, c.attempt, { code, retryable: e?.retryable !== false }).catch(() => {});
+        await api.fail(c.id, c.attempt, { code, retryable: stopping || e?.retryable !== false }).catch(() => {});
       } finally {
         clearInterval(beat);
         running.delete(c.id);
@@ -599,6 +599,7 @@ export function createJobs(deps: {
     async stop() {
       stopping = true;
       for (const s of stops.splice(0)) s();
+      await draining?.catch(() => {}); // a claim under way still starts its job: abort that one too
       for (const r of running.values()) r.ctrl.abort();
       await Promise.all([...running.values()].map((r) => r.done));
     },

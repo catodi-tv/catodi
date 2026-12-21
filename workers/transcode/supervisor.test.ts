@@ -130,6 +130,28 @@ test("a remote worker clears the work folders a crash left before it claims", as
   expect(stale).toBe(false);
 });
 
+test("after a failed call it registers again at once and says once that it is back", async () => {
+  const data = mkdtempSync(join(dir, "back-"));
+  writeFileSync(join(data, OWN_TOKEN_FILE), `ctk_w_${"b".repeat(43)}\n`);
+  const { seen, fetch } = fakeServer((s, n) => {
+    if (s.path === "/api/v1/workers") return n === 2 ? json({}, 503) : json({ workerId: "wk_1", protocol: 1 }, 201);
+    if (s.path.endsWith("/claims") && n === 1) return json({}, 503); // the server stops under the long poll
+  });
+  const lines: string[] = [];
+  const base = supervisor(data, okProbe, fetch);
+  const loop = createSupervisor({ ...base.opts, log: (_l, msg) => lines.push(msg) }).loop();
+  await until(() => seen.filter((s) => s.path.endsWith("/claims")).length === 2);
+  base.ctrl.abort();
+  await loop;
+  expect(lines).toEqual([
+    "registered",
+    "server call failed; retrying",
+    "server call failed; retrying",
+    "registered",
+    "reconnected to the server",
+  ]);
+});
+
 test("a failing probe sends fail with the argv and stderr tail", async () => {
   const data = mkdtempSync(join(dir, "fail-"));
   writeFileSync(join(data, OWN_TOKEN_FILE), `ctk_w_${"o".repeat(43)}\n`);

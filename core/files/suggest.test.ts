@@ -49,7 +49,10 @@ test("a language folder holding kind folders: the kind folders, never the parent
 
 test("titles that happen to name a language are never suggested; nested kind/language folders are", () => {
   const s = suggest(folders(["movies", "movies/It (2017)", "movies/The Italian Job", "nas", "nas/movies/de"]), root);
-  expect(short(s)).toEqual([["Movies · de", "nas/movies/de"]]);
+  expect(short(s)).toEqual([
+    ["Movies", "movies"],
+    ["Movies · de", "nas/movies/de"],
+  ]);
 });
 
 test("a language folder of unknown kind is its own library, named by its path; trash and scripts never", () => {
@@ -75,9 +78,20 @@ test("folders in, around or equal to a library are left out; names never collide
   expect(s.flatMap((x) => x.paths).some((p) => p.startsWith(`${root}/tv-nas/`))).toBe(false);
 });
 
-test("no language folder, no suggestion; kinds read from words, not substrings", () => {
-  expect(suggest(folders(["Filme", "Serien", "music"]), root)).toEqual([]);
-  expect([kindOfName("movies-nas"), kindOfName("Serien"), kindOfName("tvshows"), kindOfName("Film (DE)")]).toEqual([
+test("the docs' films and series, and their names in our five languages, need no language folder", () => {
+  const s = suggest(folders(["films", "series", "music", "Filme alt"]), root);
+  expect(s).toEqual([
+    { name: "Movies", kind: "movies", language: null, paths: ["/media/films"] },
+    { name: "TV", kind: "tv", language: null, paths: ["/media/series"] },
+  ]);
+  for (const n of ["movies", "Movie", "Film", "Filme", "Spielfilme", "Cinema", "Cine", "Películas", "peliculas"])
+    expect([n, suggest(folders([n]), root)[0]?.kind]).toEqual([n, "movies"]);
+  for (const n of ["TV", "TV Shows", "tvshows", "tv-series", "Serie", "Serie TV", "Serien", "Séries", "Se\u0301ries"])
+    expect([n, suggest(folders([n]), root)[0]?.kind]).toEqual([n, "tv"]);
+});
+
+test("kinds read from words, not substrings", () => {
+  expect([kindOfName("movies-nas"), kindOfName("Serien"), kindOfName("moviestar"), kindOfName("Film (DE)")]).toEqual([
     "movies",
     "tv",
     null,

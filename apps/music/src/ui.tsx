@@ -2,6 +2,7 @@
 // covers, generated mix covers, album cards, track rows and the track menu. Every word comes from i18n.
 
 import { passing } from "@catodi/account";
+import { copyText } from "@catodi/account-ui";
 import {
   Button,
   type CardMenu,
@@ -571,10 +572,8 @@ export function trackMenu(
 /** "Teilen": the link to the track's album on the clipboard (web); a phone's share sheet comes with the native app. */
 export function copyAlbumLink(tr: Pick<Track, "albumId">, toast: (s: string) => void) {
   if (!isWeb) return;
-  navigator.clipboard
-    ?.writeText(`${location.origin}/album/${tr.albumId}`)
-    .then(() => toast(t("musicLinkCopied")))
-    .catch(() => {});
+  const url = `${location.origin}/album/${tr.albumId}`;
+  void copyText(url).then((ok) => toast(ok ? t("musicLinkCopied") : url));
 }
 
 /**

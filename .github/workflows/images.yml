@@ -1,6 +1,6 @@
 name: images
 
-# The catodi, catodi-worker and catodi-music images to ghcr.io/catodi-tv, as :<build> and :latest. Development and its
+# The catodi, catodi-worker and catodi-music images to ghcr.io/catodi-tv, as :<build> (release.yml adds :<version> and :latest). Development and its
 # checks run on the internal repo; each push here is a checked, exported tree (one tag `src-<commit>` per export). The
 # images carry that commit, not this repo's, because the apps link their source by the tag. For GitHub only: Gitea reads
 # only .gitea/workflows while that folder exists.
@@ -21,6 +21,7 @@ concurrency:
 env:
   REGISTRY_USER: ${{ github.actor }}
   REGISTRY_TOKEN: ${{ github.token }}
+  NO_LATEST: 1
 
 jobs:
   catodi:

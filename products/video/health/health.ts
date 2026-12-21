@@ -80,7 +80,7 @@ export const fileRowName = (n: { name: string; title: string; episode: boolean }
 
 /** A Blu-ray disc image fails the probe like a broken file; say what it is (playing them is a later decision). */
 const reason = (code: string | null, path: string) =>
-  code?.startsWith("probe.") && /\.iso$/i.test(path) ? "probe.bluray-iso" : code;
+  code?.startsWith("probe.") && code !== "probe.file-not-found" && /\.iso$/i.test(path) ? "probe.bluray-iso" : code;
 
 /**
  * Names for titles and items: the English name (always fetched, catalog spec) or the original one, and `S01E02` after

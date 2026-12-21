@@ -1110,6 +1110,8 @@ export const es: Strings = {
   healthLibraryLine:
     "Archivos: {{files}} · faltan: {{missing}} · sin identificar: {{unmatched}} · ilegibles: {{probeFailed}} · duplicados: {{duplicates}} · con varias versiones: {{versions}}",
   "probe.unreadable": "No se pudo leer el archivo; quizá está dañado o no es un vídeo.",
+  "probe.file-not-found":
+    "El worker no encuentra este archivo. Comprueba que la carpeta de medios también está montada en el worker.",
   dupSameHint: "Catodi solo lee tus archivos. Si no necesitas uno de ellos, bórralo en tu gestor de archivos.",
   deviceSignedOut: "Dispositivo desconectado.",
   serverDownBody: "Comprueba que estás en la misma red.",
@@ -1545,6 +1547,7 @@ export const es: Strings = {
   personPhoto: "Foto: {{name}}",
   linkCopied: "Enlace copiado.",
   copied: "Copiado.",
+  copyFailed: "No se pudo copiar. Selecciona el texto y cópialo tú.",
   quickTitle: "Búsqueda rápida",
   quickPlaceholder: "Títulos, personas o páginas",
   quickRecent: "Visto recientemente",

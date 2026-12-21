@@ -6,6 +6,7 @@
 // rows with their menus; then the cast and crew row, "Mehr wie das" and the collection's box set; the TMDB and IMDb
 // notices. On phone the actions sit as tiles under the play button (PhoneFilm). Scrolled past the hero on desktop and
 // tablet, the sticky title bar takes the top bar's place.
+import { copyText } from "@catodi/account-ui";
 import type { Schemas } from "@catodi/client";
 import { decodeCeiling, subtitleRow, versionOptions } from "@catodi/lang/streams";
 import {
@@ -346,11 +347,7 @@ export default function Title() {
 
   const copyLink = () => {
     const url = isWeb ? location.href : `${serverBase()}/title/${ti}`;
-    if (isWeb && !navigator.share)
-      void navigator.clipboard?.writeText(url).then(
-        () => toast(t("linkCopied")),
-        () => toast(url),
-      );
+    if (isWeb && !navigator.share) void copyText(url).then((ok) => toast(ok ? t("linkCopied") : url));
     else void Share.share({ url, message: url }).catch(() => {});
   };
   const toggle = (p: Panel) => setPanel(panel === p ? null : p);

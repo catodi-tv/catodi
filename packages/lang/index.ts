@@ -2,7 +2,8 @@
 // dependencies.
 import { ALIASES, COUNTRY_OF_LANG, FOLDER_WORDS, ICU, ISO, NATIVE, RATINGS, REGIONAL } from "./tables.ts";
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+/** Lower case without accents: `Séries` → `series` (also as macOS writes it, the accent a character of its own). */
+export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 const CODES = new Map<string, string>(Object.entries(ALIASES));
 const NAMES = new Map<string, string>();
@@ -231,12 +232,15 @@ export function allowedForKids(ratings: Record<string, string>, country: string,
 
 /** Folder-name words for a video kind (core/files' suggestions; the request target form's libraries). */
 export const KIND_WORDS: Record<string, "movies" | "tv"> = Object.fromEntries([
-  ..."movies movie films film filme kino cinema peliculas".split(" ").map((w) => [w, "movies" as const]),
-  ..."tv series serie serien shows show telefilm".split(" ").map((w) => [w, "tv" as const]),
+  ..."movies movie films film filme spielfilme kino cine cinema pelicula peliculas"
+    .split(" ")
+    .map((w) => [w, "movies" as const]),
+  ..."tv series serie serien fernsehserien shows show tvshows tvseries telefilm"
+    .split(" ")
+    .map((w) => [w, "tv" as const]),
 ]);
 /** The kind a folder name names (`movies-nas` → movies, `Serien` → tv), or null. */
 export const kindOfName = (name: string): "movies" | "tv" | null =>
-  name
-    .toLowerCase()
+  fold(name)
     .split(/\P{L}+/u)
     .flatMap((w) => KIND_WORDS[w] ?? [])[0] ?? null;

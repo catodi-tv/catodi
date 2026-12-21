@@ -26,6 +26,7 @@ const JOB_NAMES: Record<string, Key> = {
   "music.podcasts.refresh": "jobPodsRefresh",
   "music.podcasts.download": "jobPodsDownload",
   "music.enrich": "jobEnrich",
+  "music.guest-sweep": "jobTidy",
   "music.loudness": "jobLoudness",
   "music.scrobble": "jobScrobble",
   "music.place": "jobPlace",

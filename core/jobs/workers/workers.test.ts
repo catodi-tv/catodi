@@ -183,6 +183,36 @@ test("the join token in the data volume makes a same-host worker; a device token
   expect(rows.find((r) => r.id === remote)?.sameHost).toBe(false);
 });
 
+test("a recreated built-in worker's old row goes once it was quiet for two long polls; an enrolled worker's stays", async () => {
+  const join1 = readFileSync(await workers.ensureJoinToken(), "utf8").trim();
+  const byHand = await enrolled("by-hand");
+  const poll = (wk: string, token: string) =>
+    call("POST", `/api/v1/workers/${wk}/claims`, { freeUnits: 0, kinds: ["probe"] }, token);
+  const has = async (wk: string) => (await workers.list()).workers.some((w) => w.id === wk);
+  const old = await register(join1, "old-container", true, "/dev/dri/renderD140");
+  const beside = await register(join1, "beside", true, "/dev/dri/renderD141");
+  const manual = await register(byHand, "manual-old");
+  await t.db.insert(job).values({
+    ...{ id: "jb_pinned", kind: "transcode.selftest", dedupeKey: old, payload: {}, state: "queued" },
+    ...{ maxAttempts: 3, runAt: new Date(clock), createdAt: new Date(clock) },
+  });
+  clock += 100;
+  const fresh = await register(join1, "new-container", true, "/dev/dri/renderD140"); // back within seconds: a new row
+  const manual2 = await register(byHand, "manual-new");
+  expect(fresh).not.toBe(old);
+  await poll(fresh, join1);
+  expect(await has(old)).toBe(true); // may still be alive
+  clock += 500;
+  await poll(beside, join1);
+  clock += 101;
+  await poll(fresh, join1);
+  await poll(manual2, byHand);
+  expect(await has(old)).toBe(false);
+  expect(await jobs.get("jb_pinned")).toMatchObject({ state: "cancelled" });
+  expect(await has(beside)).toBe(true); // another live worker on the same token
+  expect(await has(manual)).toBe(true);
+});
+
 test("two live CPU workers on one token keep two rows; a recreated one takes over the quiet row", async () => {
   const token = await enrolled("cpu-pair");
   const a = await register(token, "cpu-a");

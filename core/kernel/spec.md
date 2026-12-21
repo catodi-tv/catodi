@@ -48,6 +48,12 @@ IDs live in `packages/ids` (spec: `docs/specs/ids.md`).
   (`slow request`), a fine answer on a machine route (`/api/v1/health`, `/api/v1/workers/…`) `debug`,
   everything else `info` (`request`).
 
+## Clean stop
+
+`stopOnSignal(server, close, log)` (`shutdown.ts`), called by both servers' `main.ts`: on SIGTERM or SIGINT it stops
+accepting, gives requests in flight 500 ms, cuts what is still open (streams, SSE, long polls), then runs the app's
+`close` (jobs, events, database) and exits 0, after 2 s at the latest.
+
 ## Errors
 
 - RFC 9457 `application/problem+json`: `{ type, title, status, code, params, detail?, next? }`. `type` is

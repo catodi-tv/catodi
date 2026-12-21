@@ -286,7 +286,7 @@ ${tmdb.service}`;
       await ab(who, "open", url("/browse/movie"));
       await see(who, "Small Hours", 20000);
       await ab(who, "find", "text", "Small Hours", "click");
-      await ab(who, "wait", `[aria-label="${en.titleLanguages}"]`); // the language table (W6.2)
+      await ab(who, "wait", `[aria-label="${en.titleAudio}"]`); // the language list
       await press(who, en.play);
       const video = "document.querySelector('video')";
       for (

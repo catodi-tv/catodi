@@ -14,6 +14,8 @@ test("only an answer without a known code, or none at all, says the server canno
   const html = await problem(502, "<html>bad gateway</html>");
   expect([html.status, html.code]).toEqual([502, ""]);
   expect(errorKey(html)).toBe("network");
+  const lost = { code: "playback.unreadable", params: { code: "probe.file-not-found" } };
+  expect(errorKey(await problem(422, JSON.stringify(lost)))).toBe("probe.file-not-found");
   expect(errorKey(await problem(400, JSON.stringify({ code: "only.a-newer-server" })))).toBe("network");
   expect(errorKey(new TypeError("Failed to fetch"))).toBe("network");
   expect(errorKey(undefined)).toBe("network");

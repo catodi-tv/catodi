@@ -754,6 +754,14 @@ test("health counts missing, failed probes, duplicates and trash; a missing fold
   expect((await scanner.issues({ kind: "probe-failed", libraryId: l.id, limit: 10 })).items).toMatchObject([
     { fileId: r["hl/b.mkv"]?.id, path: "b.mkv", code: "probe.unreadable" },
   ]);
+  // By code: a worker that registers has only the files no worker found read again.
+  expect(await scanner.retryUnreadable("system", "probe.file-not-found")).toBe(0);
+  await db.db
+    .update(schema.mediaFile)
+    .set({ probeError: "probe.file-not-found" })
+    .where(eq(schema.mediaFile.id, r["hl/b.mkv"]?.id ?? ""));
+  expect(await scanner.retryUnreadable("system", "probe.file-not-found")).toBe(1);
+  expect((await rows(l.id))["hl/b.mkv"]?.probeError).toBeNull();
   renameSync(join(tmp, "disk2-away"), join(root, "hl/disk2"));
   await scanner.run(l.id);
   expect((await scanner.health()).libraries.get(l.id)?.missing).toBe(0);

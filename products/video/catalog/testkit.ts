@@ -71,7 +71,7 @@ export async function videoKit(
     create: lib.create,
     scan: (id, by) => sc.scan(id, by),
     scanSummary: (id) => sc.scanSummary(id),
-    retryUnreadable: (by) => sc.retryUnreadable(by),
+    retryUnreadable: (by, code) => sc.retryUnreadable(by, code),
     onScanned: (fn) => sc.onScanned(fn),
     useExtensions: sc.useExtensions,
     unplaced: sc.unplaced,

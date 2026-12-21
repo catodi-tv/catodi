@@ -15,7 +15,7 @@ const { authenticator } = (await import(resolve(import.meta.dir, "../../../tools
   authenticator: (secret: string) => () => Promise<string>;
 };
 const en = strings.en;
-const { ab, see, press, type, choose, js, fetchJson, problems } = browser(
+const { ab, see, press, type, js, fetchJson, problems } = browser(
   `consent-e2e-${process.pid}`,
   resolve(process.argv[2] ?? ".shots"),
 );
@@ -70,7 +70,6 @@ try {
   await see("anna", en.yourName);
   await type("anna", en.yourName, "Anna");
   await type("anna", en.password, "a good password");
-  await choose("anna", "checkbox", "movies, Language not recognised");
   await press("anna", en.setupFinish);
   await see("anna", en.homeWelcome.replace("{{name}}", "Anna"));
   await fetchJson("anna", "PATCH", "/api/v1/settings", { values: { "server.publicUrl": server.url } });

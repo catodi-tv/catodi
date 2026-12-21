@@ -21,9 +21,11 @@ import { t } from "./i18n";
 import { langName } from "./library";
 import type { Pick, Suggestion } from "./picker";
 
-/** A suggestion's name in the person's words ("Filme · Deutsch"); null when its kind or language is unknown. */
+/** A suggestion's name in the person's words ("Filme · Deutsch", "Filme"); null when its kind is unknown. */
 export const suggestionName = (s: Suggestion) =>
-  s.kind && s.language ? `${t(s.kind === "movies" ? "kindMovies" : "kindTv")} · ${langName(s.language)}` : null;
+  s.kind
+    ? [t(s.kind === "movies" ? "kindMovies" : "kindTv"), s.language && langName(s.language)].filter(Boolean).join(" · ")
+    : null;
 
 export function Picker({ picks, onChange }: { picks: Pick[]; onChange: (next: Pick[]) => void }) {
   const set = (key: string, change: Partial<Pick>) =>

@@ -1125,6 +1125,8 @@ export const de: Strings = {
   healthLibraryLine:
     "Dateien: {{files}} · fehlen: {{missing}} · nicht erkannt: {{unmatched}} · unlesbar: {{probeFailed}} · Duplikate: {{duplicates}} · mit mehreren Versionen: {{versions}}",
   "probe.unreadable": "Die Datei ließ sich nicht lesen; sie ist vielleicht beschädigt oder kein Video.",
+  "probe.file-not-found":
+    "Der Worker findet diese Datei nicht. Prüfe, ob der Medienordner auch im Worker eingebunden ist.",
   dupSameHint: "Catodi liest deine Medien nur. Brauchst du eine dieser Dateien nicht, entferne sie im Dateimanager.",
   deviceSignedOut: "Gerät abgemeldet.",
   serverDownBody: "Prüfe, ob du im selben Netzwerk bist.",
@@ -1561,6 +1563,7 @@ export const de: Strings = {
   personPhoto: "Foto: {{name}}",
   linkCopied: "Link kopiert.",
   copied: "Kopiert.",
+  copyFailed: "Kopieren ging nicht. Markiere den Text und kopiere ihn selbst.",
   quickTitle: "Schnellsuche",
   quickPlaceholder: "Titel, Personen oder Seiten",
   quickRecent: "Zuletzt angesehen",

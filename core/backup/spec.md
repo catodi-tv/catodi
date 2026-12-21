@@ -77,7 +77,8 @@ writes the bundle, then `pg_dump --format=custom` next to it, both as `catodi-<s
 (written as `.part` and renamed). With `backup.every` = `weekly` the daily run does nothing (`skipped: not-due`) while
 the newest backup, by the time in its name, is younger than 6.5 days. Then the newest `backup.keep` (7) of each
 kind stay and older ones are deleted; files with other names are never touched. A failed dump keeps the bundle,
-deletes nothing and fails the job without a retry (`backup.dump-failed`). The image carries `postgresql17-client`.
+deletes nothing and fails the job without a retry (`backup.dump-failed`). The admin pages follow the job (`job.finished`):
+the new files show when it ends, or why it failed. The image carries `postgresql17-client`.
 
 ## Setting
 

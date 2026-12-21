@@ -71,6 +71,9 @@ test("a step-up asks for the code once, other refusals pass through", async () =
   ).rejects.toBe(boom);
   expect(errorKey(new ApiError("no.such.code.yet", 400))).toBe("errorGeneric");
   expect(errorKey(new Error("offline"))).toBe("network");
+  const refusal = (code: string) => new ApiError("playback.unreadable", 422, { code });
+  expect(errorKey(refusal("probe.file-not-found"))).toBe("probe.file-not-found");
+  expect(errorKey(refusal("probe.unreadable"))).toBe("playback.unreadable");
 });
 
 test("links: invite, recovery, setup and TV codes", () => {

@@ -151,6 +151,11 @@ test.skipIf(!ffmpeg)(
     const bad = await jobs.enqueue("transcode.probe", { kind: "probe", source: { path: broken } });
     const failed = await settled(bad.id);
     expect(failed).toMatchObject({ state: "failed", error: "probe.unreadable" });
+    const gone = await jobs.enqueue("transcode.probe", {
+      kind: "probe",
+      source: { path: join(dir, "not mounted.mkv") },
+    });
+    expect(await settled(gone.id)).toMatchObject({ state: "failed", error: "probe.file-not-found" });
     const [cap] = await workers.captures([bad.id]);
     const text = JSON.stringify(cap?.capture);
     expect(text).not.toContain(planted);

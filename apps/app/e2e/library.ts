@@ -98,7 +98,7 @@ try {
   const film = matched ? "Plötzlich Papa" : "Two Is a Family";
   await see("anna", film);
   await ab("anna", "find", "text", film, "click");
-  await ab("anna", "wait", `[aria-label="${de.titleLanguages}"]`); // the language table (W6.2)
+  await ab("anna", "wait", `[aria-label="${de.titleAudio}"]`); // the language list
   await shoot("anna", "library-title-movie");
 
   await ab("anna", "open", url("/browse/series"));

@@ -19,7 +19,7 @@ BTBN_COMMIT=5031c6f1082414e53688d39e521849905071070d
 # g8dca1586f4 on release/8.1, the branch the 8.1 addin builds.
 FFMPEG_COMMIT=8dca1586f468bfcbb78ae3ed618af1361d9f140a
 
-URL=https://github.com/catodi-tv/catodi/releases/download/ffmpeg-source-$BUILD
+URL=https://github.com/catodi-tv/catodi/releases#$BUILD
 TAR=ffmpeg-$BUILD-source.tar
 BASE_IMAGE=ghcr.io/ffmpeg-builds/ffmpeg-builds/base:latest
 

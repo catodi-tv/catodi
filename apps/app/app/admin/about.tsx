@@ -16,7 +16,7 @@ export default function About() {
     <AdminPage title={t("adminAbout")} loading={!server.data && !server.error}>
       <Section title={t("appName")}>
         {server.data ? (
-          // The build's commit tells two builds of one version apart (VAPP-26: every build says 0.0.0 before v1).
+          // The build's commit tells two builds of one version apart.
           <Row
             title={t("aboutServer", { version: server.data.version })}
             detail={t("aboutBuild", { commit: server.data.commit })}

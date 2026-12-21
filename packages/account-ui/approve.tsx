@@ -7,6 +7,7 @@ import { Button, color, Notice, Qr, Section, space, type } from "@catodi/ui-core
 import { useState } from "react";
 import { Share, StyleSheet, Text, View } from "react-native";
 import { config } from "./config.ts";
+import { copyText } from "./copy.ts";
 import { useLoad, useStepUp } from "./hooks.tsx";
 import { t, when } from "./i18n.ts";
 import { Frame, H1, Panel } from "./look.tsx";
@@ -29,18 +30,22 @@ export function OnceLink({ url, title }: { url: string; title: string }) {
   );
 }
 
-/** Copies `text` (web: the clipboard; a phone: the share sheet, which copies too); `done` once it is on the web clipboard. */
+/**
+ * Copies `text` (web: the clipboard; a phone: the share sheet, which copies too); `done` once it is on the web
+ * clipboard, a line saying to copy by hand when the browser refused.
+ */
 export function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
   const copy = () => {
-    if (isWeb && navigator.clipboard)
-      void navigator.clipboard.writeText(text).then(
-        () => setCopied(true),
-        () => {},
-      );
+    if (isWeb) void copyText(text).then(setCopied);
     else void Share.share({ message: text }).catch(() => {});
   };
-  return <Button label={copied ? done : label} icon="copy" variant="outline" onPress={copy} />;
+  return (
+    <>
+      <Button label={copied ? done : label} icon="copy" variant="outline" onPress={copy} />
+      <Notice text={copied === false ? t("copyFailed") : null} danger />
+    </>
+  );
 }
 
 export function Approve({ ap }: { ap: string }) {

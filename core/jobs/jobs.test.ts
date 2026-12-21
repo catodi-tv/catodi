@@ -357,7 +357,8 @@ test("stop aborts a running attempt and queues it again", async () => {
       run: (_p, ctx) =>
         new Promise((_, reject) => {
           started();
-          ctx.signal.addEventListener("abort", () => reject(new Error("aborted")));
+          // Even an error that would fail the job for good: the stop caused it.
+          ctx.signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { retryable: false })));
         }),
     },
   });

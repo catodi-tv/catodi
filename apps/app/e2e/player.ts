@@ -209,7 +209,7 @@ try {
   await ab("anna", "open", url("/browse/movie"));
   await see("anna", "Small Hours");
   await tap("anna", "Small Hours");
-  await ab("anna", "wait", `[aria-label="${en.titleLanguages}"]`); // the language table (W6.2)
+  await ab("anna", "wait", `[aria-label="${en.titleAudio}"]`); // the language list
   // While loading (owner, 7 Dec): the bar's Quality badge says the kept choice (FHD); a pick there restarts this
   // playback at that quality and leaves the kept choice alone. The page holds the start until the pick.
   await js("anna", `(localStorage.setItem("catodi.quality", "1080"), true)`);
@@ -339,7 +339,7 @@ try {
   await ab("anna", "open", url("/browse/movie"));
   await see("anna", "Paper Lanterns");
   await tap("anna", "Paper Lanterns");
-  await ab("anna", "wait", `[aria-label="${en.titleLanguages}"]`); // the language table (W6.2)
+  await ab("anna", "wait", `[aria-label="${en.titleAudio}"]`); // the language list
   await press("anna", en.play);
   await waitFor(`${VIDEO} && ${VIDEO}.readyState >= 2`, "picture (direct stream)");
   np = await nowPlaying();

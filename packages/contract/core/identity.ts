@@ -384,7 +384,8 @@ export const revokeMyDevice = createRoute({
 
 // --- First run ----------------------------------------------------------------------------------------------------
 
-const setupCode = z.string().regex(/^[0-9a-hjkmnp-tv-zA-HJKMNP-TV-Z]{8}$/);
+// Any short text: a mistyped code (an O for a 0) is a wrong code (`setup.code-invalid`), not an invalid request.
+const setupCode = z.string().max(100);
 
 export const listSetupFolders = createRoute({
   method: "post",

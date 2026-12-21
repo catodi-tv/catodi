@@ -148,7 +148,8 @@ export async function runJob(env: Env, att: Attempt): Promise<Outcome> {
       if (r.exitCode !== 0)
         return {
           ok: false,
-          code: "probe.unreadable",
+          // Mostly a media folder that is not mounted in the worker's container; read again when a worker registers.
+          code: /No such file or directory\s*$/.test(r.stderrTail) ? "probe.file-not-found" : "probe.unreadable",
           message: lastLine(r.stderrTail) || `ffprobe exited with ${r.exitCode ?? r.signal}`,
           retryable: r.exitCode === null,
           capture,

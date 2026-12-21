@@ -44,7 +44,6 @@ try {
   await press("anna", `${en.language}:`);
   await ab("anna", "wait", "[role=menuitemradio]");
   await ab("anna", "find", "role", "menuitemradio", "click", "--name", "Deutsch");
-  await choose("anna", "checkbox", "movies, Language not recognised");
   await shoot("anna", "setup");
   await press("anna", en.setupFinish);
   await see("anna", de.homeWelcome.replace("{{name}}", "Anna"));

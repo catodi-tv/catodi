@@ -1121,6 +1121,8 @@ export const fr: Strings = {
   healthLibraryLine:
     "Fichiers : {{files}} · manquants : {{missing}} · non reconnus : {{unmatched}} · illisibles : {{probeFailed}} · doublons : {{duplicates}} · en plusieurs versions : {{versions}}",
   "probe.unreadable": "Le fichier est illisible ; il est peut-être abîmé ou ce n'est pas une vidéo.",
+  "probe.file-not-found":
+    "Le worker ne trouve pas ce fichier. Vérifiez que le dossier des médias est aussi monté dans le worker.",
   dupSameHint:
     "Catodi ne fait que lire vos médias. Si vous n'avez pas besoin d'un de ces fichiers, supprimez-le dans votre gestionnaire de fichiers.",
   deviceSignedOut: "Appareil déconnecté.",
@@ -1558,6 +1560,7 @@ export const fr: Strings = {
   personPhoto: "Photo : {{name}}",
   linkCopied: "Lien copié.",
   copied: "Copié.",
+  copyFailed: "Impossible de copier. Sélectionnez le texte et copiez-le vous-même.",
   quickTitle: "Recherche rapide",
   quickPlaceholder: "Titres, personnes ou pages",
   quickRecent: "Regardé récemment",

@@ -31,7 +31,11 @@ same name re-registers under the same `wk_` ID, so one token can hold one worker
 match, a row on the same token with the same render node (`capabilities.device`, or none for both) is taken over
 and renamed, but only when that row went quiet (not seen for two long polls, and no poll open for it): a recreated
 container gets a new hostname and so a new name, and would otherwise add a row each deploy (one same-host token,
-which cannot be revoked). A live worker on the same token and node is another worker and gets its own row. A claim long-polls
+which cannot be revoked). A live worker on the same token and node is another worker and gets its own row. A container
+recreated within seconds comes before its old row went quiet, so it gets a new one: at its claims every same-host row
+that has been quiet for two long polls and was last seen before this worker first registered is dropped, with its
+pinned self-test. Rows of workers an admin enrolled are never dropped. After every registration the function set with
+`onRegistered(fn)` runs (`video.playback`: files that failed as `probe.file-not-found` are read again). A claim long-polls
 up to 25 s: it tries `jobs.claim` with `by: <wk>`, then waits for a `job.queued` event or one second, until the
 deadline or the client goes away. `freeUnits: 0` answers 204 at once. A poll the client gave up on (the worker
 aborts it when a freed slot changes what it asks for, and asks again at once) claims nothing more. A job it claimed
