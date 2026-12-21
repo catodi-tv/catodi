@@ -689,12 +689,6 @@
         "postgres": "3.4.9",
       },
     },
-    "tools/release": {
-      "name": "@catodi/release",
-      "dependencies": {
-        "@catodi/matrix": "workspace:*",
-      },
-    },
     "tools/replay-report": {
       "name": "@catodi/replay-report",
       "devDependencies": {
@@ -979,8 +973,6 @@
     "@catodi/playback-decision": ["@catodi/playback-decision@workspace:packages/playback-decision"],
 
     "@catodi/profiles": ["@catodi/profiles@workspace:core/profiles"],
-
-    "@catodi/release": ["@catodi/release@workspace:tools/release"],
 
     "@catodi/replay-report": ["@catodi/replay-report@workspace:tools/replay-report"],
 

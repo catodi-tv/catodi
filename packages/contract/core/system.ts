@@ -37,12 +37,12 @@ export const SOURCE_PUBLIC = true;
 export const NOTICES_PATH = "/api/v1/licences";
 
 /**
- * The source and licence links of one build: its commit when the image build stamped one (CATODI_BUILD). The public
- * tree is a fresh export that tags each exported commit `src-<internal 12-character sha>` (tools/export).
+ * The source and licence links of one build: its commit when the image build stamped one (CATODI_BUILD, the first 12
+ * characters, which GitHub resolves).
  */
 export function sourceLinks(build: string | undefined, isPublic = SOURCE_PUBLIC) {
   const commit = build && build !== "dev" ? build : "dev";
-  const source = commit === "dev" ? SOURCE_URL : `${SOURCE_URL}/tree/src-${commit.slice(0, 12)}`;
+  const source = commit === "dev" ? SOURCE_URL : `${SOURCE_URL}/tree/${commit}`;
   return { commit, ...(isPublic ? { source } : {}), notices: NOTICES_PATH };
 }
 

@@ -1,7 +1,6 @@
 # The release matrix (architecture §16, principle 4): every row a release candidate must pass on its real machine.
 # `tools/matrix run <row>` runs one row and writes its result; `tools/matrix report` merges the rows into
-# matrix-report.json; `tools/release` tags only when every row passed for that exact commit (or the owner skipped it
-# with a written reason).
+# matrix-report.json, green only when every row passed for that exact commit.
 #
 # Codec rows (`backend` set) run the worker's self-test (`catodi-worker selftest`) over the whole golden set in the
 # shipped image. What each case must end as (`pass`, or `unsupported` where the backend refuses it on purpose) is
@@ -24,7 +23,7 @@ sources:
   dv-8.1: dolby-vision/dv-8.1-1080p-eac3.mkv
   dv-5: dolby-vision/dv-5-2160p.mkv
 
-# The self-hosted Gitea runners (D12). `pending`: not registered yet, so its rows wait.
+# The self-hosted runners (D12); they belong to a private repository, never to this one. `pending`: not registered yet, so its rows wait.
 runners:
   main:
     machine: the existing CI runner on the main server (10 GB host)
@@ -39,7 +38,7 @@ runners:
     pending: not registered; the Mac mini is not reachable yet (D12)
   mac-host:
     machine: Mac mini M4 host (not its runner VM), simulators driven by an agent over tools/mac/ssh.sh
-    pending: no runner on the host by design (the Tart VM is the Gitea runner); an agent runs these rows by hand
+    pending: no runner on the host by design (its VM is the runner); an agent runs these rows by hand
   device-lab:
     machine: main server on the TV's LAN, LG C1 over ares-cli, Android phone and Android TV over adb
     pending: not registered; no devices attached, the C1's Developer Mode needs renewing (D12)
@@ -103,12 +102,12 @@ rows:
     pending: no flow script in tools/matrix yet (the web player is in; apps/app/e2e/web.ts covers screens, not the flows)
   android-phone:
     runner: device-lab
-    what: The client flows on the household Android phone over adb (Maestro), the APK from release.yml's apks job
+    what: The client flows on the household Android phone over adb (Maestro), the APK release.yml builds
     checks: *flows
     pending: no Maestro flows yet; no phone attached to the device lab
   android-tv:
     runner: device-lab
-    what: The client flows on the household Android TV over adb with D-pad keys (Maestro), the TV APK from the apks job
+    what: The client flows on the household Android TV over adb with D-pad keys (Maestro), the TV APK release.yml builds
     checks: *flows
     pending: >-
       no Maestro flows yet; no Android TV attached; the emulator run (W7.8) found the Continue button cut off and no

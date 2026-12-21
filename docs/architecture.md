@@ -707,6 +707,10 @@ exist **from M0**, before any feature screen.
   migration:check` is a step of `bun run check`. Details: core/kernel spec.
 - **Backups:** a nightly core job writes `pg_dump` and the household bundle (§17), never deleting the last or
   newest. Restore is `bun cli.js restore <file>` in the image (core/backup spec); the per-wave smoke imports the latest bundle, which tests it.
+- **CI** is GitHub Actions on GitHub's own runners (`.github/workflows`). `tests.yml` checks everything on each push to
+  `main` and each pull request; `images.yml` builds the server images of each push to `main` as `:<build>`, the build id
+  being the commit's first 12 characters, which the apps' source link opens; `release.yml` publishes a version from a
+  tag ([releasing.md](releasing.md)). No self-hosted runner here: a pull request could run its code on it.
 
 ## 15. Observability
 
@@ -731,10 +735,10 @@ exist **from M0**, before any feature screen.
 
 ### Release test matrix (principle 4)
 
-A release candidate ships only when `release.yml` is green for its exact commit. `tools/release` refuses to tag or
-upload anything without a green `matrix-report.json` for that SHA. It runs on self-hosted Gitea runners on the
-household machines, against a throwaway matrix stack (fresh Postgres, the fixture library, fake arrs), never
-against the live server, the real arrs or family data.
+A release candidate is tagged only once the matrix is green for its exact commit (`matrix-report.json`, `tools/matrix`).
+The rows run on the maintainers' own machines, started by hand from a private repository, against a throwaway matrix
+stack (fresh Postgres, the fixture library, fake arrs), never against the live server, the real arrs or family data.
+`release.yml` cannot see that report; it runs the tests on GitHub itself.
 
 | Row | Runner, hardware | What runs | Pass |
 |---|---|---|---|

@@ -41,7 +41,7 @@ export type RowResult = {
 export type Report = { sha: string; createdAt: string; green: boolean; rows: RowResult[] };
 
 /** The rows tools/matrix has a flow for (index.ts); codec rows all share the self-test. Any other row needs `pending`. */
-export const FLOWS = ["install", "server", "c1-hello", "music-boot", "ios", "tvos"];
+const FLOWS = ["install", "server", "c1-hello", "music-boot", "ios", "tvos"];
 
 export function loadExpected(path = join(ROOT, "matrix/expected.yaml")): Record<string, Row> {
   const doc = Bun.YAML.parse(readFileSync(path, "utf8")) as {
@@ -249,29 +249,6 @@ export async function pageText(base: string, timeoutMs = 3000): Promise<string |
   } finally {
     ws.close();
   }
-}
-
-/** Row results live per commit in a Gitea generic package, so rows from different machines meet in one report. */
-export const STORE = "https://gitea.example.com/api/packages/catodi-tv/generic/catodi-matrix";
-
-export function store(auth: { user: string; token: string }, base = STORE) {
-  const headers = { authorization: `Basic ${btoa(`${auth.user}:${auth.token}`)}` };
-  const url = (sha: string, file: string) => `${base}/${sha}/${file}`;
-  return {
-    /** Replaces the file: a row run again for the same commit overwrites its earlier result. */
-    async put(sha: string, file: string, body: string) {
-      const del = await fetch(url(sha, file), { method: "DELETE", headers });
-      if (!del.ok && del.status !== 404) throw new Error(`store: DELETE ${file} gave ${del.status}`);
-      const res = await fetch(url(sha, file), { method: "PUT", headers, body });
-      if (!res.ok) throw new Error(`store: PUT ${file} gave ${res.status}`);
-    },
-    async get(sha: string, file: string): Promise<string | undefined> {
-      const res = await fetch(url(sha, file), { headers });
-      if (res.status === 404) return undefined;
-      if (!res.ok) throw new Error(`store: GET ${file} gave ${res.status}`);
-      return res.text();
-    },
-  };
 }
 
 /** One run of the simulator tour (tools/ios-tour/tour.ts --flows writes it as steps.json); `error`: it broke off. */

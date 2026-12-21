@@ -1,0 +1,120 @@
+name: tests
+
+# Every check of the repo, on each push to main and each pull request (one from a fork gets no secrets and a read-only
+# token). release.yml runs it too: no release without it. Every job always runs, so a green run means the whole commit.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # In a release `github.workflow` is `release`, so a push to main never cancels a release's tests.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: core
+            run: |
+              bun run typecheck
+              bun run lint
+              bun run notices:check
+              bun run mcp-coverage
+              bun test tools/*.test.ts
+              $each './core/*' --filter './packages/*' --filter './protocols/*' typecheck test
+          # The committed API file, client and docs/reference must match what generation gives.
+          - part: video
+            run: |
+              bun run contract:check
+              bun run reference:check
+              $each ./servers/catodi --filter ./products/video typecheck test
+          - part: music
+            run: $each ./servers/music --filter ./products/music typecheck test
+          # The darwin binary is built to prove that it compiles.
+          - part: worker
+            run: |
+              $each './workers/*' typecheck test
+              bun run --cwd workers/transcode build:darwin
+          - part: app
+            run: |
+              $each ./apps/app typecheck test
+              bun run --cwd apps/app export:web
+          - part: music-app
+            run: |
+              $each ./apps/music typecheck test
+              bun run --cwd apps/music export:web
+          # The build holds the ES2019 and size gates. The Tizen package is signed with a throwaway certificate.
+          - part: tv-web
+            run: |
+              $each ./apps/tv-web typecheck test
+              npm install -g --silent @webos-tools/cli@3.2.6
+              bun run --cwd apps/tv-web package:webos
+              docker build -q -t catodi-tizen-cli apps/tv-web/tizen
+              docker run --rm -v "$PWD:/src" -w /src/apps/tv-web catodi-tizen-cli bun run package:tizen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: catodi
+          POSTGRES_PASSWORD: catodi
+          POSTGRES_DB: catodi
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U catodi -d catodi" --health-interval 2s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://catodi:catodi@127.0.0.1:5432/catodi
+      # One workspace after the other, all of them even when one fails.
+      each: bun run --sequential --no-exit-on-error --filter
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install
+        run: npm install -g --silent bun@1.4.5 && bun install --frozen-lockfile
+      - name: Check
+        run: ${{ matrix.run }}
+
+  # The Chromium journeys (tools/e2e/spec.md): the timed onboarding, TV sign-in by remote keys, every app screen at five
+  # widths with axe, the TV tour, and the TV budget with the CPU slowed to an LG C1's speed.
+  e2e:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: catodi
+          POSTGRES_PASSWORD: catodi
+          POSTGRES_DB: catodi
+        options: --health-cmd "pg_isready -U catodi -d catodi" --health-interval 2s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://catodi:catodi@postgres:5432/catodi
+      AGENT_BROWSER_ARGS: --no-sandbox,--disable-dev-shm-usage
+      E2E_NO_BUILD: 1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install
+        run: |
+          npm install -g --silent bun@1.4.5 agent-browser@0.43.0
+          bun install --frozen-lockfile
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          echo "AGENT_BROWSER_EXECUTABLE_PATH=$(ls /ms-playwright/chromium-*/chrome-linux64/chrome)" >>"$GITHUB_ENV"
+      - name: Build the clients
+        run: |
+          bun run --cwd apps/app export:web
+          cd apps/tv-web && bun build.ts
+      - run: bun tools/e2e/onboarding.ts
+      - run: bun apps/tv-web/e2e.ts
+      - run: SHOTS=/tmp/tv-tour bun tools/tv-tour/tour.ts
+      - run: bun apps/app/e2e/web.ts /tmp/shots
+      - run: bun tools/e2e/tv-budget.ts

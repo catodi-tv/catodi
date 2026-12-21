@@ -1,18 +1,17 @@
-// `bun tools/matrix run <row> [--image <worker image>] [--tag <image tag>] [--upload]`
+// `bun tools/matrix run <row> [--image <worker image>] [--tag <image tag>]`
 //    Runs one row of matrix/expected.yaml on this machine and writes .matrix/row-<row>.json (exit 1 unless it passed).
 //    Codec rows run `catodi-worker selftest` in --image (the catodi-worker image), or else the worker from source with
 //    CATODI_FFMPEG / PATH (the Mac mini). CATODI_MATRIX_MEDIA: the Dolby Vision sources' folder;
 //    CATODI_MATRIX_SOURCES: a local YAML naming the runner's own files (spec.md "Sample files").
 //    install and c1-hello start the throwaway stack from deploy/compose.yaml with the images tagged --tag; music-boot
-//    starts deploy/compose.music.yaml with the local image catodi-music:<--tag> (not pushed before wave 8).
+//    starts deploy/compose.music.yaml with the local image catodi-music:<--tag> (built by hand or by the workflow).
 //    server runs each of its checks' test files with `bun test` (TEST_DATABASE_URL: a throwaway Postgres).
 //    ios and tvos run the simulator tour on the Mac mini (tools/ios-tour/tour.ts --flows, matrix.ts TOURS) and judge
 //    each check from the runs' steps.json.
 // `bun tools/matrix list`
 //    The dry run: every row, its runner, its expected results and what it waits for. Runs nothing.
-// `bun tools/matrix report [--download] [--upload] [--out matrix-report.json]`
-//    Merges the row results of this commit (local, plus the store with --download) into the report; exit 1 unless green.
-// --upload / --download use the store (matrix.ts STORE) with REGISTRY_USER and REGISTRY_TOKEN.
+// `bun tools/matrix report [--out matrix-report.json]`
+//    Merges this commit's row results in .matrix/ (copy those of other machines there) into the report; exit 1 unless green.
 // The commit is GITHUB_SHA or HEAD. CATODI_MATRIX_PREFIX names containers and compose projects (default catodi-matrix).
 // Nothing here talks to the live server, the real arrs or the old media server: only throwaway stacks and the TV.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -33,7 +32,6 @@ import {
   type Row,
   type RowResult,
   selftestArgs,
-  store,
   TOURS,
   type TourRun,
 } from "./matrix.ts";
@@ -45,8 +43,6 @@ const { values, positionals } = parseArgs({
     image: { type: "string" },
     tag: { type: "string", default: "latest" },
     out: { type: "string", default: "matrix-report.json" },
-    upload: { type: "boolean", default: false },
-    download: { type: "boolean", default: false },
   },
 });
 const [cmd, id] = positionals;
@@ -56,11 +52,6 @@ const prefix = process.env.CATODI_MATRIX_PREFIX ?? "catodi-matrix";
 // Under the repo, not /tmp: with the host's Docker, bind mounts name host paths and the repo is mounted as itself.
 const dir = join(ROOT, ".matrix");
 const expected = loadExpected();
-const remote = () =>
-  store(
-    { user: process.env.REGISTRY_USER ?? "", token: process.env.REGISTRY_TOKEN ?? "" },
-    process.env.CATODI_MATRIX_STORE,
-  );
 
 /** docker compose on the household file, unchanged but for the image tag (and no published port unless asked). */
 async function compose(project: string, tag: string, publish: boolean, ...args: string[]) {
@@ -283,26 +274,16 @@ async function run(rowId: string) {
   };
   const body = `${JSON.stringify(result, null, 2)}\n`;
   writeFileSync(join(dir, `row-${rowId}.json`), body);
-  if (values.upload) await remote().put(sha, `row-${rowId}.json`, body);
   console.log(body);
   return result.status === "pass";
 }
 
-async function report() {
+function report() {
   const results: RowResult[] = readdirSync(dir)
     .filter((f) => /^row-.+\.json$/.test(f))
     .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
-  if (values.download) {
-    for (const rowId of Object.keys(expected)) {
-      if (results.some((r) => r.id === rowId && r.sha === sha)) continue;
-      const body = await remote().get(sha, `row-${rowId}.json`);
-      if (body) results.push(JSON.parse(body));
-    }
-  }
   const rep = merge(expected, results, sha, new Date());
-  const body = `${JSON.stringify(rep, null, 2)}\n`;
-  writeFileSync(values.out, body);
-  if (values.upload) await remote().put(sha, "matrix-report.json", body);
+  writeFileSync(values.out, `${JSON.stringify(rep, null, 2)}\n`);
   for (const r of rep.rows)
     console.log(`${r.status.padEnd(8)}${r.id.padEnd(14)}${r.runner.padEnd(12)}${r.detail?.split("\n")[0] ?? ""}`);
   console.log(rep.green ? `green for ${sha}` : `not green for ${sha}`);
@@ -312,10 +293,8 @@ async function report() {
 mkdirSync(dir, { recursive: true });
 if (cmd === "list") for (const line of plan(expected)) console.log(line);
 else if (cmd === "run" && id) process.exit((await run(id)) ? 0 : 1);
-else if (cmd === "report") process.exit((await report()) ? 0 : 1);
+else if (cmd === "report") process.exit(report() ? 0 : 1);
 else {
-  console.error(
-    "usage: bun tools/matrix list | run <row> [--image <img>] [--tag <tag>] [--upload] | report [--download] [--upload]",
-  );
+  console.error("usage: bun tools/matrix list | run <row> [--image <img>] [--tag <tag>] | report [--out <file>]");
   process.exit(2);
 }

@@ -1,9 +1,10 @@
 name: release
 
-# The apps to install by hand, as a GitHub release: a pushed tag `v1.2.3` on an exported commit builds the Android APKs
-# and the LG packages with that version, tags the server images of the same commit with it and `latest`, and publishes
-# everything at once, with the source of the worker's GPL ffmpeg (deploy/ffmpeg-source.sh). File names never change, so releases/latest/download/<name> always works. Started by hand it is a dry run: the
-# files stay artifacts of the run. For GitHub only, like images.yml.
+# The apps to install by hand, as a GitHub release (docs/releasing.md): a pushed tag `v1.2.3` on a commit of main runs all
+# tests on it, builds the Android APKs and the LG packages with that version, tags the server images of the same commit
+# with it and `latest`, and publishes everything at once, with the source of the worker's GPL ffmpeg
+# (deploy/ffmpeg-source.sh). File names never change, so releases/latest/download/<name> always works. Started by hand it
+# is a dry run: the files stay artifacts of the run.
 # No Samsung package: a retail TV takes only one signed with a Samsung certificate made for that very TV.
 # Secrets: ANDROID_SIDELOAD_KEYSTORE (the PKCS12 keystore in base64, alias `sideload`), ANDROID_SIDELOAD_PASSWORD. Keep
 # the key: with another one no installed app can update.
@@ -20,6 +21,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  tests:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/tests.yml
+
   android:
     strategy:
       fail-fast: false
@@ -51,7 +56,7 @@ jobs:
       - name: The Android NDK
         run: |
           ndk=$(sed -n 's/^ndkVersion = "\(.*\)"/\1/p' apps/app/node_modules/react-native/gradle/libs.versions.toml)
-          for try in 1 2 3; do
+          for _ in 1 2 3; do
             { yes || true; } | sdkmanager "ndk;$ndk" >/dev/null && [ -f "$ANDROID_HOME/ndk/$ndk/source.properties" ] && exit 0
             sleep 10
           done
@@ -98,7 +103,7 @@ jobs:
 
   release:
     if: github.event_name == 'push'
-    needs: [android, lg]
+    needs: [tests, android, lg]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     permissions:
@@ -108,14 +113,14 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
           path: files
           merge-multiple: true
-      - name: The servers have the tag's version too
+      - name: The commit is on main and has the tag's version
         run: |
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/compare/main...$(git rev-parse HEAD)" -q .status) =~ ^(identical|behind)$ ]] ||
+            { echo "::error::tag a commit of main"; exit 1; }
           bash deploy/app-version.sh "$GITHUB_REF_NAME"
           git diff --exit-code servers || { echo "::error::commit deploy/app-version.sh $GITHUB_REF_NAME before tagging"; exit 1; }
       # About 940 MB, the same until the ffmpeg pin changes: taken from an earlier release, else built (about an hour).
@@ -129,13 +134,14 @@ jobs:
           deploy/ffmpeg-source.sh build files && rm files/SOURCES.txt
       # images.yml builds them from the push of the same commit, so they may still be on their way.
       - name: Tag the server images with the version
+        timeout-minutes: 30
         run: |
-          src=$(git describe --tags --exact-match --match 'src-*') || { echo "::error::tag an exported commit (it has a src-<commit> tag)"; exit 1; }
+          build=$(git rev-parse HEAD | cut -c1-12)
           printf %s "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           for i in catodi catodi-worker catodi-music; do
             image=ghcr.io/catodi-tv/$i
-            until docker buildx imagetools inspect "$image:${src#src-}" >/dev/null; do sleep 30; done
-            docker buildx imagetools create -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" "$image:${src#src-}"
+            until docker buildx imagetools inspect "$image:$build" >/dev/null; do sleep 30; done
+            docker buildx imagetools create -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" "$image:$build"
           done
       # The release appears with every file or not at all (gh uploads to a draft first).
       - name: Publish

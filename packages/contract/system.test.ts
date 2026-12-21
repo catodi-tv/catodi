@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { NOTICES_PATH, SOURCE_URL, sourceLinks } from "./core/system.ts";
 
-test("a stamped build links the export tag of its commit, once the source is public", () => {
-  expect(sourceLinks("0123456789abcdef", true)).toEqual({
-    commit: "0123456789abcdef",
-    source: `${SOURCE_URL}/tree/src-0123456789ab`,
+test("a stamped build links its commit, once the source is public", () => {
+  expect(sourceLinks("0123456789ab", true)).toEqual({
+    commit: "0123456789ab",
+    source: `${SOURCE_URL}/tree/0123456789ab`,
     notices: NOTICES_PATH,
   });
 });

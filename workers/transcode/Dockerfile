@@ -2,7 +2,7 @@
 # The `catodi-worker` image: the worker compiled by Bun into one binary, plus a pinned BtbN GPL ffmpeg (libx264 for
 # the CPU fallback; VAAPI, QSV and NVENC inside, chosen by the device mapping in compose). Architecture §12.
 # Build from the repo root: docker buildx build -f workers/transcode/Dockerfile -t catodi-worker .
-# Limits, figures and the ffmpeg licence: deploy/gitea-runner-limits.md.
+# The ffmpeg licence: ffmpeg-SOURCE.txt.
 # glibc Bun, so the compiled binary links against glibc like the runtime below.
 ARG BUN_IMAGE=oven/bun:1.4.5-debian
 

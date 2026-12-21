@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EXPECTED, GOLDEN, type SelftestResult } from "@catodi/transcode";
 import {
-  FLOWS,
   fromChecks,
   fromSelftest,
   judge,
@@ -18,7 +17,6 @@ import {
   type Row,
   type RowResult,
   selftestArgs,
-  store,
   TOURS,
 } from "./matrix.ts";
 
@@ -273,69 +271,6 @@ test("pageText reads the page's text over the DevTools protocol", async () => {
   } finally {
     server.stop(true);
   }
-});
-
-test("the store replaces a row's file per commit and answers undefined for a missing one", async () => {
-  const files = new Map<string, string>();
-  const calls: string[] = [];
-  const server = Bun.serve({
-    port: 0,
-    async fetch(req) {
-      const path = new URL(req.url).pathname;
-      calls.push(`${req.method} ${path} ${req.headers.get("authorization")}`);
-      if (req.method === "PUT") {
-        if (files.has(path)) return new Response("exists", { status: 409 });
-        files.set(path, await req.text());
-        return new Response(null, { status: 201 });
-      }
-      if (!files.has(path)) return new Response("not found", { status: 404 });
-      if (req.method === "DELETE") return files.delete(path) ? new Response(null, { status: 204 }) : new Response();
-      return new Response(files.get(path));
-    },
-  });
-  try {
-    const s = store({ user: "ci", token: "t" }, `http://127.0.0.1:${server.port}/pkg`);
-    await s.put("abc", "row-cpu.json", "one");
-    await s.put("abc", "row-cpu.json", "two");
-    expect(await s.get("abc", "row-cpu.json")).toBe("two");
-    expect(await s.get("abc", "row-nvenc.json")).toBeUndefined();
-    expect(calls[0]).toBe(`DELETE /pkg/abc/row-cpu.json Basic ${btoa("ci:t")}`);
-  } finally {
-    server.stop(true);
-  }
-});
-
-test.skip("release.yml: manual only, a job per row tools/matrix can run, on its runner, and nothing aimed at the live stack", () => {
-  const text = readFileSync(join(ROOT, ".gitea/workflows/release.yml"), "utf8");
-  const wf = Bun.YAML.parse(text) as {
-    on: { workflow_dispatch: { inputs: { rows: { default: string } } } };
-    jobs: Record<string, { "runs-on": string; "timeout-minutes": number; needs?: string[] }>;
-  };
-  expect(Object.keys(wf.on)).toEqual(["workflow_dispatch"]);
-  // The build jobs (the APKs) make artifacts for the rows and are no row themselves.
-  const builds = ["apks"];
-  const jobs = Object.keys(wf.jobs).filter((j) => j !== "report" && !builds.includes(j));
-  // Every row with a flow (codec rows share the self-test) has its job; a row still waiting on its own flow has none,
-  // nor has a mac-host row (no runner on the Mac's host by design: an agent runs them, tools/ios-tour).
-  const runnable = Object.entries(expected)
-    .filter(([id, r]) => !r.pending && r.runner !== "mac-host" && (r.backend || FLOWS.includes(id)))
-    .map(([id]) => id);
-  expect(jobs).toEqual(runnable);
-  for (const id of jobs) {
-    expect(expected[id]?.runner).toBe(wf.jobs[id]?.["runs-on"] as string);
-    expect(text).toContain(`bun tools/matrix run ${id} `);
-  }
-  expect(wf.jobs.report?.needs).toEqual(jobs);
-  // By default the rows whose runner is registered run: the others would wait for a runner forever.
-  const ready = Object.entries(expected).filter(([, r]) => r.waits.length === 0);
-  expect(wf.on.workflow_dispatch.inputs.rows.default.split(" ")).toEqual(ready.map(([id]) => id));
-  for (const job of Object.values(wf.jobs)) expect(job["timeout-minutes"]).toBeLessThanOrEqual(30);
-  const labels = new Set(Object.values(wf.jobs).map((j) => j["runs-on"]));
-  expect([...labels].sort()).toEqual(["device-lab", "gpu-intel", "gpu-nvenc", "gpu-vt", "main"]);
-  // Only the registry and the repository on the Gitea host; no media server, no arrs, no family hostnames.
-  const hosts = new Set([...text.matchAll(/\b([a-z0-9-]+\.)+(top|tv|com|net|lan)\b/g)].map((m) => m[0]));
-  expect([...hosts]).toEqual(["gitea.example.com"]);
-  expect(text).not.toMatch(/radarr|sonarr|7787|\/media|\/data\/nas/i);
 });
 
 test("the matrix tool starts only throwaway stacks, from the household compose file", () => {

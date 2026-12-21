@@ -411,14 +411,12 @@ by `tools/app-icons.sh` (librsvg in a throwaway container; run it again when a l
 | iOS | `sh scripts/ios.sh` on macOS with Xcode and CocoaPods (the Mac mini) | `dist/native/Catodi.app`, an unsigned Release simulator build for the ios matrix row; on Linux it only generates `ios/` |
 | TestFlight | `sh tools/mac/testflight.sh app .local/apple/AuthKey_<key id>.p8` from the repo (Mac mini host, Xcode-managed signing with the App Store Connect API key, no EAS) | iPhone and iPad build uploaded to App Store Connect, build number UTC `yyyymmddHHMM`; internal group "Household" |
 
-Both APKs carry the package `tv.catodi.app`, so one device holds one of them. `release.yml` (job `apks`, input
-`apks`) builds them on the `main` runner inside a 6 GB stage and stores them as
-`catodi-app/<sha>/catodi-{phone,tv}.apk` in the Gitea generic packages, next to the matrix results,
-debug-signed. The APKs people download are built and signed on GitHub (`.github/workflows/release.yml`), with their
-own key, not Google Play's: a phone that has one must uninstall it before it can install the other. `native.test.ts`
+Both APKs carry the package `tv.catodi.app`, so one device holds one of them. The APKs people
+download are built and signed on GitHub (`.github/workflows/release.yml`), with their own key, not Google Play's: a
+phone that has one must uninstall it before it can install the other. `native.test.ts`
 runs the real prebuild and checks the manifests and the iOS project.
 
-Measured on 25 Nov 2026 through `deploy/ci.sh` (cold Gradle, both APKs): 11 minutes, anonymous memory peak 4.5 GB.
+Measured on 25 Nov 2026 in a 6 GB container (cold Gradle, both APKs): 11 minutes, anonymous memory peak 4.5 GB.
 An x86 TV build (`ABIS=x86`) ran on the Android TV emulator (API 34, KVM in a throwaway container): it installs,
 shows up in the leanback launcher, opens `/connect` and takes D-pad focus. No real phone, TV or iPhone yet.
 
