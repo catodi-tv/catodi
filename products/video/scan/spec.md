@@ -12,7 +12,8 @@
 - Every run then relanguages every item of the library's titles, also of titles a file brought along from another
   library (its folder was given to this one) (`place.ts`; ponytail: one versions query per run, so
   probes, missing files and removals all land; narrow it to changed files if a library ever gets huge).
-- Removing a library calls the same handlers, so `video.place` runs once more for it: its titles drop the library (and
+- Removing a library calls the same handlers, so `video.place` runs once more for it (under its own dedupe key, so a run
+  that started before the removal does not swallow it): its titles drop the library (and
   leave Home when no other library has them) and `library.changed` goes out again, now that the screens differ.
 - Otherwise it emits nothing itself: `catalog.place` emits `title.added`; files emits `library.scanned`.
 

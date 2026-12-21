@@ -4,7 +4,7 @@
 // whose next attempt would not fit in memory (`room`). Nothing is stored: a restart starts again from today's caps. Live work stays on top of it (supervisor.ts `claimable`, `toPreempt`).
 import type { JobKind } from "@catodi/transcode";
 
-/** The kinds the worker tunes, with where each starts (the old fixed caps, worker-speed.md §4.4). */
+/** The kinds the worker tunes, with where each starts (the old fixed caps). */
 export const TUNED: Partial<Record<JobKind, number>> = { trickplay: 2, keyframes: 8, fingerprint: 3 };
 /**
  * Kinds whose rate is bytes read per second: trickplay reads one keyframe per tick, so its bytes follow its work;

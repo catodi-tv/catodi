@@ -45,7 +45,7 @@ that were considered and where they went:
 | `enrich.enabled`, `enrich.acoustid`, `enrich.acoustidKey` | W7.1 (music.enrich): the household's "nothing leaves the server" switch |
 | `lyrics.lrclib`, `lyrics.translate.*` | W7.1 (music.lyrics) |
 | `scrobble.*`, `lastfm.*` | W7.3 (music.discover) |
-| `requests.tidarr.url`, `requests.tidarr.apiKey` | a core request target (connectors/tidarr) with its secret, not settings |
+| `requests.tidarr.url`, `requests.tidarr.apiKey` | a core request target with its secret, not settings |
 | `requests.defaultQuality`, `requests.import.*` | W7.3 (music.requests) |
 | `podcasts.*` | W7.3 (music.podcasts) |
 

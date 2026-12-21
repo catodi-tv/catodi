@@ -1,4 +1,4 @@
-// Trickplay without reading the whole file (docs/reports/worker-speed.md §7.7): the container index (keyindex.ts)
+// Trickplay without reading the whole file: the container index (keyindex.ts)
 // says where each keyframe's bytes are, so only the keyframes the sheets show are fetched, one range each, and fed to
 // ffmpeg as a minimal Matroska stream (https://www.matroska.org/technical/elements.html): the track with its codec
 // setup (CodecPrivate, or the MP4 sample entry's avcC, hvcC or av1C, which are the same bytes), then one Cluster

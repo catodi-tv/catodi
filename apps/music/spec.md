@@ -74,7 +74,7 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
 - **Each title once on Home**: `homeRows` leaves out of "Neu" what Weiterhören and "Deine Alben" show, never just
   its first cards; "Deine Alben" stays whole (the person's own shelf).
   Mixes are not single titles and do not count.
-- **Open or play: one rule** (design CoverCard, QuickTile; roadmap W7b.0 desktop card). A card or tile (album,
+- **Open or play: one rule** (design CoverCard, QuickTile; desktop card). A card or tile (album,
   artist, mix, playlist, Home's Weiterhören, search's top result) is one real link to its page; only its round amber
   play button plays (desktop: shown on hover or focus, the card's second Tab stop; touch: none, the page plays). A
   track row has no page: with a mouse a double-click or its play button (over the number or cover on hover and focus)
@@ -248,8 +248,7 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   track gets this device's item and place like any other (SONOS-8). **A cold start of the
   apps never sounds by itself**: only a browser reload resumes (M18), as the snapshot's "playing" may be a speaker's.
   Tests: `src/cast-state.test.ts`, `src/cast.test.ts` (fake renderer, incl. a Sonos that loses paused transcodes),
-  and against a real speaker: `e2e/cast-real.ts` (staging's cast URLs as the Test account, host network, AGENTS.md
-  §6).
+  and against a real speaker: `e2e/cast-real.ts` (staging's cast URLs as the Test account, host network).
 - **Dislike & skip** (Now playing) marks the track disliked, skips at once and offers Undo for 6 s, which takes the
   mark back and returns to the track where it was. A disliked row keeps its number and artist, says "Wird
   übersprungen", and its taste column shows the dislike, which one tap takes back.
@@ -271,7 +270,7 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
 `bun test src` (queue, sync, rooms, admin words, Wrapped numbers, home, themes, routes), `tsc --noEmit`, `bun run export:web`, and the design run
 `bun e2e/design.ts <out>`: a throwaway Music server with the generated fixture library, every route at 390 and 1440
 beside its board, Paper and Contrast, axe and sideways scrolling (`findings.md`). The server serves the export
-itself (`servers/music/web.ts`); CI's `music.yml` job `app` runs the checks and the export.
+itself (`servers/music/web.ts`).
 
 Android (MUSIC-7): `sh scripts/android.sh` builds `dist/native/catodi-music.apk` in the Android SDK image (debug key,
 arm64; `ABIS=x86_64`), `sh ../../tools/emu-tour/build-apks.sh music` does it for the emulator in a throwaway container,

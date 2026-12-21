@@ -1,4 +1,4 @@
-// The M3 player flows (roadmap W3.7) in Chromium through agent-browser, against a throwaway server and a same-host CPU
+// The M3 player flows in Chromium through agent-browser, against a throwaway server and a same-host CPU
 // worker over generated fixtures (tools/fixtures' ffmpeg recipe, 30 s each; never real media):
 //   a film in MP4 plays directly → a film in Matroska plays as a direct stream (HLS) → switch the sound to German (Deutsch) (a
 //   new stream) → English subtitles drawn from WebVTT → Italian image subtitles burned in (a transcode) → report a

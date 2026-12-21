@@ -141,7 +141,7 @@ The player screen answers the markers of the chosen copy's version; a session th
 
 `catalog.not-found` (404), `state.version-mismatch` (422: `versionId` is not a version of the item).
 
-## Acceptance (roadmap W3.5)
+## Acceptance
 
 Started in Italian on one client, resumes in German on another; forced subtitles always play.
 

@@ -2,8 +2,7 @@
 //   1. Postgres from deploy/compose.dev.yaml, waited on until healthy (it keeps running after Ctrl-C);
 //   2. the video fixtures in ./.fixtures, generated once when ffmpeg is on PATH;
 //   3. every piece that exists in this checkout, each with DATABASE_URL pointing at the dev Postgres:
-//      the server and the CPU worker through their own "dev" script (servers/catodi, workers/transcode),
-//      a fake Radarr and Sonarr (tools/fake-arr) and the request service in front of them (tools/dev/requests.dev.yaml).
+//      the server and the CPU worker through their own "dev" script (servers/catodi, workers/transcode).
 // Ctrl-C stops the pieces. `docker compose -f deploy/compose.dev.yaml down -v` removes Postgres and its data.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -25,11 +24,6 @@ export function pieces(root: string): Piece[] {
     ["worker", "workers/transcode"],
   ] as const)
     if (hasDevScript(join(root, dir))) out.push({ name, cmd: ["bun", "run", "dev"], cwd: join(root, dir) });
-  if (existsSync(join(root, "tools/fake-arr/serve.ts")))
-    for (const kind of ["radarr", "sonarr"])
-      out.push({ name: kind, cmd: ["bun", "tools/fake-arr/serve.ts", kind], cwd: root });
-  if (existsSync(join(root, "servers/requests/main.ts")))
-    out.push({ name: "requests", cmd: ["bun", "servers/requests/main.ts", "tools/dev/requests.dev.yaml"], cwd: root });
   return out;
 }
 

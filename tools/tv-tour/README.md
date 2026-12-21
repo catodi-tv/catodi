@@ -23,19 +23,18 @@ it opened once its shot is taken.
 | `bun tools/tv-tour/tour.ts --c1` | The real LG C1 through the webOS inspector. Reports findings and exits 0; a screen the server's data cannot show (no resume point, an episode that plays, no collections) is skipped |
 | `bun test` (here) | The checks against planted snapshots (`checks.test.ts`) |
 
-A finding that is known and owned elsewhere goes into the step's `allow` list in `tour.ts`, with its reason and an
-line in the Open list of `docs/handoff.md`; the local run stays green so CI catches the next new one.
+A finding that is known and owned elsewhere goes into the step's `allow` list in `tour.ts`, with its reason; the local run stays green so CI catches the next new one.
 
-## On the C1 (orchestrator only)
+## On the C1
 
-Builders never run this: there is no TV in their container. It needs the TV in Developer Mode, paired with ares-cli
+It needs the TV in Developer Mode, paired with ares-cli
 (device name `tv` below) and the Catodi app (`tv.catodi.app`) installed and signed in to a test server, never to the
 household's real one: playing writes resume points.
 
 1. Open the app on the TV: `ares-launch -d tv tv.catodi.app`.
 2. Start the inspector and forward it to this machine: `ares-inspect -d tv tv.catodi.app -P 9334` (keep it running).
    `curl http://localhost:9334/json` lists the app's page.
-3. Run `SHOTS=docs/reports/tv-c1-tour bun tools/tv-tour/tour.ts --c1` (`CDP=http://host:port` if the inspector is
+3. Run `SHOTS=.artifacts/tv-c1-tour bun tools/tv-tour/tour.ts --c1` (`CDP=http://host:port` if the inspector is
    elsewhere). The tour reloads the app once (the clock patch has to be in before the app's scripts; the sign-in is
    kept). If the TV shows a sign-in code, approve it on a phone within 5 minutes.
 4. Read `report.md`. Video is a hardware layer on webOS: the player shots are black where the picture is.

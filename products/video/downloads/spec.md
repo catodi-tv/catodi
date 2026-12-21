@@ -150,7 +150,7 @@ Only the person's own routes (above, plus `getDownloadOptions`); no admin routes
   `download_file`. Extracted subtitles are not held: an evicted extraction is queued again and the subtitle route
   answers `409 download.not-ready` meanwhile (the app retries at its next tick).
 - `original`: ready at once; its subtitles come from the same extraction (409 until it ran). The app offers it on
-  every device (the `decide()` check before showing it is not built yet, APP-22 in docs/handoff.md).
+  every device (the `decide()` check before showing it is not built yet).
 - Commentary tracks are told by their title tag (`comment`, `Kommentar`, `commento`); packages/lang has no rule yet.
 - The app's sheet defaults its sound to the picked copy's language plus the original language (one on the web) and
   its subtitles to none; the profile's languages are not on the title screen.

@@ -1,4 +1,4 @@
-// Casting against a REAL speaker on the LAN (.local/AGENTS.local.md "Real Sonos"): the app's own cast session (src/cast.ts)
+// Casting against a REAL speaker on the LAN: the app's own cast session (src/cast.ts)
 // drives it through packages/upnp, and the speaker fetches signed cast URLs from staging as the Test account
 // (cast-real-run.ts signs in from .local/music-test.env, or MUSIC_ENV, and signs out after), so the real transport timings exercise the cast state. Runs in a host-network container:
 //

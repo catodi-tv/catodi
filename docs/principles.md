@@ -44,7 +44,7 @@ and a test. Whoever finds an issue starts on its fix at once; only changes to ho
 ## 5. Testing phase until v1
 
 - Until the owner says "v1", Catodi is in a testing phase. Breaking changes are fine: no backwards compatibility, no deprecation periods.
-- **Schema migrations are allowed** (D25, 26 Nov 2026): Drizzle generates one migration per wave and the server applies them at start, so staging keeps its data. A reset stays the emergency option for a destructive change. Builders never write migrations; the orchestrator generates them at the merge.
+- **Schema migrations are allowed** (D25, 26 Nov 2026): a branch that changes the schema generates its own (`bun run migration <name>`) and the server applies them at start, so its data stays. A reset stays the emergency option for a destructive change.
 - Prefer the clean design over keeping old builds or old data working. Reinstall and reset are acceptable.
 - This principle ends only when the owner declares v1.
 

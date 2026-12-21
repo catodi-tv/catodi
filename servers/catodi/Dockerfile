@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.12
 # The `catodi` image: core and the video product bundled by Bun into one file, the web clients next to it (the app's
 # Expo web export at /, tv-web at /tv/, servers/catodi/web.ts), no ffmpeg (probe is a worker job, architecture §12). Build from the repo root: docker buildx build -f servers/catodi/Dockerfile -t catodi .
-# BuildKit is required (cache mount). Limits and figures: deploy/gitea-runner-limits.md.
+# BuildKit is required (cache mount).
 ARG BUN_IMAGE=oven/bun:1.4.5-alpine
 
 # --- clients: the app's web export (Expo's CLI needs real Node) and tv-web, on the CI app stage's image ---

@@ -44,7 +44,7 @@ files (`media_file`, `media_stream`), reached through the `Files` handle.
   `include_image_language=<langs>,null`. Series: one `GET /3/tv/{id}/season/{n}` per season with files, per
   language that has no translation in the season payload (architecture §6). Docs: developer.themoviedb.org.
 - Languages fetched: every library language, plus `en` and the original language (ponytail: people's and profiles'
-  languages join when core offers a handle that lists them; LIB-5 in docs/handoff.md). The set is recomputed at each refresh; a new language triggers a refresh of all.
+  languages join when core offers a handle that lists them). The set is recomputed at each refresh; a new language triggers a refresh of all.
 - **Rate**: a token bucket of 40 requests per second (TMDB's documented soft limit is ~50); a 429 waits its
   `Retry-After`. A failed call retries the job (core/jobs backoff); the title keeps its old data.
 - **Refresh**: job `catalog.refresh` (payload `{ titleId }`, dedupe key the title, two at once). New matched titles

@@ -22,7 +22,7 @@ const MAX_INTRO_MS = 240_000;
 const NEIGHBOURS = 3;
 /**
  * What the worker hashes: the first `headS` and last `tailS` seconds. 300/180 instead of 600/300 halves the bytes
- * read over the NAS (worker-speed.md §4.3); an intro must end within the first 5 minutes, credits start within the
+ * read over the NAS; an intro must end within the first 5 minutes, credits start within the
  * last 3. ponytail: no retry with wider windows when a season finds no intro; add one if a show with a long cold
  * open turns up.
  */

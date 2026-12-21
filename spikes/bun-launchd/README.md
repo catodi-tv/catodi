@@ -1,6 +1,6 @@
 # Spike: Bun worker under launchd
 
-**Question** (architecture §12, roadmap W0.10): does a `bun build --compile` darwin-arm64 worker binary run
+**Question** (architecture §12): does a `bun build --compile` darwin-arm64 worker binary run
 reliably under launchd on the Mac mini M4 through 24 h of SIGSTOP/SIGCONT and kill cycles? If not, Go is the named
 fallback for the macOS worker.
 

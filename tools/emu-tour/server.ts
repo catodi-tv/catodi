@@ -141,7 +141,7 @@ if (extra) {
       ).catch(() => null); // 204: no body
   }
 }
-// database: the iOS tour reads the code a signed-out app shows from it (tools/ios-tour).
+// database: the iOS tour reads the code a signed-out app shows from it.
 writeFileSync(
   stateFile,
   JSON.stringify({ url: server.url, port: new URL(server.url).port, name, password, database: server.database }),

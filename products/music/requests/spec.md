@@ -2,8 +2,8 @@
 
 Music requests through `core.requests` (W7.3). The request routes, status machine, approvals and tools are core's
 (`request_find`, `request_create`, `requests`, `request_decide`, `request_targets*`); this module gives core the
-**album catalogue**. Tidarr runs in the request service (`servers/requests`, D30), which names release groups and
-finds Tidal links with its own MusicBrainz client (`connectors/tidarr/musicbrainz.ts`); Catodi Music holds no
+**album catalogue**. Tidarr runs in the request service (the catodi-requests repo), which names release groups and
+finds Tidal links with its own MusicBrainz client; Catodi Music holds no
 connector.
 
 - Subjects are `mbid:release-group:<uuid>`, kind `album` (core treats it like a movie: no seasons, no language; one

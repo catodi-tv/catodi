@@ -17,39 +17,55 @@ Code contributions wait for v1 ([CONTRIBUTING.md](CONTRIBUTING.md)); issues and 
 2. Very few settings: a setting exists only when a real household needs it, with a written `reason`.
 3. Every failed or degraded playback leaves a redacted report with everything needed to fix it.
 4. AI first: every admin task has an MCP tool; the code is easy for agents; a release needs a green matrix.
-5. Testing phase until v1: breaking changes are fine, no compatibility code. Schema migrations are allowed (D25): a builder whose branch changes the schema generates its own on the branch (`bun run migration <name>`); the merge regenerates the later one on a number clash.
+5. Testing phase until v1: breaking changes are fine, no compatibility code. Schema migrations are allowed: a branch that changes the schema generates its own (`bun run migration <name>`); the merge regenerates the later one on a number clash.
 6. Lean: few dependencies, small code, no speculative abstractions, no config for values that never change.
 7. Clean, snappy UI; motion on transform and opacity only, never at the cost of speed on the LG C1.
 8. The cat mascot, small and never in the way.
 9. Our own code: nothing comes from another media server (its code, names, data shapes or wire formats).
 
-Then read [vision](docs/vision.md), [architecture](docs/architecture.md).
+Then read [vision](docs/vision.md), [architecture](docs/architecture.md). Every module folder has a `spec.md`: read it
+before changing the module.
+
+## 2. Our own code (hard rule)
+
+- Never copy, quote or fetch code, pull requests or diffs of another media server, and never call one's API to learn
+  its shapes.
+- Never in code, tests, fixtures or specs: another media server's names, DTO shapes or wire formats. No PascalCase
+  JSON, no ticks. Names come from our own model (Title, Item, Copy, Version).
+- Whoever read such code by mistake says so in the commit or review; someone who did not read it rewrites what it
+  touched.
 
 ## 3. Git
 
-- `LICENSE` is AGPL-3.0-or-later for the whole repo, with the app-store permission in `LICENSE-EXCEPTION.md`
-  (owner, 11 Dec 2026, D31). Still no SPDX headers.
-- Commit subjects: at most 72 characters, saying what changed.
+- `LICENSE` is AGPL-3.0-or-later for the whole repo, with the app-store permission in `LICENSE-EXCEPTION.md`.
+  No SPDX headers.
+- Work on a branch; `main` is what the images are built from. A second branch at the same time gets its own worktree:
+  `git worktree add .worktrees/<branch> -b <branch> && sh tools/wt-link.sh .worktrees/<branch>` (links `.local`, copies
+  the dependencies; run `bun install` there instead when a `package.json`, `bun.lock` or `patches/` file differs).
+- Commit subjects: at most 72 characters, saying what changed. The body says why, when the diff does not show it. A
+  commit an agent made ends with a blank line and its `Co-Authored-By:` line.
+- The repo is public, history included: no secrets, personal data, private hosts or addresses, or titles of someone's
+  real library in files, branch names or commit messages.
 
 ## 4. Working rules
 
-- **Agency (owner, 27 Nov 2026; 1 Dec 2026):** whoever finds a bug or a weak spot fixes it right away, in the same
-  branch where it was found, as a plain code change: no extra checks, app runs, browser or emulator rounds for it.
-  Only something bigger that needs careful orchestration or testing gets its own package. Never only a note. The owner decides only changes to how the apps are
-  used (behaviour and design choices); those go to him as a short yes/no list. Everything else: decide and do it.
+- **Agency:** whoever finds a bug or a weak spot fixes it right away, in the same branch where it was found, as a plain
+  code change: no extra checks, app runs, browser or emulator rounds for it. Only something bigger that needs careful
+  planning or testing gets its own branch. Never only a note. The project owner decides only changes to how the apps
+  are used (behaviour and design choices), from a short yes/no list. Everything else: decide and do it.
 - **Done means:** the feature, its MCP tool, its `spec.md`, and a `reason` for every new setting.
 - **Docs move with the change:** whatever changes what a doc says (setup, ports, settings, a screen or flow, a tool)
   updates that doc in the same change: the docs pages in `sites/docs.catodi.tv` (then
   `bun run site-md`), the website (its own repo, [catodi-tv/catodi.tv](https://github.com/catodi-tv/catodi.tv)), `docs/` and the `spec.md`.
-- **No compatibility code before v1:** a breaking change updates every caller in the same wave.
-- **Checks (28 Nov 2026):** run `bun run lint:fix` (Biome's fixes) before any check, then `bun run check:changed`
+- **No compatibility code before v1:** a breaking change updates every caller in the same change.
+- **Checks:** run `bun run lint:fix` (Biome's fixes) before any check, then `bun run check:changed`
   while iterating and `bun run check` before a change is done.
 - **Tests:** regression tests for real logic; pure layout or glue needs none (no source-grep tests).
 - **Bugs are fixed, not parked:** at the root cause, with a regression test.
-- **Same behaviour in both apps** (owner, 27 Nov 2026): core flows (sign-in, two-step, agent tokens and MCP,
+- **Same behaviour in both apps**: core flows (sign-in, two-step, agent tokens and MCP,
   devices, consent and approve links, recovery, invites) share one client implementation (`packages/account`,
   `packages/account-ui`); each app only draws its own screens. A core feature is done only when both apps have it.
-- **Casting runs on the device, never through the server** (D29, owner 6 Dec 2026): the app finds and controls
+- **Casting runs on the device, never through the server**: the app finds and controls
   speakers on its own network; the server may be remote. Don't propose server-side discovery or control.
 - **Playback first:** video and music playback must just work. Every failure mode found (stalls, seeks, restarts,
   codecs such as DTS/TrueHD/HDR, slow NAS, worker pauses, network drops) gets an automated reproduction, a fix at
@@ -58,14 +74,16 @@ Then read [vision](docs/vision.md), [architecture](docs/architecture.md).
 ## 5. Repo and checks
 
 Layout in [architecture.md §2](docs/architecture.md#2-repo-layout), with its import rules. One Bun workspace per
-folder under `core/*`, `packages/*`, `protocols/*`, `servers/*`, `workers/*`, `connectors/*`, `products/*`,
+folder under `core/*`, `packages/*`, `protocols/*`, `servers/*`, `workers/*`, `products/*`,
 `apps/*` and `tools/*`. Root Biome, tsc, workspaces and checks skip the gitignored `.local/` and `.artifacts/`.
-`products/music` holds the new Catodi Music modules (W7.0).
+`products/music` holds the Catodi Music modules. The request service and its Radarr, Sonarr and Tidarr connectors
+live in [catodi-requests](https://github.com/catodi-tv/catodi-requests), with a copy of `protocols/request`: change
+both in step.
 
 | Command | Does |
 |---|---|
 | `bun install` | Installs every workspace |
-| `bun run check` | Root typecheck, Biome on the tree, root tests (`tools/*.test.ts`), notices check, then each workspace's `typecheck` and `test` scripts |
+| `bun run check` | Root typecheck, Biome on the tree, root tests (`tools/*.test.ts`), notices, patches and migrations checks, then each workspace's `typecheck` and `test` scripts |
 | `bun run check:changed` | The same for what differs from the merge-base with `main`: every quick step, touched workspaces and their dependents, Biome on touched files. A root config change checks everything. |
 | `bun run lint:fix` | Biome with fixes; run it before any check |
 | `bun run notices` | Regenerates `THIRD-PARTY-NOTICES.md`; the check fails when a dependency was added without it |
@@ -73,6 +91,7 @@ folder under `core/*`, `packages/*`, `protocols/*`, `servers/*`, `workers/*`, `c
 | `bun run contract` | Regenerates `servers/catodi/openapi.json` and `packages/client/catodi.gen.ts` after a route or schema change; the check fails when they are stale |
 | `bun run reference` | Regenerates `docs/reference/` (settings, env, errors, MCP tools) from the module registry |
 | `bun run site-md` | Regenerates the docs' `llms.txt` and Markdown pages for AI agents after a change to a page in `sites/`; the check fails when they are stale |
+| `bun run migration <name>` | Generates the next SQL migration of each server after a schema change; the check fails when one is missing |
 | `bun run mcp-coverage` | Fails when an admin route has no MCP tool |
 
 A new workspace has a `package.json` with a scoped name (`@catodi/<name>`), `"typecheck": "tsc --noEmit"` and,

@@ -1,6 +1,5 @@
 #!/bin/sh
-# The iOS and tvOS apps. Run from apps/app after `bun install`, on macOS with Xcode and CocoaPods (the Mac mini host,
-# never its runner VM; tools/mac/ssh.sh gets there):
+# The iOS and tvOS apps. Run from apps/app after `bun install`, on macOS with Xcode and CocoaPods:
 #   sh scripts/ios.sh phone tv -> dist/native/catodi-phone.app (iPhone and iPad), dist/native/catodi-tv.app (Apple TV):
 #                                 Release simulator builds, ad-hoc signed (below), for `xcrun simctl install` (ios, tvos rows).
 # Incremental, every cache kept: the native inputs (app config, package.json, bun.lock, plugins, modules, assets,
@@ -15,7 +14,6 @@
 #   - Otherwise JS only, like tools/emu-tour/js-apk.sh: when anything in this app, packages/ or core/ is newer than
 #     the .app's bundle, export:embed + hermesc into the .app (seconds instead of minutes); else nothing to do.
 # -jobs 4: the Mac's runner VM shares its 10 cores.
-# TestFlight: tools/mac/testflight.sh (device archive and upload, no EAS).
 set -eu
 # Ad-hoc signed (CODE_SIGN_IDENTITY=-, no team): signing embeds the simulated entitlements, without which the
 # simulator's keychain refuses SecureStore and the app never gets past its first screen.

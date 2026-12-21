@@ -1,10 +1,10 @@
 // Android TV and phone emulator tour (W11.7). Boots the `catodi-emu` image, one emulator at a time (tv, then phone),
 // installs the x86_64 APK from build-apks.sh, drives the app with adb (keys, taps, text) and writes one screenshot per
-// step plus report.md into docs/reports/emu-tour/<device>/.
+// step plus report.md into .artifacts/emu-tour/<device>/ (EMU_OUT).
 //   bun tools/emu-tour/tour.ts [tv] [phone] [--nav gesture|3button|both]     (default: tv and phone, both nav modes)
 //   bun tools/emu-tour/tour.ts music [--nav …]                                (alone: its own server)
 // A failing check, a crash or a broken-off tour fails the run (exit 1, FAILED at the top of report.md); a step that
-// cannot run here for a stated reason is a `skip`, never a silent note (docs/orchestration.md, 29 Nov 2026).
+// cannot run here for a stated reason is a `skip`, never a silent note.
 // The phone checks (geometry, scrubber hold, jank) run in each navigation mode on one boot, the overlay switched.
 //
 // Rendering is on the host GPU, never the CPU: `emulator -gpu host` with the NVIDIA runtime and /dev/dri, as a window
@@ -46,13 +46,13 @@ import {
 } from "./parse.ts";
 
 const root = join(import.meta.dir, "..", "..");
-const out = process.env.EMU_OUT ?? join(root, "docs/reports/emu-tour");
+const out = process.env.EMU_OUT ?? join(root, ".artifacts/emu-tour");
 const CTR = process.env.EMU_NAME ?? "catodi-w12-5-emu";
 let SERVER = ""; // what the emulator types: http://10.0.2.2:<port>
 let API = ""; // what this process calls: http://127.0.0.1:<port>
 let SPEAKER = ""; // music: what the lab speaker was asked (music-server.ts)
 let PKG = "tv.catodi.app";
-// Cores 0-15 are the full check's slots (docs/orchestration.md); the emulator and its server share 16-19.
+// Cores 0-15 are the full check's slots (tools/check/full-check.sh); the emulator and its server share 16-19.
 const CORES = process.env.EMU_CORES ?? "16-19";
 // Two emulators can share this network namespace (dev.sh's defaults to 5554): this one has its own console port and
 // every adb call names it, so the tour never drives the wrong device.

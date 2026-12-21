@@ -51,7 +51,7 @@ const healthLine = (x: Target) => {
       : t("targetHealthBad", { code: h.code ?? "" }) + (h.message ? `: ${h.message}` : "");
 };
 
-/** A refused test shows the service's own words after the translated code (servers/requests spec §2: what to fix). */
+/** A refused test shows the service's own words after the translated code (what to fix). */
 const withDetail = (setError: (s: string) => void) => (e: unknown) => {
   if (!(e instanceof ApiError) || !e.detail) throw e;
   setError(`${t(errorKey(e))}: ${e.detail}`);

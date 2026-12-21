@@ -1,5 +1,5 @@
-// Claim order of a file's bulk analysis (keyframes, keyframes-scan, fingerprint) by what people see first
-// (docs/reports/worker-speed.md §4.4): Continue watching, then Recently added, then the first episodes of a season
+// Claim order of a file's bulk analysis (keyframes, keyframes-scan, fingerprint) by what people see
+// first: Continue watching, then Recently added, then the first episodes of a season
 // (two of them give the intro and credits markers), then the rest. Play still hurries a file past all of these.
 // The sprite backfill walks the whole library in the same order, behind everything else (`BACKGROUND`).
 import { mediaFile, mediaStream } from "@catodi/files";

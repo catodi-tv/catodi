@@ -6,8 +6,8 @@
 //   into this one while it is in use (core/backup merge-spec.md).
 // - `bun cli.js password-mode everyone`: password sign-in back on after `blocked` (auth spec §4).
 // - `bun cli.js restore <file>`: puts a nightly `.dump` or a `.json` bundle back (core/backup spec "Restore").
-// ponytail: a copy of servers/catodi/cli.ts's export and import bound to Music's modules (INFRA-5 in docs/handoff.md: one shared
-// helper in core/backup taking the module list).
+// ponytail: a copy of servers/catodi/cli.ts's export and import bound to Music's modules; upgrade: one shared
+// helper in core/backup taking the module list.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {

@@ -1,4 +1,4 @@
-// The TV budget run (roadmap W7.6, M5 exit "first card under 2 s on the C1"): tv-web's first card measured in
+// The TV budget run (M5 exit "first card under 2 s on the C1"): tv-web's first card measured in
 // Chromium with the CPU slowed as a C1 stand-in, against a real server on a generated test library (never real media).
 // The server (apps/app/e2e/serve.ts) runs in this process with a same-host CPU worker and the fake TMDB behind a
 // patched fetch; the TMDB image host answers real JPEGs at the asked width, so the browser decodes what a TV would.

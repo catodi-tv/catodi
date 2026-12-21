@@ -4,7 +4,7 @@
 // everything else revalidated, precompressed `.br`/`.gz` when the client takes them (APP-53). A server built without
 // the app serves nothing.
 // ponytail: a sibling of servers/catodi/web.ts (servers may not import each other); move both into one core helper
-// when a third server needs it (INFRA-5 in docs/handoff.md).
+// when a third server needs it.
 import { existsSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 

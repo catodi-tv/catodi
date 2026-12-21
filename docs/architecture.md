@@ -98,16 +98,14 @@ catodi/
                         each module: spec.md (behaviour), code, tests, side by side
   products/
     video/              catalog, scan, match, playback (incl. playback reports), state, discover, downloads, health, reports, smartlists
-    music/              Catodi Music modules on core (wave 7; map: docs/specs/music-port.md)
+    music/              Catodi Music modules on core
   servers/
     catodi/             composition root (core + video) + Dockerfile → catodi image
     music/              composition root (core + music) + Dockerfile → catodi-music image (M6)
-    requests/           the request service (D30): CRP over HTTP in front of the connectors → catodi-requests image
   workers/transcode/    Bun supervisor, pipeline builder, probe, selftest → worker images + darwin binary
   protocols/            versioned wire protocols: zod + spec text (Apache-2.0)
     request/            Catodi Request Protocol (CRP), with a conformance kit (outside connectors implement it)
     transcode/          worker ↔ server protocol and job spec (internal: zod + snapshot tests, no kit)
-  connectors/           CRP adapters: radarr, sonarr, tidarr, … (run only inside servers/requests)
   packages/             pure libraries, no I/O, no framework
     contract/           zod schemas + route definitions (core/, video/, music/) → one openapi.json per server
     client/             openapi-fetch wrapper and sign-in flow (shared) + generated types per server
@@ -119,12 +117,12 @@ catodi/
     app/                Catodi: Expo (react-native-tvos), phone, tablet, web, Android TV
     music/              Catodi Music, on the shared ui-core and client packages
     tv-web/             Preact + plain CSS for webOS and Tizen (Catodi)
-  tools/                fixtures, fakes (arr, tidarr, oidc, renderer, worker-cpu), notices, smoke,
+  tools/                fixtures, fakes (oidc, renderer, tmdb), notices, smoke,
                         screenshots, gen-reference, mcp-coverage, matrix, dev
   matrix/               release test matrix: expected results per backend and client, device-lab scripts
-  deploy/               compose.yaml (Catodi household install), compose.music.yaml (M6), compose per host, launchd plist,
-                        Caddy labels, runner limits
-  docs/                 principles, vision, architecture, specs/ (cross-cutting only), decisions, design/ui-rules
+  deploy/               compose.yaml (Catodi household install), compose.music.yaml, compose.dev.yaml,
+                        launchd plist
+  docs/                 principles, vision, architecture, specs/ (cross-cutting only), design/ui-rules
     reference/          GENERATED: settings.md, env.md, mcp-tools.md, errors.md. Never edited by hand.
   AGENTS.md  CLAUDE.md → AGENTS.md
 ```
@@ -137,8 +135,7 @@ catodi/
 | `protocols/*` | `zod` only |
 | `core/*` | `packages/*`, `protocols/*`, other core modules through their `provides` handle |
 | `products/*` | `core` handles, `packages/*`, `protocols/*`; never another product |
-| `connectors/*` | `protocols/request`, `packages/*` |
-| `servers/*` | core, its own product, `connectors/*`, `packages/*`, `protocols/*` |
+| `servers/*` | core, its own product, `packages/*`, `protocols/*` |
 | `workers/transcode` | `protocols/transcode`, `packages/playback-decision`, `packages/ids` |
 | `apps/*` | `packages/account` (shared sign-in, two-step, agents, devices, consent, people flows), `packages/account-ui` (their shared screens and session wiring), `packages/client`, `packages/contract` types, `packages/ui-*`, `lang`, `i18n` |
 
@@ -508,7 +505,7 @@ accounts: a Catodi session or token means nothing to Catodi Music, and the other
 ## 11. Request protocol (CRP 2)
 
 CRP lives in `protocols/request/`: a prose spec, zod plus JSON Schema, a conformance suite and a reference fake.
-The hosts speak it over HTTP to a request service (`servers/requests`, D30), which runs the connectors.
+The hosts speak it over HTTP to a request service, which runs the connectors (its own repo, [catodi-requests](https://github.com/catodi-tv/catodi-requests)).
 
 - **Subject:** `tmdb:movie:603`, `tvdb:series:81189`, `mbid:release-group:…`, `imdb:tt0133093`,
   `mbid:recording:…` (track) and `mbid:artist:…`, plus **scope** `{ seasons?, episodes?, releases?: "all" | "new" }`.
@@ -546,8 +543,8 @@ Rules:
 - No enabled target of a kind hides the request UI for that kind (`GET /api/v1/request-targets` lists none of it).
 - Availability is language-aware through `title_language` ("8 of 24 in German → request the rest").
 - No quotas: managers approve, and the auto-approve flag covers trusted people (principle 2).
-- Tests use `tools/fake-arr` and `tools/fake-tidarr`, written from the public API docs. Tests never
-  touch the real arrs.
+- Tests use the reference fake (`protocols/request/fake.ts`); the connectors and their fake arrs are tested in
+  catodi-requests. Tests never touch the real arrs.
 
 ## 12. Transcode workers
 
@@ -698,7 +695,7 @@ exist **from M0**, before any feature screen.
 ## 14. Deploy and CI
 
 - **Schema migrations** (D25, 26 Nov 2026; before that: none until v1). The Drizzle schema is the truth; drizzle-kit
-  generates the SQL migrations from it, one per wave, at the merge (builders never write them), and the server applies
+  generates the SQL migrations from it, one per branch that changes the schema, and the server applies
   the pending ones at start under an advisory lock. A destructive change (a rename or type change drizzle-kit cannot
   express safely) gets hand-written SQL in the same migration, or, on staging only, the emergency reset
   (`CATODI_RESET_ON_SCHEMA_CHANGE`). Before v1 the history may be squashed into one baseline. Per server a folder

@@ -1,4 +1,4 @@
-// The request flows (roadmap W4.4) in Chromium through agent-browser, against a throwaway server, a same-host CPU
+// The request flows in Chromium through agent-browser, against a throwaway server, a same-host CPU
 // worker, generated fixtures and fakes only (never the real arrs or TMDB):
 //   Anna (admin) types a target's token on its secret page and tests it → Bruno (viewer, may request) sees a dashed
 //   English on a film's page and requests it → he finds a film outside the library and requests it → Anna's queue
@@ -9,7 +9,7 @@
 //
 // TMDB is tools/fake-tmdb behind a patched fetch in this process (the server runs in it). The target is a request
 // service on a local port (the CRP HTTP binding) that answers like a download app that has the title (the real
-// service in front of tools/fake-arr is the household run). Needs ffmpeg 7 (.local/tools or PATH); skips without it.
+// service is tested in the catodi-requests repo). Needs ffmpeg 7 (.local/tools or PATH); skips without it.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";

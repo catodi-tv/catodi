@@ -213,7 +213,7 @@ A reset database or a reinstall must not send the workers over every file again 
 
 - **What** (`analysis.ts`): the result of every worker job that depends only on the file: `transcode.probe`,
   `.keyframes`, `.trickplay`, `.fingerprint`. One folder per file path on the cache disk, which server and worker
-  share (`/cache`, deploy/compose.yaml and deploy/staging/compose.yaml): `<cache>/analysis/<sha256(path)[0:32]>/`
+  share (`/cache`, deploy/compose.yaml): `<cache>/analysis/<sha256(path)[0:32]>/`
   with `analysis.json` (path, size, mtime in ms, and per kind the payload and the result) and `transcode.trickplay/`
   (the sprite files). Sprites are hard links of the job folder's files, so they cost no space.
 - **Key**: path + size + mtime. A file whose size or mtime differs is a miss and its folder starts over. A path the
@@ -230,7 +230,7 @@ A reset database or a reinstall must not send the workers over every file again 
   hurried job). The next episode's missing probe, keyframes and sprites are queued. A file played in the last hour
   is hot: when its probe finishes, its sprites are queued and hurried at once. A probed file that is new on disk
   (Recently added) or in Continue watching gets its sprites queued right away, at its tier.
-- **Claim order of the bulk analysis** (`order.ts`, worker-speed.md §4.4): keyframes, keyframes-scan and
+- **Claim order of the bulk analysis** (`order.ts`): keyframes, keyframes-scan and
   fingerprint jobs carry a `priority` by the file: Continue watching (half watched, or the next episode after one
   watched) 2, Recently added (mtime, 30 days) 3, the first two episodes of a season 4, the rest 5. Fingerprints skip
   the first tier (video.markers starts before video.state). Play still hurries a file past all of them.
@@ -335,7 +335,7 @@ needed and no worker is registered), `playback.no-space` (503: a transcode is ne
 failed on the file; heartbeat and HLS), `playback.interrupted` (410: the live job's worker restarted or went away;
 the player goes on in a new session).
 
-## Acceptance (roadmap W3.4)
+## Acceptance
 
 Seek anywhere in a 2 h test file starts within the budget; a far seek restarts the job; the LRU evicts; a
 direct-play range request works.

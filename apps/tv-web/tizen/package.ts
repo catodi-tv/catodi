@@ -3,7 +3,7 @@
 // CLI, from Samsung's public docs). Run it in the image of ./Dockerfile, which carries the CLI.
 // Signing: a throwaway author certificate made on every run (random password, never kept) plus Tizen Studio's
 // bundled public distributor certificate. That proves the package is well formed and signable; a retail TV
-// installs only with a Samsung-issued certificate tied to its DUID (Samsung account, owner, docs/hardware.md).
+// installs only with a Samsung-issued certificate tied to its DUID (it needs a Samsung account).
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";

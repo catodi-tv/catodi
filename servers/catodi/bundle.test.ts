@@ -1,4 +1,4 @@
-// The household bundle on the real schema (core/backup spec, roadmap W6.8 acceptance): a household on the test
+// The household bundle on the real schema (core/backup spec; acceptance): a household on the test
 // library is exported, the database reset, the bundle imported and the library scanned again; every person, profile,
 // play state and catalogue ID comes back. Then the same through the CLI: dry run, import, restore, export.
 import { afterAll, expect, test } from "bun:test";

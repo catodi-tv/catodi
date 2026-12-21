@@ -1,6 +1,6 @@
-// The tour's layout checks (roadmap W8b.7). COLLECT runs in the page (ES2019: it also runs on the C1's Chromium 79)
+// The tour's layout checks. COLLECT runs in the page (ES2019: it also runs on the C1's Chromium 79)
 // and measures what a person sees; `findings` judges that snapshot and is pure, so bun test plants the bad cases.
-// The TV rules (docs/reports/tv-c1-tour.md, "For the designer"): 1920×1080, safe area 96 × 54, text ≥ 22 px.
+// The TV rules (docs/design/ui-rules.md): 1920×1080, safe area 96 × 54, text ≥ 22 px.
 
 export const SAFE = { x: 96, y: 54 };
 export const MIN_PX = 22;

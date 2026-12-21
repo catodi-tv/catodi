@@ -126,6 +126,7 @@ machines with GPUs simply add workers. There is no Redis, no broker and no searc
 ```sh
 bun install
 bun run dev          # Postgres, the server in watch mode, a CPU worker and fixtures
+sh tools/setup-local.sh && sh tools/check/shared-db.sh   # for the tests: ffmpeg 7 in .local/tools, Postgres on :55432
 bun run check        # typecheck, lint, tests of every workspace
 ```
 

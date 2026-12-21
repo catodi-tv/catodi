@@ -9,7 +9,6 @@
     "protocols/*",
     "servers/*",
     "workers/*",
-    "connectors/*",
     "products/*",
     "apps/*",
     "tools/*"

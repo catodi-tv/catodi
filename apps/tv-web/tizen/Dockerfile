@@ -1,7 +1,7 @@
 # The Tizen packaging image: Bun plus Samsung's Tizen Studio web CLI (`tizen`), from the public installer at
-# download.tizen.org (pinned by version and sha256). Built and used by .gitea/workflows/tv-web.yml:
+# download.tizen.org (pinned by version and sha256). Built and used by .github/workflows/tests.yml:
 #   docker build -t catodi-tizen-cli apps/tv-web/tizen
-# The installer refuses root, so it runs as `tizen`; the CLI itself works as root, which deploy/ci.sh needs.
+# The installer refuses root, so it runs as `tizen`; the CLI itself works as root, so a mounted checkout is writable.
 FROM oven/bun:1.4.5
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends zip unzip ca-certificates curl \
   && rm -rf /var/lib/apt/lists/* && useradd -m tizen

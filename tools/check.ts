@@ -75,7 +75,7 @@ export function toolsPath(
 }
 
 /**
- * Set by the local check (and tools/load-check.sh), never by CI (owner, 28 Nov 2026): tests that inject real
+ * Set by the local check (and tools/load-check.sh), never by CI: tests that inject real
  * slowness run only here, as `test.skipIf(!process.env.CATODI_LOCAL_CHECK)("… [local]", …)`. CI's workflows run the
  * workspaces through deploy/ci.sh, without it. check.test.ts keeps the convention.
  */

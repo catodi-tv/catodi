@@ -1,10 +1,10 @@
 # Renders every app icon from docs/design/catodi/system/logos with librsvg in a throwaway Alpine container.
 # Run from the repo root: sh tools/app-icons.sh   (needs docker, and `bun install` for the banner font). The PNGs are committed.
-#   apps/tv-web/webos/icon.png 80, largeIcon.png 130 and docs/store/assets/lg-icon-catodi.png 512 (flat, LG's rules), splash.png 1920x1080 (appinfo splashBackground)
+#   apps/tv-web/webos/icon.png 80, largeIcon.png 130 and .artifacts/store/lg-icon-catodi.png 512 (flat, LG's rules), splash.png 1920x1080 (appinfo splashBackground)
 #   apps/tv-web/tizen/icon.png 512x423 (Samsung's size), copied into the .wgt by tizen/package.ts
 #   apps/app/assets: icon.png 1024 (full bleed, opaque), adaptive-foreground.png, splash.png, tv-banner.png 320x180
 #   apps/app/assets/appletv: Apple TV icon layers and top shelf images (app.config.ts appleTVImages)
-#   docs/store/assets: Google Play's 512 icons (full bleed, 32-bit PNG), 1024x500 feature graphics (opaque) and the
+#   .artifacts/store: Google Play's 512 icons (full bleed, 32-bit PNG), 1024x500 feature graphics (opaque) and the
 #   1280x720 Android TV banner (the tv-banner.png drawing, larger)
 #   apps/music/assets: icon.png, adaptive-foreground.png, splash.png (Catodi Music: the cat behind a vinyl record;
 #   the logos folder has no Music icon file, so the tile is the Catodi tile with the Music glyph of apps/music/public/favicon.svg)
@@ -12,7 +12,7 @@ set -eu
 cd "$(dirname "$0")/.."
 root="$PWD"
 font="$root/$(ls -d node_modules/.bun/@expo-google-fonts+atkinson-hyperlegible-next@*/node_modules/@expo-google-fonts/atkinson-hyperlegible-next/800ExtraBold | head -1)"
-mkdir -p apps/app/assets apps/music/assets docs/store/assets
+mkdir -p apps/app/assets apps/music/assets .artifacts/store
 docker run --rm --name "catodi-app-icons-$$" -v "$root:/r" -v "$font:/usr/share/fonts/atkinson:ro" alpine:3.22 sh -euc '
   apk add -q rsvg-convert fontconfig imagemagick >/dev/null
   L=/r/docs/design/catodi/system/logos
@@ -33,7 +33,7 @@ docker run --rm --name "catodi-app-icons-$$" -v "$root:/r" -v "$font:/usr/share/
   printf "%s" "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-12 -9 124 124\"><rect x=\"-12\" y=\"-9\" width=\"124\" height=\"124\" fill=\"#0B0908\"/><svg x=\"18\" y=\"13\" width=\"64\" height=\"80\" viewBox=\"14 7 72 90\">$cat_glyph</svg></svg>" > /tmp/lg.svg
   rsvg-convert -w 80 -h 80 /tmp/lg.svg -o $W/icon.png
   rsvg-convert -w 130 -h 130 /tmp/lg.svg -o $W/largeIcon.png
-  rsvg-convert -w 512 -h 512 /tmp/lg.svg -o /r/docs/store/assets/lg-icon-catodi.png
+  rsvg-convert -w 512 -h 512 /tmp/lg.svg -o /r/.artifacts/store/lg-icon-catodi.png
   sed "s#viewBox=\"-12 -9 124 124\"#viewBox=\"-25.05 -9 150.1 124\"#" /tmp/r.svg > /tmp/t.svg
   rsvg-convert -w 512 -h 423 /tmp/t.svg -o /r/apps/tv-web/tizen/icon.png
   printf "%s" "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1920 1080\"><defs><radialGradient id=\"a\" cx=\"50%\" cy=\"50%\" r=\"60%\"><stop offset=\"0\" stop-color=\"#241A12\"/><stop offset=\"1\" stop-color=\"#0B0908\"/></radialGradient></defs><rect width=\"1920\" height=\"1080\" fill=\"url(#a)\"/><svg x=\"816\" y=\"380\" width=\"288\" height=\"360\" viewBox=\"14 7 72 90\">$cat_glyph</svg></svg>" > /tmp/bg.svg
@@ -47,8 +47,8 @@ docker run --rm --name "catodi-app-icons-$$" -v "$root:/r" -v "$font:/usr/share/
   done
   printf "%s" "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><defs><radialGradient id=\"a\" cx=\"30%\" cy=\"55%\" r=\"80%\"><stop offset=\"0\" stop-color=\"#241A12\"/><stop offset=\"1\" stop-color=\"#0B0908\"/></radialGradient></defs><rect width=\"320\" height=\"180\" fill=\"url(#a)\"/><svg x=\"28\" y=\"36\" width=\"86\" height=\"108\" viewBox=\"14 7 72 90\">$cat_glyph</svg><text x=\"128\" y=\"110\" font-family=\"Atkinson Hyperlegible Next\" font-weight=\"800\" font-size=\"50\" fill=\"#F6ECDD\">Catodi</text></svg>" > /tmp/banner.svg
   rsvg-convert -w 320 -h 180 /tmp/banner.svg -o /r/apps/app/assets/tv-banner.png
-  # Google Play (docs/store/checklist.md L-4): Play masks the icon itself, so the full-bleed one, forced to RGBA.
-  S=/r/docs/store/assets
+  # Google Play: Play masks the icon itself, so the full-bleed one, forced to RGBA.
+  S=/r/.artifacts/store
   for a in catodi music; do d=app; [ $a = music ] && d=music; magick /r/apps/$d/assets/icon.png -resize 512x512 PNG32:$S/play-icon-$a.png; done
   rsvg-convert -w 1280 -h 720 /tmp/banner.svg -o $S/play-tv-banner.png
   feature() { printf "%s" "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 500\"><defs><radialGradient id=\"a\" cx=\"30%\" cy=\"55%\" r=\"80%\"><stop offset=\"0\" stop-color=\"#241A12\"/><stop offset=\"1\" stop-color=\"#0B0908\"/></radialGradient></defs><rect width=\"1024\" height=\"500\" fill=\"url(#a)\"/><svg x=\"170\" y=\"110\" width=\"224\" height=\"280\" viewBox=\"14 7 72 90\">$1</svg>$2</svg>"; }
@@ -72,5 +72,5 @@ docker run --rm --name "catodi-app-icons-$$" -v "$root:/r" -v "$font:/usr/share/
   back 1920 720 "$(glyph 1920 720 400)" > /tmp/ts.svg; back 2320 720 "$(glyph 2320 720 400)" > /tmp/tw.svg
   rsvg-convert -w 1920 -h 720 /tmp/ts.svg -o $T/top-shelf.png; rsvg-convert -w 3840 -h 1440 /tmp/ts.svg -o $T/top-shelf@2x.png
   rsvg-convert -w 2320 -h 720 /tmp/tw.svg -o $T/top-shelf-wide.png; rsvg-convert -w 4640 -h 1440 /tmp/tw.svg -o $T/top-shelf-wide@2x.png
-  chown -R "$(stat -c %u:%g /r/package.json)" /r/apps/tv-web/webos /r/apps/tv-web/tizen /r/apps/app/assets /r/apps/music/assets /r/docs/store/assets
+  chown -R "$(stat -c %u:%g /r/package.json)" /r/apps/tv-web/webos /r/apps/tv-web/tizen /r/apps/app/assets /r/apps/music/assets /r/.artifacts/store
 '

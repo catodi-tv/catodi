@@ -1,4 +1,4 @@
-// The timed M1 onboarding (roadmap W1.10): a fresh install → the admin opens the setup link from the log → a second
+// The timed M1 onboarding: a fresh install → the admin opens the setup link from the log → a second
 // person joins by invite → a TV signs in by code, all in Chromium (agent-browser) against the real server
 // (servers/catodi/main.ts on :7787, which serves the web app at / and tv-web at /tv/), under 5 minutes and without a
 // typed server address: every page is opened from a link the server printed or handed out, and the TV finds the

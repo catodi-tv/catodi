@@ -55,7 +55,9 @@ export const scanModule = defineModule({
       );
     };
     files.onScanned(async (libraryId) => {
-      await jobs.enqueue(PLACE, { libraryId }, { dedupeKey: libraryId });
+      // A removed library has its own key: a run still busy with it started before the removal and would swallow this one.
+      const dedupeKey = (await files.library(libraryId)) ? libraryId : `${libraryId}:removed`;
+      await jobs.enqueue(PLACE, { libraryId }, { dedupeKey });
     });
     // A start with TMDB searches the name-only titles again (a token set after the first scan, match spec "Re-match").
     if (catalog.tmdb)

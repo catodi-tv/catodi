@@ -7,7 +7,7 @@ Contract: `packages/contract/core/requests.ts`. Written fresh from this spec and
 (no other request tool's code).
 
 The household asks for a film, a series, some seasons, or a missing language of something it has. Managers
-approve. Catodi sends the request to a **target**: a request service (`servers/requests`, a separate container) that
+approve. Catodi sends the request to a **target**: a request service (its own repo, [catodi-requests](https://github.com/catodi-tv/catodi-requests), and a separate container) that
 hands it to the download app the household runs, over CRP HTTP (`callService`). Catodi shows where it is (**phase**), and flips it to **available** when the library has it in the asked language.
 
 ## 1. Tables
@@ -59,7 +59,7 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
   (`url`, e.g. `http://requests-arr:8780`), its token (sealed), the libraries its files land in (empty: every library
   of the kind), `hookBase`, and `described`: the service's last `describe` (refreshed by every test and by the
   sync job, one `describe` per enabled target each run, so a changed config file shows within 5 minutes). The service holds everything about the
-  backend (its URL and key, quality and 4K profiles, root folder, tags, extra options, path map; servers/requests
+  backend (its URL and key, quality and 4K profiles, root folder, tags, extra options, path map; its
   spec §2). One service often backs two targets (films and series), each with its own libraries.
 - **At most one enabled target per kind and language** (`request.target-taken`): the language picks the target, so
   there is no "default" flag.
@@ -347,5 +347,5 @@ of an unsent request make no call to the target, and of a sent one withdraw only
 request to available and rescans one folder** (a temp media root, the fake's import webhook); a
 wrong hook secret is 404; the target secret never appears in a log line, error or response (planted-secret test);
 **changing a target's URL clears its secret and disables it**, and a following `testRequestTarget {targetId}` sends
-nothing to the new URL (409 `request.target-no-secret`; a second fake-arr records that no call came) until the
+nothing to the new URL (409 `request.target-no-secret`; a second fake service records that no call came) until the
 secret is set again.

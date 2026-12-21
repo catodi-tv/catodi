@@ -1,4 +1,4 @@
-// The design checks with real artwork (roadmap W7b.6): the built server and worker images on a throwaway database,
+// The design checks with real artwork: the built server and worker images on a throwaway database,
 // the read-only test library as the media folder and the real TMDB, so the pages carry real posters, backdrops and
 // cast photos instead of design.ts's generated pictures. Home, browse, search, lists, collections and every title
 // page at 390, 1440 and 1920 px, tv-web's home and its first title pages at 1920. Staging sits behind the household's

@@ -62,7 +62,7 @@ const musicKernel: Module<App> = {
   ),
 };
 
-// ponytail: a copy of servers/catodi's catodi.system (INFRA-5 in docs/handoff.md: move both into one core module).
+// ponytail: a copy of servers/catodi's catodi.system; move both into one core module.
 const systemModule = defineModule<App>({
   id: "music.system",
   needs: ["core.settings"],

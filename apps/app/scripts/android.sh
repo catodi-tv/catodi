@@ -22,7 +22,7 @@ vc=${VERSION_CODE:-$((($(date -u +%s) - 1796083200) / 60 * 10))}
 case $build in release) Task=Release suffix= ;; debug) Task=Debug suffix=-dev ;; *) echo "BUILD is release or debug" >&2; exit 2 ;; esac
 out=dist/native
 mkdir -p "$out"
-# Sized for the 10 GB runner (deploy/gitea-runner-limits.md): one Gradle JVM (Kotlin compiles inside it), two workers,
+# Sized for a machine with 10 GB: one Gradle JVM (Kotlin compiles inside it), two workers,
 # and Gradle pinned to four CPUs, because each native (CMake) build runs ninja with CPUs + 2 clang++ jobs of about
 # 220 MB each: on a 20-core host that alone went past a 6 GB cap. Four workers and a Kotlin daemon went past 8 GB.
 props="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"

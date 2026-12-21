@@ -1,15 +1,5 @@
-// Public API of @catodi/upnp: the wave-5 contract (orchestrator-owned). W5.3 (outputs), W5.4 (profiles) and
-// W5.13 (relay) code against these types. Implementations live in the owners' folders (README.md) and are
-// exported here by appending ONE line each, under the owner's marker below; never edit another owner's lines.
-//
-// Names the owners export (each must have exactly the type given here):
-//   W5.2: `parseSsdp: ParseSsdp`, `describe: Describe`, `didl: MakeDidl`, `createRenderer: CreateRenderer`,
-//         `UpnpError` (the class below is the one to throw).
-//   W5.4: `profileFor: ProfileFor`, `chooseStream: ChooseStream`, `PROFILES: readonly DeviceProfile[]`.
-//   W5.13 implements `StreamRelay` in app/src/player/outputs/relay.ts (it needs the native module); this package
-//   only calls it.
-//   Wave 6: W6.1 `createVolume: CreateVolume` (src/volume/), W6.3 `diagnose: Diagnose`, `magicPacket: MagicPacket` (src/diagnose.ts).
-//   No brand-specific protocol in this package (plan §3): only AVTransport, RenderingControl and ConnectionManager.
+// Public API of @catodi/upnp: the types first, then the exports of the implementations (src/).
+// No brand-specific protocol in this package: only AVTransport, RenderingControl and ConnectionManager.
 import type {
   AudioQuality,
   DeviceCapabilities,
@@ -284,17 +274,13 @@ export type Diagnose = (
 export type MagicPacket = (mac: string) => string;
 
 // ------------------------------------------------------------------------------------------------ exports
-// W5.2 appends its export lines here.
 export { createRenderer } from "./avtransport";
-// W6.3 appends its export lines here.
 export { diagnose, magicPacket } from "./diagnose";
 export { didl } from "./didl";
 export { describe, findService, parseSsdp } from "./discovery";
-// W5.4 appends its export lines here.
 export { chooseStream, DISCOVERY, PROFILES, profileFor } from "./profiles";
 // Catodi (W7.2): the raw SOAP call, for GetProtocolInfo before profileFor.
 export { soap } from "./soap";
 // One press, one step: the volume keys and the cast remote's tests use the same step.
 export { VOLUME_STEP } from "./types.ts";
-// W6.1 appends its export lines here.
 export { createVolume } from "./volume";

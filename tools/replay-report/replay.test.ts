@@ -1,4 +1,4 @@
-// replay-report's acceptance (roadmap W3.6): a report of a failed transcode becomes two tests that fail, the decision
+// replay-report's acceptance: a report of a failed transcode becomes two tests that fail, the decision
 // one because nobody wrote the expected decision yet and the argv one because buildArgv still makes the failed argv;
 // the reproduction and the snapshot pass. The generated files are run with `bun test` where they would live.
 import { afterAll, expect, test } from "bun:test";

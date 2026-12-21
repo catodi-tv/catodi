@@ -81,8 +81,8 @@ here so modules can list `mcpTools`; core/mcp serves them (see its spec).
   ships that folder next to the bundle, and `CATODI_MIGRATIONS` names it (`main.ts` and `cli.ts` set it; tests leave it
   empty and get the DDL).
   - `bun run migration [name]` generates the next migration of each server; `bun run migration:check` (a step of
-    `bun run check`) fails when the schema differs from them. **Builders never run it**: one migration per wave,
-    generated at the merge. drizzle-kit cannot see raw `sql` in a schema (the text search configurations) or express a
+    `bun run check`) fails when the schema differs from them. A branch that changes the
+    schema generates its own; on a number clash the later one is generated again. drizzle-kit cannot see raw `sql` in a schema (the text search configurations) or express a
     rename or a destructive change: that SQL is written by hand into the generated file (the baseline starts with the
     full-text configurations). `tools/migration`'s test applies each server's migrations and compares them with the
     Drizzle schema, so a hand-written part cannot drift.

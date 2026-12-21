@@ -18,7 +18,7 @@ module.
 | `music.taste` | `taste/` | W7.3 | favourites, ratings, dislikes, the autoplay rule |
 | `music.discover` | `discover/` | W7.3 | history, for-you mixes, radio, charts, wrapped, Last.fm and ListenBrainz |
 | `music.podcasts` | `podcasts/` | W7.3 | podcast feeds, episodes, resume points |
-| `music.requests` | `requests/` | W7.3 | music requests through `core.requests` (MusicBrainz search, import after download); Tidarr is `connectors/tidarr` |
+| `music.requests` | `requests/` | W7.3 | music requests through `core.requests` (MusicBrainz search, import after download); Tidarr runs in the request service (catodi-requests) |
 | `music.admin` | `admin/` | W7.4 | the music settings, admin routes, the music household bundle, admin MCP tools |
 | `music.guest` | `guest/` | MU-6 | the shared queue: core.share's hook for queue links, the guests' public calls |
 

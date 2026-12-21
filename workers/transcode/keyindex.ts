@@ -1,4 +1,4 @@
-// Keyframe times from the container's own index (docs/reports/worker-speed.md §4.1): Matroska Cues
+// Keyframe times from the container's own index: Matroska Cues
 // (https://www.matroska.org/technical/elements.html) and the MP4 sample tables stss, stts, ctts and the edit list
 // (ISO/IEC 14496-12). Only the index bytes are read (0.1 to 4 MB instead of the whole file over the NAS). Null when
 // the file has no usable index; the caller then scans the packets.

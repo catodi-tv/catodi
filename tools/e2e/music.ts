@@ -1,4 +1,4 @@
-// The Catodi Music smoke on the built image (roadmap W7.11): the `catodi-music` image from this checkout on a fresh,
+// The Catodi Music smoke on the built image: the `catodi-music` image from this checkout on a fresh,
 // throwaway database, the generated music fixture library bind-mounted read-only, driven over HTTP (the Music app
 // follows in wave 8, so there is no browser here):
 //   setup from the log's code (a wrong code first) → password sign-in → the first scan through core.files and

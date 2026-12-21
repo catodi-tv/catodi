@@ -1,4 +1,4 @@
-// The sign-in and offline smoke on the built image (roadmap W5.6): the server and worker images from this checkout, on
+// The sign-in and offline smoke on the built image: the server and worker images from this checkout, on
 // a throwaway database, with tools/fake-oidc in this process, driven in Chromium:
 //   OIDC: Bruno (in the allowed group) signs in with the provider's button and is made a viewer; Eve (in no allowed
 //         group) is sent back to the sign-in screen with the translated reason.

@@ -1,4 +1,4 @@
-// The M1 web flows end to end (roadmap W1.8) against a throwaway server (e2e/serve.ts), in Chromium through
+// The M1 web flows end to end against a throwaway server (e2e/serve.ts), in Chromium through
 // agent-browser, with a screenshot and an axe run of every screen at 390, 768, 1024, 1440 and TV 1920 px:
 //   setup with the code from the log → home → admin (people, invite, sign-in, devices, agents, one person, secret
 //   page) → two-step sign-in on → consent page → an agent's Tier 2 call approved on the approval page → a second person joins by invite →
