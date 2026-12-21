@@ -14,6 +14,7 @@ const strip = (s: string) => s.replace(/<[^>]+>/g, "");
 
 /** A link as an agent should follow it: absolute, a page of ours as its Markdown copy. */
 function link(href: string, origin: string): string {
+  if (href.startsWith("#")) return href; // on the same page
   const url = new URL(href, `${origin}/`);
   if ((url.origin === SITE || url.origin === DOCS) && url.pathname.endsWith("/"))
     // The docs root redirects to Install.

@@ -350,6 +350,20 @@ a {
   color: var(--cream);
   text-underline-offset: 3px;
 }
+.article dl {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  font-size: 17px;
+  line-height: 26px;
+}
+.article dd {
+  margin: 0;
+}
+.article dd a {
+  color: var(--cream);
+  text-underline-offset: 3px;
+}
 .article section {
   display: grid;
   gap: 12px;
@@ -357,6 +371,7 @@ a {
 }
 code {
   font: 500 0.88em / 1 var(--mono);
+  overflow-wrap: anywhere;
   color: var(--cream);
 }
 .code {

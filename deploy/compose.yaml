@@ -35,7 +35,7 @@ services:
       catodi:
         condition: service_healthy
     # GPU: uncomment one block. Without one the worker encodes on the CPU.
-    # Intel or AMD (VAAPI/QSV): the render node under its own name (the Intel driver finds the GPU by that name, so
+    # Intel (VAAPI/QSV): the render node under its own name (the Intel driver finds the GPU by that name, so
     # never map renderD129 as renderD128) and the host's `render` group id (`getent group render`).
     # devices:
     #   - /dev/dri/renderD128:/dev/dri/renderD128

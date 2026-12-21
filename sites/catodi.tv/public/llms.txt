@@ -11,11 +11,13 @@
 - [Install Catodi](https://docs.catodi.tv/install/index.md): Install Catodi with one compose file: the server, its transcoding worker and the database.
 - [First run](https://docs.catodi.tv/first-run/index.md): Set up a new Catodi server: the setup code, your account and your libraries.
 - [Invite your household](https://docs.catodi.tv/invites/index.md): Invite people to your Catodi server with one link that holds the address and their sign-in.
+- [Get the apps](https://docs.catodi.tv/apps/index.md): Get Catodi on phones, tablets and TVs: where each app stands, and direct downloads for Android, Android TV and LG TVs.
+- [What it runs on](https://docs.catodi.tv/compatibility/index.md): Which computers, graphics cards, phones, tablets and TVs Catodi runs on, and how well each one has been tested.
 - [Sign in on a TV](https://docs.catodi.tv/tv/index.md): Sign in to Catodi on a TV with a short code you approve on your phone.
 
 ## Docs: Run it
 
-- [Transcoding with a GPU](https://docs.catodi.tv/gpu/index.md): Give Catodi's transcoding worker an Intel, AMD or NVIDIA GPU.
+- [Transcoding with a GPU](https://docs.catodi.tv/gpu/index.md): Give Catodi's transcoding worker an Intel or NVIDIA GPU.
 - [Updates](https://docs.catodi.tv/updates/index.md): Update Catodi to the latest version.
 - [Backups and restore](https://docs.catodi.tv/backups/index.md): Catodi's nightly backups, and how to restore one.
 - [Ask an AI assistant](https://docs.catodi.tv/mcp/index.md): Connect an AI assistant to Catodi over MCP with an agent token.

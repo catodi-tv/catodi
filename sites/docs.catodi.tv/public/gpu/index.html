@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Transcoding with a GPU · Catodi Docs</title>
-  <meta name="description" content="Give Catodi's transcoding worker an Intel, AMD or NVIDIA GPU.">
+  <meta name="description" content="Give Catodi's transcoding worker an Intel or NVIDIA GPU.">
   <meta name="theme-color" content="#12100d">
   <link rel="canonical" href="https://docs.catodi.tv/gpu/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Catodi Docs">
   <meta property="og:title" content="Transcoding with a GPU · Catodi Docs">
-  <meta property="og:description" content="Give Catodi's transcoding worker an Intel, AMD or NVIDIA GPU.">
+  <meta property="og:description" content="Give Catodi's transcoding worker an Intel or NVIDIA GPU.">
   <meta property="og:url" content="https://docs.catodi.tv/gpu/">
   <meta property="og:image" content="https://catodi.tv/og.jpg">
   <meta property="og:image:width" content="1200">
@@ -38,6 +38,8 @@
         <li><a href="/install/">Install</a></li>
         <li><a href="/first-run/">First run</a></li>
         <li><a href="/invites/">Invite your household</a></li>
+        <li><a href="/apps/">Get the apps</a></li>
+        <li><a href="/compatibility/">What it runs on</a></li>
         <li><a href="/tv/">Sign in on a TV</a></li>
       </ul>
       <h2 class="overline">Run it</h2>
@@ -57,10 +59,10 @@
       <p class="caption crumb">Run it / Transcoding with a GPU</p>
       <h1 class="display">Transcoding with a GPU</h1>
       <p class="lede">The worker converts films that a screen cannot play as they are. Without a GPU it uses the CPU; with one it is much faster.</p>
-      <section><h2 class="h2">Intel or AMD</h2><p>In compose.yaml, uncomment the devices and group_add lines under catodi-worker. Put in your host's render group id:</p><pre class="code"><code>getent group render</code></pre><pre class="code"><code>devices:
+      <section><h2 class="h2">Intel</h2><p>In compose.yaml, uncomment the devices and group_add lines under catodi-worker. Put in your host's render group id:</p><pre class="code"><code>getent group render</code></pre><pre class="code"><code>devices:
   - /dev/dri/renderD128:/dev/dri/renderD128
 group_add:
-  - "989"</code></pre><p>Map the render node under its own name: never map renderD129 as renderD128.</p></section><section><h2 class="h2">NVIDIA</h2><p>Install the NVIDIA Container Toolkit on the host, then uncomment the deploy block under catodi-worker:</p><pre class="code"><code>deploy:
+  - "989"</code></pre><p>AMD GPUs are not supported yet: the worker then uses the CPU. Map the render node under its own name: never map renderD129 as renderD128.</p></section><section><h2 class="h2">NVIDIA</h2><p>Install the NVIDIA Container Toolkit on the host, then uncomment the deploy block under catodi-worker:</p><pre class="code"><code>deploy:
   resources:
     reservations:
       devices:

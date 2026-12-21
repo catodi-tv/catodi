@@ -12,8 +12,8 @@ core lands in both. Catodi is written from scratch in TypeScript on Bun, Hono, D
 of anything.
 
 > [!NOTE]
-> **Status: pre-v1, public beta.** Catodi runs a real household every day, but until v1 breaking changes are
-> normal and there is no upgrade path for old data. Free software under the AGPL ([Licence](#licence)).
+> **Status: public beta.** Catodi runs a real household every day, but breaking changes are still normal and there
+> is no upgrade path for old data. Free software under the AGPL ([Licence](#licence)).
 
 ![Catodi on the web: Home with the demo library](docs/images/video-home-desktop.webp)
 
@@ -25,7 +25,7 @@ of anything.
   has languages, a person has language priorities, and the server matches the two.
 - **History that survives.** IDs stay the same across renames, moves, upgrades and re-encodes.
 - **Playback that just works.** Direct play when the device can, otherwise a transcode worker with the GPU you have
-  (Intel and AMD VAAPI/QSV, NVIDIA NVENC, Apple VideoToolbox, or the CPU). Every failed or degraded playback leaves
+  (Intel VAAPI/QSV, NVIDIA NVENC, Apple VideoToolbox, or the CPU). Every failed or degraded playback leaves
   a redacted report with what is needed to fix it.
 - **Skip intro and credits**, found from the audio a season's episodes share, with no web service.
 - **Downloads** of a film or a whole season for offline viewing; progress catches up when you're home.
@@ -67,7 +67,7 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Quick start
 
-You need Docker with Compose and a folder of media.
+You need a 64-bit Intel or AMD machine ([what it runs on](https://docs.catodi.tv/compatibility/); ARM is coming soon), Docker with Compose and a folder of media.
 
 1. Download [`deploy/compose.yaml`](deploy/compose.yaml) and uncomment the media line, pointing it at your folder
    (mounted read-only; Catodi never writes to your media). For a GPU, uncomment the matching block of the worker.
@@ -137,7 +137,7 @@ in [`AGENTS.md`](AGENTS.md) and [`docs/principles.md`](docs/principles.md).
 Catodi is free software: AGPL-3.0-or-later for the whole repository ([`LICENSE`](LICENSE)), with one additional
 permission so the apps can ship through app stores ([`LICENSE-EXCEPTION.md`](LICENSE-EXCEPTION.md)). Every server and
 app links the source code of the running version in Settings. Third-party licences are in
-[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Code contributions wait for v1 ([`CONTRIBUTING.md`](CONTRIBUTING.md)).
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
 ## Links
 

@@ -2,7 +2,7 @@
 
 The worker converts films that a screen cannot play as they are. Without a GPU it uses the CPU; with one it is much faster.
 
-## Intel or AMD
+## Intel
 
 In compose.yaml, uncomment the devices and group_add lines under catodi-worker. Put in your host's render group id:
 
@@ -17,7 +17,7 @@ group_add:
   - "989"
 ```
 
-Map the render node under its own name: never map renderD129 as renderD128.
+AMD GPUs are not supported yet: the worker then uses the CPU. Map the render node under its own name: never map renderD129 as renderD128.
 
 ## NVIDIA
 

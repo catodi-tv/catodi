@@ -1,6 +1,6 @@
 # Install Catodi
 
-You need a computer or NAS with Docker that can read your films. One compose file starts the server, its transcoding worker and the database.
+You need a computer or NAS with a 64-bit Intel or AMD processor and Docker that can read your films. [What it runs on](https://docs.catodi.tv/compatibility/index.md) has the details; ARM is coming soon. One compose file starts the server, its transcoding worker and the database.
 
 ### Public beta
 
@@ -46,7 +46,7 @@ Look for the line `Set up Catodi: …/setup#code=…` and type its code of eight
 
 ## 5. Get the apps
 
-Every browser at home works right away. The apps for phones, tablets and TVs are in private beta (TestFlight on Apple devices, closed testing on Google Play) and not in the stores yet. In an app, type the server's address or open an [invite link](https://docs.catodi.tv/invites/index.md).
+Every browser at home works right away. The apps for phones, tablets and TVs are still in testing and not in the stores yet; [Get the apps](https://docs.catodi.tv/apps/index.md) has direct downloads for Android and LG TVs. In an app, type the server's address or open an [invite link](https://docs.catodi.tv/invites/index.md).
 
 ### Port 7787 already taken?
 

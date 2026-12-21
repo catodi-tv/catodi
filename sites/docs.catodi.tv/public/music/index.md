@@ -36,6 +36,10 @@ Open the machine's address on port 8097, for example 192.168.1.20:8097. The setu
 docker compose -f compose.music.yaml logs catodi-music
 ```
 
+## 5. Get the apps
+
+Every browser at home works right away. The phone and tablet apps are still in testing; [Get the apps](https://docs.catodi.tv/apps/index.md) has a direct download for Android.
+
 ### Accounts are separate
 
 People sign in to Catodi Music on their own. Invites and backups are under Admin in Catodi Music, agent tokens under Settings → Manage agents, as in Catodi.

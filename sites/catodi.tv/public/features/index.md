@@ -38,4 +38,4 @@ Lyrics from your files or LRCLIB; podcasts kept on your server with your place r
 
 [Get Catodi](https://docs.catodi.tv/install/index.md)
 
-The server is a public beta; the apps are still in testing and not in the stores yet.
+The server is a public beta; the apps are still in testing and not in the stores yet. [Get the apps](https://docs.catodi.tv/apps/index.md)
