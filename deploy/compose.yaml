@@ -25,6 +25,8 @@ services:
   catodi-worker:
     image: ghcr.io/catodi-tv/catodi-worker:latest
     restart: unless-stopped
+    # The server's media folders, at the same paths: list them once, above.
+    volumes_from: ["catodi:ro"]
     volumes:
       # Read-only: the worker only reads the join token here.
       - data:/data:ro

@@ -6,11 +6,11 @@ One link per person: the server's address and their sign-in in one.
 
 In Admin → People, choose Invite someone, pick a role (Viewer or Manager) and how long the link stays valid (1, 7 or 30 days), then Make invite. Catodi shows the link and a QR code once; send it to the person.
 
-An invite works once. Open invites are listed there too, and you can revoke one.
+An invite works once. In Catodi Music it stays valid for 3 days. Open invites are listed there too, and you can revoke one.
 
 ## Joining
 
-The person opens the link on their phone or computer, picks a name, a language and a password, and is signed in on that device.
+The person opens the link on their phone or computer, picks a name, a language and, if they like, a password, and is signed in on that device.
 
 ## Without a link
 

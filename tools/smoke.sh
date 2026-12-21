@@ -40,7 +40,7 @@ fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 project=${CATODI_SMOKE_PROJECT:-catodi-smoke-$$}
 # The household file as is; the override only drops the published port so the smoke never collides on the host,
-# and picks the image tag (CATODI_SMOKE_TAG, default latest; the release matrix tests the candidate's :<sha>).
+# mounts media where a household does (the server only: the worker must see it too) and picks the image tag (CATODI_SMOKE_TAG, default latest; the release matrix tests the candidate's :<sha>).
 tag=${CATODI_SMOKE_TAG:-latest}
 dc() {
   docker compose -p "$project" -f "$root/deploy/compose.yaml" -f - "$@" <<EOF
@@ -48,8 +48,11 @@ services:
   catodi:
     image: ghcr.io/catodi-tv/catodi:$tag
     ports: !reset []
+    volumes: ["smoke-media:/media"]
   catodi-worker:
     image: ghcr.io/catodi-tv/catodi-worker:$tag
+volumes:
+  smoke-media:
 EOF
 }
 cleanup() {
@@ -81,11 +84,12 @@ echo "✓ setup link ${link%%#*}#code=… works, a wrong code does not"
 echo "▶ worker probes a fixture"
 dc exec -T catodi-worker ffmpeg -v error -y -f lavfi -i testsrc2=d=2:s=320x240 -f lavfi -i sine=d=2 \
   -c:v libx264 -c:a aac -metadata:s:a:0 language=eng /cache/smoke.mkv || fail "could not make the fixture"
+dc exec -T -u root catodi cp /cache/smoke.mkv /media/smoke.mkv || fail "could not add the fixture to the media"
 psql() { dc exec -T postgres psql -U postgres -d catodi -tAc "$1"; }
 # ponytail: queued straight into the job table; use the probe route or MCP tool once one exists (M1 libraries).
 id="jb_smoke$(date +%s)"
 psql "INSERT INTO job (id, kind, payload, run_at, max_attempts, created_at) VALUES ('$id', 'transcode.probe',
-  '{\"kind\":\"probe\",\"source\":{\"path\":\"/cache/smoke.mkv\"}}', now(), 1, now())" >/dev/null
+  '{\"kind\":\"probe\",\"source\":{\"path\":\"/media/smoke.mkv\"}}', now(), 1, now())" >/dev/null
 for _ in $(seq 1 60); do
   state=$(psql "SELECT state FROM job WHERE id = '$id'")
   [[ $state == done || $state == failed ]] && break

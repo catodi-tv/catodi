@@ -14,7 +14,7 @@ Save it in a folder of its own. It needs no .env file.
 
 ## 2. Add your media
 
-Under the catodi service's volumes, mount each media folder read-only below /media. Catodi never changes your files.
+Under the catodi service's volumes, mount each media folder read-only below /media. The worker gets the same folders by itself. Catodi never changes your files.
 
 ```
 volumes:

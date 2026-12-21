@@ -22,6 +22,7 @@ concurrency:
 jobs:
   android:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { app: app, variant: phone, file: catodi-android.apk }
@@ -46,6 +47,15 @@ jobs:
             { echo "::error::the keystore does not open with that password"; exit 1; }
       - name: Install
         run: npm install -g --silent bun@1.4.5 && bun install --frozen-lockfile
+      # Gradle would fetch it too, but gives up on the first broken download (about 1 GB; seen here).
+      - name: The Android NDK
+        run: |
+          ndk=$(sed -n 's/^ndkVersion = "\(.*\)"/\1/p' apps/app/node_modules/react-native/gradle/libs.versions.toml)
+          for try in 1 2 3; do
+            { yes || true; } | sdkmanager "ndk;$ndk" >/dev/null && [ -f "$ANDROID_HOME/ndk/$ndk/source.properties" ] && exit 0
+            sleep 10
+          done
+          echo "::error::NDK $ndk did not install"; df -h /; exit 1
       - name: The tag's version
         if: github.ref_type == 'tag'
         run: bash deploy/app-version.sh "$GITHUB_REF_NAME"

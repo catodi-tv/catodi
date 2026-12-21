@@ -144,7 +144,7 @@ async function main(shots: string) {
     existsSync("/.dockerenv"),
   );
   // deploy/compose.yaml unchanged; the override picks the local images, publishes on `bind` only, and mounts the
-  // four roots read-only into the server and the worker at the same paths (as staging does).
+  // four roots read-only into the server; the worker gets them from there (volumes_from).
   const mounts = ROOTS.map((r) => `      - ${join(tree, r)}:/media/${r}:ro`).join("\n");
   const tmdb =
     process.env.CATODI_SMOKE_TMDB === "1"
@@ -158,8 +158,6 @@ ${tmdb.env}    volumes:
 ${mounts}
   catodi-worker:
     image: ${WORKER}
-    volumes:
-${mounts}
 ${tmdb.service}`;
   const dc = (...args: string[]) =>
     sh(["docker", "compose", "-p", project, "-f", join(root, "deploy/compose.yaml"), "-f", "-", ...args], override);
