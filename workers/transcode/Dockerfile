@@ -17,7 +17,7 @@ RUN bun build --compile --target=bun-linux-x64 --outfile /out/catodi-worker work
 
 # --- ffmpeg: BtbN's monthly autobuild (kept upstream), shared libraries variant, checksum pinned ---
 # GPL-3.0; ffmpeg n8.1.3 with about 120 libraries linked in (x264, x265, libva, vpl, nvenc, ...). Its Corresponding
-# Source is stored next to the image by deploy/ffmpeg-source.sh (worker.yml); /opt/ffmpeg/SOURCE.txt and the label
+# Source is built by deploy/ffmpeg-source.sh and attached to each GitHub release; /opt/ffmpeg/SOURCE.txt and the label
 # below point to it. A new pin changes the URL here, the values in that script and ffmpeg-SOURCE.txt.
 FROM alpine:3.24 AS ffmpeg
 RUN apk add --no-cache xz

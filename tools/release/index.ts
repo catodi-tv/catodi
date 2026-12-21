@@ -1,15 +1,12 @@
 // `bun tools/release <version> [--report matrix-report.json] [--skip <row>=<reason>]... [--push]`
 // Tags HEAD as v<version> only when matrix-report.json is green for exactly this commit (architecture §16,
 // principle 4). A row that did not pass blocks the release unless the owner skips it with a written reason; the reasons
-// go into the tag message, which is the release notes. With --push it pushes the tag and adds the version tag to
-// the images CI pushed as :<sha>. Nothing is tagged or uploaded when a check fails.
+// go into the tag message, which is the release notes. With --push it pushes the tag; the images get their version
+// on GitHub (.github/workflows/release.yml). Nothing is tagged when a check fails.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { judge, loadExpected, type Report, type Row } from "@catodi/matrix/matrix.ts";
-
-const REGISTRY = "ghcr.io/catodi-tv";
-const IMAGES = ["catodi", "catodi-worker"];
 
 /** Why this report may not release this commit; empty when it may. */
 export function problems(
@@ -90,20 +87,7 @@ export function release(args: string[], cwd: string, run: Run = runLocal(cwd), l
   const tag = `v${version}`;
   for (const argv of [
     ["git", "tag", "-a", tag, "-m", notes(version, sha, skips), sha],
-    ...(values.push
-      ? [
-          ["git", "push", "origin", tag],
-          ...IMAGES.map((i) => [
-            "docker",
-            "buildx",
-            "imagetools",
-            "create",
-            "-t",
-            `${REGISTRY}/${i}:${version}`,
-            `${REGISTRY}/${i}:${sha}`,
-          ]),
-        ]
-      : []),
+    ...(values.push ? [["git", "push", "origin", tag]] : []),
   ]) {
     const r = run(argv);
     if (r.code !== 0) {
@@ -111,7 +95,7 @@ export function release(args: string[], cwd: string, run: Run = runLocal(cwd), l
       return 1;
     }
   }
-  log(`✓ tagged ${tag} at ${sha}${values.push ? ", pushed the tag and the image tags" : ""}`);
+  log(`✓ tagged ${tag} at ${sha}${values.push ? " and pushed it" : ""}`);
   return 0;
 }
 

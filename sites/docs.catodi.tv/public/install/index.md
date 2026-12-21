@@ -26,6 +26,8 @@ volumes:
 
 The file already holds a commented-out media line: remove its # and put in your own path. One folder with everything in it works too (`/srv/media:/media:ro`).
 
+Catodi reads your files as user 1000. If it finds nothing in a folder, give that user read access to it.
+
 ## 3. Start it
 
 In the folder with compose.yaml.
@@ -42,7 +44,7 @@ From any browser at home, open the machine's address on port 7787, for example 1
 docker compose logs catodi
 ```
 
-Look for the line `Set up Catodi: …/setup#code=…` and type its code of eight characters. [First run](https://docs.catodi.tv/first-run/index.md) takes it from there.
+Look for the line `Set up Catodi: …/setup#code=…` and type its code of eight characters. It sits inside a longer line. [First run](https://docs.catodi.tv/first-run/index.md) takes it from there.
 
 ## 5. Get the apps
 

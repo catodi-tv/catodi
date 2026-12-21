@@ -6,7 +6,7 @@ Catodi backs itself up every night. You only copy the backups somewhere safe.
 
 Every night the server writes two files into /data/backups: the household data (people, settings, libraries, what everyone watched, lists) and a copy of the database. The newest seven of each stay. Admin → Backups lists them and has Back up now; there you can also choose a weekly backup and how many to keep.
 
-Titles, posters and details are not in the backup: a scan finds them again.
+The household data leaves out titles, posters and details: a scan finds them again. The copy of the database is complete.
 
 ## Keep a copy elsewhere
 

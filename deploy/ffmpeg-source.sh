@@ -6,8 +6,6 @@
 # fetches at build time. Only sources, never binaries. Needs bash and docker.
 #
 #   deploy/ffmpeg-source.sh build <dir>   assembles the bundle into <dir> (SOURCES.txt and <bundle>.tar)
-#   deploy/ffmpeg-source.sh upload        builds and stores it in the generic package registry, unless it is there
-#                                         (REGISTRY_USER, REGISTRY_TOKEN)
 # A new ffmpeg pin: update the four values below and every file the check under them names (then `bun run notices`).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -97,27 +95,7 @@ build() {
   du -h "$out/$TAR"
 }
 
-upload() {
-  local auth="${REGISTRY_USER:?}:${REGISTRY_TOKEN:?the REGISTRY_TOKEN secret is missing}" dir
-  # SOURCES.txt goes up last, so its presence means the bundle is complete.
-  if curl -fsS -o /dev/null -u "$auth" "$URL/SOURCES.txt"; then
-    echo "$URL is already stored"
-    return
-  fi
-  dir=$(mktemp -d)
-  # EXIT, not RETURN: build's own RETURN trap would replace this one and leave the ~870 MB bundle behind.
-  # shellcheck disable=SC2064
-  trap "rm -rf $dir" EXIT
-  build "$dir"
-  for f in "$TAR" SOURCES.txt; do
-    curl -fsS -o /dev/null -u "$auth" -X DELETE "$URL/$f" || true
-    curl -fsS -o /dev/null -u "$auth" -T "$dir/$f" "$URL/$f"
-  done
-  echo "stored $URL/$TAR"
-}
-
 case ${1:-} in
   build) build "${2:?usage: deploy/ffmpeg-source.sh build <dir>}" ;;
-  upload) upload ;;
-  *) echo "usage: deploy/ffmpeg-source.sh build <dir> | upload" >&2; exit 2 ;;
+  *) echo "usage: deploy/ffmpeg-source.sh build <dir>" >&2; exit 2 ;;
 esac

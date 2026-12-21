@@ -1,7 +1,7 @@
-// `bun run site-md`: the sites for AI agents (llmstxt.org). The HTML pages in sites/*/public are the source; this writes
-// a Markdown copy next to every page in a site's sitemap (install/index.html -> install/index.md) and one llms.txt, the
-// index of them all, for catodi.tv and docs.catodi.tv. site-md.test.ts fails when they are stale. Each site's _headers
-// points agents from a page to both (Link: rel=alternate, rel=describedby).
+// `bun run site-md`: docs.catodi.tv for AI agents (llmstxt.org). The HTML pages in sites/docs.catodi.tv/public are the
+// source; this writes a Markdown copy next to every page in the sitemap (install/index.html -> install/index.md) and
+// llms.txt, their index. site-md.test.ts fails when they are stale. _headers points agents from a page to both
+// (Link: rel=alternate, rel=describedby). catodi.tv has its own repo (catodi-tv/catodi.tv) and its own copy of this.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -23,7 +23,7 @@ function link(href: string, origin: string): string {
 }
 
 /**
- * The page's <main> as Markdown. shortcut: regexes for the plain, hand-written markup of these two sites (no tables, no
+ * The page's <main> as Markdown. shortcut: regexes for the plain, hand-written markup of this site (no tables, no
  * nested lists); use a real HTML parser once a page needs either.
  */
 export function toMarkdown(html: string, origin: string): string {
@@ -34,6 +34,12 @@ export function toMarkdown(html: string, origin: string): string {
     .replace(/<pre[^>]*>([\s\S]*?)<\/pre>/g, (_, code) => {
       blocks.push(`\`\`\`\n${decode(strip(code)).trim()}\n\`\`\``);
       return `<p>@@${blocks.length - 1}@@</p>`;
+    })
+    // A section the page links to keeps its anchor.
+    .replace(/<section id="([^"]+)">/g, (tag, id) => {
+      if (!main.includes(`href="#${id}"`)) return tag;
+      blocks.push(`<a id="${id}"></a>`);
+      return `<p>@@${blocks.length - 1}@@</p>${tag}`;
     })
     .replace(/\s+/g, " ")
     .replace(/<!--.*?-->|<svg.*?<\/svg>|<figure.*?<\/figure>|<picture.*?<\/picture>|<nav.*?<\/nav>/g, "")
@@ -59,27 +65,24 @@ export function toMarkdown(html: string, origin: string): string {
 /** Every generated file, by path from the repo root. */
 export function siteMarkdown(root: string): Map<string, string> {
   const out = new Map<string, string>();
-  const pub = (origin: string) => `sites/${new URL(origin).host}/public`;
-  const read = (path: string) => readFileSync(join(root, path), "utf8");
+  const pub = "sites/docs.catodi.tv/public";
+  const read = (path: string) => readFileSync(join(root, pub, path), "utf8");
   const items = new Map<string, string>();
-  for (const origin of [SITE, DOCS]) {
-    for (const [, url] of read(`${pub(origin)}/sitemap.xml`).matchAll(/<loc>(.*?)<\/loc>/g)) {
-      const path = new URL(url as string).pathname;
-      const html = read(`${pub(origin)}${path}index.html`);
-      out.set(`${pub(origin)}${path}index.md`, toMarkdown(html, origin));
-      const title = html.match(/<title>(.*?)(?: · Catodi(?: Docs)?)?<\/title>/)?.[1];
-      const about = html.match(/<meta name="description" content="(.*?)">/)?.[1];
-      if (!title || !about) throw new Error(`${url}: no title or description`);
-      items.set(url as string, `- [${decode(title)}](${url}index.md): ${decode(about)}`);
-    }
+  for (const [, url] of read("sitemap.xml").matchAll(/<loc>(.*?)<\/loc>/g)) {
+    const path = new URL(url as string).pathname;
+    const html = read(`${path}index.html`);
+    out.set(`${pub}${path}index.md`, toMarkdown(html, DOCS));
+    const title = html.match(/<title>(.*?)(?: · Catodi(?: Docs)?)?<\/title>/)?.[1];
+    const about = html.match(/<meta name="description" content="(.*?)">/)?.[1];
+    if (!title || !about) throw new Error(`${url}: no title or description`);
+    items.set(url as string, `- [${decode(title)}](${url}index.md): ${decode(about)}`);
   }
   // The docs' own menu gives the sections and their order.
-  const menu = read(`${pub(DOCS)}/install/index.html`).match(/<nav class="pages"[\s\S]*?<\/nav>/)?.[0] ?? "";
+  const menu = read("install/index.html").match(/<nav class="pages"[\s\S]*?<\/nav>/)?.[0] ?? "";
   const sections = [...menu.matchAll(/<h2[^>]*>(.*?)<\/h2>\s*<ul>([\s\S]*?)<\/ul>/g)].map(([, name, list]) => {
     const urls = [...(list ?? "").matchAll(/href="(.*?)"/g)].map(([, href]) => `${DOCS}${href}`);
     return [`## Docs: ${name}`, "", ...urls.map((u) => take(items, u))].join("\n");
   });
-  const site = [...items].filter(([url]) => url.startsWith(`${SITE}/`)).map(([url]) => take(items, url));
   if (items.size) throw new Error(`not in the docs menu: ${[...items.keys()].join(", ")}`);
   const llms = `# Catodi
 
@@ -100,9 +103,9 @@ ${sections.join("\n\n")}
 
 ## About Catodi
 
-${site.join("\n")}
+- [catodi.tv](${SITE}/llms.txt): what it is, features, privacy, support
 `;
-  for (const origin of [SITE, DOCS]) out.set(`${pub(origin)}/llms.txt`, llms);
+  out.set(`${pub}/llms.txt`, llms);
   return out;
 }
 

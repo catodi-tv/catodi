@@ -22,6 +22,8 @@
 - [Backups and restore](https://docs.catodi.tv/backups/index.md): Catodi's nightly backups, and how to restore one.
 - [Ask an AI assistant](https://docs.catodi.tv/mcp/index.md): Connect an AI assistant to Catodi over MCP with an agent token.
 - [Requests (Radarr, Sonarr, Tidarr)](https://docs.catodi.tv/requests/index.md): Let people request films, series and albums, fetched by your own Radarr, Sonarr or Tidarr.
+- [Watch away from home](https://docs.catodi.tv/away/index.md): Reach your Catodi server from outside your home: with a VPN, or with your own domain and a reverse proxy.
+- [Troubleshooting](https://docs.catodi.tv/troubleshooting/index.md): What to check when Catodi won't open, a library is empty, a film won't play, the worker is missing or a password is forgotten.
 
 ## Docs: Catodi Music
 
@@ -36,8 +38,4 @@
 
 ## About Catodi
 
-- [Catodi: the streaming service you own](https://catodi.tv/index.md): Catodi is a free media server for the films, series and music you already have, on every screen at home. No account with us, no subscription, nothing tracked.
-- [Features](https://catodi.tv/features/index.md): What Catodi and Catodi Music do: one watch state across languages and screens, downloads, skipping intros and credits, speakers in every room, mixes, lyrics and podcasts.
-- [Privacy policy](https://catodi.tv/privacy/index.md): How the Catodi apps and server handle your data: the apps talk only to the server your household runs. No ads, no analytics, no tracking.
-- [Support](https://catodi.tv/support/index.md): Get help with the Catodi and Catodi Music apps: what to include, where playback reports go, and answers to common questions.
-- [Delete your account](https://catodi.tv/delete-account/index.md): How to delete your Catodi or Catodi Music account: in the app under Settings, or by asking the person who runs your server.
+- [catodi.tv](https://catodi.tv/llms.txt): what it is, features, privacy, support

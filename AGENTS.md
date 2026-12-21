@@ -39,8 +39,8 @@ Then read [vision](docs/vision.md), [architecture](docs/architecture.md).
   used (behaviour and design choices); those go to him as a short yes/no list. Everything else: decide and do it.
 - **Done means:** the feature, its MCP tool, its `spec.md`, and a `reason` for every new setting.
 - **Docs move with the change:** whatever changes what a doc says (setup, ports, settings, a screen or flow, a tool)
-  updates that doc in the same change: the public pages in `sites/docs.catodi.tv` and `sites/catodi.tv` (then
-  `bun run site-md`), `docs/` and the `spec.md`.
+  updates that doc in the same change: the docs pages in `sites/docs.catodi.tv` (then
+  `bun run site-md`), the website (its own repo, [catodi-tv/catodi.tv](https://github.com/catodi-tv/catodi.tv)), `docs/` and the `spec.md`.
 - **No compatibility code before v1:** a breaking change updates every caller in the same wave.
 - **Checks (28 Nov 2026):** run `bun run lint:fix` (Biome's fixes) before any check, then `bun run check:changed`
   while iterating and `bun run check` before a change is done.
@@ -72,7 +72,7 @@ folder under `core/*`, `packages/*`, `protocols/*`, `servers/*`, `workers/*`, `c
 | `bun run format` | Biome with fixes |
 | `bun run contract` | Regenerates `servers/catodi/openapi.json` and `packages/client/catodi.gen.ts` after a route or schema change; the check fails when they are stale |
 | `bun run reference` | Regenerates `docs/reference/` (settings, env, errors, MCP tools) from the module registry |
-| `bun run site-md` | Regenerates the sites' `llms.txt` and Markdown pages for AI agents after a change to a page in `sites/`; the check fails when they are stale |
+| `bun run site-md` | Regenerates the docs' `llms.txt` and Markdown pages for AI agents after a change to a page in `sites/`; the check fails when they are stale |
 | `bun run mcp-coverage` | Fails when an admin route has no MCP tool |
 
 A new workspace has a `package.json` with a scoped name (`@catodi/<name>`), `"typecheck": "tsc --noEmit"` and,

@@ -14,7 +14,7 @@ Save it in a folder of its own.
 
 ## 2. Add your music
 
-Under the catodi-music service's volumes, uncomment the music line and put in your folder. Catodi Music never changes a file in it.
+Under the catodi-music service's volumes, uncomment the music line and put in your folder. Catodi Music never changes a file in it. It reads your files as user 1000. If it finds nothing in a folder, give that user read access to it.
 
 ```
 volumes:
@@ -42,4 +42,4 @@ Every browser at home works right away. The phone and tablet apps are still in t
 
 ### Accounts are separate
 
-People sign in to Catodi Music on their own. Invites and backups are under Admin in Catodi Music, agent tokens under Settings → Manage agents, as in Catodi.
+People sign in to Catodi Music on their own. Invites and backups are under Admin in Catodi Music, agent tokens under Settings → AI agents.

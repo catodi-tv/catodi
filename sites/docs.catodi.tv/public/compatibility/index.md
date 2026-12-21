@@ -66,7 +66,7 @@ Not supported yet: the processor does the converting.
 
 ### Browser
 
-Chrome: tested on a computer. Edge, Safari and Firefox should work.
+Chrome: tested on a computer. Edge, Safari and Firefox should work. So should playing a film on a Chromecast from Chrome or Edge.
 
 ### Android phone and tablet
 
@@ -86,7 +86,7 @@ Tested in an emulator.
 
 ### Apple TV
 
-Tested in an emulator. The app is not out yet.
+Tested in an emulator. The app is in a closed TestFlight beta.
 
 ### Samsung TV
 
@@ -94,7 +94,7 @@ Not available yet.
 
 ### Speakers for Catodi Music
 
-Sonos: tested on a device, a Sonos Move. AirPlay, Chromecast and other DLNA speakers should work.
+Sonos: tested on a device, a Sonos Move. Other DLNA speakers should work from Android, and AirPlay speakers from iPhone and iPad. Chromecast is not supported.
 
 ### Yours is missing, or works?
 

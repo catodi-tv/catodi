@@ -49,6 +49,8 @@
         <li><a href="/backups/">Backups and restore</a></li>
         <li><a href="/mcp/">Ask an AI assistant (MCP)</a></li>
         <li><a href="/requests/">Requests (Radarr, Sonarr, Tidarr)</a></li>
+        <li><a href="/away/">Watch away from home</a></li>
+        <li><a href="/troubleshooting/">Troubleshooting</a></li>
       </ul>
       <h2 class="overline">Catodi Music</h2>
       <ul>
@@ -59,6 +61,7 @@
       <p class="caption crumb">Run it / Updates</p>
       <h1 class="display">Updates</h1>
       <p class="lede">Pull the new images and start again. Your data stays where it is.</p>
+      <p>The commands here are for Catodi. For Catodi Music, write <code>docker compose -f compose.music.yaml</code> instead of <code>docker compose</code>. If you use requests, add <code>--profile requests</code> before <code>pull</code> and <code>up</code>: without it, the request service is not updated.</p>
       <section><h2 class="h2">Update</h2><p>In the folder with compose.yaml:</p><pre class="code"><code>docker compose pull
 docker compose up -d</code></pre><p>The server brings its database up to date by itself when it starts. If that fails, it starts nothing and the old data stays as it was.</p></section><section><h2 class="h2">Installed with version 1.0.0?</h2><p>Your compose.yaml keeps working as it is. One change is worth making: it keeps the server's keys and backups out of the worker's reach. Once both images are updated, find these lines under catodi-worker:</p><pre class="code"><code>volumes:
   - data:/data:ro

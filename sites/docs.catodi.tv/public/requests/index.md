@@ -10,6 +10,8 @@ The request service is a small container next to the server. Catodi hands each r
 
 Save it next to compose.yaml as requests.yaml. Fill in your Radarr and Sonarr: their address, the quality profile, root folder and tags as they show them, and in pathMap where their folders are under Catodi's /media.
 
+Only one of the two? Delete the block of the other. The quality profile, root folder and tags must already exist there. If you use no tags, remove the tags line.
+
 [Download requests.example.yaml](https://docs.catodi.tv/requests.example.yaml)
 
 ## 2. Put the keys in a .env
@@ -50,7 +52,7 @@ The same, next to compose.music.yaml: save the Tidarr example as requests-tidarr
 docker compose -f compose.music.yaml --profile requests up -d
 ```
 
-In Catodi Music, Admin → Requests, add a target with the address `http://requests-tidarr:8780` and set its token. A Tidarr reached inside your network over http needs no API key; set TIDARR_API_KEY only if yours asks for one. Tidarr sends no webhooks: Catodi Music checks on the request every few minutes.
+In Catodi Music, Admin → Requests, add a target with the address `http://requests-tidarr:8780` and set its token. A Tidarr reached inside your network over http needs no API key; if yours asks for one, set TIDARR_API_KEY and remove the # before apiKey in the file. Tidarr sends no webhooks: Catodi Music checks on the request every few minutes.
 
 ### A change is an edit and a restart
 

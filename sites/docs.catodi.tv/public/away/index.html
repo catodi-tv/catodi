@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watch away from home · Catodi Docs</title>
+  <meta name="description" content="Reach your Catodi server from outside your home: with a VPN, or with your own domain and a reverse proxy.">
+  <meta name="theme-color" content="#12100d">
+  <link rel="canonical" href="https://docs.catodi.tv/away/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Catodi Docs">
+  <meta property="og:title" content="Watch away from home · Catodi Docs">
+  <meta property="og:description" content="Reach your Catodi server from outside your home: with a VPN, or with your own domain and a reverse proxy.">
+  <meta property="og:url" content="https://docs.catodi.tv/away/">
+  <meta property="og:image" content="https://catodi.tv/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Catodi: The streaming service you own. The web player and Catodi Music on a phone">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/next-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/next-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/docs.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="docs-header">
+    <a class="logo" href="/install/" aria-label="Catodi Docs, home"><img src="/img/catodi-glyph.svg" alt="" width="36" height="36"><span class="wordmark" aria-hidden="true"><b>Cat</b>odi<span class="sub">Docs</span></span></a>
+    <a class="home" href="https://catodi.tv/">catodi.tv</a>
+    <a class="menu" href="#pages" aria-label="Pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
+  </header>
+  <div class="docs">
+    <nav class="pages" id="pages" aria-label="Pages">
+      <a class="close" href="#main">Close</a>
+      <h2 class="overline">Get started</h2>
+      <ul>
+        <li><a href="/install/">Install</a></li>
+        <li><a href="/first-run/">First run</a></li>
+        <li><a href="/invites/">Invite your household</a></li>
+        <li><a href="/apps/">Get the apps</a></li>
+        <li><a href="/compatibility/">What it runs on</a></li>
+        <li><a href="/tv/">Sign in on a TV</a></li>
+      </ul>
+      <h2 class="overline">Run it</h2>
+      <ul>
+        <li><a href="/gpu/">Transcoding with a GPU</a></li>
+        <li><a href="/updates/">Updates</a></li>
+        <li><a href="/backups/">Backups and restore</a></li>
+        <li><a href="/mcp/">Ask an AI assistant (MCP)</a></li>
+        <li><a href="/requests/">Requests (Radarr, Sonarr, Tidarr)</a></li>
+        <li><a href="/away/" aria-current="page">Watch away from home</a></li>
+        <li><a href="/troubleshooting/">Troubleshooting</a></li>
+      </ul>
+      <h2 class="overline">Catodi Music</h2>
+      <ul>
+        <li><a href="/music/">Install Catodi Music</a></li>
+      </ul>
+    </nav>
+    <main id="main" class="article">
+      <p class="caption crumb">Run it / Watch away from home</p>
+      <h1 class="display">Watch away from home</h1>
+      <p class="lede">Catodi works at home right away. To watch from elsewhere, use a VPN or your own domain.</p>
+      <section><h2 class="h2">The simple way: a VPN</h2><p>A VPN connects your phone or laptop to your home network. Many routers have one built in: look for WireGuard in the router's settings. With the VPN on, open Catodi at the same address as at home.</p><p>Catodi needs no change, and strangers can't reach it.</p></section>
+      <section><h2 class="h2">With your own domain</h2><p>This also works where you can't install a VPN, for example on a TV in a holiday flat. Your sign-in page is then on the internet, so everyone needs a good password.</p><p>You need a domain that points to your home, and a reverse proxy that adds HTTPS. This example uses <a href="https://caddyserver.com/docs/install">Caddy</a>, which gets its certificate by itself. In your router, forward ports 80 and 443 to the computer that runs Caddy. Don't forward port 7787.</p></section>
+      <ol class="steps"><li><span class="num" aria-hidden="true">1</span><div><h2 class="h2">Set up Caddy</h2><p>Put this in its Caddyfile, with your domain and the address of the computer that runs Catodi. Then reload Caddy.</p><pre class="code yaml"><code>media.example.org {
+	reverse_proxy 192.168.1.20:7787
+}</code></pre></div></li><li><span class="num" aria-hidden="true">2</span><div><h2 class="h2">Tell Catodi its address</h2><p>In compose.yaml, under the catodi service:</p><pre class="code yaml"><code>environment:
+  CATODI_PUBLIC_URL: https://media.example.org</code></pre><p>Then run <code>docker compose up -d</code>. Without it, a browser on your domain can sign in, but Catodi refuses every change. Invite links use this address too.</p></div></li><li><span class="num" aria-hidden="true">3</span><div><h2 class="h2">Tell Catodi about the proxy</h2><p>In Admin → Sign-in → Proxy addresses, add the IP address of the computer that runs Caddy, for example 192.168.1.20. Without it, Catodi sees everyone as one visitor, and they share one sign-in limit.</p><p>If Caddy runs in a container, give it <code>network_mode: host</code>, so it has the computer's address.</p></div></li></ol>
+      <aside class="note"><h2 class="h3">Catodi Music</h2><p>The same, with a name of its own and port 8097. Its admin pages can't set the proxy address yet: ask your <a href="/mcp/">AI assistant</a> to set <code>auth.proxyTrusted</code>.</p></aside>
+      <a class="next" href="/troubleshooting/"><span class="caption">Next</span><span class="h2">Troubleshooting</span></a>
+    </main>
+  </div>
+  <footer class="docs-footer">
+    <p class="caption"><a href="https://catodi.tv/">catodi.tv</a> · <a href="https://catodi.tv/privacy/">Privacy</a> · <a href="https://catodi.tv/support/">Support</a> · <!--email_off--><a class="mail" href="mailto:support@catodi.tv">support@catodi.tv</a><!--/email_off--></p>
+  </footer>
+</body>
+</html>

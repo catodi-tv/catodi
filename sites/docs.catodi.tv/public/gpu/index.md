@@ -39,4 +39,4 @@ deploy:
 docker compose up -d
 ```
 
-One worker per GPU. Without a GPU, the CPU worker takes nothing taller than 1080p while someone watches.
+One worker per GPU. Without a GPU, a film that must be converted plays in 1080p at most.

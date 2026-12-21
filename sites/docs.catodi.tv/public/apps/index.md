@@ -10,7 +10,7 @@ Ready: open your server's address.
 
 ### iPhone, iPad and Apple TV
 
-In a closed TestFlight beta. There is no file to install yourself.
+In a closed TestFlight beta. There is no file to install yourself. On iPhone and iPad, open your server's address in Safari for now.
 
 ### Android and Android TV
 
@@ -23,6 +23,8 @@ Submitted to LG's store. [Install the file](#lg) meanwhile.
 ### These copies don't update by themselves
 
 Install a newer file over the old one; you stay signed in. The Android files are signed with another key than the Play versions, so to change to Google Play later, uninstall this copy first and sign in again.
+
+<a id="android"></a>
 
 ## Android phone or tablet
 
@@ -43,6 +45,8 @@ Open the finished download. The first time, Android asks for permission: tap Set
 ## 3. Install and open
 
 Tap Install, then open the app and type your server's address, or open an [invite link](https://docs.catodi.tv/invites/index.md). You can switch the browser's permission off again.
+
+<a id="android-tv"></a>
 
 ## Android TV and Google TV
 
@@ -76,6 +80,8 @@ With adb: switch on USB or network debugging in the TV's Developer options, run 
 adb connect 192.168.1.30
 adb install -r catodi-android-tv.apk
 ```
+
+<a id="lg"></a>
 
 ## LG TV
 

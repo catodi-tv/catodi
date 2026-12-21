@@ -350,6 +350,13 @@ a {
   color: var(--cream);
   text-underline-offset: 3px;
 }
+.article section ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 20px;
+  font-size: 17px;
+  line-height: 26px;
+}
 .article dl {
   display: grid;
   gap: 16px;
@@ -376,6 +383,8 @@ code {
 }
 .code {
   overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   padding: 16px 20px;
   border-radius: 14px;
   background: var(--ink100);
@@ -384,6 +393,17 @@ code {
 }
 .code code {
   font: inherit;
+}
+/* A flag never breaks after its dash; a long YAML line scrolls. */
+.code span {
+  white-space: nowrap;
+}
+.code.yaml {
+  tab-size: 2;
+  white-space: pre;
+}
+.code.yaml code {
+  overflow-wrap: normal;
 }
 .code mark {
   background: none;
@@ -438,6 +458,8 @@ code {
   color: var(--dust);
 }
 .docs-footer a {
+  display: inline-block;
+  padding-block: 13px;
   color: var(--sand);
 }
 .docs-footer a.mail {
@@ -490,7 +512,7 @@ code {
     color: var(--cream);
   }
   .article .display {
-    font-size: 52px;
+    font-size: min(52px, 12.4vw);
     line-height: 52px;
   }
   .article .lede {

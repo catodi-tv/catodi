@@ -2,6 +2,8 @@
 
 Three questions and your server is ready. Whoever sets it up becomes its admin.
 
+You need the setup code from the server's log. It sits inside a longer line: look for `setup#code=`. If you changed the port, change it in the link too.
+
 ## The setup code
 
 A new server prints one line into its log with a code of eight characters:

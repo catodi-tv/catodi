@@ -96,7 +96,7 @@ test("green (or skipped with a reason) tags HEAD with the release notes", () => 
   expect(notes("0.1.0", sha, { "c1-hello": "x" })).toContain("Rows skipped by the owner:\n- c1-hello: x");
 });
 
-test("--push pushes the tag and the version image tags, only after the tag was made", () => {
+test("--push pushes the tag, only after the tag was made", () => {
   writeReport(green());
   const calls: string[] = [];
   const code = release(
@@ -109,11 +109,5 @@ test("--push pushes the tag and the version image tags, only after the tag was m
     () => {},
   );
   expect(code).toBe(0);
-  expect(calls).toEqual([
-    "git rev-parse HEAD",
-    "git tag -a v0.2.0",
-    "git push origin v0.2.0",
-    "docker buildx imagetools create",
-    "docker buildx imagetools create",
-  ]);
+  expect(calls).toEqual(["git rev-parse HEAD", "git tag -a v0.2.0", "git push origin v0.2.0"]);
 });

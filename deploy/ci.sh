@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The steps of the Gitea workflows (.gitea/workflows), runnable by hand from the repo root. Needs bash, git and
-# docker (with buildx) on the runner, nothing else. Limits and measured figures: deploy/gitea-runner-limits.md.
+# The steps of the Gitea workflows (.gitea/workflows: checks) and GitHub's (.github/workflows: images), runnable by
+# hand from the repo root. Needs bash, git and docker (with buildx) on the runner, nothing else. Limits and measured figures: deploy/gitea-runner-limits.md.
 #
 #   deploy/ci.sh run [--pg] [--docker] [--image <image>] <stage> <memory> <script>
 #       Runs <script> (sh -e) in a throwaway container with the committed tree of HEAD (and .git) in /src, capped at <memory>

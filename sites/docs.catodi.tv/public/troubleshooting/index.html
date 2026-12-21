@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting · Catodi Docs</title>
+  <meta name="description" content="What to check when Catodi won't open, a library is empty, a film won't play, the worker is missing or a password is forgotten.">
+  <meta name="theme-color" content="#12100d">
+  <link rel="canonical" href="https://docs.catodi.tv/troubleshooting/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Catodi Docs">
+  <meta property="og:title" content="Troubleshooting · Catodi Docs">
+  <meta property="og:description" content="What to check when Catodi won't open, a library is empty, a film won't play, the worker is missing or a password is forgotten.">
+  <meta property="og:url" content="https://docs.catodi.tv/troubleshooting/">
+  <meta property="og:image" content="https://catodi.tv/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Catodi: The streaming service you own. The web player and Catodi Music on a phone">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/next-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/next-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/docs.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="docs-header">
+    <a class="logo" href="/install/" aria-label="Catodi Docs, home"><img src="/img/catodi-glyph.svg" alt="" width="36" height="36"><span class="wordmark" aria-hidden="true"><b>Cat</b>odi<span class="sub">Docs</span></span></a>
+    <a class="home" href="https://catodi.tv/">catodi.tv</a>
+    <a class="menu" href="#pages" aria-label="Pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
+  </header>
+  <div class="docs">
+    <nav class="pages" id="pages" aria-label="Pages">
+      <a class="close" href="#main">Close</a>
+      <h2 class="overline">Get started</h2>
+      <ul>
+        <li><a href="/install/">Install</a></li>
+        <li><a href="/first-run/">First run</a></li>
+        <li><a href="/invites/">Invite your household</a></li>
+        <li><a href="/apps/">Get the apps</a></li>
+        <li><a href="/compatibility/">What it runs on</a></li>
+        <li><a href="/tv/">Sign in on a TV</a></li>
+      </ul>
+      <h2 class="overline">Run it</h2>
+      <ul>
+        <li><a href="/gpu/">Transcoding with a GPU</a></li>
+        <li><a href="/updates/">Updates</a></li>
+        <li><a href="/backups/">Backups and restore</a></li>
+        <li><a href="/mcp/">Ask an AI assistant (MCP)</a></li>
+        <li><a href="/requests/">Requests (Radarr, Sonarr, Tidarr)</a></li>
+        <li><a href="/away/">Watch away from home</a></li>
+        <li><a href="/troubleshooting/" aria-current="page">Troubleshooting</a></li>
+      </ul>
+      <h2 class="overline">Catodi Music</h2>
+      <ul>
+        <li><a href="/music/">Install Catodi Music</a></li>
+      </ul>
+    </nav>
+    <main id="main" class="article">
+      <p class="caption crumb">Run it / Troubleshooting</p>
+      <h1 class="display">Troubleshooting</h1>
+      <p class="lede">Run the commands in the folder with compose.yaml.</p>
+      <section><h2 class="h2">The server won't open</h2><pre class="code"><code>docker compose ps -a
+docker compose logs catodi</code></pre><p>The first command shows what runs. If catodi is not up, its log says why.</p><p>If it is up, check the address: http, the computer's IP address and port 7787, for example http://192.168.1.20:7787. Your phone must be in the same network. If another program uses the port, <a href="/install/">pick another one</a>.</p></section>
+      <section><h2 class="h2">A library is empty</h2><p>Check that Catodi sees your files. Use your own folder's name:</p><pre class="code"><code>docker compose exec catodi ls /media/films</code></pre><p>No such folder, or nothing in it? Check the media line in compose.yaml, then run <code>docker compose up -d</code>. Permission denied? Give user 1000 read access to the folder.</p><p>Then choose Admin → Libraries → Scan now.</p></section>
+      <section><h2 class="h2">A film won't play</h2><p>The player says why:</p><ul><li>Still being analysed: the film is new. Try again in a minute. If it stays, <a href="#worker">check the worker</a>.</li><li>Needs the transcode worker: <a href="#worker">check the worker</a>.</li><li>Could not be analysed: the file may be damaged. Admin → Health shows the reason under Unreadable files.</li></ul><p>For anything else, choose Report a problem in the player. The admin finds the report in Admin → Playback.</p></section>
+      <section id="worker"><h2 class="h2">The worker is missing</h2><p>The worker prepares and converts films. It should be in the list in Admin → Workers. If it is not:</p><pre class="code"><code>docker compose up -d
+docker compose logs catodi-worker</code></pre><p>If it stopped working after you added a <a href="/gpu/">graphics card</a>, put the # back before those lines and start it again. It then uses the processor.</p></section>
+      <section><h2 class="h2">A forgotten password</h2><p>An admin opens Admin → People, picks the person and chooses Make recovery link. The link signs one device in and lets the person set a new password. It works once, for 24 hours.</p><p>If email is set up on your server, the sign-in page also shows Forgot password once you have typed your name.</p><p>Are you the only admin? Make the link for yourself on a device where you are still signed in.</p></section>
+      <aside class="note"><h2 class="h3">Catodi Music</h2><p>Use <code>docker compose -f compose.music.yaml</code>, the service name catodi-music and port 8097. It has no worker.</p></aside>
+      <aside class="note"><h2 class="h3">Still stuck?</h2><p><a href="https://github.com/catodi-tv/catodi/issues">Tell us on GitHub</a>, or <a href="https://catodi.tv/support/">write to us</a>.</p></aside>
+      <a class="next" href="/music/"><span class="caption">Next</span><span class="h2">Install Catodi Music</span></a>
+    </main>
+  </div>
+  <footer class="docs-footer">
+    <p class="caption"><a href="https://catodi.tv/">catodi.tv</a> · <a href="https://catodi.tv/privacy/">Privacy</a> · <a href="https://catodi.tv/support/">Support</a> · <!--email_off--><a class="mail" href="mailto:support@catodi.tv">support@catodi.tv</a><!--/email_off--></p>
+  </footer>
+</body>
+</html>

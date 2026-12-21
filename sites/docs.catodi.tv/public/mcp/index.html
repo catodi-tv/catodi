@@ -49,6 +49,8 @@
         <li><a href="/backups/">Backups and restore</a></li>
         <li><a href="/mcp/" aria-current="page">Ask an AI assistant (MCP)</a></li>
         <li><a href="/requests/">Requests (Radarr, Sonarr, Tidarr)</a></li>
+        <li><a href="/away/">Watch away from home</a></li>
+        <li><a href="/troubleshooting/">Troubleshooting</a></li>
       </ul>
       <h2 class="overline">Catodi Music</h2>
       <ul>
@@ -59,8 +61,8 @@
       <p class="caption crumb">Run it / Ask an AI assistant (MCP)</p>
       <h1 class="display">Ask an AI assistant</h1>
       <p class="lede">Every admin task in Catodi is also a tool an assistant can use: scan a library, find why a film did not play, invite someone.</p>
-      <section><h2 class="h2">Connect</h2><p>In Settings → Manage agents, choose New agent token, give it a name and a lifetime (30 or 90 days; 365 when it may neither change the server nor ask for secrets), then Make token. Copy it into your assistant right away: it is shown only once.</p><p>Point the assistant at your server's MCP address with the token:</p><pre class="code"><code>URL:    http://192.168.1.20:7787/mcp
-Header: Authorization: Bearer ctk_a_…</code></pre><p>Assistants that sign in with OAuth can use the same address and ask you for consent instead.</p></section><section><h2 class="h2">You stay in charge</h2><p>A token can only do what you ticked for it. Changes that matter come back to you first: the assistant shows what it will do and waits for your yes, or gives you a link to approve. Passwords and other secrets are never sent through the assistant: it gives you a page to type them yourself. No tool deletes media files.</p></section><section><h2 class="h2">From the command line</h2><pre class="code"><code>docker compose exec catodi bun cli.js agent-token create my-assistant</code></pre></section>
+      <section><h2 class="h2">Connect</h2><p>In Settings → Agents (AI agents in Catodi Music), choose New agent token, give it a name and a lifetime (30 or 90 days; 365 when it may neither change the server nor ask for secrets), then Make token. Copy it into your assistant right away: it is shown only once.</p><p>An agent that may change the server or ask for secrets needs two-step sign-in on your account. Turn it on first in Settings → Security.</p><p>Copy setup gives you a ready configuration that most assistants take. Or enter your server's MCP address and the token yourself:</p><pre class="code"><code>URL:    http://192.168.1.20:7787/mcp
+Header: Authorization: Bearer ctk_a_…</code></pre><p>Assistants that sign in with OAuth can use the same address and ask you for consent instead.</p></section><section><h2 class="h2">You stay in charge</h2><p>A token can only do what you ticked for it. Changes that matter come back to you first: the assistant shows what it will do and waits for your yes, or gives you a link to approve. Passwords and other secrets are never sent through the assistant: it gives you a page to type them yourself. No tool deletes media files.</p></section><section><h2 class="h2">From the command line</h2><pre class="code"><code>docker compose exec catodi bun cli.js agent-token create my-assistant</code></pre><p>This token can see the admin pages, but it can't change anything.</p></section>
       <a class="next" href="/requests/"><span class="caption">Next</span><span class="h2">Requests (Radarr, Sonarr, Tidarr)</span></a>
     </main>
   </div>

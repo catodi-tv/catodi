@@ -2,6 +2,8 @@
 
 Pull the new images and start again. Your data stays where it is.
 
+The commands here are for Catodi. For Catodi Music, write `docker compose -f compose.music.yaml` instead of `docker compose`. If you use requests, add `--profile requests` before `pull` and `up`: without it, the request service is not updated.
+
 ## Update
 
 In the folder with compose.yaml:

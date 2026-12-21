@@ -49,6 +49,8 @@
         <li><a href="/backups/">Backups and restore</a></li>
         <li><a href="/mcp/">Ask an AI assistant (MCP)</a></li>
         <li><a href="/requests/">Requests (Radarr, Sonarr, Tidarr)</a></li>
+        <li><a href="/away/">Watch away from home</a></li>
+        <li><a href="/troubleshooting/">Troubleshooting</a></li>
       </ul>
       <h2 class="overline">Catodi Music</h2>
       <ul>
@@ -59,7 +61,7 @@
       <p class="caption crumb">Run it / Transcoding with a GPU</p>
       <h1 class="display">Transcoding with a GPU</h1>
       <p class="lede">The worker converts films that a screen cannot play as they are. Without a GPU it uses the CPU; with one it is much faster.</p>
-      <section><h2 class="h2">Intel</h2><p>In compose.yaml, uncomment the devices and group_add lines under catodi-worker. Put in your host's render group id:</p><pre class="code"><code>getent group render</code></pre><pre class="code"><code>devices:
+      <section><h2 class="h2">Intel</h2><p>In compose.yaml, uncomment the devices and group_add lines under catodi-worker. Put in your host's render group id:</p><pre class="code"><code>getent group render</code></pre><pre class="code yaml"><code>devices:
   - /dev/dri/renderD128:/dev/dri/renderD128
 group_add:
   - "989"</code></pre><p>AMD GPUs are not supported yet: the worker then uses the CPU. Map the render node under its own name: never map renderD129 as renderD128.</p></section><section><h2 class="h2">NVIDIA</h2><p>Install the NVIDIA Container Toolkit on the host, then uncomment the deploy block under catodi-worker:</p><pre class="code"><code>deploy:
@@ -68,7 +70,7 @@ group_add:
       devices:
         - driver: nvidia
           count: 1
-          capabilities: [gpu, video]</code></pre></section><section><h2 class="h2">Apply it</h2><pre class="code"><code>docker compose up -d</code></pre><p>One worker per GPU. Without a GPU, the CPU worker takes nothing taller than 1080p while someone watches.</p></section>
+          capabilities: [gpu, video]</code></pre></section><section><h2 class="h2">Apply it</h2><pre class="code"><code>docker compose up -d</code></pre><p>One worker per GPU. Without a GPU, a film that must be converted plays in 1080p at most.</p></section>
       <a class="next" href="/updates/"><span class="caption">Next</span><span class="h2">Updates</span></a>
     </main>
   </div>
