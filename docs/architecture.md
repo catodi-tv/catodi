@@ -7,20 +7,19 @@ Aligned with [principles.md](principles.md), which wins on any conflict.
 ```mermaid
 flowchart LR
   subgraph clients
-    APP[Expo app: phone, tablet, web, Android TV]
-    TV[tv-web: LG webOS C1, Samsung Tizen]
+    APP[Expo app<br/>phone, tablet<br/>web<br/>Android TV]
+    TV[tv-web<br/>LG webOS<br/>Tizen]
     AG[MCP clients]
   end
   APP & TV & AG -->|REST, SSE, HLS| SRV
-  SRV[catodi<br/>core + video<br/>no ffmpeg] --> PG[(Postgres: catodi)]
-  W1[catodi-worker: Arc A750, renderD129, same host] -->|claim, heartbeat; segments to shared cache| SRV
-  W2[worker: Intel iGPU, renderD128] --> SRV
-  W3[worker: RTX 4070, NVENC] -->|outbound HTTPS: claim, heartbeat, upload| SRV
-  W4[worker: Mac mini M4, VideoToolbox, launchd] --> SRV
-  W1 & W2 & W3 & W4 -.read-only.-> NAS[(media)]
-  ARR[Radarr, Sonarr] <-->|connectors| RQ[requests-arr: CRP over HTTP, D30] <-->|CRP; webhooks via SRV| SRV
-  MAPP[Catodi Music app] --> MSRV[catodi-music<br/>core + music] --> MPG[(Postgres: catodi-music)]
-  TID[Tidarr] <--> RQT[requests-tidarr] <-->|CRP| MSRV
+  SRV[catodi<br/>core + video<br/>no ffmpeg] --> PG[(Postgres<br/>catodi)]
+  W1[worker<br/>same host<br/>shared cache] -->|claim, heartbeat| SRV
+  W2[worker<br/>another host] -->|and upload| SRV
+  W3[worker<br/>Mac, launchd] --> SRV
+  W1 & W2 & W3 -.read-only.-> NAS[(media)]
+  ARR[Radarr<br/>Sonarr] <-->|connectors| RQ[requests-arr] <-->|CRP| SRV
+  MAPP[Catodi Music<br/>app] --> MSRV[catodi-music<br/>core + music] --> MPG[(Postgres<br/>catodi-music)]
+  TID[Tidarr] <--> RQT[requests<br/>-tidarr] <-->|CRP| MSRV
 ```
 
 **Two servers, two databases, two sign-ins (D13).** Catodi (video, the main app) and Catodi Music are separate

@@ -97,16 +97,16 @@ The web apps are served by the servers themselves. The store builds are still in
 ```mermaid
 flowchart LR
   subgraph Clients
-    APP[Catodi app<br/>phone, tablet, web, TV]
+    APP[Catodi app<br/>phone, tablet<br/>web, TV]
     TV[tv-web<br/>webOS, Tizen]
     AG[MCP clients]
   end
-  APP & TV & AG -->|REST, SSE, HLS| SRV[catodi server<br/>core + video, no ffmpeg]
+  APP & TV & AG -->|REST, SSE, HLS| SRV[Catodi server<br/>core + video<br/>no ffmpeg]
   SRV --> PG[(Postgres)]
-  W[catodi-worker<br/>ffmpeg, one per GPU] -->|claims jobs| SRV
+  W[worker<br/>ffmpeg<br/>one per GPU] -->|claims jobs| SRV
   W -.read-only.-> MEDIA[(your media)]
-  RQ[request service] <-->|CRP| SRV
-  MAPP[Catodi Music app] --> MSRV[catodi-music server<br/>core + music] --> MPG[(Postgres)]
+  RQ[request<br/>service] <-->|CRP| SRV
+  MAPP[Catodi Music<br/>app] --> MSRV[Music server<br/>core + music] --> MPG[(Postgres)]
 ```
 
 The server never runs ffmpeg: transcoding happens in worker containers, the only ones that get a GPU, and extra
