@@ -43,10 +43,6 @@ export type CastEvent =
 /** A seek counts as shown within this of its target (the speaker has moved on a little by the next read). */
 const SEEK_SLACK_MS = 2500;
 
-export type CastStatus = "idle" | "pending" | "playing" | "paused";
-export const castStatus = (s: CastState): CastStatus =>
-  s.pending ? "pending" : s.playing ? "playing" : s.itemKey ? "paused" : "idle";
-
 /**
  * Whether a tap is taken now. Next and previous add up while the speaker is on its way to another track (3 quick taps
  * = 3 tracks on; only the newest is loaded); play, pause and seeks wait for any tap, and a skip waits for a play,

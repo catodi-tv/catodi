@@ -53,7 +53,7 @@ services:
   catodi:   { image: catodi, ports: ["7787:7787"], volumes: [data:/data, cache:/cache, /path/to/media:/media:ro] }
   catodi-worker:
     image: catodi-worker
-    volumes: [data:/data:ro, cache:/cache, /path/to/media:/media:ro]
+    volumes: [cache:/cache, /path/to/media:/media:ro]   # never /data: the keys and backups are there
     # devices: ["/dev/dri:/dev/dri"]   # Intel or AMD GPU: uncomment. NVIDIA: gpus: all
   postgres: { image: pgvector/pgvector:pg17, volumes: [pg:/var/lib/postgresql/data] }
 ```
@@ -69,8 +69,8 @@ uploading them.
    setup link with a one-time code to the log.
 3. The setup page asks for three things: the admin's name, a password or passkey, the language. Folders under
    `/media` are offered as libraries, with the content language guessed from names such as `de/`, `it/`, `en/`.
-4. The worker in the same compose file enrols itself with a one-time join token the server writes to the shared
-   `data` volume; nobody types a code. Playback works right away (CPU, or the GPU once its line is uncommented).
+4. The worker in the same compose file enrols itself with a join token the server writes to the shared
+   `cache` volume; nobody types a code. The worker never sees `data`: ffmpeg reads files nobody vetted. Playback works right away (CPU, or the GPU once its line is uncommented).
    TMDB uses Catodi's built-in API key.
 
 Test: the release matrix (§16) installs from this file on a clean machine and reaches "playing" with no other input.
@@ -390,7 +390,7 @@ All rules live in `packages/lang` as pure, table-tested functions, used by the s
 | Possible mismatch | same fingerprint on different items | review queue |
 
 Prepared versions are ignored. `duplicate_decision` records dismissed pairs. Trash goes to
-`<library>/.catodi-trash`. Agents only ever trash; a deliberate single delete in the app may remove a file.
+`<library>/.catodi-trash/<mf>/`. Agents only ever trash; a deliberate single delete in the app may remove a file.
 
 ## 8. API conventions
 

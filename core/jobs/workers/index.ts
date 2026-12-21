@@ -112,7 +112,9 @@ const PRIORITY: Record<JobKind, number> = {
  * Jobs this worker can encode (PLAY-15): a spec that encodes video (live, prepare) only in a codec it encodes, and a
  * live one on a CPU worker no taller than `CPU_MAX_HEIGHT` (real time), so a household with a GPU and a CPU worker
  * gives a 4K live job to the GPU one. A prepare has no deadline; a spec that copies the video, or has none, fits any.
- * A spec that keeps HDR (`video.hdr`, PLAY-9) fits only a worker with that codec in `encodeHdr`.
+ * A spec that keeps HDR (`video.hdr`, PLAY-9) fits only a worker with that codec in `encodeHdr`. A live one that
+ * tone-maps fits only a worker whose self-test proved that kind of HDR (`tonemap`); one without a proven list yet is
+ * not held back. Live only: `decide()` made sure some worker does it, a download's prepare would wait for ever.
  */
 function canEncode(caps: Capabilities): SQL {
   // An unprobed worker still has the image's libx264 (architecture §12: every worker has the CPU fallback).
@@ -130,7 +132,22 @@ function canEncode(caps: Capabilities): SQL {
   const keeps = hdr.length
     ? sql` and (${v}->>'hdr' is null or ${v}->>'codec' in (${sql.join(hdr, sql`, `)}))`
     : sql` and ${v}->>'hdr' is null`;
-  return sql`(${v}->>'codec' is null or (${v}->>'codec' in (${codecs})${tall}${keeps}))`;
+  // The kind the source needs, as the worker's `toneOf` reads it (`dv`: profile 5; other profiles by their base).
+  const sv = sql`${job.payload}->'sourceVideo'`;
+  const need = sql`case
+    when ${sv}->>'hdr' = 'dv' and ${sv}->>'dvProfile' = '5' then 'dv'
+    when ${sv}->>'hdr' = 'dv' and ${sv}->>'dvCompat' = '4' then 'hlg'
+    when ${sv}->>'hdr' = 'dv' and ${sv}->>'dvCompat' = '2' then null
+    when ${sv}->>'hdr' = 'dv' then 'hdr10'
+    else ${sv}->>'hdr' end`;
+  const tones = caps.tonemap?.length
+    ? sql` and (${job.kind} <> 'transcode.live' or (${v}->>'tonemap') is distinct from 'true'
+        or coalesce(${need} in (${sql.join(
+          caps.tonemap.map((k) => sql`${k}`),
+          sql`, `,
+        )}), true))`
+    : sql``;
+  return sql`(${v}->>'codec' is null or (${v}->>'codec' in (${codecs})${tall}${keeps}${tones}))`;
 }
 
 /** Every worker kind is a job kind `transcode.<kind>` without `run`: workers claim it, the server never runs it. */
@@ -162,7 +179,7 @@ export const workerErrors = {
     code: "worker.same-host",
     status: 409,
     title:
-      "This worker runs next to the server with the join token from the data volume. Stop its container instead; the token comes back at the next start.",
+      "This worker runs next to the server with the join token from the cache volume. Stop its container instead; the token comes back at the next start.",
   }),
   tooManyEnrolments: defineError({
     code: "worker.too-many-enrolments",
@@ -451,8 +468,10 @@ export function createWorkers(deps: {
     },
 
     /**
-     * The same-host join token: kept in the shared data volume so a worker next to the server needs no enrolment.
-     * Made once; its hash is (re)recorded at every start.
+     * The same-host join token: kept with the server's own files, with a copy at the top of the shared cache folder,
+     * where a worker next to the server finds it and needs no enrolment (it never sees the keys and backups in the
+     * data folder). Made once; its hash and the copy are written again at every start. The copy is never read here:
+     * the worker, which runs ffmpeg on unvetted files, can write that folder.
      */
     async ensureJoinToken(): Promise<string> {
       const path = join(deps.data, JOIN_TOKEN_FILE);
@@ -469,6 +488,18 @@ export function createWorkers(deps: {
         .insert(workerToken)
         .values({ hash: hashSecret(token), name: "same-host", sameHost: true, createdAt: at() })
         .onConflictDoNothing();
+      // A new file moved into place: whatever stands at that name (a planted link, too) is replaced, not followed.
+      const shared = join(deps.cache, JOIN_TOKEN_FILE);
+      const temp = `${shared}.${crypto.randomUUID()}`;
+      try {
+        mkdirSync(deps.cache, { recursive: true });
+        writeFileSync(temp, `${token}\n`, { mode: 0o600, flag: "wx" });
+        renameSync(temp, shared);
+      } catch (err) {
+        deps.log("warn", "the join token did not reach the cache folder: a worker next to the server cannot join", {
+          err: String(err),
+        });
+      }
       return path;
     },
 

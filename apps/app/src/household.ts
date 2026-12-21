@@ -91,11 +91,3 @@ export const issueKey: Record<Schemas["HealthIssueKind"], Key> = {
   unmatched: "healthUnmatched",
   "probe-failed": "healthProbeFailed",
 };
-
-/** Megabytes or gigabytes for a file size. */
-export function fileSize(bytes: number, locale = "en"): string {
-  const gb = bytes / 1e9;
-  return gb >= 1
-    ? `${gb.toLocaleString(locale, { maximumFractionDigits: 1 })} GB`
-    : `${Math.max(1, Math.round(bytes / 1e6)).toLocaleString(locale)} MB`;
-}

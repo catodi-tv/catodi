@@ -41,7 +41,7 @@ import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { catalogErrors, type Viewer } from "../catalog/index.ts";
 import { ANALYSIS_KINDS, createAnalysisCache } from "./analysis.ts";
-import { evict, mimeOf, rangeResponse } from "./disk.ts";
+import { type DiskFacts, evict, freeUp, mimeOf, missingBytes, rangeResponse } from "./disk.ts";
 import {
   gopTimeline,
   gridTimeline,
@@ -157,6 +157,12 @@ export const playbackErrors = {
     code: "playback.no-worker",
     status: 503,
     title: "This needs a transcode worker and none is running. Start the worker container.",
+  }),
+  noSpace: defineError({
+    code: "playback.no-space",
+    status: 503,
+    title:
+      "This needs a conversion, and the disk with the transcode cache is almost full. Free some space on it, then try again.",
   }),
   sessionNotFound: defineError({
     code: "playback.session-not-found",
@@ -356,6 +362,8 @@ export type PlaybackDeps = {
   cache: string;
   /** The cache size in bytes (the `playback.cacheSize` setting). */
   cacheLimit(): number;
+  /** The size and free space of the cache's disk; tests fake it. */
+  statfs?: (path: string) => DiskFacts;
   decide?: typeof realDecide;
   log: Logger;
   now?: () => number;
@@ -565,6 +573,19 @@ export function createPlayback(deps: PlaybackDeps) {
       .where(isNull(playbackSession.endedAt));
     // A prepared version is held only while a session plays it; otherwise it ages out like segments.
     const keep = new Set(open.flatMap((r) => [r.jobId, r.prepared].filter((x): x is string => !!x)));
+    // Running jobs write into theirs, and open sessions read their file's subtitles and sprites.
+    const used = await d
+      .select({ id: jobTable.id })
+      .from(jobTable)
+      .where(eq(jobTable.state, "running"))
+      .union(
+        d
+          .select({ id: playbackExtract.jobId })
+          .from(playbackExtract)
+          .innerJoin(playbackSession, eq(playbackSession.versionId, playbackExtract.fileId))
+          .where(isNull(playbackSession.endedAt)),
+      );
+    for (const r of used) keep.add(r.id);
     for (const fn of holders) for (const id of await fn()) keep.add(id);
     return keep;
   }
@@ -1045,6 +1066,26 @@ export function createPlayback(deps: PlaybackDeps) {
     }
   }
 
+  const missing = () => missingBytes(deps.cache, deps.statfs);
+  let freeing: Promise<boolean> | null = null;
+  /**
+   * 503 `playback.no-space` when the cache's disk is too full to start another conversion and unused job folders
+   * cannot make room. Only a start on a full disk waits for the walk; starts meanwhile share it.
+   */
+  async function requireSpace(params: Record<string, unknown> = {}) {
+    const bytes = missing();
+    if (!bytes) return;
+    freeing ??= freeUp(deps.cache, bytes, kept)
+      .catch((err) => {
+        deps.log("warn", "freeing cache space failed", { err });
+        return false;
+      })
+      .finally(() => {
+        freeing = null;
+      });
+    if (!(await freeing) && missing()) throw new Problem(playbackErrors.noSpace, params);
+  }
+
   /** decide() for the given versions with this audio and subtitle; throws 422 or 503 when nothing can play. */
   async function decideFor(
     versions: Version[],
@@ -1056,6 +1097,8 @@ export function createPlayback(deps: PlaybackDeps) {
     queue = true,
     /** The copy's language, for a version without the chosen sound (a remembered one only the first has). */
     alt: string | null = null,
+    /** A track switch of a session that converts already. */
+    converting = false,
   ) {
     const lim = await limits();
     // No worker, no re-encoding: a Quality cap then would only refuse the film, so it is left off.
@@ -1101,7 +1144,7 @@ export function createPlayback(deps: PlaybackDeps) {
       else {
         // It would play directly once written (or it would only stream, which the source does too): this session
         // plays the source; the job is queued for the next one.
-        if (queue && decision.mode === "direct-play" && !won.pending)
+        if (queue && decision.mode === "direct-play" && !won.pending && !missing())
           await queuePrepare(won).catch((err) => deps.log("warn", "prepare queue failed", { err }));
         decision = decide(inputs, profile, lims);
       }
@@ -1117,6 +1160,9 @@ export function createPlayback(deps: PlaybackDeps) {
         preparedJob = null;
       }
     }
+    // A switch away from a running conversion replaces it, so only a new one is refused.
+    if (decision.mode !== "direct-play" && !converting)
+      await requireSpace({ mode: decision.mode, reasons: decision.reasons });
     const version = versions.find((v) => v.id === (preparedJob ? won?.source.id : decision.versionId)) ?? first;
     if (!version) throw new Problem(playbackErrors.unsupported, { reasons: decision.reasons });
     // Original is offered when the picture plays as it is without the person's cap (a copied video).
@@ -1256,8 +1302,10 @@ export function createPlayback(deps: PlaybackDeps) {
           ...(opts.by ? { stoppedBy: "admin" as const } : opts.failed ? { stoppedBy: "error" as const } : {}),
         })
         .where(and(eq(playbackSession.id, row.id), isNull(playbackSession.endedAt)))
-        .returning({ id: playbackSession.id });
+        .returning({ jobId: playbackSession.jobId });
       if (!r) return false;
+      // A track switch may have replaced the job since `row` was read.
+      row = { ...row, jobId: r.jobId };
       if (row.jobId && !opts.failed) await jobs.cancel(row.jobId, { tx });
       if (opts.by) await deps.audit.record(tx, { kind: playbackActivity.stopped, actor: opts.by, subject: row.id });
       await deps.events.emit(tx, { type: "playback.ended", subject: row.id, audience: "admins", data: {} });
@@ -1371,6 +1419,7 @@ export function createPlayback(deps: PlaybackDeps) {
     path: absPath,
     /** The transcode cache size in bytes (`playback.cacheSize`). */
     cacheBytes: () => deps.cacheLimit(),
+    requireSpace,
 
     /**
      * Another module's job folders that the LRU must never evict (video.downloads: prepared files someone still
@@ -1609,7 +1658,9 @@ export function createPlayback(deps: PlaybackDeps) {
       }
       if (live) live.playerSegment = segmentAt(live.t, hb.positionMs);
       const v = await deps.version(row.versionId);
-      if (row.profileId && v) {
+      // A player left paused has nothing new to say: its beats must not overwrite what another device played since.
+      const idle = row.paused && hb.paused && hb.positionMs === row.positionMs;
+      if (row.profileId && v && !idle) {
         const a = v.streams.find((s) => s.index === row.audioIndex);
         await deps.state.progress(
           row.profileId,
@@ -1661,7 +1712,9 @@ export function createPlayback(deps: PlaybackDeps) {
       const v = await deps.version(row.versionId);
       const subtitle = v && pickOf(row, v);
       await end(row, { clean: true });
-      if (row.profileId && v)
+      // Closed where it stood paused: already saved, and another device may have played on (as in `heartbeat`).
+      const idle = row.paused && (positionMs ?? row.positionMs) === row.positionMs;
+      if (row.profileId && v && !idle)
         await deps.state.progress(
           row.profileId,
           row.itemId,
@@ -1707,11 +1760,28 @@ export function createPlayback(deps: PlaybackDeps) {
           ...(row.deviceProfile as DeviceProfile),
           ...(body.maxHeight === undefined ? {} : { maxHeight: body.maxHeight ?? undefined }),
         };
-        const { decision, preparedJob, original } = await decideFor([v], profile, audio, sub, offset, false);
+        const { decision, preparedJob, original } = await decideFor(
+          [v],
+          profile,
+          audio,
+          sub,
+          offset,
+          false,
+          null,
+          !!row.jobId,
+        );
         fitTracks(decision, v, audio?.language ?? null, audio?.index, choiceOf(sub), null, sub);
         const path = await absPath(v);
         const old = row;
-        row = await d.transaction(async (tx) => {
+        const next = await d.transaction(async (tx) => {
+          const [cur] = await tx
+            .select({ jobId: playbackSession.jobId, endedAt: playbackSession.endedAt })
+            .from(playbackSession)
+            .where(eq(playbackSession.id, ps))
+            .for("update");
+          if (!cur || cur.endedAt) throw new Problem(playbackErrors.stopped);
+          // Another switch came first: this one starts over from what that one left.
+          if (cur.jobId !== old.jobId) return null;
           if (old.jobId) await jobs.cancel(old.jobId, { tx });
           const job =
             decision.mode === "direct-play" || !decision.target
@@ -1732,12 +1802,15 @@ export function createPlayback(deps: PlaybackDeps) {
               audioIndex: audio?.index ?? null,
               subtitleIndex: sub?.index ?? null,
               startMs: job ? job.startMs : body.positionMs,
-              positionMs: body.positionMs,
+              // Paused: the next heartbeat says where it stands, so a seek just before the switch is still saved.
+              ...(old.paused ? {} : { positionMs: body.positionMs }),
             })
             .where(eq(playbackSession.id, ps))
             .returning();
           return r as Row;
         });
+        if (!next) return this.switchTracks(personId, ps, body);
+        row = next;
         if (old.jobId) lives.delete(old.jobId);
         const fallback = old.mode === "direct-play" && row.mode !== "direct-play";
         if (fallback || row.jobId)

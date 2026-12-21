@@ -255,7 +255,8 @@ test("user_access: admin changes are Tier 2, disabling Tier 1, your own access i
   expect(await tier({ ...row({ role: "admin" }), user: us(61) })).toBe(2);
   expect(await tier({ ...row({}), user: us(62) })).toBe(2);
   expect(await tier({ ...row({ disabled: true }), user: us(61) })).toBe(1);
-  expect(await tier({ ...row({ role: "manager" }), user: us(61) })).toBeNull();
+  expect(await tier({ ...row({ role: "manager" }), user: us(61) })).toBe(2);
+  expect(await tier({ ...row({}), user: us(61) })).toBeNull();
   expect(await ask({ ...row({}), user: us(60) })).toBe("access.self");
   expect(await ask({ ...row({}), user: us(99) })).toBe("server.not-found");
   await tool?.run({ ...row({ role: "manager" }), user: us(61) } as never, ctx);

@@ -17,8 +17,8 @@ Plain and smart playlists per profile, shared with the household or collaborativ
 - **Smart rules** (flat; `match` all or any): genre is / is not, year, plays (the opener's listens), rating (an unrated
   track only matches `lte`), added in the last N days or not, favourite. Sort by added, plays, rating, title, year or
   random (stable per playlist version: a seeded shuffle), `limit` up to 1000. Evaluated in memory over the track facts
-  for whoever opens it, then the autoplay rule (dislikes, kids). ponytail: reads the whole library per evaluation,
-  as radio does; push the rules into music.library's SQL if large libraries get slow.
+  for whoever opens it, then the autoplay rule (dislikes, kids). The facts come from
+  music.taste's shared copy, likes from the database each time, and listens only when a rule or the sort counts them.
 - Kids profiles see a shared playlist without its explicit tracks.
 - **Imported** (`m3u.ts`, MUSIC-51): every `.m3u` / `.m3u8` file in a music library (Tidarr writes
   `m3u/playlist/<title>.m3u` with entries like `../../Artist/Album/01. Title.flac`) is a playlist of kind `imported`:

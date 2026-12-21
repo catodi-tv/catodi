@@ -13,8 +13,9 @@ import type { Db } from "@catodi/kernel/db";
 import type { Events, Tx } from "@catodi/kernel/events";
 import * as lang from "@catodi/lang";
 import type { Profiles } from "@catodi/profiles";
-import { and, asc, eq, inArray, isNull, like, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, like, lt, sql } from "drizzle-orm";
 import { rating } from "../ratings/schema.ts";
+import { moveItemState, moveTitleState, withState } from "../state/move.ts";
 import type {
   Card,
   Catalog,
@@ -672,6 +673,13 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
 
   /** Daily: TMDB's changes, titles older than 14 days (a 14th of them a day), genres, then orphans. */
   async function daily(): Promise<{ queued: number; removed: number }> {
+    // Titles that still name a library that is gone (1.0.0 left them on Home): recomputed from the files they have.
+    const libraries = JSON.stringify((await files.libraries()).map((l) => l.id));
+    const stray = await d
+      .select({ id: title.id })
+      .from(title)
+      .where(sql`not ${title.libraries} <@ ${libraries}::jsonb`);
+    for (const ts of chunks(stray.map((t) => t.id))) await relanguageTitles(ts);
     let queued = 0;
     const queue = async (ids: string[]) => {
       for (const id of uniq(ids))
@@ -1528,6 +1536,37 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
           }
           await files.setItem(tx, x.id, target, x.edition);
         }
+        // What people watched and listed goes along, also for an item without a file now (a joined or missing episode).
+        const used = await withState(
+          tx,
+          items.map((i) => i.id),
+        );
+        for (const it of items) {
+          if (!used.has(it.id) || it.kind === "extra") continue;
+          if (it.kind === "movie") {
+            const [film] = await tx
+              .select({ id: item.id })
+              .from(item)
+              .where(and(eq(item.titleId, other), eq(item.kind, "movie")))
+              .limit(1);
+            await moveItemState(tx, it.id, film?.id ?? (await files.mint(tx, "it", [keys.tmdb(ref.kind, ref.id)])));
+          } else if (it.number !== null) {
+            const s = seasons.find((y) => y.id === it.seasonId)?.number ?? 1;
+            const se = await files.mint(tx, "se", [keys.season(other, s)]);
+            await moveItemState(tx, it.id, await episodeItem(tx, other, se, s, it.number, null));
+          }
+        }
+        await moveTitleState(tx, titleId, other, `tmdb:${tmdbValue(ref.kind, ref.id)}`);
+        // A collection made by hand keeps its place for the film; TMDB's own follow the surviving title's refresh.
+        const byHand = await tx
+          .select()
+          .from(collectionEntry)
+          .where(and(eq(collectionEntry.titleId, titleId), isNotNull(collectionEntry.position)));
+        if (byHand.length)
+          await tx
+            .insert(collectionEntry)
+            .values(byHand.map((e) => ({ ...e, titleId: other })))
+            .onConflictDoNothing();
         const fileAliases = await tx
           .select()
           .from(alias)

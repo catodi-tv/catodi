@@ -234,7 +234,8 @@ export const fr: Strings = {
   proxyIntro:
     "Si votre foyer se connecte déjà via un reverse proxy (Authelia, Authentik, oauth2-proxy), Catodi peut lui faire confiance.",
   proxyTrusted: "Adresses du proxy",
-  proxyTrustedHint: "Adresses IP ou plages, séparées par des virgules. Vide désactive la connexion par proxy.",
+  proxyTrustedHint:
+    "Adresses IP ou plages, séparées par des virgules. Indiquez votre reverse proxy même sans connexion par proxy : sinon, tous ceux qui passent par lui partagent une seule limite de connexion. Vide désactive la connexion par proxy.",
   proxyHeader: "En-tête avec l’e-mail",
   proxyHeaderHint: "L’en-tête que votre proxy ajoute après la connexion.",
   proxySecretSet:
@@ -459,6 +460,8 @@ export const fr: Strings = {
   // W3.4: playback sessions
   "playback.unsupported": "Cet appareil ne peut pas lire ceci.",
   "playback.no-worker": "Il faut le worker de transcodage pour lire ceci, et il ne tourne pas.",
+  "playback.no-space":
+    "Il faut convertir pour lire ceci, et le disque du serveur est presque plein. Un admin doit libérer de l'espace.",
   "playback.analysing": "Ce titre est encore en cours d'analyse. Réessayez dans une minute.",
   "playback.unreadable":
     "Ce fichier n'a pas pu être analysé, il ne peut donc pas être lu. Un admin trouve la raison sous État.",

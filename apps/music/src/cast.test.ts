@@ -1363,3 +1363,58 @@ test("SONOS-11: on the server's LAN address the speaker gets a LAN URL; a public
   expect(onLan(s, "https://music.example.org")).toBe(s);
   expect(onLan(s, "")).toBe(s);
 });
+
+test("a sleep timer at the end of the track: the speaker gets no next one, stops there and says so", async () => {
+  const q = start([track(1), track(2)], 0, null);
+  let asleep = false;
+  let stopped = 0;
+  const advanced: string[] = [];
+  const cast = startCast({ description, profile, fetch: f }, deps, {
+    onState: () => {},
+    onAdvance: (k) => advanced.push(k),
+    onError: (e) => {
+      throw e;
+    },
+    stopsHere: () => asleep,
+    onStopped: () => stopped++,
+  });
+  await cast.load(q, 2000, true);
+  expect(fake.state().next?.uri).toContain(track(2).id);
+  // Set while the next track was handed over already: it is taken back.
+  asleep = true;
+  await cast.follow(q);
+  expect(fake.state().next).toBeFalsy();
+  await until(() => stopped > 0);
+  expect(advanced).toEqual([]);
+  expect(fake.state().transport).toBe("STOPPED");
+  // Taken off again: the next track goes over as before.
+  asleep = false;
+  await cast.follow(q);
+  expect(fake.state().next?.uri).toContain(track(2).id);
+  await cast.takeBack();
+  expect(stopped).toBe(1);
+});
+
+test("the person signs out while casting: the speaker stops, unless it plays something else by now", async () => {
+  const q = start([track(1), track(2)], 0, null);
+  const quiet = {
+    onState: () => {},
+    onAdvance: () => {},
+    onError: (e: Error) => {
+      throw e;
+    },
+  };
+  const mine = startCast({ description, profile, fetch: f }, deps, quiet);
+  await mine.load(q, 0, true);
+  await mine.leave();
+  expect(fake.state().transport).toBe("STOPPED");
+
+  await mine.load(q, 0, true);
+  // Someone else's phone takes the speaker.
+  const theirs = startCast({ description, profile, fetch: f }, deps, quiet);
+  await theirs.load(start([track(3)], 0, null), 0, true);
+  await mine.leave();
+  expect(fake.state().transport).toBe("PLAYING");
+  expect(fake.state().track?.uri).toContain(track(3).id);
+  await theirs.takeBack();
+});

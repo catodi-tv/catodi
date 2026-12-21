@@ -72,7 +72,7 @@ function workerIn(backend: Backend, image: string, logs: string[]) {
   const net = process.env.CATODI_E2E_NETWORK ?? `container:${hostname()}`;
   return (env: Record<string, string>) => {
     Bun.spawnSync(["docker", "rm", "-f", name], { stderr: "ignore", stdout: "ignore" });
-    const keep = ["CATODI_SERVER", "CATODI_DATA", "CATODI_CACHE"] as const; // never the TMDB token
+    const keep = ["CATODI_SERVER", "CATODI_CACHE"] as const; // never the TMDB token
     const p = Bun.spawn(
       [
         "docker",
@@ -85,7 +85,7 @@ function workerIn(backend: Backend, image: string, logs: string[]) {
         "--cpuset-cpus",
         "0-7",
         "-v",
-        `${env.CATODI_DATA}:${env.CATODI_DATA}`,
+        `${env.CATODI_CACHE}:${env.CATODI_CACHE}`,
         "-v",
         `${MEDIA}:${MEDIA}:ro`,
         ...keep.flatMap((k) => ["-e", `${k}=${env[k]}`]),

@@ -1,6 +1,7 @@
 // What both video apps do the same way around playback (W14.2, APP-2/APP-4): the account's playback settings at a
 // marker, "Schaust du noch?", what ▶︎ plays for a title, and the play queue across titles. Pure, ES2019 (the TV's
 // Chromium 79 bundles it too); the apps fetch, this decides.
+import { qualityClass, resolutionBadge } from "@catodi/lang/streams";
 import type { components } from "./catodi.gen.ts";
 
 type S = components["schemas"];
@@ -120,7 +121,7 @@ export async function nextUp(
 
 /**
  * Refusals after which the server holds a report of the failure (principle 3, video.playback spec): every start it
- * refused while deciding (`unsupported`, `analysing`, `unreadable`, `no-worker`), a conversion it failed, a worker
+ * refused while deciding (`unsupported`, `analysing`, `unreadable`, `no-worker`, `no-space`), a conversion it failed, a worker
  * that went away. Anything else (`network` and `timeout` never reached it, a forgotten session, a 404) kept none.
  */
 const KEPT_BY = [
@@ -128,6 +129,7 @@ const KEPT_BY = [
   "playback.analysing",
   "playback.unreadable",
   "playback.no-worker",
+  "playback.no-space",
   "playback.failed",
   "playback.interrupted",
 ];
@@ -372,4 +374,153 @@ export function seekRow(nearMs = 30_000) {
       if (landing !== null && (steady || (posMs > landing && posMs - landing < nearMs))) landing = null;
     },
   };
+}
+
+/**
+ * Whether a player error is the network's (only retried, never a step down): the media element's MEDIA_ERR_NETWORK
+ * and abort, hls.js load errors and timeouts, NSURLErrorDomain anywhere in a native text, CoreMedia's HTTP and
+ * timeout codes (-12938 HTTP 404, -12660 HTTP 403, -12645 HTTP failure, -12889 no response in time, -12888 playlist
+ * unchanged) and ExoPlayer's 2xxx I/O codes.
+ */
+const netCodes = /CoreMediaErrorDomain (-12938|-12660|-12645|-12889|-12888)\b/;
+export function network(e: { code: string; domain?: string; nativeCode?: string; message?: string }): boolean {
+  if (/^media\.[12]$/.test(e.code) || /^hls\..*(Load|TimeOut|Timeout)/.test(e.code)) return true;
+  if (e.domain === "PlaybackException") return /^2\d{3}$/.test(e.nativeCode || "");
+  const text = `${e.domain || ""} ${e.nativeCode || ""}; ${e.message || ""}`;
+  return /NSURLErrorDomain/.test(text) || netCodes.test(text);
+}
+
+export type Fallback = "stream" | "convert" | "safe" | null;
+/**
+ * How later starts of this playback ask after a player error that `refused` the format: `convert` (a file or copied
+ * stream refused before its first frame: the server transcodes, reason `load-failed`, never the same stream again),
+ * `stream` (a direct-play file refused after it began: the next start names no containers, so the server streams it
+ * instead of handing out the same file), `safe` (a transcode refused before its first frame: Mayday's HEVC 4K on an
+ * A10 iPad, "Cannot Open" after the playlists; the next start asks for H.264 up to 1080p and AAC, what every player
+ * opens) or as before. Any other error keeps it as it was. It never steps back; a safe transcode that fails keeps the
+ * usual retries and give-up.
+ */
+export function fallbackAfter(
+  was: Fallback,
+  mode: S["PlaybackSession"]["mode"],
+  error: { code: string; domain?: string; nativeCode?: string; message?: string },
+  began: boolean,
+): Fallback {
+  if (was === "safe") return was;
+  // A transcode that never showed a frame steps down whatever the code says (the A10 iPad's bare "Cannot Open", Mayday
+  // 6 Dec): only the network keeps the usual retries.
+  if (mode === "transcode" && !began) return network(error) ? was : "safe";
+  if (!refused(error) || mode === "transcode") return was;
+  if (was === "convert") return was;
+  if (!began) return "convert";
+  return mode === "direct-play" ? "stream" : was;
+}
+
+/**
+ * The heartbeat's error as a playback report wants it: our code and the text, plus the native domain and code under
+ * them, so the report says why without asking anyone. `media.<n>` is the media element's MediaError, `hls.<details>`
+ * hls.js's; a native player's text carries them in brackets, as the patched expo-video writes them
+ * ("Cannot Open (AVFoundationErrorDomain -11828; CoreMediaErrorDomain -12642)", "(PlaybackException 2004; …)").
+ */
+export function errorBody(code: string, message: string) {
+  const media = /^media\.(\d+)$/.exec(code);
+  const hls = /^hls\.(.+)$/.exec(code);
+  const native = /\(([A-Za-z][\w.]*) (-?\w+)[;)]/.exec(message);
+  const [domain, nativeCode] = media
+    ? ["MediaError", media[1]]
+    : hls
+      ? ["hls.js", hls[1]]
+      : native
+        ? [native[1], native[2]]
+        : [];
+  return {
+    code: code.slice(0, 80),
+    message: message.slice(0, 500),
+    ...(domain && nativeCode ? { domain: domain.slice(0, 80), nativeCode: nativeCode.slice(0, 80) } : {}),
+  };
+}
+
+/**
+ * What the player does when the server answers a heartbeat or a segment with an error code. `playback.stopped` is an
+ * expired session (idle too long), never a failure: open a new one at the position, or when the viewer paused, wait
+ * for their next play. Only `playback.failed` says the conversion failed.
+ */
+export function goneAction(code: string | undefined, paused: boolean): "reopen" | "wait" | "failed" | null {
+  if (code === "playback.failed") return "failed";
+  // A session the server forgot (unknown, or ended while it was away) is the same as an expired one; so is one whose
+  // worker restarted or went away (`playback.interrupted`, not the file's fault): the player goes on by itself.
+  if (code === "playback.stopped" || code === "playback.session-not-found" || code === "playback.interrupted")
+    return paused ? "wait" : "reopen";
+  return null;
+}
+
+/**
+ * The stall watchdog: true once the position has not moved for `afterMs` while the picture should be playing
+ * (`active`: started, not paused, not ended; a seek counts: its target position stands still while nothing arrives, W10b.4). Fires once per stall; movement or inactivity starts over.
+ */
+// 25 s, not 8: a conversion that starts or catches up slowly (a 503 for ~10 s while the worker resumes) is not a
+// dead stream; recovering after 8 s threw the session away, restarted the conversion and looped (staging, 27 Nov,
+// The Road to El Dorado on the C1: nine sessions in five minutes). A forgotten session is caught sooner by the
+// heartbeat's 404/410 answer; this watch is only the backstop.
+export function stallWatch(afterMs = 25_000) {
+  let pos = -1;
+  let since = 0;
+  let fired = false;
+  return (now: number, posMs: number, active: boolean): boolean => {
+    if (!active || posMs !== pos) {
+      pos = posMs;
+      since = now;
+      fired = false;
+      return false;
+    }
+    if (fired || now - since < afterMs) return false;
+    fired = true;
+    return true;
+  };
+}
+
+export type QualityRow = {
+  cap: number | null;
+  kind: "auto" | "original" | "step";
+  /** 4K, FHD, HD, SD (`resolutionBadge`, for `playerRes*`): what Auto picked (null while a cap is set), the file's for
+   * Original, the step's class. */
+  badge: "4K" | "FHD" | "HD" | "SD" | null;
+  bitrateKbps: number | null;
+  selected: boolean;
+};
+
+/**
+ * The Quality menu's rows (W12.0): Auto (naming what it picked while no cap is set), Original when the file plays
+ * as it is, then the lower steps, the one in force selected. A cap is a quality class; Original caps at the file's own.
+ */
+export function qualityRows(q: S["PlaybackSession"]["quality"]): QualityRow[] {
+  const rows: QualityRow[] = [
+    {
+      cap: null,
+      kind: "auto",
+      badge: q.cap === null ? resolutionBadge(q.width, q.height) : null,
+      bitrateKbps: null,
+      selected: q.cap === null,
+    },
+  ];
+  if (q.original && q.sourceWidth && q.sourceHeight) {
+    const cap = qualityClass(q.sourceWidth, q.sourceHeight);
+    rows.push({
+      cap,
+      kind: "original",
+      badge: resolutionBadge(q.sourceWidth, q.sourceHeight),
+      bitrateKbps: null,
+      // A cap at or above the file's own class (HD asked for an SD file) plays it as it is.
+      selected: q.cap !== null && q.cap >= cap,
+    });
+  }
+  for (const x of q.steps)
+    rows.push({
+      cap: x.height,
+      kind: "step",
+      badge: resolutionBadge(Math.round((x.height * 16) / 9), x.height),
+      bitrateKbps: x.bitrateKbps,
+      selected: q.cap === x.height,
+    });
+  return rows;
 }

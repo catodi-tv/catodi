@@ -17,9 +17,12 @@ export const ENV = {
   CATODI_DATA: {
     default: "/data",
     effect:
-      "Where the worker keeps its token. On the server's host, the server's data volume (it holds the join token).",
+      "Where a worker on another machine keeps its token. Not needed next to the server: the join token is in the cache volume.",
   },
-  CATODI_CACHE: { default: "/cache", effect: "The server's cache volume; used only on the server's host." },
+  CATODI_CACHE: {
+    default: "/cache",
+    effect: "The server's cache volume, with the join token; used only on the server's host.",
+  },
   CATODI_FFMPEG: {
     default: "ffmpeg",
     effect: "The ffmpeg binary (macOS: Homebrew's). ffprobe is taken from the same folder.",
@@ -135,7 +138,7 @@ const gpuIds = (m: Machine) => {
 
 /**
  * Where the probe is kept between starts: the scratch folder, which outlives the process and a container restart
- * but not a new container (an image update probes afresh). The data volume is read-only on the server's host.
+ * but not a new container (an image update probes afresh).
  */
 export const probeFile = (scratch: string) => {
   const node = process.env.CATODI_RENDER_NODE;

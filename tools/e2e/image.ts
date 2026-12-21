@@ -186,7 +186,7 @@ ${tmdb.service}`;
     let oldCode = "a0a0a0a0";
     for (const run of ["fresh", "reset"] as const) {
       if (run === "reset") {
-        // A reset database: Postgres starts on a new, empty volume; the data volume (join token, keys) stays.
+        // A reset database: Postgres starts on a new, empty volume; the data volume (keys, join token) stays.
         dc("down");
         sh(["docker", "volume", "rm", `${project}_pg`]);
       }

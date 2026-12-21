@@ -57,7 +57,9 @@ restarts, the titles get matched and their art.
   `inLibrary` names a title that already has the match.
 - `POST /api/v1/titles/{ti}/identify` (`identifyTitle`): matches the title to a TMDB movie or show and sets
   `matchLocked`. If another title already has that match, every file of this title moves there (their items are
-  re-placed) and this title is removed; the answer is the surviving title. Activity `title.identified`
+  re-placed) and this title is removed; the answer is the surviving title. What every
+  profile watched, chose and listed goes along in the same transaction, for the film and by season and number for
+  episodes (state spec "Merged titles"); so do its places in collections made by hand. Activity `title.identified`
   (params: `tmdb`, the number only). Queues a refresh.
 - `PATCH /api/v1/titles/{ti}` (`editTitle`): writes the given text fields for one language and adds them to that
   row's `locked`; `unlock` removes fields from `locked` (the next refresh fills them). Activity `title.edited`

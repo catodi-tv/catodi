@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogger } from "@catodi/kernel";
 import postgres from "postgres";
-import { copyFixtures, hasFfmpeg, library } from "../../products/music/scan/fixtures.ts";
+import { copyFixtures, hasFfmpeg, library, retagFlac } from "../../products/music/scan/fixtures.ts";
 import { buildApp } from "./app.ts";
 
 const t = test.skipIf(!hasFfmpeg);
@@ -132,4 +132,27 @@ t("health for admins, and the music tools over /mcp", async () => {
   expect(Object.keys(song ?? {}).sort()).toEqual(
     ["album", "albumId", "artist", "artistId", "durationS", "featured", "id", "n", "quality", "title"].sort(),
   );
+});
+
+t("a file retagged after a smart playlist was read: the next scan's genre counts there too", async () => {
+  // The genre exists before the retag: only the kept track facts can be behind.
+  const genres = (await call("/api/v1/genres")).json.items as { id: string; name: string }[];
+  const ambient = genres.find((g) => g.name === "Ambient")?.id;
+  const total = async () =>
+    (
+      await call("/api/v1/me/playlists/preview", {
+        body: { match: "all", rules: [{ field: "genre", op: "is", value: ambient }] },
+      })
+    ).json.total;
+  const before = await total();
+  expect(before).toBeGreaterThan(0);
+  retagFlac(join(media, "music", "Bo Lind/Rough Cut/01 - Loud Mouth.flac"), { GENRE: "Ambient" });
+  const [lb] = (await call("/api/v1/libraries")).json.items;
+  expect((await call(`/api/v1/libraries/${lb.id}/scans`, { body: {} })).status).toBeLessThan(300);
+  let after = before;
+  for (let i = 0; i < 50 && after === before; i++) {
+    await Bun.sleep(100);
+    after = await total();
+  }
+  expect(after).toBe(before + 1);
 });

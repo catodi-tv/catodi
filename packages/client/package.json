@@ -14,6 +14,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@catodi/lang": "workspace:*",
     "openapi-fetch": "0.17.0"
   }
 }

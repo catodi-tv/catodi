@@ -110,6 +110,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await account.signIn.signOut().catch(() => {});
     await forgetSignIn();
     if (isWeb) globalThis.localStorage?.setItem(signedOutKey(), "1");
+    // Out at once: without the server `refresh` keeps who was in, and the apps would go on as that person.
+    setState((s) => ({ ...s, me: null }));
     await refresh();
   }, [refresh]);
 

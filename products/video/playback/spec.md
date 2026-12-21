@@ -30,9 +30,9 @@
    start waits up to 20 s (`PROBE_WAIT_MS`) for core.files to store the result, while no other version is ready.
    None ready after that: `503 playback.analysing` ("still being analysed, try again in a minute") while a probe is
    pending, else `422 playback.unreadable` with `params.code`, the probe's failure. `decide` never sees a version
-   without its probe. Every refused start (these two, `unsupported`, `no-worker`) still leaves a kept report
+   without its probe. Every refused start (these two, `unsupported`, `no-worker`, `no-space`) still leaves a kept report
    (principle 3): opened for a fresh `ps_` with the device, the file, the decision (`unsupported` with the refusal's
-   reasons; for `no-worker` the mode and reasons it would have played with) and `workers` (fresh count, encoders,
+   reasons; for `no-worker` and `no-space` the mode and reasons it would have played with) and `workers` (fresh count, encoders,
    tone-mappers, CPU cap), the error as a player error, then closed. It is listed like any kept report (admin API,
    MCP `playback_reports`).
 4. `decide(versions, deviceProfile, limits)` with `limits` from the registered workers and their last self-tests:
@@ -63,7 +63,7 @@ Session tokens never appear in URLs. A `/s/` token signs a folder (`hls/<jb>`, `
 `trick/<mf>`), so the relative URLs inside a playlist work with the one token. HLS and direct-play URLs also check
 the session: an ended session's HLS URLs answer 410.
 
-`PATCH …/{ps}` (heartbeat, every 10 s): stores position and pause, calls `state.progress(…)`, hands the player
+`PATCH …/{ps}` (heartbeat, every 10 s): stores position and pause, calls `state.progress(…)` (not while the player stays paused where it was: a TV left paused must not overwrite what a phone played since, nor bring back an item removed from Continue watching), hands the player
 events to `reports.events(…)` (an `error` or a stall over 5 s keeps the report), and answers `stop: "admin"` after
 an admin stop, else `trickplay` (the sprites once made, null before; it only looks, a failed job is not queued again). While the session's picked subtitle is a text one without a file, `subtitles` (index and URL of every extracted text track once the job is done, null before; it only looks too), so a subtitle picked during the extraction shows as soon as it is ready (TV-N2). A session without a heartbeat for 60 s is closed as ended; one whose last heartbeat said paused gets
 `PAUSED_IDLE_MS` (30 min), but only once a heartbeat said playing (players say paused until their first frame, so a play
@@ -71,7 +71,7 @@ abandoned while preparing would hold its worker for 30 min). After `PARK_MS` (15
 the live job, so a TV paused overnight frees its worker slot (owner, 11 Dec 2026); the session and its written segments
 stay. On play, written segments are served as before, and the first one not written runs the job again from there
 (`requeue`, like a seek back into a finished job): 1-2 s more than a resume today, no failure and no report. `DELETE …/{ps}` ends it: the live job is
-cancelled, `state.progress` gets the player's `?positionMs` (else the last heartbeat's), `reports.close(ps, clean)`.
+cancelled, `state.progress` gets the player's `?positionMs` (else the last heartbeat's; nothing when it closes paused where it was), `reports.close(ps, clean)`.
 The web player also ends it on `pagehide` (a closed tab, a typed address) with a keepalive request (PLAY-1).
 
 **Audio offset (W8.3):** `audioOffsetMs` (±2000, kept per title on the device; the player sends it with every start
@@ -101,7 +101,7 @@ recovery, Retry) play without any picture subtitle and answer `subtitleDropped: 
 A failing burn-in can never make a title unplayable. A network error, an end or a gone session is no such failure,
 and the title's remembered subtitle always stays: only that one start skips it (PLAY-10b).
 
-`POST …/{ps}/tracks` (`switchPlaybackTracks`): a text subtitle switch only changes `selected` (no new stream); another
+`POST …/{ps}/tracks` (`switchPlaybackTracks`): a text subtitle switch only changes `selected` (no new stream); two switches at once both hold (the later one starts over from what the first left, one live job remains), and one that meets the session's end answers `playback.stopped` and starts nothing; another
 `audioOffsetMs` is a new stream. An
 audio switch or an image subtitle runs `decide` again: a new job from the current position, a new `url`; a change
 of mode (direct play → transcode) keeps the report as `fallback`. Calls `state.remember(…)` for track memory.
@@ -159,7 +159,13 @@ of mode (direct play → transcode) keeps the report as `fallback`. Calls `state
   workers land there too. An LRU over `$CATODI_CACHE/jobs/` keeps the total under the **transcode cache size**
   setting (`playback.cacheSize`, default 5 % of the cache disk; `reason`: "Disks differ; prepared versions and
   segments must not fill one."). Folders of open sessions are never evicted, nor folders another module holds
-  (`hold(fn)`: video.downloads' prepared files, W5.5).
+  (`hold(fn)`: video.downloads' prepared files, W5.5). Folders of running jobs, and the extracted subtitles and
+  sprites of the files being played, stay too. A new conversion needs 5 % of the cache's disk free, at most 5 GiB
+  (`missingBytes`). Below that it first deletes unused job folders, oldest first, until enough is freed, even when the
+  cache is under its limit (`freeUp`; starts at the same time share one run). Only when that is not enough it is
+  refused: `503 playback.no-space`, with a kept report. A disk that does not report its space counts as having room.
+  Below the floor prepared versions are not queued, and a download that needs one is refused with the same code.
+  Direct play goes on, and so do running conversions, a track switch of one included: they write on below the limit.
 - **Text subtitles extracted:** the first session of a version queues one `transcode.subtitles` job for its embedded
   text tracks and its text sidecars (`.srt`, `.vtt`, `.ass` next to the file, language from the file name by
   core/files; PLAY-14: the stream's `sidecar`, its path from the video's folder, `Subs/` included); a done job asked for other
@@ -324,7 +330,7 @@ unplayable). Workers registered before the scan get them with the nightly self-t
 ## Errors
 
 `catalog.not-found` (404), `playback.unsupported` (422, `params.reasons`), `playback.no-worker` (503: a transcode is
-needed and no worker is registered), `playback.session-not-found` (404, also for another person's session),
+needed and no worker is registered), `playback.no-space` (503: a transcode is needed and the cache's disk is almost full), `playback.session-not-found` (404, also for another person's session),
 `playback.stopped` (410 on a heartbeat after the session ended), `playback.failed` (410: the session's live job
 failed on the file; heartbeat and HLS), `playback.interrupted` (410: the live job's worker restarted or went away;
 the player goes on in a new session).

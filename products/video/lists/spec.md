@@ -7,7 +7,7 @@ table and the routes but have their own rules ([smartlists/spec.md](../smartlist
 ## Rules
 
 - A title or episode whose title has every file missing is hidden from the lists while it is (catalog spec.md
-  "Missing"); its entry stays and it can still be added.
+  "Missing"); its entry stays, and adding it (again or for the first time) answers the entry.
 - `list(id ls_, profile_id, kind, name, filter jsonb, created_at, updated_at)` and `list_entry(list_id, ref,
   position, name, year, poster_url, added_at)`. Lists belong to a **profile** (kids have their own) and go with it.
 - **The watchlist** ("My list") exists once per profile, made on first read; it cannot be renamed or deleted

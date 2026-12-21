@@ -43,6 +43,7 @@ import {
   pauseDownload,
   resumeDownload,
   useRecords,
+  useWho,
 } from "./downloads.tsx";
 import { useAction } from "./hooks.ts";
 import { problemKey } from "./household.ts";
@@ -239,9 +240,9 @@ export function RelatedRow({ ti }: { ti: string }) {
  */
 export function DownloadButton({ offer, tile }: { offer: DownloadOffer; tile: boolean }) {
   const records = useRecords();
-  const personId = useSession().me?.person.id ?? "";
+  const who = useWho() ?? { personId: "" };
   const [sheet, setSheet] = useState<"pick" | "status" | null>(null);
-  const state = downloadTile(records, offer.titleId, records, { server: serverBase(), personId });
+  const state = downloadTile(records, offer.titleId, records, { server: serverBase(), ...who });
   if (!offer.items.length && state.kind === "idle") return null;
   const pct = state.kind === "preparing" || state.kind === "saving" ? state.pct : null;
   const label = {

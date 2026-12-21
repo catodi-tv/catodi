@@ -117,7 +117,7 @@ export function createGuardedFetch(opts: GuardedFetchOptions = {}) {
     return url;
   }
 
-  /** One request, no redirect followed; the body is read up to `maxBytes`, else `too_large`. */
+  /** One request, no redirect followed; a 2xx body is read up to `maxBytes`, else `too_large`; no other is read. */
   function once(url: URL, lim: Limits, deadline: number, write?: (chunk: Buffer) => void): Promise<Fetched> {
     return new Promise((done, fail) => {
       const host = url.hostname.replace(/^\[|\]$/g, "");
@@ -165,7 +165,13 @@ export function createGuardedFetch(opts: GuardedFetchOptions = {}) {
           let size = 0;
           const declared = Number(res.headers["content-length"]);
           const isBody = (res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 300;
-          if (isBody && Number.isFinite(declared) && declared > lim.maxBytes) {
+          res.on("error", () => fail(new FetchError("unreachable")));
+          // A redirect or an error page: its status and headers are all anyone reads, however long its body.
+          if (!isBody) {
+            done({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.alloc(0) });
+            return req.destroy();
+          }
+          if (Number.isFinite(declared) && declared > lim.maxBytes) {
             req.destroy();
             return fail(new FetchError("too_large"));
           }
@@ -175,11 +181,10 @@ export function createGuardedFetch(opts: GuardedFetchOptions = {}) {
               req.destroy();
               return fail(new FetchError("too_large"));
             }
-            if (write && isBody) write(chunk);
+            if (write) write(chunk);
             else chunks.push(chunk);
           });
           res.on("end", () => done({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }));
-          res.on("error", () => fail(new FetchError("unreachable")));
         },
       );
       const timer = setTimeout(

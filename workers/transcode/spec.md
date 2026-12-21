@@ -25,8 +25,8 @@ ffmpeg-codecs, the VAAPI and QSV wiki pages) and the vendors' guides (NVIDIA Vid
 | Variable | Default | Effect |
 |---|---|---|
 | `CATODI_SERVER` | `http://catodi:7787` | The server to pull jobs from (the bundled compose file's service name) |
-| `CATODI_DATA` | `/data` | Where the worker keeps its token. On the server's host it is the server's data volume, which holds the join token. A remote worker also stages outputs under `work/` here until they are uploaded. |
-| `CATODI_CACHE` | `/cache` | The server's cache volume; used only on the server's host |
+| `CATODI_DATA` | `/data` | Where a worker on another machine keeps its token. Not needed next to the server: the join token is in the cache volume (a server up to 1.0.0 left it in its data volume, so a worker without one in the cache still looks here). A remote worker also stages outputs under `work/` here until they are uploaded. |
+| `CATODI_CACHE` | `/cache` | The server's cache volume: the join token (`worker-join-token`) and the outputs; used only on the server's host |
 | `CATODI_FFMPEG` | `ffmpeg` | The ffmpeg binary (macOS: Homebrew's). ffprobe is taken from the same folder. |
 | `CATODI_RENDER_NODE` | none | Only when the container sees several render nodes: the one this worker drives (`renderD129`) |
 | `CATODI_MEDIA_MAP` | none | Only when the worker's media mount differs from the server's: `server-prefix=worker-prefix`, comma-separated |
@@ -145,7 +145,9 @@ says `reconnected to the server` (a claim alone could wait out a 25 s long poll 
 - **Outputs.** Same host: written straight into `outputDir(cache, job, attempt)`. Remote: written to
   `$CATODI_DATA/work/<jb>/a<n>/` and uploaded with `PUT` as each file appears (streamed from disk); segments are
   deleted after upload.
-  ffmpeg's HLS muxer writes with `temp_file`, so a name appears only once its file is complete.
+  ffmpeg's HLS muxer writes with `temp_file`, so a segment's name appears only once its file is complete; `init.mp4`
+  is there empty from the start, so an empty file is not handed over yet. A file is read before it is published:
+  afterwards a remote worker no longer has it (`remote.test.ts`).
 - **Source.** `CATODI_MEDIA_MAP` moves the server's path onto this worker's mount; when the file is not there and
   the spec has a `url`, ffmpeg reads the signed URL.
 

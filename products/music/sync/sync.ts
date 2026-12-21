@@ -17,8 +17,12 @@ type Result = playback.OutboxResult["results"][number];
 type Status = "applied" | "stale" | "rejected";
 type Batch = z.infer<(typeof playback.syncOutbox.request.body.content)["application/json"]["schema"]>;
 
-/** What music.taste applies for one offline change, inside the receipt's transaction. */
-export type TasteApplier = (tx: Tx, me: Me, item: TasteItem) => Promise<{ status: Status; code: string | null }>;
+/** music.taste's rule for one offline change: it reads what it needs first, and answers what to run inside the
+ * receipt's transaction (on `tx` alone: another connection from there could wait forever). */
+export type TasteApplier = (
+  me: Me,
+  item: TasteItem,
+) => Promise<(tx: Tx) => Promise<{ status: Status; code: string | null }>>;
 
 export const syncErrors = {
   unavailable: defineError({
@@ -47,15 +51,16 @@ export function createSync(deps: SyncDeps) {
   let taste: TasteApplier | undefined;
 
   async function tasteItem(me: Me, item: TasteItem, apply: TasteApplier): Promise<Result> {
+    // A phone's clock may run ahead; a change is never in the future.
+    const at = new Date(Math.min(Date.parse(item.at), now()));
+    const write = await apply(me, { ...item, at: at.toISOString() });
     return d.transaction(async (tx) => {
       const [seen] = await tx
         .select({ status: musicSyncReceipt.status })
         .from(musicSyncReceipt)
         .where(and(eq(musicSyncReceipt.personId, me.person.id), eq(musicSyncReceipt.opId, item.opId)));
       if (seen) return { opId: item.opId, status: "duplicate", code: null };
-      // A phone's clock may run ahead; a change is never in the future.
-      const at = new Date(Math.min(Date.parse(item.at), now()));
-      const r = await apply(tx, me, { ...item, at: at.toISOString() });
+      const r = await write(tx);
       await tx.insert(musicSyncReceipt).values({
         personId: me.person.id,
         opId: item.opId,

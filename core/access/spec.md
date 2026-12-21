@@ -82,7 +82,7 @@ callers queue on the first lock instead of deadlocking, and the second sees the 
 ## Routes
 
 `PUT /api/v1/users/{us}/access` (`setUserAccess`), covered by the MCP tool `user_access` (`admin.write`): Tier 2
-when the role changes to or from admin, Tier 1 when it disables someone. A person cannot change their own access
+when the role changes to or from admin or up to manager, Tier 1 when it disables someone. A person cannot change their own access
 (`409 access.self`), so nobody locks themselves out by accident.
 
 The tool's `run` stays a stub until core/mcp has Tier 1 and Tier 2 (W1.7): it must not change access before an

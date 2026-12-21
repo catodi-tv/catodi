@@ -8,6 +8,7 @@ import type { LanguageRow } from "@catodi/ui-core";
 import type { QueryClient } from "@tanstack/react-query";
 import { ratingValue } from "./household.ts";
 import { langName, minutes, resolution } from "./library.ts";
+import { ours, type Who } from "./offline.ts";
 
 type Screen = Schemas["TitleScreen"];
 type Copy = Schemas["Copy"];
@@ -292,26 +293,30 @@ export type DownloadLive = {
 };
 
 /**
- * The Download button's state from this device's records, counting only the signed-in person's downloads on this
- * server (a shared tablet holds every profile's). While any download of the title is not saved yet: failed when one
+ * The Download button's state from this device's records, counting only this profile's downloads on this
+ * server (a shared tablet holds everyone's: `ours`). While any download of the title is not saved yet: failed when one
  * failed (on the server or here), else saving while a file comes (the mean over them), else preparing while the
  * server prepares (its mean, null before it says), else paused. Done when every one is saved, idle without any.
- * Asked records written before they named their owner count for everyone.
  */
 export function downloadTile(
   records: {
-    saved: Record<string, { titleId: string; state: "downloading" | "saved"; server: string; personId: string }>;
-    asked: Record<string, { titleId: string; server?: string; personId?: string; paused?: boolean; error?: string }>;
+    saved: Record<
+      string,
+      { titleId: string; state: "downloading" | "saved"; server: string; personId: string; profileId?: string }
+    >;
+    asked: Record<
+      string,
+      { titleId: string; server?: string; personId?: string; profileId?: string; paused?: boolean; error?: string }
+    >;
   },
   ti: string,
   live: DownloadLive,
-  who: { server: string; personId: string },
+  who: Who & { server: string },
 ): DownloadTile {
-  const ours = (r: { server?: string; personId?: string }) =>
-    (r.server ?? who.server) === who.server && (r.personId ?? who.personId) === who.personId;
+  const own = (r: Parameters<typeof ours>[0]) => ours(r, who.server, who);
   const waiting = Object.entries(records.asked).filter(([id, a]) => {
     const s = records.saved[id];
-    return a.titleId === ti && ours(a) && (!s || (ours(s) && s.state !== "saved"));
+    return a.titleId === ti && own(a) && (!s || (own(s) && s.state !== "saved"));
   });
   const ids = waiting.map(([id]) => id);
   const mean = (got: (number | null | undefined)[]) =>
@@ -325,7 +330,7 @@ export function downloadTile(
     return { kind: "paused", ids };
   }
   const done = Object.entries(records.saved)
-    .filter(([, s]) => s.titleId === ti && s.state === "saved" && ours(s))
+    .filter(([, s]) => s.titleId === ti && s.state === "saved" && own(s))
     .map(([id]) => id);
   return done.length ? { kind: "done", ids: done } : { kind: "idle" };
 }

@@ -248,7 +248,7 @@ export function Player(props: {
     hls: null as HlsJs | null,
     log: eventLog(),
     stalled: false,
-    /** The session expired while paused: the next play opens a new one (play.ts `goneAction`). */
+    /** The session expired while paused: the next play opens a new one (`goneAction`). */
     expired: false,
     /** When the picture was paused (0: playing): a resume after a long pause steps back (TV-3, `resumeRewind`). */
     pausedAt: 0,
@@ -274,7 +274,7 @@ export function Player(props: {
     adminStopped: false,
     /** The position when the media was detached (an element without a source reads 0). */
     heldMs: 0,
-    /** The player failed on this playback's stream: every later start streams or converts (play.ts `fallbackAfter`). */
+    /** The player failed on this playback's stream: every later start streams or converts (`fallbackAfter`). */
     fallback: null as Fallback,
     /** This failure's report reached the server (the error screen's line); reset by Retry and another copy. */
     kept: false,

@@ -46,8 +46,10 @@ test("favourite and disliked exclude each other; a rating stays; no opinion read
 
 test("offline changes: each part is taken only when made after it last changed here; a tie keeps the server's", async () => {
   const at = (iso: string) => new Date(iso);
-  const off = (change: Parameters<typeof taste.set>[3], iso: string) =>
-    db.db.transaction((tx) => taste.offline(tx, ADULT, "track", "t5", change, at(iso)));
+  const off = async (change: Parameters<typeof taste.set>[3], iso: string, id = "t5") => {
+    const write = await taste.offline(ADULT, "track", id, change, at(iso));
+    return db.db.transaction(write);
+  };
   // Online now (10:00 on the test clock): a heart and a rating of 2.
   await taste.set(ADULT, "track", "t5", { favourite: true, rating: 2 });
   const server = (await db.db.select().from(musicTaste))[0]?.prefAt as Date;
@@ -66,13 +68,7 @@ test("offline changes: each part is taken only when made after it last changed h
   // A dislike made later wins; an unknown track is refused.
   expect(await off({ disliked: true }, "2026-11-21T00:00:00Z")).toBe("applied");
   expect(await taste.read(ADULT, "track", "t5")).toMatchObject({ disliked: true, favourite: false });
-  expect(
-    await code(
-      db.db.transaction((tx) =>
-        taste.offline(tx, ADULT, "track", "nope", { favourite: true }, at("2026-11-23T00:00:00Z")),
-      ),
-    ),
-  ).toBe("taste.not-found");
+  expect(await code(off({ favourite: true }, "2026-11-23T00:00:00Z", "nope"))).toBe("taste.not-found");
   await db.db.delete(musicTaste);
 });
 

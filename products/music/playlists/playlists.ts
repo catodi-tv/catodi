@@ -7,7 +7,7 @@ import type { Db } from "@catodi/kernel/db";
 import { profile } from "@catodi/profiles";
 import { and, desc, eq, inArray, isNotNull, ne, or, type SQL } from "drizzle-orm";
 import type { z } from "zod";
-import type { Viewer } from "../taste/sources.ts";
+import type { TrackFact, Viewer } from "../taste/sources.ts";
 import type { TasteCore } from "../taste/taste.ts";
 import { applyEdit, type Edit, type Item } from "./edit.ts";
 import { countPlays, matchRules, type Own, type SmartRules, seededShuffle } from "./rules.ts";
@@ -89,29 +89,40 @@ export function createPlaylists(deps: {
     return row;
   }
 
-  async function own(v: Viewer): Promise<Own> {
-    const [plays, liked] = await Promise.all([src().plays({ profileId: v.profileId }), deps.taste.liked(v.profileId)]);
-    const facts = new Map((await src().tracks([...new Set(plays.map((p) => p.trackId))])).map((t) => [t.id, t]));
-    const tracks = liked.filter((l) => l.kind === "track");
+  async function opinions(v: Viewer): Promise<Omit<Own, "plays">> {
+    const tracks = (await deps.taste.liked(v.profileId)).filter((l) => l.kind === "track");
     return {
-      plays: countPlays(plays, facts),
       rating: new Map(tracks.flatMap((l) => (l.rating === null ? [] : [[l.refId, l.rating] as const]))),
       favourite: new Set(tracks.filter((l) => l.favourite).map((l) => l.refId)),
     };
   }
 
-  /** The library and the profile's plays and likes, loaded once on first use: one list call shares them. */
+  /** The library and the profile's likes and plays, each loaded once on first use: one list call shares them. */
   const poolOf = (v: Viewer) => {
-    let p: Promise<[Awaited<ReturnType<ReturnType<typeof src>["tracks"]>>, Own]> | undefined;
-    return () => (p ??= Promise.all([src().tracks(undefined, v), own(v)]));
+    const read = async () => {
+      const [tracks, mine] = await Promise.all([src().tracks(undefined, v), opinions(v)]);
+      return { facts: new Map(tracks.map((t) => [t.id, t])), mine };
+    };
+    let p: ReturnType<typeof read> | undefined;
+    let plays: Promise<Own["plays"]> | undefined;
+    return {
+      library: () => (p ??= read()),
+      plays: (facts: Map<string, TrackFact>) =>
+        (plays ??= src()
+          .plays({ profileId: v.profileId })
+          .then((list) => countPlays(list, facts))),
+    };
   };
   type Pool = ReturnType<typeof poolOf>;
 
   /** The IDs a smart playlist holds for this profile now: rules, autoplay rule (dislikes, kids), sort, limit. */
   async function evaluate(v: Viewer, rules: SmartRules, seed: string, pool: Pool = poolOf(v)): Promise<string[]> {
-    const [tracks, mine] = await pool();
-    const ids = matchRules(tracks, rules, mine, now());
-    const allowed = await deps.taste.autoplay(v, ids);
+    const { facts, mine } = await pool.library();
+    // Every listen of a profile is a long read: only for the lists that ask for it.
+    const counts = rules.sort === "plays" || rules.rules.some((r) => r.field === "plays");
+    const plays = counts ? await pool.plays(facts) : new Map();
+    const ids = matchRules([...facts.values()], rules, { ...mine, plays }, now());
+    const allowed = await deps.taste.autoplay(v, ids, facts);
     return (rules.sort === "random" ? seededShuffle(allowed, seed) : allowed).slice(0, rules.limit);
   }
 

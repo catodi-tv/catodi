@@ -398,6 +398,12 @@ t(
     expect(after?.cover).toBe(image);
   },
 );
+t("an artist credited twice in one role counts once, at the first place", async () => {
+  retagFlac(k.at("Bo Lind/Rough Cut/01 - Loud Mouth.flac"), { ARTIST: "Ada Ray, Ben Ko, ADA RAY" });
+  await k.scan();
+  expect(await roles("Loud Mouth")).toEqual(["main:Ada Ray", "main:Ben Ko"]);
+});
+
 t("artist rules: a comma before a space, role labels, a name tagged with another person's MusicBrainz id", async () => {
   const room = (f: string) => k.at(`Ada Vale/The Long Room/${f}.flac`);
   const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;

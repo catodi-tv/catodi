@@ -60,7 +60,9 @@ export function coListened(
     out.set(a, m);
     m.set(b, (m.get(b) ?? 0) + 1);
   };
-  const sorted = [...plays].sort((x, y) => x.profileId.localeCompare(y.profileId) || x.startedAt - y.startedAt);
+  const sorted = [...Map.groupBy(plays, (p) => p.profileId).values()].flatMap((own) =>
+    own.sort((x, y) => x.startedAt - y.startedAt),
+  );
   for (let i = 1; i < sorted.length; i++) {
     const p = sorted[i - 1] as (typeof sorted)[number];
     const q = sorted[i] as (typeof sorted)[number];

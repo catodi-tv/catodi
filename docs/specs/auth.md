@@ -136,7 +136,7 @@ catodi.example.com {
 
 **Who the e-mail is.** The `proxy` identity with that e-mail → its person. Nothing else: no match by name, no
 auto-create, no match against e-mails of other identities. Unknown → refused (`no-account`). Admins link an
-e-mail to a person (`proxyEmail` on create or update, Tier 2 through MCP for an admin person). A disabled person
+e-mail to a person (`proxyEmail` on create or update, Tier 2 through MCP for an admin or manager). A disabled person
 is refused. Every refusal writes the activity `auth.proxy-refused` with the reason (`off`, `misconfigured`,
 `untrusted-peer`, `bad-secret`, `no-header`, `no-account`, `disabled`) and answers the generic
 `401 auth.sign-in-failed`.
@@ -296,12 +296,14 @@ signed-in phone scans or types it on `/approve-tv` (`ApproveCode`). One loop for
 
 Counted in memory per client address (IPv6: its /64; IPv4-mapped: the IPv4 address), reset by a restart. The
 client address is the TCP peer, or the last `X-Forwarded-For` entry when the peer is in `auth.proxyTrusted`.
+A proxy that is not listed makes everyone behind it one address; the log says so once per process (`X-Forwarded-For`
+from an unlisted peer).
 Over a limit: `429 auth.throttled` with `Retry-After`. Throttling never locks an account: it only slows guesses.
 
 | What | Limit |
 |---|---|
 | Password attempts, every surface together | 10 a minute per address |
-| Wrong passwords for one name (known or not) | after 5 in 15 minutes, one attempt a minute for that name until 15 minutes pass without a wrong one |
+| Wrong passwords for one name (known or not) | after 5 in 15 minutes, one attempt a minute for that name until 15 minutes pass without a wrong one. A name over 100 or a password over 256 characters is refused as wrong and never counted by name |
 | Proxy sign-in, code exchange | 20 a minute per address |
 | Setup code | 5 wrong per address per 10 minutes |
 | Invite inspect and accept, recovery redeem | 20 a minute per address |
@@ -365,7 +367,7 @@ A change of where a secret is sent (the mail host, port or user) clears that sec
 | M1 action | Tier |
 |---|---|
 | Disable a person; sign out someone else's devices; delete a library; revoke someone else's agent token | 1 |
-| Role change to or from admin; delete a person; link a proxy e-mail to an admin; recovery link; manager invite; `auth.*` and `server.publicUrl` settings; mail host, port, security or user | 2 |
+| Role change to or from admin, or up to manager; add an admin or manager; give an admin or manager a new e-mail (recovery, proxy or OIDC: each can sign them in); delete a person; recovery link; manager invite; `auth.*` and `server.publicUrl` settings; mail host, port, security or user | 2 |
 
 **Hard lines.** No tool deletes media files. No tool acts on the caller's own last admin access: demoting,
 disabling or deleting the last enabled admin is refused (`access.last-admin`), and so is revoking the calling
@@ -539,7 +541,7 @@ nothing a sign-in would not.
 
 **No auto-link by e-mail.** Nothing links an OIDC identity because the person's own e-mail (`person.email`, the
 proxy e-mail) matches the token's. The only e-mail match is step 3 of "Who it is": an e-mail an **admin** linked
-(an admin action, Tier 2 for an admin) and the provider's `email_verified: true`. That is the safe choice: the admin
+(an admin action, Tier 2 for an admin or manager) and the provider's `email_verified: true`. That is the safe choice: the admin
 vouches for the address and the provider for its owner. A first sign-in through an invite or auto-create makes a
 new account and is not a link.
 
@@ -658,7 +660,8 @@ resource must not come from a `Host` header.
   one must be public (no loopback, private, link-local, CGNAT, multicast or reserved range, IPv4 or IPv6, mapped
   forms included), and the connection goes to that checked address (no second lookup). The document must parse as
   `ClientIdDocument` and name the same `client_id`. Cached 24 hours; a failed refresh keeps the cached copy for
-  another 24. The client's name is shown as **"<client_name> (verified: <host>)"**.
+  another 24. A document nobody holds a grant for goes like a registered client (below): a day after its last fetch,
+  or 90 days after its last grant. The client's name is shown as **"<client_name> (verified: <host>)"**.
 - **Dynamic registration** (RFC 7591) at `POST /oauth/register` for clients without one: unauthenticated by design,
   public clients only (`token_endpoint_auth_method: none`, else `invalid_client_metadata`), 1–5 redirect URIs,
   `client_name` up to 60 characters. Answers `201` with an `oc_…` client ID. Shown as **"Unverified app

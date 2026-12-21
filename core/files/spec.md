@@ -91,7 +91,10 @@ and counts in the result's `skipped`, which the admin's scan line and health sho
 
 **After a complete walk** (never after a partial one), the scan reconciles in one transaction per batch:
 
-- A new path whose `(dev, inode)` equals a row not seen in this walk is that row **moved** (L1: a rename or a move
+- A new path that a row of another library holds (present there or missing: its folder was given to this library) is
+  that row: it changes library and keeps its ID and item. Other content there clears the probe fields, as in 2. These
+  go first, so an identical file elsewhere never takes their row.
+- Else a new path whose `(dev, inode)` equals a row not seen in this walk is that row **moved** (L1: a rename or a move
   within one filesystem, an arr import by hardlink then delete). The row keeps its ID, item and edition; its path
   changes.
 - Else a new path whose `fp_quick` and `size` equal a row not seen in this walk (or one already missing) is that row
@@ -103,7 +106,8 @@ and counts in the result's `skipped`, which the admin's scan line and health sho
   hourly scan deletes the row (its item keeps its ID through `id_key`; the product drops empty items).
 - Two present paths with the same `(dev, inode)` are hardlinks: two rows, never a duplicate.
 - L1 also needs the same size (a reused inode of a deleted file is not a move). L2 also finds a row already missing
-  in another library (a move between two language libraries); the row then changes library.
+  in another library (a move between two language libraries); the row then changes library. Identical files each take
+  a row of their own.
 - A new file whose `fp:<fp_quick>` already names a present file (a true duplicate) takes `fp:<fp_quick>#2`, `#3`…
   as its key, so both get their own ID and keep it.
 
@@ -168,7 +172,7 @@ video when it is the only one in the folder; the whole file name is then the res
 `media_stream` row of kind `subtitle` after the embedded streams, with `externalPath` set and `codec` from the
 extension (`srt` → subrip, `ass`/`ssa` → ass, `vtt` → webvtt, `sup` → hdmv_pgs_subtitle, `sub`+`idx` →
 dvd_subtitle). A sidecar without a matching video is ignored. Sidecars change with L0 like videos; a change rewrites
-only the file's sidecar rows.
+only the file's sidecar rows. A folder the scan could not look into (unavailable or unreadable) changes none.
 
 ## Duplicates
 
@@ -200,8 +204,10 @@ the same bytes on two items are a wrong match to fix before anything is trashed.
 
 ## Trash
 
-- `trash(mf)` moves the file (and its sidecars) to `<library folder>/.catodi-trash/<path relative to that folder>`,
-  creating folders as needed. It never deletes a file. Agents only ever trash; it is Tier 1 in MCP. **From M4
+- `trash(mf)` moves the file (and its sidecars) to `<library folder>/.catodi-trash/<mf>/<path relative to that
+  folder>`, creating folders as needed; the ID keeps two files trashed from the same path apart. Version 1.0.0 left
+  the ID out: a row without its ID folder is looked up at that old path, and what lies there belongs to the last such
+  row trashed from it (it overwrote the others, whose copies are gone). It never deletes a file. Agents only ever trash; it is Tier 1 in MCP. **From M4
   (W4.8):** the row stays, with `trashed_at` set (the scanner skips trashed rows, and the item no longer counts the
   version), so it can come back.
 - The media mount must be writable for trash. A read-only mount answers `409 files.read-only` and changes nothing;
@@ -220,7 +226,7 @@ the same bytes on two items are a wrong match to fix before anything is trashed.
 ## Provides (`Files`, see `index.ts`)
 
 M1: `libraries()`, `library(id)`, `folders()`, `create(tx, input, by)`.
-M2: `scan(lb, by)`, `scanSummary(lb)`, `onScanned(fn)`, `unplaced(lb, limit)` (present files with `item_id` null,
+M2: `scan(lb, by)`, `scanSummary(lb)`, `onScanned(fn)` (after each scan or probe, and once when the library is removed), `unplaced(lb, limit)` (present files with `item_id` null,
 oldest first, probed or not), `setItem(tx, mf, item, edition)`, `versionsOf(items)`, `version(mf)` (each
 with `path` relative to its library folder and `folder`, that folder relative to the media root),
 `mint(tx, prefix, keys)` (ids §3 `resolveId` over `id_key`, appending `add` in `tx`), `duplicates(lb, class?)`,

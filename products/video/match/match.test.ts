@@ -2,11 +2,16 @@
 import { afterAll, expect, test } from "bun:test";
 import { renameSync } from "node:fs";
 import { join } from "node:path";
+import { person } from "@catodi/identity";
 import { catalogueId, keys } from "@catodi/ids";
+import { profile } from "@catodi/profiles";
 import { and, eq } from "drizzle-orm";
-import { externalId, item, season, title } from "../catalog/schema.ts";
+import { collection, collectionEntry, externalId, item, season, title } from "../catalog/schema.ts";
 import { videoKit } from "../catalog/testkit.ts";
+import { list, listEntry } from "../lists/schema.ts";
+import { playbackSession } from "../playback/schema.ts";
 import { createPlacer } from "../scan/place.ts";
+import { playEvent, playState, trackMemory, versionPick } from "../state/schema.ts";
 import { createMatch, similarity } from "./match.ts";
 
 const k = await videoKit();
@@ -184,6 +189,123 @@ test("a name-only title keeps its ID when it is identified later; identify locks
   expect(k.recorded.at(-1)).toMatchObject({ kind: "title.identified", subject: target, params: { tmdb: 603 } });
   const [t] = await k.db.db.select().from(title).where(eq(title.id, target));
   expect(t?.matchLocked).not.toBeNull();
+});
+
+test("a merge takes along what every profile watched, chose and listed, for films and episodes", async () => {
+  const d = k.db.db;
+  k.write(
+    "merge/Mtrixx (1999)/Mtrixx.1999.mkv",
+    "merge/Freindz (1994)/Season 1/Freindz.S01E01.mkv",
+    "merge/Freindz (1994)/Season 1/Freindz.S01E02.mkv",
+  );
+  const lb = await k.library("merge", null);
+  await k.scan(lb.id);
+  const film = (await itemOf("Mtrixx (1999)/Mtrixx.1999.mkv")) ?? "";
+  const e1 = (await itemOf("Freindz (1994)/Season 1/Freindz.S01E01.mkv")) ?? "";
+  const e2 = (await itemOf("Freindz (1994)/Season 1/Freindz.S01E02.mkv")) ?? "";
+  const [filmTitle, show] = [(await titleOfItem(film)) ?? "", (await titleOfItem(e1)) ?? ""];
+  const [matrix, friends] = [catalogueId("ti", keys.tmdb("movie", 603)), catalogueId("ti", keys.tmdb("tv", 1668))];
+  const matrixItem = catalogueId("it", keys.tmdb("movie", 603));
+
+  const at = (day: number) => new Date(Date.UTC(2026, 10, day));
+  await d.insert(person).values({ id: "us_m", name: "M", language: "de", createdAt: at(1) });
+  for (const id of ["pr_a", "pr_b"])
+    await d.insert(profile).values({
+      id,
+      personId: "us_m",
+      name: id,
+      audioLanguages: [],
+      subtitleLanguages: [],
+      subtitleMode: "foreign",
+      chips: [],
+      createdAt: at(1),
+    });
+  await d.insert(playState).values([
+    // a: watched the old one long ago, is 5 s into the surviving one. b: only the old one.
+    { profileId: "pr_a", itemId: film, watched: true, playCount: 2, finishedAt: at(2), updatedAt: at(2) },
+    { profileId: "pr_a", itemId: matrixItem, positionMs: 5000, playCount: 1, updatedAt: at(3) },
+    { profileId: "pr_b", itemId: film, positionMs: 7000, updatedAt: at(2) },
+    { profileId: "pr_b", itemId: e2, watched: true, playCount: 1, updatedAt: at(2) },
+  ]);
+  await d.insert(playEvent).values({ profileId: "pr_a", itemId: film, at: at(2) });
+  await d.insert(trackMemory).values([
+    { profileId: "pr_a", titleId: filmTitle, audioLang: "it" },
+    { profileId: "pr_b", titleId: filmTitle, audioLang: "it" },
+    { profileId: "pr_a", titleId: matrix, audioLang: "de" },
+  ]);
+  await d.insert(versionPick).values({ profileId: "pr_a", titleId: filmTitle, versionId: "mf_x" });
+  for (const [id, refs] of [
+    ["ls_one", [filmTitle, e2, show]],
+    ["ls_both", [matrix, filmTitle]],
+    ["ls_subject", ["tmdb:movie:603", filmTitle]],
+  ] as const) {
+    await d
+      .insert(list)
+      .values({ id, profileId: "pr_a", kind: "playlist", name: id, createdAt: at(1), updatedAt: at(1) });
+    await d.insert(listEntry).values(refs.map((ref, i) => ({ listId: id, ref, position: i, addedAt: at(1) })));
+  }
+  await d.insert(collection).values({ id: "co_hand", source: "manual" });
+  await d.insert(collectionEntry).values({ collectionId: "co_hand", titleId: filmTitle, order: 0, position: 1024 });
+
+  expect(await k.match.identify(filmTitle, { kind: "movie", id: 603 }, "us_admin")).toBe(matrix);
+  expect(await k.match.identify(show, { kind: "tv", id: 1668 }, "us_admin")).toBe(friends);
+  const newE2 = (await itemOf("Freindz (1994)/Season 1/Freindz.S01E02.mkv")) ?? "";
+  expect(await titleOfItem(newE2)).toBe(friends);
+
+  const states = await d.select().from(playState).orderBy(playState.profileId, playState.positionMs);
+  expect(states.map((s) => [s.profileId, s.itemId, s.positionMs, s.watched, s.playCount])).toEqual([
+    ["pr_a", matrixItem, 5000, true, 2],
+    ["pr_b", newE2, 0, true, 1],
+    ["pr_b", matrixItem, 7000, false, 0],
+  ]);
+  expect((await d.select().from(playEvent)).map((e) => e.itemId)).toEqual([matrixItem]);
+  const memory = await d.select().from(trackMemory).orderBy(trackMemory.profileId);
+  expect(memory.map((m) => [m.titleId, m.audioLang])).toEqual([
+    [matrix, "de"],
+    [matrix, "it"],
+  ]);
+  expect((await d.select().from(versionPick)).map((v) => v.titleId)).toEqual([matrix]);
+  const entries = await d.select().from(listEntry).orderBy(listEntry.listId, listEntry.position);
+  expect(entries.map((e) => [e.listId, e.ref])).toEqual([
+    ["ls_both", matrix],
+    ["ls_one", matrix],
+    ["ls_one", newE2],
+    ["ls_one", friends],
+    ["ls_subject", "tmdb:movie:603"],
+  ]);
+  const inHand = await d.select().from(collectionEntry).where(eq(collectionEntry.collectionId, "co_hand"));
+  expect(inHand).toMatchObject([{ titleId: matrix, position: 1024 }]);
+});
+
+test("a film playing while its title merges goes on saving its place on the surviving item", async () => {
+  k.write("live/Matrxi (1999)/Matrxi.1999.mkv");
+  const lb = await k.library("live", null);
+  await k.scan(lb.id);
+  const old = (await itemOf("Matrxi (1999)/Matrxi.1999.mkv")) ?? "";
+  const at = new Date();
+  const session = (id: string, endedAt: Date | null) => ({
+    id,
+    personId: "us_m",
+    personName: "M",
+    itemId: old,
+    copyId: "cp_x",
+    versionId: "mf_x",
+    mode: "direct-play" as const,
+    reasons: [],
+    startMs: 0,
+    positionMs: 0,
+    deviceId: "dv_x",
+    deviceName: "web",
+    platform: "web" as const,
+    deviceProfile: {},
+    startedAt: at,
+    heartbeatAt: at,
+    endedAt,
+  });
+  await k.db.db.insert(playbackSession).values([session("ps_open", null), session("ps_over", at)]);
+  await k.match.identify((await titleOfItem(old)) ?? "", { kind: "movie", id: 603 }, "us_admin");
+  const now = await k.db.db.select().from(playbackSession).orderBy(playbackSession.id);
+  expect(now.map((s) => s.itemId)).toEqual([catalogueId("it", keys.tmdb("movie", 603)), old]);
 });
 
 test("identify without a merge keeps the ID; a series cannot become a movie", async () => {

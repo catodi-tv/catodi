@@ -135,16 +135,6 @@ export function WishButton({
   );
 }
 
-/** "Requests" with the pending count for managers: the badge (D6: no notifications). */
-export function useRequestsLabel(): string | null {
-  const { me } = useSession();
-  const manage = canManage(me);
-  const counts = useRequestCounts(manage);
-  if (!canRequest(me) && !manage) return null;
-  const n = counts.data?.pending ?? 0;
-  return n > 0 ? t("requestsBadge", { n }) : t("requestsTitle");
-}
-
 /** Mine and, for managers, the queue with its badge, as the board's segmented switch (the shell's bar is the way back). */
 export function RequestTabs() {
   const path = usePathname();

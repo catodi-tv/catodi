@@ -227,7 +227,8 @@ export const en = {
   proxyIntro:
     "If your household already signs in through a reverse proxy (Authelia, Authentik, oauth2-proxy), Catodi can trust it.",
   proxyTrusted: "Proxy addresses",
-  proxyTrustedHint: "IP addresses or ranges, separated by commas. Empty turns proxy sign-in off.",
+  proxyTrustedHint:
+    "IP addresses or ranges, separated by commas. List your reverse proxy even without proxy sign-in: otherwise everyone behind it shares one sign-in limit. Empty turns proxy sign-in off.",
   proxyHeader: "Header with the e-mail",
   proxyHeaderHint: "The header your proxy sets after sign-in.",
   proxySecretSet: "Proxy sign-in is on. The shared secret comes from the server's environment (CATODI_PROXY_SECRET).",
@@ -445,6 +446,8 @@ export const en = {
   // W3.4: playback sessions
   "playback.unsupported": "This device cannot play this.",
   "playback.no-worker": "Playing this needs the transcode worker, and it is not running.",
+  "playback.no-space":
+    "Playing this needs a conversion, and the server's disk is almost full. An admin needs to free some space.",
   "playback.analysing": "This title is still being analysed. Try again in a minute.",
   "playback.unreadable": "This file could not be analysed, so it cannot play. An admin finds the reason under Health.",
   "playback.session-not-found": "This playback has ended.",

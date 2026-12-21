@@ -19,7 +19,8 @@ them in React Native on `packages/ui-core`. Behaviour of every sign-in surface: 
 - `server.ts`: the server address and session (web: the page's origin and cookie; native: SecureStore and
   `Authorization: Bearer`), `api()`, `account`, `deviceInput`. A call the server answers `401 auth.sign-in-required`
   (the session was revoked: signed out from another device, removed by an admin) makes the session forget it and
-  read Me again, so the app goes to sign-in (`watched`, also wrapping Music's own routes). `session.tsx`: methods and Me. `i18n.ts`: the
+  read Me again, so the app goes to sign-in (`watched`, also wrapping Music's own routes). `session.tsx`: methods and Me; a sign-out drops
+  Me at once, also when the server does not answer. `i18n.ts`: the
   language (the person's, the device's choice, the device's), `t`, `when`. `hooks.tsx`: `useLoad`, `useAction`,
   `useStepUp`, `takeFragment`. `look.tsx`: the onboarding frame (Frame, Panel, H1, Brand, OrLine, LanguageField).
 

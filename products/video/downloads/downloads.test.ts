@@ -14,6 +14,7 @@ import { testDb } from "@catodi/testdb";
 import { outputDir, type PrepareSpec } from "@catodi/transcode";
 import type { Viewer } from "../catalog/index.ts";
 import { catalogErrors } from "../catalog/index.ts";
+import { playbackErrors } from "../playback/playback.ts";
 import {
   type Caller,
   createDownloads,
@@ -105,6 +106,7 @@ const bob: Caller = { personId: "us_bob", profileId: "pr_bob", viewer: viewer("u
 const hidden = new Set<string>();
 let subtitles: Map<number, string> | null = new Map();
 let cacheBytes = 1e12;
+let full = false;
 /** The library's language, so the copy's. */
 let copyLang = "de";
 
@@ -135,6 +137,9 @@ const dl = createDownloads({
       return p;
     },
     cacheBytes: () => cacheBytes,
+    requireSpace: async () => {
+      if (full) throw new Problem(playbackErrors.noSpace);
+    },
     subtitleFiles: async () => subtitles,
   },
   cache,
@@ -148,6 +153,7 @@ beforeEach(async () => {
   hidden.clear();
   subtitles = new Map();
   cacheBytes = 1e12;
+  full = false;
   copyLang = "de";
   emitted.length = 0;
 });
@@ -423,6 +429,11 @@ test("a season asks once per episode; refusals: no audio, too large, too many, c
       dl.create(ann, { items: episodes.map(itemOf), copyId: "cp_x", preset: "sd", audio: ["de"], subtitles: [] }),
     ),
   ).toBe("server.invalid-input");
+  // A disk almost full: refused before anything is queued.
+  full = true;
+  expect(await code(ask(ann, { preset: "lower" }))).toBe("playback.no-space");
+  expect(await db.db.select().from(job)).toHaveLength(2);
+  full = false;
   cacheBytes = 100;
   expect((await ask(ann, { preset: "lower" }))[0]).toMatchObject({ state: "failed", error: "too-large" });
   // Three are pending now (two episodes and the failed one); 97 more make 100.

@@ -13,6 +13,24 @@ docker compose up -d
 
 The server brings its database up to date by itself when it starts. If that fails, it starts nothing and the old data stays as it was.
 
+## Installed with version 1.0.0?
+
+Your compose.yaml keeps working as it is. One change is worth making: it keeps the server's keys and backups out of the worker's reach. Once both images are updated, find these lines under catodi-worker:
+
+```
+volumes:
+  - data:/data:ro
+  - cache:/cache
+```
+
+Replace them with these, then run `docker compose up -d`. Leave the catodi service as it is.
+
+```
+tmpfs: [/data]
+volumes:
+  - cache:/cache
+```
+
 ### Before a big update
 
 Make a backup first: Back up now in Admin → Backups. See [Backups and restore](https://docs.catodi.tv/backups/index.md).

@@ -115,13 +115,7 @@ async function main(shots: string) {
       if ((await fetch(`${BASE}/api/v1/health`).catch(() => null))?.ok) break;
       if (Date.now() > end) throw new Error(`the server did not start:\n${sh(["docker", "logs", `${tag}-server`])}`);
     }
-    sh(
-      ["docker", "run", "-d", "--name", `${tag}-worker`, ...common, "-v", `${tag}-data:/data:ro`].concat([
-        "-e",
-        `CATODI_SERVER=${BASE}`,
-        WORKER,
-      ]),
-    );
+    sh(["docker", "run", "-d", "--name", `${tag}-worker`, ...common].concat(["-e", `CATODI_SERVER=${BASE}`, WORKER]));
     const log = () => {
       const r = Bun.spawnSync(["docker", "logs", `${tag}-server`]);
       return r.stdout.toString() + r.stderr.toString();

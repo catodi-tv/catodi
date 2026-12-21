@@ -196,6 +196,8 @@ export type DownloadsDeps = {
   playback: {
     path(v: Version): Promise<string>;
     cacheBytes(): number;
+    /** Throws `playback.no-space` when the disk is too full for another conversion, unused segments deleted first. */
+    requireSpace(): Promise<void>;
     subtitleFiles(v: Version): Promise<Map<number, string> | null>;
   };
   cache: string;
@@ -396,6 +398,7 @@ export function createDownloads(deps: DownloadsDeps) {
               ? ("too-large" as const)
               : null;
         const spec = path ? prepareSpec(v, path, preset, audio) : null;
+        if (spec && !error) await deps.playback.requireSpace();
         const job = error || !spec ? null : await jobs.enqueue(PREPARE, spec, { dedupeKey: fp });
         const values = {
           versionId: v.id,

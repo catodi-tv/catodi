@@ -5,7 +5,7 @@
 // localStorage on the web, a file in the app's documents folder in the apps (outbox-store.ts), so what was done
 // offline survives closing the app. The whole box is rewritten on each change (a listen every few minutes), and it
 // holds at most MAX_ENTRIES: past that the oldest listens go first, then the oldest of the rest.
-import { enqueue, flush, type Outbox } from "@catodi/account";
+import { afterFlush, enqueue, flush, type Outbox } from "@catodi/account";
 import { key as opKey } from "./queue.ts";
 
 export type Request = {
@@ -104,13 +104,7 @@ export function createOutbox(put: Put, sync: Sync, store?: Store) {
         Date.now(),
       );
       // What was queued while this ran (a new listen, a newer heart) stays; what it sent or gave up on goes.
-      const now = read();
-      const merged: Outbox<Request> = {};
-      for (const [k, e] of Object.entries(now)) {
-        const kept = box[k]?.at === e.at ? left[k] : e;
-        if (kept) merged[k] = kept;
-      }
-      write(merged);
+      write(afterFlush(read(), box, left));
     },
     /** How many changes of this person are still waiting. */
     waiting: (scope: string) => Object.values(read()).filter((e) => e.scope === scope).length,

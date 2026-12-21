@@ -95,6 +95,7 @@ Every error is RFC 9457 `application/problem+json` with a stable `code`; clients
 | `playback.analysing` | 503 | This file is still being analysed (its probe is queued or running). Try again in a minute. |  | `video.playback` |
 | `playback.failed` | 410 | The conversion for this playback failed and the session ended. A report with the details is kept for an admin. |  | `video.playback` |
 | `playback.interrupted` | 410 | The conversion stopped because its worker restarted or went away, not because of the file, and the session ended. Open a new session at the position: it plays on. |  | `video.playback` |
+| `playback.no-space` | 503 | This needs a conversion, and the disk with the transcode cache is almost full. Free some space on it, then try again. |  | `video.playback` |
 | `playback.no-worker` | 503 | This needs a transcode worker and none is running. Start the worker container. |  | `video.playback` |
 | `playback.session-not-found` | 404 | There is no such playback session. |  | `video.playback` |
 | `playback.stopped` | 410 | This playback session has ended. |  | `video.playback` |
@@ -159,6 +160,6 @@ Every error is RFC 9457 `application/problem+json` with a stable `code`; clients
 | `worker.enrolment-not-found` | 404 | There is no such enrolment, or it expired. Start again. |  | `core.workers` |
 | `worker.not-found` | 404 | This token has no worker with that ID. |  | `core.workers` |
 | `worker.protocol-mismatch` | 409 | The worker speaks another protocol than the server. Update the older one; both must match exactly. |  | `core.workers` |
-| `worker.same-host` | 409 | This worker runs next to the server with the join token from the data volume. Stop its container instead; the token comes back at the next start. |  | `core.workers` |
+| `worker.same-host` | 409 | This worker runs next to the server with the join token from the cache volume. Stop its container instead; the token comes back at the next start. |  | `core.workers` |
 | `worker.too-many-enrolments` | 429 | Too many worker enrolments are waiting. Approve or let them expire first. |  | `core.workers` |
 | `worker.unauthorized` | 401 | This call needs a valid worker token. |  | `core.workers` |

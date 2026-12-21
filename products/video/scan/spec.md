@@ -1,6 +1,6 @@
 # Scan glue
 
-`video.scan` (needs `core.files`, `core.jobs`, `video.catalog`, `video.match`). Builder: W2.5. No routes, no tables.
+`video.scan` (needs `core.events`, `core.files`, `core.jobs`, `video.catalog`, `video.match`). Builder: W2.5. No routes, no tables.
 
 - At start it registers `files.onScanned(lb)`, which queues the job `video.place` (payload `{ libraryId }`, dedupe
   key the library), so a burst of probe results places once.
@@ -9,9 +9,12 @@
   retryable after the others are placed; the file stays unplaced and is retried with the next run.
 - At start with `CATODI_TMDB_TOKEN` it queues `video.place` for every library. Every run, after placing, runs
   `match.rematch` (match spec "Re-match": name-only titles, each at most once a day).
-- Every run then relanguages every item of the library's titles (`place.ts`; ponytail: one versions query per run, so
+- Every run then relanguages every item of the library's titles, also of titles a file brought along from another
+  library (its folder was given to this one) (`place.ts`; ponytail: one versions query per run, so
   probes, missing files and removals all land; narrow it to changed files if a library ever gets huge).
-- Emits nothing itself: `catalog.place` emits `title.added`; files emits `library.scanned`.
+- Removing a library calls the same handlers, so `video.place` runs once more for it: its titles drop the library (and
+  leave Home when no other library has them) and `library.changed` goes out again, now that the screens differ.
+- Otherwise it emits nothing itself: `catalog.place` emits `title.added`; files emits `library.scanned`.
 
 ## Errors
 

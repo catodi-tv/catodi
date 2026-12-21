@@ -257,19 +257,22 @@ export const accessModule = defineModule<OpenAPIHono, Access>({
     {
       name: "user_access",
       description:
-        "Set a person's role (viewer, manager, admin), flags, libraries, or disable them. Making or unmaking an admin needs the person's approval in Catodi; disabling someone needs confirmation. The last enabled admin cannot be demoted or disabled.",
+        "Set a person's role (viewer, manager, admin), flags, libraries, or disable them. Making or unmaking an admin, or making a manager, needs the person's approval in Catodi; disabling someone needs confirmation. The last enabled admin cannot be demoted or disabled.",
       scope: "admin.write",
       input: contract.Access.extend({ user: contract.setUserAccess.request.params.shape.us }),
       covers: ["setUserAccess"],
-      // Tiers (auth spec §13): to or from admin is Tier 2, disabling Tier 1. Your own access is never the tool's.
+      // Tiers (auth spec §13): to or from admin and up to manager is Tier 2 (as a manager invite), disabling Tier 1. Your own access is never the tool's.
       tier: async (input: AccessIn, ctx) => {
         if (input.user === ctx.person) throw new Problem(accessErrors.self);
         const name = await named(input.user);
         const old = await (started as AccessInternal).get(input.user);
-        if ((old.role === "admin") !== (input.role === "admin"))
+        if (old.role !== input.role && (old.role === "admin" || input.role !== "viewer"))
           return {
             tier: 2,
-            summary: input.role === "admin" ? `Make ${name} an admin.` : `Take admin rights from ${name}.`,
+            summary:
+              old.role === "admin"
+                ? `Take admin rights from ${name}.`
+                : `Make ${name} ${input.role === "admin" ? "an admin" : "a manager"}.`,
             preview: { user: input.user, from: old.role, to: input.role },
           };
         if (input.disabled && !old.disabled)

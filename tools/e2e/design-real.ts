@@ -109,7 +109,7 @@ if (import.meta.main) {
       if (Date.now() > end) throw new Error(`the server did not start:\n${logs()}`);
     }
     sh(
-      ["docker", "run", "-d", "--name", `${tag}-worker`, ...common, "-v", `${tag}-data:/data:ro`].concat([
+      ["docker", "run", "-d", "--name", `${tag}-worker`, ...common].concat([
         "-e",
         `CATODI_SERVER=${BASE}`,
         workerImage,

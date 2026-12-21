@@ -232,7 +232,8 @@ export const it: Strings = {
   proxyIntro:
     "Se a casa accedete già tramite un reverse proxy (Authelia, Authentik, oauth2-proxy), Catodi può fidarsi di lui.",
   proxyTrusted: "Indirizzi del proxy",
-  proxyTrustedHint: "Indirizzi IP o intervalli, separati da virgole. Vuoto disattiva l’accesso tramite proxy.",
+  proxyTrustedHint:
+    "Indirizzi IP o intervalli, separati da virgole. Inserisci il tuo reverse proxy anche senza accesso tramite proxy: altrimenti tutti quelli che ci passano condividono un solo limite di accesso. Vuoto disattiva l’accesso tramite proxy.",
   proxyHeader: "Header con l’e-mail",
   proxyHeaderHint: "L’header che il proxy imposta dopo l’accesso.",
   proxySecretSet:
@@ -457,6 +458,8 @@ export const it: Strings = {
   // W3.4: playback sessions
   "playback.unsupported": "Questo dispositivo non può riprodurlo.",
   "playback.no-worker": "Per riprodurlo serve il worker di transcodifica, che non è attivo.",
+  "playback.no-space":
+    "Per riprodurlo serve una conversione, ma il disco del server è quasi pieno. Un admin deve liberare spazio.",
   "playback.analysing": "Questo titolo è ancora in analisi. Riprova tra un minuto.",
   "playback.unreadable":
     "Questo file non è stato analizzato, quindi non si può riprodurre. Un admin trova il motivo in Stato.",

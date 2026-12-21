@@ -95,7 +95,7 @@ export async function boot(tag: string, media: string, libraries: Lib[], opts: B
     });
     if (res.status !== 200) throw new Error(`setup: ${res.status} ${await res.text()}`);
     const session = ((await res.json()) as { token: string }).token;
-    // The worker joins with the server's join token from the shared data folder (same host).
+    // The worker joins with the server's join token from the shared cache folder (same host).
     const wenv = { ...env, CATODI_SERVER: BASE };
     worker = opts.worker
       ? opts.worker(wenv)

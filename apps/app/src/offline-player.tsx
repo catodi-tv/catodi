@@ -12,10 +12,10 @@ import { BackHandler, Image, Platform, StyleSheet, Text, View } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isWeb } from "./api.ts";
 import { device } from "./device";
-import { queueOffline, useRecords } from "./downloads.tsx";
+import { playStart, queueOffline, useMySaved, useWho } from "./downloads.tsx";
 import { t } from "./i18n.ts";
 import { langName } from "./library.ts";
-import type { Saved } from "./offline.ts";
+import { type Saved, startOf } from "./offline.ts";
 import { clock } from "./player.ts";
 import { AirPlayButton, useFullscreen, useLandscapeOnPhone, Video, type VideoHandle } from "./Video";
 import { type Cue, cueAt, parseVtt } from "./vtt.ts";
@@ -29,7 +29,8 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace("/downl
  * `start` when given; closing leaves, back onto the item's page when it came from there.
  */
 export function OfflineItem({ dl, play = false, start }: { dl: string; play?: boolean; start?: number }) {
-  const s = useRecords().saved[dl];
+  // Only this profile's: a link or Back must not open another one's.
+  const s = useMySaved().find((x) => x.id === dl);
   const [poster, setPoster] = useState<string | null>(null);
   useEffect(() => {
     if (s?.poster) void device.readText(dl, "poster").then(setPoster);
@@ -43,6 +44,19 @@ export function OfflineItem({ dl, play = false, start }: { dl: string; play?: bo
     });
     return () => sub.remove();
   }, [play]);
+  // What this device knows at once, then the server's place when that is newer.
+  const [resume, setResume] = useState(0);
+  const at = s?.position?.at;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again once a play here moved the place
+  useEffect(() => {
+    if (!s || play) return;
+    let gone = false;
+    setResume(startOf(s));
+    void playStart(s).then((ms) => !gone && setResume(ms));
+    return () => {
+      gone = true;
+    };
+  }, [s?.id, at, play]);
   if (s?.state !== "saved")
     return (
       <Page title={t("dlList")} top={<Button label={t("back")} onPress={leave} />}>
@@ -50,7 +64,6 @@ export function OfflineItem({ dl, play = false, start }: { dl: string; play?: bo
       </Page>
     );
   if (play) return <OfflinePlayer s={s} start={start} onClose={leave} />;
-  const resume = (s.screens.player as { resume?: { positionMs: number } | null } | undefined)?.resume?.positionMs;
   return (
     <Page title={s.titleName} top={<Button label={t("back")} onPress={leave} />}>
       {poster ? <Image source={{ uri: poster }} style={styles.poster} accessibilityIgnoresInvertColors /> : null}
@@ -64,7 +77,7 @@ export function OfflineItem({ dl, play = false, start }: { dl: string; play?: bo
       </Text>
       <Button
         label={resume ? t("playFrom", { time: clock(resume) }) : t("play")}
-        onPress={() => router.push({ pathname: "/downloads/play", params: { dl } })}
+        onPress={() => router.push({ pathname: "/downloads/play", params: { dl, start: String(resume) } })}
         primary
         autoFocus
       />
@@ -76,6 +89,7 @@ function OfflinePlayer({ s, start: from, onClose }: { s: Saved; start?: number; 
   useLandscapeOnPhone();
   useFullscreen();
   const insets = useSafeAreaInsets();
+  const who = useWho();
   // Android's picture in picture shows this whole screen small: the bar stays away meanwhile.
   const [pip, setPip] = useState(false);
   const video = useRef<VideoHandle>(null);
@@ -91,16 +105,14 @@ function OfflinePlayer({ s, start: from, onClose }: { s: Saved; start?: number; 
   const [pos, setPos] = useState(0);
   const [paused, setPaused] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [start, setStart] = useState(
-    from ?? (s.screens.player as { resume?: { positionMs: number } | null } | undefined)?.resume?.positionMs ?? 0,
-  );
+  const [start, setStart] = useState(from ?? startOf(s));
   const posRef = useRef(0);
   // Set on leaving: the element's unload reports time 0, which must not overwrite the position.
   const closed = useRef(false);
   const savedAt = useRef(0);
   const duration = s.runtimeMs ?? 0;
-  const save = (ms = posRef.current) => {
-    if (!closed.current) void queueOffline(s, ms, duration > 0 && ms >= duration * 0.9).catch(() => {});
+  const save = (ms = posRef.current, watched = duration > 0 && ms >= duration * 0.9) => {
+    if (!closed.current) void queueOffline(s, who, ms, watched).catch(() => {});
   };
 
   useEffect(() => {
@@ -174,7 +186,7 @@ function OfflinePlayer({ s, start: from, onClose }: { s: Saved; start?: number; 
           }}
           onError={(code) => setError(`${t("playerError")} (${code})`)}
           onEnded={() => {
-            save(duration || posRef.current);
+            save(duration || posRef.current, true);
             closed.current = true;
             onClose();
           }}

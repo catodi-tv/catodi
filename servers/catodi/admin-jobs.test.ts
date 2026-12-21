@@ -146,7 +146,7 @@ test("jobs: listed, run now and cancelled by the admin and by an agent, each nam
   ]);
 });
 
-test("user_manage tiers: delete and a proxy e-mail on an admin need approval, someone else's device a confirmation", async () => {
+test("user_manage tiers: delete, a new admin or manager and a new e-mail on one need approval, someone else's device a confirmation", async () => {
   const tool = booted.mcpTools.get("user_manage");
   const ctx = { log: createLogger("error", () => {}), agent: "ag_01jdx3k7m9q2r4s6t8v0w2y4z6", person: annaId };
   const tier = async (input: object, person = annaId) =>
@@ -160,6 +160,14 @@ test("user_manage tiers: delete and a proxy e-mail on an admin need approval, so
   expect(await tier({ action: "update", user: annaId, proxyEmail: "anna@example.org" })).toBe(2);
   expect(await tier({ action: "update", user: annaId, name: "Anna B" })).toBeNull();
   expect(await tier({ action: "create", name: "Carl", proxyEmail: "carl@example.org", access })).toBe(2);
+  // Recovery mail signs in whoever reads it, so the plain e-mail counts like a linked one.
+  expect(await tier({ action: "update", user: annaId, email: "new@example.org" })).toBe(2);
+  expect(await tier({ action: "update", user: annaId, email: null })).toBeNull();
+  const ask = await tool?.tier?.({ action: "update", user: annaId, email: "new@example.org" } as never, ctx);
+  expect(ask?.summary).toContain("new@example.org"); // the approver judges by the address
+  expect(await tier({ action: "create", name: "Carl", email: "carl@example.org", access })).toBe(2);
+  expect(await tier({ action: "create", name: "Carl", access })).toBe(2);
+  expect(await tier({ action: "create", name: "Carl", access: { ...access, role: "manager" } })).toBe(2);
   expect(await tier({ action: "create", name: "Carl", access: { ...access, role: "viewer" } })).toBeNull();
   expect(await tier({ action: "revoke_device", user: annaId, device: "dv_x" })).toBeNull();
   expect(await tier({ action: "revoke_device", user: annaId, device: "dv_x" }, "us_someone_else")).toBe(1);

@@ -115,6 +115,13 @@ describe("fetch rules", () => {
     expect(await code(flip(FEED, lim))).toBe("private_address");
   });
 
+  test("an error page or a redirect with an endless body: its status counts, the body is never read", async () => {
+    expect(await code(get(at("/big-stream?status=500"), lim))).toBe("http_error");
+    expect((await get(at(`/big-stream?status=302&to=${encodeURIComponent(FEED)}`), lim)).status).toBe(200);
+    const inside = encodeURIComponent(`http://127.0.0.1:${fake.port}/feed.xml`);
+    expect(await code(get(at(`/big-stream?status=302&to=${inside}`), lim))).toBe("private_address");
+  });
+
   test("size and time limits; only http(s) without credentials; unknown names", async () => {
     expect(await code(get(at("/big-stream"), lim))).toBe("too_large");
     expect(await code(get(at("/slow"), { maxBytes: 1024, timeoutMs: 300 }))).toBe("timeout");
@@ -437,6 +444,29 @@ describe("podcasts", () => {
     await db.db.update(musicPodcast).set({ feedUrl: FEED.replace("/feed.xml", "/nothing-here"), etag: null });
     await pods.refresh(p.id);
     expect(await pods.get(ADULT, p.id)).toMatchObject({ lastError: "http_error", episodes: 4 });
+  });
+
+  test("episodes at new addresses (a moved show, signed links): fetched from there, a stored one stays as it is", async () => {
+    const p = await pods.subscribe(ADULT, FEED);
+    const [stored, waiting] = (await episodes(ADULT, p.id)).items.map((e) => e.id);
+    await pods.download(stored ?? "");
+    queued = [];
+    const { base } = fake.state;
+    fake.state.base = `${base}/moved`;
+    fake.state.etag = "v-moved";
+    fake.state.calls.length = 0;
+    try {
+      await pods.refresh(p.id);
+      const rows = await db.db.select().from(musicEpisode);
+      expect(rows.map((e) => e.enclosureUrl).sort()).toEqual([1, 2, 3].map((n) => `${base}/moved/ep/${n}.mp3`));
+      expect(queued).toEqual([]);
+      expect((await episodes(ADULT, p.id)).items.map((e) => e.state)).toEqual(["stored", "queued", "queued"]);
+      await pods.download(waiting ?? "");
+      expect(fake.state.calls).toEqual(["/feed.xml", "/moved/ep/2.mp3"]);
+    } finally {
+      fake.state.base = base;
+      fake.state.etag = "v1";
+    }
   });
 
   test("an enclosure that is not audio fails and leaves no file; a lost file shows evicted and downloads again", async () => {

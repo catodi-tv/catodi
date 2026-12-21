@@ -29,12 +29,20 @@ let enqueue: ((kind: string, payload: unknown, key: string) => Promise<unknown>)
 let announce: ((libraryId: string) => Promise<void>) | undefined;
 /** After each place run (music.playlists imports the library's playlist files then). */
 const placed: ((libraryId: string) => Promise<void>)[] = [];
+/** Right after a place run changed tracks, before anyone is told (music.taste drops the facts it keeps). */
+const changed: (() => void)[] = [];
 const started = () => {
   if (!placer || !loudness || !enqueue) throw new Error("music.scan has not started");
   return { placer, loudness, enqueue };
 };
 
-export const scanModule = defineModule<OpenAPIHono, { onPlaced(fn: (libraryId: string) => Promise<void>): void }>({
+export const scanModule = defineModule<
+  OpenAPIHono,
+  {
+    onPlaced(fn: (libraryId: string) => Promise<void>): void;
+    onChanged(fn: () => void): void;
+  }
+>({
   id: "music.scan",
   needs: ["core.db", "core.events", "core.files", "core.jobs"],
   schema,
@@ -45,6 +53,7 @@ export const scanModule = defineModule<OpenAPIHono, { onPlaced(fn: (libraryId: s
       run: async (payload, ctx) => {
         const s = started();
         const r = await s.placer.run((payload as { libraryId: string }).libraryId, ctx.signal);
+        if (r.added || r.updated) for (const fn of changed) fn();
         await s.placer.sweep();
         await s.placer.covers();
         await s.placer.artistImages();
@@ -66,6 +75,9 @@ export const scanModule = defineModule<OpenAPIHono, { onPlaced(fn: (libraryId: s
     },
   },
   start: (ctx) => {
+    // A second server in one process (tests): the closed one's handlers would fail each place run.
+    placed.length = 0;
+    changed.length = 0;
     const db = ctx.need(dbModule);
     const files = ctx.need(filesModule);
     const jobs = ctx.need(jobsModule);
@@ -81,6 +93,6 @@ export const scanModule = defineModule<OpenAPIHono, { onPlaced(fn: (libraryId: s
     files.onScanned(async (libraryId) => {
       await jobs.enqueue(PLACE, { libraryId }, { dedupeKey: libraryId });
     });
-    return { onPlaced: (fn) => void placed.push(fn) };
+    return { onPlaced: (fn) => void placed.push(fn), onChanged: (fn) => void changed.push(fn) };
   },
 });

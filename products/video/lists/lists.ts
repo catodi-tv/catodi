@@ -144,11 +144,11 @@ export function createLists(deps: ListsDeps) {
   }
 
   /** Entries as the client shows them; rows the viewer cannot see are left out. */
-  async function render(v: Viewer, rows: EntryRow[]): Promise<ListEntry[]> {
+  async function render(v: Viewer, rows: EntryRow[], missing = false): Promise<ListEntry[]> {
     const subjects = await titlesOf(rows.filter((r) => SUBJECT.test(r.ref)).map((r) => r.ref));
     const titleIds = rows.flatMap((r) => (TITLE.test(r.ref) ? [r.ref] : (subjects.get(r.ref) ?? [])));
     const [cards, items] = await Promise.all([
-      catalog.cardsOf(v, titleIds),
+      catalog.cardsOf(v, titleIds, { missing }),
       catalog.items(
         v,
         rows.filter((r) => ITEM.test(r.ref)).map((r) => r.ref),
@@ -367,8 +367,9 @@ export function createLists(deps: ListsDeps) {
       const all = new Set(await forms(stored));
       const have = (await ordered(ls)).find((r) => all.has(r.ref));
       if (have) {
-        const [entry] = await render(who.viewer, [have]);
-        if (entry) return { entry, created: false };
+        const [entry] = await render(who.viewer, [have], true);
+        if (!entry) throw new Problem(catalogErrors.notFound);
+        return { entry, created: false };
       }
       const wanted = SUBJECT.test(stored)
         ? await describe(who.viewer.textLangs, stored)
@@ -389,7 +390,7 @@ export function createLists(deps: ListsDeps) {
         await touch(tx, who, ls);
         return r;
       });
-      const [entry] = row ? await render(who.viewer, [row]) : [];
+      const [entry] = row ? await render(who.viewer, [row], true) : [];
       if (!entry) throw new Problem(catalogErrors.notFound);
       return { entry, created: true };
     },

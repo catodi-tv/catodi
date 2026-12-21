@@ -12,17 +12,23 @@ import { t } from "./i18n.ts";
 import { artUrl, langName } from "./library.ts";
 import { Sheet } from "./listparts.tsx";
 import {
+  broughtIn,
   bytesText,
   clockOffset,
   defaultAudio,
   defaultPreset,
   flushPlays,
+  keepsPosition,
   mine,
+  ours,
   type Play,
   type Preset,
+  playStore,
   queuePlay,
-  readQueue,
   type Saved,
+  startFrom,
+  type Who,
+  whoOf,
 } from "./offline.ts";
 import { useScope } from "./query.tsx";
 import { useSession } from "./session.tsx";
@@ -31,7 +37,6 @@ import type { DownloadLive } from "./title.ts";
 export type Download = Schemas["Download"];
 
 const RECORDS = "catodi.downloads";
-const QUEUE = "catodi.playQueue";
 /** What the person asked for on this device, until the file is here: names for the list while it prepares. */
 export type Asked = {
   titleId: string;
@@ -42,12 +47,18 @@ export type Asked = {
   /** Who asked, on which server (missing on records written before W8.6: they count for everyone). */
   server?: string;
   personId?: string;
+  profileId?: string;
   /** The person paused it: the runner leaves it until Resume. */
   paused?: boolean;
   /** Why bringing it here failed (an error code); the runner leaves it until Retry. */
   error?: string;
 };
-type Records = { saved: Record<string, Saved>; asked: Record<string, Asked> };
+type Records = {
+  saved: Record<string, Saved>;
+  asked: Record<string, Asked>;
+  /** Who was in last (missing once signed out): offline without a session, a kids profile still sees only its own. */
+  last?: Who;
+};
 
 // --- The records on this device, one store every screen reads --------------------------------------------------------
 
@@ -93,45 +104,66 @@ async function change(fn: (r: Records) => Records) {
 }
 export const useRecords = () => useSyncExternalStore(recordStore.subscribe, recordStore.get, recordStore.get);
 
-/** The signed-in person's downloads on this device (offline: everyone's on this server, newest first). */
-export function useMySaved(): Saved[] {
+/** Whose downloads show: the session's profile's; offline without a session everyone's (null), unless a kids profile was in last. */
+export function useWho(): Who | null {
   const { me } = useSession();
-  return mine(useRecords().saved, serverBase(), me?.person.id ?? null);
+  const { last } = useRecords();
+  return me ? whoOf(me) : last?.kids ? last : null;
 }
+
+/** This profile's downloads on this device, newest first (`useWho`). */
+export const useMySaved = (): Saved[] => mine(useRecords().saved, serverBase(), useWho());
 
 export async function forget(id: string) {
   stops.get(id)?.abort();
-  await device.remove(id);
+  // The record first: a transfer still ending sees it gone and leaves no files (`bring`).
   await change((r) => {
     const { [id]: _, ...saved } = r.saved;
     const { [id]: __, ...asked } = r.asked;
-    return { saved, asked };
+    return { ...r, saved, asked };
   });
+  await device.remove(id);
 }
 
 // --- Play state made offline --------------------------------------------------------------------------------------
 
-/** Overwrites the item's queued entry; `at` is the server's clock as measured at download time. */
-export async function queueOffline(s: Saved, positionMs: number, watched: boolean) {
-  const q = readQueue(await device.kv.get(QUEUE));
-  const p: Play = { positionMs: Math.round(positionMs), at: Date.now() + s.offsetMs, watched, versionId: s.versionId };
-  await device.kv.set(
-    QUEUE,
-    JSON.stringify(queuePlay(q, { server: s.server, personId: s.personId, itemId: s.itemId }, p)),
-  );
+const plays = playStore(device.kv);
+
+/** Keeps the place on the download and overwrites the item's queued entry; `at` is the server's clock as measured at download time. */
+export async function queueOffline(s: Saved, who: Who | null, positionMs: number, watched: boolean) {
+  const now = records.saved[s.id] ?? s;
+  const position = { ms: Math.round(positionMs), at: Date.now() + s.offsetMs, watched };
+  if (!keepsPosition(now, position)) return;
+  const p: Play = { positionMs: position.ms, at: position.at, watched, versionId: s.versionId };
+  const profileId = s.profileId ?? who?.profileId;
+  await plays.edit((q) => queuePlay(q, { server: s.server, personId: s.personId, profileId, itemId: s.itemId }, p));
+  await change((r) => {
+    const kept = r.saved[s.id];
+    return kept ? { ...r, saved: { ...r.saved, [s.id]: { ...kept, position } } } : r;
+  });
 }
 
-/** Sends the queue of this server and person, oldest first (video.state keeps the newer write). */
-export async function syncPlays(personId: string) {
-  const q = readQueue(await device.kv.get(QUEUE));
-  const left = await flushPlays(q, serverBase(), personId, async (it, p) => {
-    const r = await api().PUT("/api/v1/me/play-states/{it}", {
-      params: { path: { it } },
-      body: { positionMs: p.positionMs, versionId: p.versionId, at: new Date(p.at).toISOString() },
-    });
-    return r.response.status;
-  });
-  await device.kv.set(QUEUE, JSON.stringify(left));
+/** Where Play starts a download: by the server's state too when it answers within 2 s (`startFrom`). */
+export async function playStart(s: Saved): Promise<number> {
+  const state = await Promise.race([
+    call(api().GET("/api/v1/me/play-states/{it}", { params: { path: { it: s.itemId } } })).catch(() => null),
+    new Promise<null>((r) => setTimeout(r, 2000, null)),
+  ]);
+  // The record as it is now: a position saved while the server was asked counts.
+  return startFrom(records.saved[s.id] ?? s, state);
+}
+
+/** Sends the queue of this server and profile, oldest first (video.state keeps the newer write). */
+export async function syncPlays(who: Who) {
+  await plays.send((q) =>
+    flushPlays(q, serverBase(), who, async (it, p) => {
+      const r = await api().PUT("/api/v1/me/play-states/{it}", {
+        params: { path: { it } },
+        body: { positionMs: p.positionMs, versionId: p.versionId, at: new Date(p.at).toISOString() },
+      });
+      return r.response.status;
+    }),
+  );
 }
 
 // --- Bringing ready downloads onto the device ------------------------------------------------------------------
@@ -169,7 +201,7 @@ const dataUrl = (b: Blob) =>
   });
 
 /** File, subtitles, both screens and the poster; then the sizes are checked and the server forgets the download. */
-async function bring(d: Download, asked: Asked, personId: string) {
+async function bring(d: Download, asked: Asked, who: Who) {
   const file = d.file;
   if (!file || busy.has(d.id)) return;
   busy.add(d.id);
@@ -180,10 +212,12 @@ async function bring(d: Download, asked: Asked, personId: string) {
     const sent = Date.now();
     const head = await api().GET("/api/v1/downloads/{dl}", { params: { path: { dl: d.id } } });
     const offsetMs = clockOffset(head.response.headers.get("date"), sent, Date.now());
+    if (stop.signal.aborted) return;
     const base: Saved = {
       id: d.id,
       server: serverBase(),
-      personId,
+      personId: who.personId,
+      profileId: asked.profileId ?? who.profileId,
       itemId: d.itemId,
       titleId: asked.titleId,
       versionId: d.versionId,
@@ -219,31 +253,29 @@ async function bring(d: Download, asked: Asked, personId: string) {
     ]);
     const poster = title?.title.poster?.url ?? asked.poster;
     if (poster) await device.writeText(d.id, "poster", await dataUrl(await (await get(poster)).blob())).catch(() => {});
-    await change((r) => ({
-      ...r,
-      saved: {
-        ...r.saved,
-        [d.id]: {
-          ...base,
-          have,
-          overview: title?.title.overview ?? null,
-          runtimeMs:
-            player?.item.runtimeMs ??
-            title?.title.runtimeMs ??
-            title?.copies.flatMap((c) => c.versions).find((v) => v.id === d.versionId)?.durationMs ??
-            null,
-          screens: { title, player },
-          poster: !!poster,
-          state: "saved",
-        },
-      },
-    }));
+    await change((r) =>
+      broughtIn(r, {
+        ...base,
+        have,
+        overview: title?.title.overview ?? null,
+        runtimeMs:
+          player?.item.runtimeMs ??
+          title?.title.runtimeMs ??
+          title?.copies.flatMap((c) => c.versions).find((v) => v.id === d.versionId)?.durationMs ??
+          null,
+        screens: { title, player },
+        poster: !!poster,
+        state: "saved",
+      }),
+    );
     // Saved and checked: the server may forget it (its prepared file goes once nobody holds it).
     await call(api().DELETE("/api/v1/downloads/{dl}", { params: { path: { dl: d.id } } })).catch(() => {});
   } catch (e) {
     // Paused or cancelled: not a failure. Anything else stops here with its reason, until Retry.
     if (!stop.signal.aborted) await setAsked(d.id, { error: e instanceof Error ? e.message : "network" });
   } finally {
+    // Cancelled meanwhile: what was written after the cancel goes too.
+    if (!records.saved[d.id]) await device.remove(d.id).catch(() => {});
     busy.delete(d.id);
     stops.delete(d.id);
     setProgress(d.id, null);
@@ -282,6 +314,12 @@ export async function cancelDownload(id: string) {
   await forget(id);
 }
 
+const rememberWho = async (key: string | null) => {
+  await load();
+  if (JSON.stringify(records.last) !== (key ?? undefined))
+    await change((r) => ({ ...r, last: key ? JSON.parse(key) : undefined }));
+};
+
 /**
  * Mounted once while someone is signed in: every 5 s while this device waits for downloads, it reads them, brings
  * the ready ones onto the device, and sends the offline play-state queue.
@@ -289,15 +327,21 @@ export async function cancelDownload(id: string) {
 export function DownloadRunner() {
   const { me, status } = useSession();
   const r = useRecords();
+  const who = useWho();
+  // Only this profile's: another one's may be a title this one may not fetch.
   const waiting = Object.entries(r.asked)
-    .filter(([id, a]) => r.saved[id]?.state !== "saved" && !a.paused && !a.error)
+    .filter(([id, a]) => ours(a, serverBase(), who) && r.saved[id]?.state !== "saved" && !a.paused && !a.error)
     .map(([id]) => id);
-  const personId = status === "ready" ? (me?.person.id ?? null) : null;
+  // One string per profile, so the effects below start again only when it changes.
+  const whoKey = status === "ready" && me ? JSON.stringify(whoOf(me)) : null;
+  useEffect(() => {
+    if (status === "ready") void rememberWho(whoKey);
+  }, [status, whoKey]);
   // Plays made offline go out when the person is in, when the device is online again and every minute until the
   // queue is empty (an entry that failed waits its own backoff, packages/account/outbox.ts).
   useEffect(() => {
-    if (!personId) return;
-    const send = () => void syncPlays(personId).catch(() => {});
+    if (!whoKey) return;
+    const send = () => void syncPlays(JSON.parse(whoKey)).catch(() => {});
     send();
     globalThis.addEventListener?.("online", send);
     const timer = setInterval(send, 60_000);
@@ -305,11 +349,11 @@ export function DownloadRunner() {
       globalThis.removeEventListener?.("online", send);
       clearInterval(timer);
     };
-  }, [personId]);
+  }, [whoKey]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: restarts when the waiting set changes
   useEffect(() => {
-    if (!personId) return;
-    if (!waiting.length) return;
+    if (!whoKey || !waiting.length) return;
+    const who = JSON.parse(whoKey) as Who;
     let stop = false;
     const tick = async () => {
       const list = await call(api().GET("/api/v1/downloads")).catch(() => null);
@@ -320,13 +364,13 @@ export function DownloadRunner() {
       }));
       for (const d of list.items) {
         const asked = records.asked[d.id];
-        if (asked && !asked.paused && !asked.error && d.state === "ready" && records.saved[d.id]?.state !== "saved")
-          void bring(d, asked, personId);
+        if (asked && waiting.includes(d.id) && !asked.paused && !asked.error && d.state === "ready")
+          void bring(d, asked, who);
       }
       // Asked here, not saved, and the server no longer has it (pruned after 7 days, removed elsewhere): failed.
       const there = new Set(list.items.map((d) => d.id));
       for (const id of waiting)
-        if (!there.has(id) && !busy.has(id) && records.asked[id]?.personId === personId)
+        if (!there.has(id) && !busy.has(id) && records.asked[id]?.personId === who.personId)
           await setAsked(id, { error: "download.not-found" });
     };
     void tick();
@@ -335,7 +379,7 @@ export function DownloadRunner() {
       stop = true;
       clearInterval(timer);
     };
-  }, [personId, waiting.join(",")]);
+  }, [whoKey, waiting.join(",")]);
   return null;
 }
 
@@ -367,7 +411,7 @@ export const mayDownload = (me: ReturnType<typeof useSession>["me"]) =>
 /** Asks the server for the offer's downloads and records them on this device, so the runner brings them here. */
 export async function askDownload(
   p: DownloadOffer,
-  personId: string,
+  who: Who,
   pick: { preset: Preset; audio: string[]; subtitles: string[] },
 ) {
   const r = await call(
@@ -395,7 +439,8 @@ export async function askDownload(
             poster: p.poster,
             preset: pick.preset,
             server: serverBase(),
-            personId,
+            personId: who.personId,
+            profileId: who.profileId,
           },
         ]),
       ),
@@ -443,11 +488,11 @@ export function DownloadSheet({ offer: p, onClose }: { offer: DownloadOffer; onC
   const [sending, setSending] = useState(false);
   const toggle = (list: string[], l: string, on: boolean) => (on ? [...list, l] : list.filter((x) => x !== l));
   const send = async () => {
-    if (!preset) return;
+    if (!preset || !me) return;
     setSending(true);
     setError(null);
     try {
-      await askDownload(p, me?.person.id ?? "", { preset, audio, subtitles: subs });
+      await askDownload(p, whoOf(me), { preset, audio, subtitles: subs });
       onClose();
     } catch (e) {
       setError(t(errorKey(e)));

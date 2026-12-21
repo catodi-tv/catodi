@@ -67,7 +67,7 @@ check), `oauth.ts` (clients, consents and codes in memory, grants, refresh rotat
   `agent_connections`, listing, revocation and `mcp.prune` work unchanged. New columns: `client_id`, `access_until`,
   `refresh_hash`, `refresh_prev_hash`, `refreshed_at`. For a grant the token check compares `access_until`, not
   `expires_at`.
-- New table `oauth_client` (auth spec §19). `mcp.prune` also drops registered clients nobody uses.
+- New table `oauth_client` (auth spec §19). `mcp.prune` also drops clients nobody uses.
 - The `401` of `/mcp` gains `resource_metadata` in `WWW-Authenticate`.
 - The server mounts `/.well-known/oauth-protected-resource[/mcp]`, `/.well-known/oauth-authorization-server`,
   `/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke` outside `/api/v1` (they are standard
@@ -149,8 +149,8 @@ run: async (input, ctx) => {
   next `GET` as `result`, then deleted.
 
 Tools on tiers in M1: `agent_connections` (revoking someone else's token or the calling token: 1), `user_access`
-(to or from admin: 2; disabling: 1; your own access: `access.self`), `user_manage` (delete, a proxy e-mail on an
-admin: 2; someone else's device: 1), `user_recovery_link` (2, link to the approver only), `invites` (a manager
+(to or from admin, up to manager: 2; disabling: 1; your own access: `access.self`), `user_manage` (delete, a new
+admin or manager, a new e-mail of any kind on one: 2; someone else's device: 1), `user_recovery_link` (2, link to the approver only), `invites` (a manager
 invite: 2, link to the approver only), `library_manage` (delete: 1), `settings_update` (`settings.needsApproval`
 keys: 2), `secret_set` (`clear`: 2). Every tool that writes passes `ctx.agent` as the actor, so the activity log
 shows the token's name.

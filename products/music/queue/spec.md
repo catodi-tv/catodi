@@ -47,7 +47,8 @@ on revocation. Events are thin; the app refetches `GET /api/v1/music/queue`.
   identity that grows in arrival order, so a listen that arrives late (offline, from the outbox) is still past the
   scrobbler's cursor and is scrobbled with its own start time.
 - **Sweep, every 30 s.** Quiet devices leave presence; an active device that left while playing is paused where it
-  was (and stays active); one whose session was revoked is active no more.
+  was (and stays active); one whose session was revoked is active no more. Both are checked again under the row lock, so
+  a device that takes over meanwhile keeps playing.
 - A profile's queue goes with the profile, a person's queues and listens with the person (cascade). Migration
   `0017_queue-per-profile` gave each existing queue to its person's first profile. Memory holds only presence: a restart loses nothing else.
 

@@ -67,6 +67,10 @@ export type CastEvents = {
    * (an `ApiError`: the server did not give the cast URL, MUSIC-29, so the speaker is not to blame).
    */
   onFailed?(e?: unknown): void;
+  /** The sleep timer ends with `q`'s current track: the speaker is given no next one (asked at each hand-over). */
+  stopsHere?(q: Queue<Track>): boolean;
+  /** That track ended and the speaker stopped. */
+  onStopped?(): void;
 };
 export type Settled = "shown" | "failed" | "replaced" | "dropped";
 /** Past this after the command answered, an unconfirmed tap is a failure ("{room} did not answer"). */
@@ -282,7 +286,7 @@ export function startCast(lan: Lan, deps: CastDeps, ev: CastEvents, from?: CastF
   /** The track after the current one goes to the renderer, so it can start it without a gap. */
   async function queueNext() {
     if (!queue || !gapless()) return;
-    const n = nextIndex(queue, false);
+    const n = ev.stopsHere?.(queue) ? null : nextIndex(queue, false);
     // Already handed over (the advance below, then the player's follow): no second cast URL, no second SetNext.
     if (n !== null && n !== queue.at && next?.itemId === queue.items[n]?.key) return;
     next = n === null || n === queue.at ? null : await meta(queue, n);
@@ -310,6 +314,7 @@ export function startCast(lan: Lan, deps: CastDeps, ev: CastEvents, from?: CastF
     // It waits at its start (as on this device), not where a transcode's stream began: Play loads it from 0.
     parked = 0;
     const q = queue;
+    if (q && ev.stopsHere?.(q)) return ev.onStopped?.();
     if (!q || gapless()) return;
     const n = nextIndex(q, true);
     if (n === null) return;
@@ -508,6 +513,17 @@ export function startCast(lan: Lan, deps: CastDeps, ev: CastEvents, from?: CastF
       for (const id of [...waits.keys()]) settle(id, "dropped");
       gen++;
       loads++;
+    },
+    /**
+     * The person went (a sign-out, another profile): the speaker stops if it still holds an item of this cast; one
+     * that plays something else by now is left alone.
+     */
+    async leave(): Promise<void> {
+      this.detach();
+      // One command already running finishes first, so the Stop comes after it.
+      await chain;
+      const s = await r.read().catch(() => null);
+      if (s && holding(s) && queue?.items.some((i) => i.key === s.itemId)) await r.stop().catch(() => {});
     },
     /** Stops the speaker and answers where it was, for this device to carry on from. */
     async takeBack(): Promise<{ itemKey: string | null; positionMs: number; playing: boolean }> {

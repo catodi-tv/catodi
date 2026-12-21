@@ -14,10 +14,11 @@ import {
   type TopOf,
   type TrackFact,
   type TrackQuery,
+  type Viewer,
 } from "./sources.ts";
 
 const ids = (xs: readonly string[]) => sql`${sql.param([...xs])}::text[]`;
-/** Whole-library reads go in pages of this many tracks (keyset on the primary key). */
+/** Whole-library reads go in pages of this many tracks. */
 export const FACT_PAGE = 2000;
 
 /**
@@ -119,26 +120,66 @@ export function librarySources(
   db: Db,
   q: LibraryQueries,
   librariesOf: (personId: string) => Promise<string[] | null>,
-): MusicSources {
+): MusicSources & { forget(): void } {
   const rows = async <T>(query: ReturnType<typeof sql>) => [...(await db.db.execute(query))] as T[];
   const byKind = { track: q.tracksByIds, album: q.albumsByIds, artist: q.artistsByIds } as const;
+
+  /**
+   * The facts of every track read so far, one copy for everyone; `forget` drops them when the scan changed some. An
+   * album's tracks repeat its name, artists and genres: `values` keeps one of each, which cuts the memory to a fifth.
+   * shortcut: music.enrich writes `releaseGroupMbid` without dropping them, forget there once a whole read uses it.
+   */
+  const empty = () => ({ facts: new Map<string, TrackFact>(), values: new Map<string, unknown>() });
+  let kept = empty();
+  const shared = (t: TrackFact, values: Map<string, unknown>) => {
+    for (const [k, v] of Object.entries(t)) {
+      if (k === "id" || k === "title" || (typeof v !== "string" && !Array.isArray(v))) continue;
+      const key = JSON.stringify(v); // strings too: an album called "[]" is not an empty list
+      if (!values.has(key)) values.set(key, v);
+      Object.assign(t, { [k]: values.get(key) });
+    }
+    return t;
+  };
+  let reading: Promise<unknown> = Promise.resolve();
+  async function presentIds(who?: Pick<Viewer, "personId">) {
+    const libs = who ? await librariesOf(who.personId) : null;
+    const [r] = await rows<{ ids: string[] | null }>(sql`select array_agg(t.id order by t.id) as ids
+      from track t join media_file f on f.id = t.file_id where f.missing_since is null and f.trashed_at is null
+      ${libs ? sql`and f.library_id = any(${ids(libs)})` : sql``}`);
+    return r?.ids ?? [];
+  }
+  /** The kept facts, those of `want` it lacks read first: one reader at a time, so visits at once share one read. */
+  function factsOf(want: readonly string[]): Promise<Map<string, TrackFact>> {
+    const read = reading.then(async () => {
+      // This copy, also when `forget` comes meanwhile: what was read before a change never lands in the new one.
+      const { facts: into, values } = kept;
+      const lacking = want.filter((id) => !into.has(id));
+      for (let i = 0; i < lacking.length; i += FACT_PAGE)
+        for (const t of await rows<TrackFact>(sql`${factCols} and t.id = any(${ids(lacking.slice(i, i + FACT_PAGE))})`))
+          into.set(t.id, shared(t, values));
+      return into;
+    });
+    reading = read.catch(() => {});
+    return read;
+  }
+
   return {
+    forget() {
+      kept = empty();
+    },
+
     async tracks(only, who) {
-      const w = [factCols];
-      const libs = who ? await librariesOf(who.personId) : null;
-      if (libs) w.push(sql`f.library_id = any(${ids(libs)})`);
-      if (only)
-        return rows<TrackFact>(sql`${sql.join([...w, sql`t.id = any(${ids(only)})`], sql` and `)} order by t.id`);
-      // Every track (radio, smart playlists): in pages, so no one statement reads the whole library at once.
-      const out: TrackFact[] = [];
-      for (let after = ""; ; ) {
-        const page = await rows<TrackFact>(
-          sql`${sql.join([...w, sql`t.id > ${after}`], sql` and `)} order by t.id limit ${FACT_PAGE}`,
-        );
-        out.push(...page);
-        if (page.length < FACT_PAGE) return out;
-        after = (page.at(-1) as TrackFact).id;
+      if (only) {
+        const w = [factCols, sql`t.id = any(${ids(only)})`];
+        const libs = who ? await librariesOf(who.personId) : null;
+        if (libs) w.push(sql`f.library_id = any(${ids(libs)})`);
+        return rows<TrackFact>(sql`${sql.join(w, sql` and `)} order by t.id`);
       }
+      // Every track (radio, smart playlists): which ones exist and may be seen is asked each time, only what they are
+      // is kept.
+      const present = await presentIds(who);
+      const known = await factsOf(present);
+      return present.flatMap((id) => known.get(id) ?? []);
     },
 
     async find(q, who) {

@@ -8,6 +8,7 @@ import {
   linkSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -587,8 +588,9 @@ test("trash moves the file and its sidecars into .catodi-trash and keeps the row
   await scanner.run(l.id);
   const r = await rows(l.id);
   await scanner.trash(r["trash/M/m.mkv"]?.id ?? "", "us_x");
-  expect(existsSync(join(root, "trash/.catodi-trash/M/m.mkv"))).toBe(true);
-  expect(existsSync(join(root, "trash/.catodi-trash/M/m.ita.srt"))).toBe(true);
+  const dir = `trash/.catodi-trash/${r["trash/M/m.mkv"]?.id}/M`;
+  expect(existsSync(join(root, dir, "m.mkv"))).toBe(true);
+  expect(existsSync(join(root, dir, "m.ita.srt"))).toBe(true);
   expect(existsSync(join(root, "trash/M/m.mkv"))).toBe(false);
   expect((await rows(l.id))["trash/M/m.mkv"]?.trashedAt?.getTime()).toBe(clock);
   expect(await scanner.version(r["trash/M/m.mkv"]?.id ?? "")).toBeUndefined();
@@ -650,7 +652,7 @@ test("restore puts a trashed file and its sidecar back under the same ID and ite
 
   put("rest/F/f.mkv", "someone else");
   expect(await code(scanner.restore(id, "us_x"))).toBe("files.restore-conflict");
-  expect(existsSync(join(root, "rest/.catodi-trash/F/f.mkv"))).toBe(true);
+  expect(existsSync(join(root, `rest/.catodi-trash/${id}/F/f.mkv`))).toBe(true);
   await scanner.run(l.id); // the newcomer takes the path as a new row while the old one waits in the trash
   unlinkSync(join(root, "rest/F/f.mkv"));
   await scanner.run(l.id);
@@ -679,11 +681,11 @@ test("the purge job deletes only files trashed over 30 days ago, and at once tho
   clock += 20 * 24 * 3600_000;
   await scanner.trash(newId ?? "", "us_x");
   await scanner.trash(goneId ?? "", "us_x");
-  unlinkSync(join(root, "purge/.catodi-trash/gone.mkv"));
+  unlinkSync(join(root, `purge/.catodi-trash/${goneId}/gone.mkv`));
   clock += 10 * 24 * 3600_000 + 1;
   expect((await scanner.purgeExpired()).purged).toBeGreaterThanOrEqual(2); // earlier tests' trash is due too
-  expect(existsSync(join(root, "purge/.catodi-trash/old.mkv"))).toBe(false);
-  expect(existsSync(join(root, "purge/.catodi-trash/new.mkv"))).toBe(true);
+  expect(existsSync(join(root, `purge/.catodi-trash/${oldId}/old.mkv`))).toBe(false);
+  expect(existsSync(join(root, `purge/.catodi-trash/${newId}/new.mkv`))).toBe(true);
   expect(Object.keys(await rows(l.id))).toEqual(["purge/new.mkv"]);
   const purged = recorded.filter((a) => a.kind === "file.purged").map((a) => a.subject);
   expect(purged).toContain(oldId);
@@ -691,7 +693,7 @@ test("the purge job deletes only files trashed over 30 days ago, and at once tho
   expect(purged).not.toContain(newId);
   // A person may purge earlier; only trashed files can be purged.
   await scanner.purge(newId ?? "", "us_x");
-  expect(existsSync(join(root, "purge/.catodi-trash/new.mkv"))).toBe(false);
+  expect(existsSync(join(root, `purge/.catodi-trash/${newId}/new.mkv`))).toBe(false);
   expect(await code(scanner.purge(newId ?? "", "us_x"))).toBe("files.file-not-found");
 });
 
@@ -712,8 +714,52 @@ test("the purge job leaves the trash of an unmounted or emptied folder alone", a
   renameSync(join(tmp, "unmounted-away"), join(root, "unmounted"));
   expect((await rows(l.id))["unmounted/a.mkv"]?.trashedAt).toBeTruthy();
   await scanner.purgeExpired();
-  expect(existsSync(join(root, "unmounted/.catodi-trash/a.mkv"))).toBe(false);
+  expect(existsSync(join(root, `unmounted/.catodi-trash/${id}/a.mkv`))).toBe(false);
   expect((await rows(l.id))["unmounted/a.mkv"]).toBeUndefined();
+});
+
+/** Writes `m.mkv` and its sidecar with this body, scans and trashes them; returns its ID. */
+async function trashAs(l: { id: string }, dir: string, body: string) {
+  put(`${dir}/m.mkv`, body);
+  put(`${dir}/m.ita.srt`, `${body} sub`);
+  await scanner.run(l.id);
+  const mine = await db.db.select().from(schema.mediaFile).where(eq(schema.mediaFile.libraryId, l.id));
+  const id = mine.find((r) => !r.trashedAt)?.id ?? "";
+  await scanner.trash(id, "us_x");
+  clock += 1000;
+  return id;
+}
+const read = (rel: string) => readFileSync(join(root, rel), "utf8");
+
+test("two files trashed from the same path each come back as themselves", async () => {
+  const l = await lib(["twice"]);
+  const a = await trashAs(l, "twice", "first");
+  const b = await trashAs(l, "twice", "second one");
+  await scanner.restore(a, "us_x");
+  expect([read("twice/m.mkv"), read("twice/m.ita.srt")]).toEqual(["first", "first sub"]);
+  await scanner.trash(a, "us_x");
+  await scanner.purge(a, "us_x");
+  await scanner.restore(b, "us_x");
+  expect([read("twice/m.mkv"), read("twice/m.ita.srt")]).toEqual(["second one", "second one sub"]);
+});
+
+test("files trashed by 1.0.0 (no ID folder): the last one trashed from a path owns what lies there", async () => {
+  const l = await lib(["legacy"]);
+  const a = await trashAs(l, "legacy", "first");
+  const b = await trashAs(l, "legacy", "second one");
+  // As 1.0.0 left it: b's copies overwrote a's.
+  const trash = join(root, "legacy/.catodi-trash");
+  for (const f of ["m.mkv", "m.ita.srt"]) renameSync(join(trash, b, f), join(trash, f));
+  for (const id of [a, b]) rmSync(join(trash, id), { recursive: true });
+  // A file trashed since from the same path changes nothing about that.
+  const c = await trashAs(l, "legacy", "third, by now");
+  expect(await code(scanner.restore(a, "us_x"))).toBe("files.file-not-found");
+  await scanner.purge(a, "us_x");
+  await scanner.restore(b, "us_x");
+  expect([read("legacy/m.mkv"), read("legacy/m.ita.srt")]).toEqual(["second one", "second one sub"]);
+  await scanner.trash(b, "us_x");
+  await scanner.restore(c, "us_x");
+  expect(read("legacy/m.mkv")).toBe("third, by now");
 });
 
 test("health counts missing, failed probes, duplicates and trash; a missing folder comes back on remount", async () => {
@@ -824,4 +870,73 @@ test("folder rescans and move pairs (arr signals): only the folder is touched, a
   // Outside every library: nothing is queued.
   expect(await scanner.rescanFolder(join(tmp, "elsewhere"))).toBeNull();
   expect(await scanner.rescanFolder(join(root, "sig/../../x"))).toBeNull();
+});
+
+test("unplaced reads only the files it returns, the oldest first, however many wait (a first scan of 66,000)", async () => {
+  const l = await lib(["backlog"]);
+  await pg.unsafe(`insert into "${name}".media_file
+    (id, library_id, path, size, mtime, dev, inode, fp_quick, added_at, seen_at)
+    select 'mf_many' || i, '${l.id}', '${root}/backlog/' || i || '.mkv', 1, now(), 1, i::text, 'many' || i,
+      now() - i * interval '1 second', now() from generate_series(1, 66000) i`);
+  await pg.unsafe(`insert into "${name}".media_stream (file_id, index, kind, codec)
+    values ('mf_many66000', 0, 'video', 'h264'), ('mf_many65999', 0, 'video', 'hevc'), ('mf_many65999', 1, 'audio', 'aac')`);
+  const got = await scanner.unplaced(l.id, 2);
+  expect(got.map((v) => [v.path, v.streams.map((s) => s.codec)])).toEqual([
+    ["66000.mkv", ["h264"]],
+    ["65999.mkv", ["hevc", "aac"]],
+  ]);
+  await files.remove(l.id, "system");
+});
+
+test("a folder that moves to another library keeps its files' IDs: identical files, changed ones, not yet missing", async () => {
+  for (const missing of [true, false]) {
+    const dir = `handed-${missing}`;
+    const a = await lib([`${dir}/a`]);
+    const b = await lib([`${dir}/b`]);
+    put(`${dir}/a/stays.mkv`, "stays");
+    put(`${dir}/a/x/1.mkv`, "the very same bytes");
+    put(`${dir}/a/x/2.mkv`, "the very same bytes");
+    put(`${dir}/a/x/3.mkv`, "before");
+    await scanner.run(a.id);
+    const before = await rows(a.id);
+    await db.db.update(schema.mediaFile).set({ probedAt: new Date(clock), container: "matroska" });
+    // The admin hands the folder over; `a` may or may not be scanned before `b`.
+    await db.db.delete(schema.libraryPath).where(eq(schema.libraryPath.libraryId, a.id));
+    if (missing) await scanner.run(a.id);
+    await db.db.insert(schema.libraryPath).values({ path: join(root, dir, "a/x"), libraryId: b.id });
+    put(`${dir}/a/x/3.mkv`, "after, longer");
+    put(`${dir}/a/x/0.mkv`, "the very same bytes"); // walked first, same bytes: must not take 1's or 2's row
+
+    expect(await scanner.run(b.id)).toMatchObject({ files: 4, added: 1, moved: 3 });
+    const after = await rows(b.id);
+    for (const f of ["1", "2", "3"]) expect(after[`${dir}/a/x/${f}.mkv`]?.id).toBe(before[`${dir}/a/x/${f}.mkv`]?.id);
+    expect(after[`${dir}/a/x/1.mkv`]?.container).toBe("matroska");
+    expect(after[`${dir}/a/x/3.mkv`]).toMatchObject({ probedAt: null, container: null, missingSince: null });
+  }
+});
+
+test("a folder the scan cannot look into keeps its files' sidecar subtitles", async () => {
+  const l = await lib(["subs-off/a", "subs-off/b"]);
+  put("subs-off/a/x.mkv", "x");
+  put("subs-off/a/x.ita.srt", "1");
+  put("subs-off/b/y.mkv", "y");
+  put("subs-off/b/Subs/y.ger.srt", "1");
+  await scanner.run(l.id);
+  const sidecars = async () =>
+    (await scanner.unplaced(l.id, 10)).flatMap((v) => v.streams.map((s) => s.sidecar)).toSorted();
+  expect(await sidecars()).toEqual(["Subs/y.ger.srt", "x.ita.srt"]);
+  // One folder unmounted, and the other's Subs unreadable (by injection: root ignores chmod).
+  renameSync(join(root, "subs-off/a"), join(tmp, "subs-away"));
+  mkdirSync(join(root, "subs-off/a"));
+  const { readdir } = fsp;
+  const rd = spyOn(fsp, "readdir").mockImplementation(((p: string, o: never) =>
+    p === join(root, "subs-off/b/Subs")
+      ? Promise.reject(Object.assign(new Error("EACCES"), { code: "EACCES" }))
+      : readdir(p, o)) as never);
+  try {
+    expect(await code(scanner.run(l.id))).toBe("files.folder-unavailable");
+  } finally {
+    rd.mockRestore();
+  }
+  expect(await sidecars()).toEqual(["Subs/y.ger.srt", "x.ita.srt"]);
 });

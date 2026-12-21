@@ -5,7 +5,7 @@ import { auditModule } from "@catodi/audit";
 import { backupModule } from "@catodi/backup";
 import { MCP_EXEMPT, system } from "@catodi/contract";
 import { filesModule } from "@catodi/files";
-import { identityModule, notePeer, peerOf } from "@catodi/identity";
+import { identityModule, limitBodies } from "@catodi/identity";
 import { type Jobs, jobsModule } from "@catodi/jobs";
 import {
   boot,
@@ -33,7 +33,6 @@ import { type Settings, serverName, settingsModule } from "@catodi/settings";
 import { shareModule } from "@catodi/share";
 import { tokenboxModule } from "@catodi/tokenbox";
 import { OpenAPIHono, z } from "@hono/zod-openapi";
-import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
@@ -50,8 +49,6 @@ export const PRODUCT: Product = { name: "Catodi Music", appScheme: "catodi-music
 export const MUSIC_DATABASE_URL = "postgres://postgres@postgres/catodi-music";
 /** Bun.serve drops a request silent for 10 s by default; the event stream's keep-alive comes every 25 s. */
 export const MAX_IDLE_S = 30;
-/** Every body is parsed in memory here; nothing uploads large files to Music. */
-const BODY_BYTES = 128 * 1024 * 1024;
 
 export type App = OpenAPIHono;
 
@@ -175,20 +172,7 @@ export async function buildApp(opts: { env: Record<string, string | undefined>; 
     await next();
     noteRoute(raw, routePath(c));
   });
-  const limit = bodyLimit({
-    maxSize: BODY_BYTES,
-    onError: () => {
-      throw new Problem(kernelErrors.bodyTooLarge);
-    },
-  });
-  // A chunked body is read into a new Request; the TCP peer noted on the old one goes with it (servers/catodi, W5.6).
-  app.use("*", (c, next) => {
-    const first = c.req.raw;
-    return limit(c, () => {
-      if (c.req.raw !== first) notePeer(c.req.raw, peerOf(first));
-      return next();
-    });
-  });
+  app.use("*", limitBodies());
   // Hello is open to every origin, without credentials.
   for (const path of [system.health.path, system.hello.path]) app.use(path, cors());
   // Hono's body validator throws a 400 HTTPException for a body that is not JSON: invalid input, not a server error.

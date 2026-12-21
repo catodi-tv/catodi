@@ -75,6 +75,14 @@ table, not a `track_memory` column: a row there already means "the person chose 
 `PUT /api/v1/me/titles/{ti}/version` (`pickVersion`; null deletes it), read by video.screens (`pickedVersion`) as the
 title screen's `defaults.versionId`; the clients send it as `versionId`. A guest has none.
 
+## Merged titles
+
+When a title merges into another (match spec "Identify and fix"), `state/move.ts` moves every profile's rows to the
+surviving title and its items. Where a profile has a watch state on both items, the newer one gives the position,
+file, tracks and `hidden`; it is watched if either was, with the higher play count and the later finish. History moves
+as it is, and an open playback session goes on saving to the surviving item. The surviving title's own track memory and version pick win. A list entry keeps its place; a list that
+already holds the surviving title (or its subject) loses the old entry. An extra's state is left behind.
+
 ## Routes
 
 | Route | Does |

@@ -38,6 +38,7 @@ const client = (token?: string) =>
     fetch: async (req) => app.fetch(req),
     ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
   });
+let admin = client();
 const phone = { name: "Anna's phone", platform: "ios", appVersion: "0.1.0" } as const;
 const tv = { name: "Living room TV", platform: "webos", appVersion: "0.1.0" } as const;
 
@@ -65,7 +66,7 @@ test("fresh database → setup link → admin; invite → person; device code ap
     },
   });
   expect(setup.response.status).toBe(200);
-  const admin = client(setup.data?.token);
+  admin = client(setup.data?.token);
   expect((await admin.GET("/api/v1/me")).data?.role).toBe("admin");
   expect((await admin.GET("/api/v1/libraries")).data?.items.map((l) => l.name)).toEqual(["Film"]);
 
@@ -100,3 +101,16 @@ test("fresh database → setup link → admin; invite → person; device code ap
   const devices = (await bruno.GET("/api/v1/me/devices")).data?.items.map((d) => d.name);
   expect(devices).toContain("Living room TV");
 });
+
+test("a library the admin removes takes its titles off everyone's screens at once, not at the next daily job", async () => {
+  const shown = async () =>
+    Number((await pg.unsafe(`select count(*) from "${schema}".title where available`))[0]?.count);
+  const until = async (n: number) => {
+    for (let i = 0; i < 100 && (await shown()) !== n; i++) await Bun.sleep(100);
+    expect(await shown()).toBe(n);
+  };
+  await until(1); // the setup's library is scanned and placed
+  const [l] = (await admin.GET("/api/v1/libraries")).data?.items ?? [];
+  await admin.DELETE("/api/v1/libraries/{lb}", { params: { path: { lb: l?.id ?? "" } } });
+  await until(0);
+}, 25_000);

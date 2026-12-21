@@ -5,7 +5,6 @@ import {
   type CastRead,
   type CastState,
   castFrom,
-  castStatus,
   handOverCast,
   playingNow,
   reduce,
@@ -49,7 +48,7 @@ test("bug 1: play while casting goes play → spinner → pause, never flips ahe
   step({ type: "read", read: read({ transport: "paused", at: 250 }) }); // begun before the answer
   step({ type: "read", read: read({ transport: "transitioning", at: 900 }) }); // a later blip
   expect(shown).toEqual(["play", "spinner", "pause"]);
-  expect(castStatus(s)).toBe("playing");
+  expect(s.playing).toBe(true);
 });
 
 test("pause: pause → spinner → play, and a read that still plays does not end the wait", () => {
@@ -59,7 +58,7 @@ test("pause: pause → spinner → play, and a read that still plays does not en
   expect(glyph(s)).toBe("spinner");
   s = reduce(s, { type: "read", read: read({ transport: "paused", at: 40 }) });
   expect(glyph(s)).toBe("play");
-  expect(castStatus(s)).toBe("paused");
+  expect([s.playing, s.pending]).toEqual([false, null]);
 });
 
 test("a refused or unconfirmed tap shows the speaker's real state again", () => {
@@ -105,12 +104,12 @@ test("a hand-over to a speaker waits for its item in the state it had here: paus
   expect([glyph(s), s.playing, s.positionMs]).toEqual(["spinner", false, 33_000]);
   // After SetAVTransportURI without Play the speaker is STOPPED on our item: that is the paused state.
   s = reduce(s, { type: "read", read: read({ transport: "stopped", itemKey: "a", at: 20 }) });
-  expect(castStatus(s)).toBe("paused");
+  expect([s.playing, s.pending]).toEqual([false, null]);
   let p = handOverCast({ itemKey: "a", positionMs: 33_000, playing: true }, 10);
   p = reduce(p, { type: "read", read: read({ transport: "stopped", itemKey: "a", at: 20 }) });
   expect(glyph(p)).toBe("spinner");
   p = reduce(p, { type: "read", read: read({ transport: "playing", itemKey: "a", at: 30 }) });
-  expect(castStatus(p)).toBe("playing");
+  expect(p.playing).toBe(true);
 });
 
 test("shows: play once it plays, not while it transitions; a seek within 2.5 s", () => {

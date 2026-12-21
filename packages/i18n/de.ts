@@ -236,7 +236,8 @@ export const de: Strings = {
   proxyIntro:
     "Wenn sich dein Haushalt schon über einen Reverse Proxy anmeldet (Authelia, Authentik, oauth2-proxy), kann Catodi ihm vertrauen.",
   proxyTrusted: "Proxy-Adressen",
-  proxyTrustedHint: "IP-Adressen oder Bereiche, durch Kommas getrennt. Leer schaltet die Proxy-Anmeldung aus.",
+  proxyTrustedHint:
+    "IP-Adressen oder Bereiche, durch Kommas getrennt. Trag deinen Reverse-Proxy auch ohne Proxy-Anmeldung ein: Sonst teilen sich alle dahinter ein Anmeldelimit. Leer schaltet die Proxy-Anmeldung aus.",
   proxyHeader: "Header mit der E-Mail",
   proxyHeaderHint: "Der Header, den dein Proxy nach der Anmeldung setzt.",
   proxySecretSet:
@@ -464,6 +465,8 @@ export const de: Strings = {
   // W3.4: playback sessions
   "playback.unsupported": "Dieses Gerät kann das nicht abspielen.",
   "playback.no-worker": "Dafür braucht es den Transcode-Worker, und er läuft nicht.",
+  "playback.no-space":
+    "Dafür muss umgewandelt werden, und der Datenträger des Servers ist fast voll. Ein Admin muss Platz schaffen.",
   "playback.analysing": "Dieser Titel wird noch analysiert. Versuch es in einer Minute noch einmal.",
   "playback.unreadable":
     "Diese Datei konnte nicht analysiert werden und lässt sich darum nicht abspielen. Den Grund findet ein Admin unter Zustand.",

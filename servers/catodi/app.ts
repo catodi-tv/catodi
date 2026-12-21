@@ -4,7 +4,7 @@ import { auditModule } from "@catodi/audit";
 import { type Backup, backupModule } from "@catodi/backup";
 import { system } from "@catodi/contract";
 import { filesModule } from "@catodi/files";
-import { identityModule, notePeer, peerOf } from "@catodi/identity";
+import { identityModule, limitBodies } from "@catodi/identity";
 import { type Jobs, jobsModule } from "@catodi/jobs";
 import { LONG_POLL_MS, workersModule } from "@catodi/jobs/workers";
 import {
@@ -33,7 +33,6 @@ import { tokenboxModule } from "@catodi/tokenbox";
 import { PROTOCOL } from "@catodi/transcode";
 import { type Lists, listsModule, VIDEO_MODULES } from "@catodi/video";
 import { OpenAPIHono, z } from "@hono/zod-openapi";
-import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
@@ -49,11 +48,10 @@ export const PRODUCT: Product = { name: "Catodi", appScheme: "catodi", port: 778
 export const IDLE_TIMEOUT_S = Math.ceil(LONG_POLL_MS / 1000) + 5;
 /**
  * Bun.serve refuses bodies over 128 MiB by default, yet a remote worker hands in a prepared MP4 of many GiB; the
- * outputs route streams it to a .part file. Bun's cap is lifted to this, and `buildApp` keeps 128 MiB on every other
- * route, since those parse bodies in memory.
+ * outputs route streams it to a .part file. Bun's cap is lifted to this, and `limitBodies` holds every other route,
+ * since those parse bodies in memory.
  */
 export const MAX_BODY_BYTES = 2 ** 40;
-const ROUTE_BODY_BYTES = 128 * 1024 * 1024;
 const OUTPUTS = /^\/api\/v1\/workers\/[^/]+\/jobs\/[^/]+\/attempts\/[^/]+\/outputs\/[^/]+$/;
 
 export type App = OpenAPIHono;
@@ -191,22 +189,7 @@ export async function buildApp(opts: { env: Record<string, string | undefined>; 
     await next();
     noteRoute(raw, routePath(c));
   });
-  const limit = bodyLimit({
-    maxSize: ROUTE_BODY_BYTES,
-    onError: () => {
-      throw new Problem(kernelErrors.bodyTooLarge);
-    },
-  });
-  // A body without Content-Length (chunked) is read into a new Request; the TCP peer noted on the old one goes with it,
-  // or every chunked client would share one throttle key and lose its address (W5.6).
-  app.use("*", (c, next) => {
-    if (OUTPUTS.test(c.req.path)) return next();
-    const first = c.req.raw;
-    return limit(c, () => {
-      if (c.req.raw !== first) notePeer(c.req.raw, peerOf(first));
-      return next();
-    });
-  });
+  app.use("*", limitBodies(OUTPUTS));
   // Open to every origin: packaged tv-web runs from file:// and probes the LAN for servers (architecture §1), then
   // signs in by device code and calls with a bearer token. No credentials are allowed, so no cookie rides along.
   // Registered before boot so it runs ahead of every module's middleware and routes.

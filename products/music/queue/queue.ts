@@ -336,13 +336,13 @@ export function createQueue(deps: QueueDeps) {
         if (!revoked && !(gone && r.playing)) continue;
         const o = await ownerOf(r.personId, r.profileId);
         if (!o) continue;
-        await d.transaction((tx) =>
-          setPlayback(tx, o, {
-            ...settle(r, t),
-            playing: false,
-            activeDeviceId: revoked ? null : active,
-          }),
-        );
+        await d.transaction(async (tx) => {
+          // Read again under the lock: meanwhile another device may have taken over, or this one came back.
+          const row = await lock(tx, o);
+          const back = present.get(r.profileId)?.seen.has(active);
+          if (row.activeDeviceId !== active || (!revoked && (back || !row.playing))) return;
+          await setPlayback(tx, o, { ...settle(row, t), playing: false, activeDeviceId: revoked ? null : active });
+        });
       }
     },
   };

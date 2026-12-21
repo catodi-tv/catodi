@@ -65,7 +65,7 @@ export const mediaFile = pgTable(
     /** A probe that failed for good stores its error code; the file is listed as unreadable. */
     probeError: text("probe_error"),
     missingSince: timestamp("missing_since", { withTimezone: true }),
-    /** In `<library folder>/.catodi-trash/` since then (M4, W4.8): scans, versions and duplicates skip the row. */
+    /** In `<library folder>/.catodi-trash/<mf>/` since then (M4, W4.8): scans, versions and duplicates skip the row. */
     trashedAt: timestamp("trashed_at", { withTimezone: true }),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull(),
     seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),

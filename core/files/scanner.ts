@@ -15,7 +15,7 @@ import type { Events, Tx } from "@catodi/kernel/events";
 import * as lang from "@catodi/lang";
 import * as names from "@catodi/parse-name";
 import { ProbeResult } from "@catodi/transcode";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import { filesErrors, VIDEO } from "./files.ts";
 import { duplicateDecision, idKey, library, libraryPath, mediaChapter, mediaFile, mediaStream } from "./schema.ts";
@@ -136,7 +136,11 @@ const relative = (f: { libraryId: string; path: string }, paths: { libraryId: st
   const folder = folderOf(f, paths);
   return folder ? f.path.slice(folder.length + 1) : basename(f.path);
 };
-const trashOf = (folder: string, p: string) => join(folder, ".catodi-trash", p.slice(folder.length + 1));
+/** The file's own folder in the trash: two files trashed from the same path must not overwrite each other. */
+const trashDir = (folder: string, id: string) => join(folder, ".catodi-trash", id);
+/** What a file whose content changed loses until its next probe. */
+const UNPROBED = { container: null, durationMs: null, bitrateKbps: null, probedAt: null, probeError: null };
+const isThere = async (p: string) => !!(await stat(p).catch(() => null));
 
 /** `fp_quick` (spec.md): SHA-256 of the size as 8 bytes big-endian and up to 1 MiB at the start, middle and end. */
 export async function fpQuick(path: string, size: number): Promise<string> {
@@ -480,11 +484,7 @@ export function createScanner(deps: {
                 dev: v.dev,
                 inode: v.inode,
                 fpQuick: quick,
-                container: null,
-                durationMs: null,
-                bitrateKbps: null,
-                probedAt: null,
-                probeError: null,
+                ...UNPROBED,
                 missingSince: null,
                 seenAt: at(),
               })
@@ -513,39 +513,54 @@ export function createScanner(deps: {
       });
     }
 
-    // Reconcile only after a complete walk: L1 (dev, inode, size), then L2 (fp_quick, size), else a new file.
+    // Reconcile only after a complete walk: the row another library holds at that very path (its folder moved to this
+    // library), then L1 (dev, inode, size), then L2 (fp_quick, size), else a new file.
     const downAt = (p: string) => [...down, ...(found.unreadable ?? []).map((u) => u.path)].some((f) => inside(p, f));
     const gone = rows.filter((r) => !seen.has(r.id) && !downAt(r.path));
-    const byInode = new Map(gone.map((r) => [`${r.dev}:${r.inode}:${r.size}`, r]));
-    const byFp = new Map(gone.map((r) => [`${r.fpQuick}:${r.size}`, r]));
-    // In slices of BATCH: Postgres takes at most 65,534 parameters per statement (a first scan of 70k files).
     const elsewhere: FileRow[] = [];
-    for (let i = 0; i < fresh.length; i += BATCH)
+    // In slices of BATCH: Postgres takes at most 65,534 parameters per statement (a first scan of 70k files).
+    for (let i = 0; i < fresh.length; i += BATCH) {
+      const slice = fresh.slice(i, i + BATCH);
+      const paths = slice.map((f) => f.path);
+      const fps = slice.map((f) => f.fp);
       elsewhere.push(
         ...(await db.db
           .select()
           .from(mediaFile)
           .where(
             and(
-              isNotNull(mediaFile.missingSince),
+              ne(mediaFile.libraryId, libraryId),
               isNull(mediaFile.trashedAt),
-              inArray(
-                mediaFile.fpQuick,
-                fresh.slice(i, i + BATCH).map((f) => f.fp),
+              or(
+                inArray(mediaFile.path, paths),
+                and(isNotNull(mediaFile.missingSince), inArray(mediaFile.fpQuick, fps)),
               ),
             ),
           )),
       );
-    for (const r of elsewhere)
-      if (r.libraryId !== libraryId) byFp.set(`${r.fpQuick}:${r.size}`, byFp.get(`${r.fpQuick}:${r.size}`) ?? r);
+    }
+    const held = new Map(elsewhere.map((r) => [r.path, r]));
+    const byInode = new Map(gone.map((r) => [`${r.dev}:${r.inode}:${r.size}`, r]));
+    // Identical files share a fingerprint: each row goes to one file, this library's rows first (taken from the end).
+    const byFp = Map.groupBy([...elsewhere.filter((r) => r.missingSince), ...gone], (r) => `${r.fpQuick}:${r.size}`);
+    const match = (v: Seen & { fp: string }) => {
+      const sameInode = byInode.get(`${v.dev}:${v.inode}:${v.size}`);
+      if (sameInode && !seen.has(sameInode.id)) return sameInode;
+      const same = byFp.get(`${v.fp}:${v.size}`) ?? [];
+      while (same.length) {
+        const r = same.pop();
+        if (r && !seen.has(r.id)) return r;
+      }
+    };
+    // Held paths first, so a file with the same bytes does not take their row.
+    fresh.sort((a, b) => Number(held.has(b.path)) - Number(held.has(a.path)));
     for (let i = 0; i < fresh.length; i += BATCH) {
       await db.db.transaction(async (tx) => {
         for (const v of fresh.slice(i, i + BATCH)) {
-          const old = byInode.get(`${v.dev}:${v.inode}:${v.size}`) ?? byFp.get(`${v.fp}:${v.size}`);
+          const old = held.get(v.path) ?? match(v);
           if (old) {
-            byInode.delete(`${old.dev}:${old.inode}:${old.size}`);
-            byFp.delete(`${old.fpQuick}:${old.size}`);
             seen.add(old.id);
+            const same = old.fpQuick === v.fp && old.size === v.size;
             await tx
               .update(mediaFile)
               .set({
@@ -556,10 +571,12 @@ export function createScanner(deps: {
                 dev: v.dev,
                 inode: v.inode,
                 fpQuick: v.fp,
+                ...(same ? {} : UNPROBED),
                 missingSince: null,
                 seenAt: at(),
               })
               .where(eq(mediaFile.id, old.id));
+            if (!same) await writeStreams(tx, old.id, { embedded: [] });
             counts.moved++;
             continue;
           }
@@ -592,7 +609,7 @@ export function createScanner(deps: {
           await tx.update(mediaFile).set({ missingSince: at() }).where(eq(mediaFile.id, r.id));
       }
     });
-    await syncSidecars(libraryId, found, scope ? inScope : () => true);
+    await syncSidecars(libraryId, found, scope ? inScope : () => true, downAt);
     const unprobed = await db.db
       .select({ id: mediaFile.id, path: mediaFile.path })
       .from(mediaFile)
@@ -632,14 +649,19 @@ export function createScanner(deps: {
     return result;
   }
 
-  /** Rewrites the sidecar rows of every file whose set of sidecar paths changed. */
-  async function syncSidecars(libraryId: string, found: Found, inScope: (path: string) => boolean) {
+  /** Rewrites the sidecar rows of every file whose set of sidecar paths changed; what lies `downAt` (not looked into) keeps them. */
+  async function syncSidecars(
+    libraryId: string,
+    found: Found,
+    inScope: (path: string) => boolean,
+    downAt: (path: string) => boolean,
+  ) {
     const present = (
       await db.db
         .select({ id: mediaFile.id, path: mediaFile.path })
         .from(mediaFile)
         .where(and(eq(mediaFile.libraryId, libraryId), isNull(mediaFile.missingSince), isNull(mediaFile.trashedAt)))
-    ).filter((f) => inScope(f.path));
+    ).filter((f) => inScope(f.path) && !downAt(f.path));
     const idOf = new Map(present.map((f) => [f.path, f.id]));
     const want = new Map<string, SidecarMatch[]>(present.map((f) => [f.id, []]));
     for (const m of matchSidecars(
@@ -659,6 +681,7 @@ export function createScanner(deps: {
         have.set(r.fileId, [...(have.get(r.fileId) ?? []), r.path ?? ""]);
     const changed = [...want].filter(
       ([id, ms]) =>
+        !(have.get(id) ?? []).some(downAt) &&
         ms
           .map((m) => m.path)
           .sort()
@@ -768,12 +791,15 @@ export function createScanner(deps: {
 
   // --- Versions -------------------------------------------------------------------------------------------------
 
-  async function versions(where: ReturnType<typeof eq>): Promise<Version[]> {
-    const files = await db.db
+  /** By path; with `oldest`, only that many, the oldest first. */
+  async function versions(where: SQL | undefined, oldest?: number): Promise<Version[]> {
+    const q = db.db
       .select()
       .from(mediaFile)
-      .where(and(where, isNull(mediaFile.trashedAt)))
-      .orderBy(asc(mediaFile.path));
+      .where(and(where, isNull(mediaFile.trashedAt)));
+    const files = await (oldest === undefined
+      ? q.orderBy(asc(mediaFile.path))
+      : q.orderBy(asc(mediaFile.addedAt), asc(mediaFile.id)).limit(oldest));
     if (!files.length) return [];
     const ids = files.map((f) => f.id);
     const [streams, paths] = await Promise.all([
@@ -785,13 +811,9 @@ export function createScanner(deps: {
       db.db
         .select()
         .from(libraryPath)
-        .where(
-          inArray(
-            libraryPath.libraryId,
-            files.map((f) => f.libraryId),
-          ),
-        ),
+        .where(inArray(libraryPath.libraryId, [...new Set(files.map((f) => f.libraryId))])),
     ]);
+    const streamsOf = Map.groupBy(streams, (s) => s.fileId);
     return files.map((f) => {
       const folder = folderOf(f, paths);
       return {
@@ -805,32 +827,30 @@ export function createScanner(deps: {
         durationMs: f.durationMs,
         bitrateKbps: f.bitrateKbps,
         edition: f.edition,
-        streams: streams
-          .filter((s) => s.fileId === f.id)
-          .map((s) => ({
-            index: s.index,
-            kind: s.kind,
-            codec: s.codec,
-            language: s.language,
-            title: s.title,
-            default: s.isDefault,
-            forced: s.forced || (s.kind === "subtitle" && FORCED.test(s.title ?? "")),
-            hearingImpaired: s.hearingImpaired,
-            channels: s.channels,
-            width: s.width,
-            height: s.height,
-            hdr: s.hdr,
-            dvProfile: s.dvProfile,
-            dvCompat: s.dvCompat,
-            codecTag: s.codecTag,
-            bitDepth: s.bitDepth,
-            profile: s.profile,
-            level: s.level,
-            interlaced: s.interlaced,
-            external: s.externalPath !== null,
-            // Relative to the video's folder: next to it, or in its `Subs` folder (spec.md "Sidecar subtitles").
-            ...(s.externalPath ? { sidecar: relativePath(dirname(f.path), s.externalPath) } : {}),
-          })),
+        streams: (streamsOf.get(f.id) ?? []).map((s) => ({
+          index: s.index,
+          kind: s.kind,
+          codec: s.codec,
+          language: s.language,
+          title: s.title,
+          default: s.isDefault,
+          forced: s.forced || (s.kind === "subtitle" && FORCED.test(s.title ?? "")),
+          hearingImpaired: s.hearingImpaired,
+          channels: s.channels,
+          width: s.width,
+          height: s.height,
+          hdr: s.hdr,
+          dvProfile: s.dvProfile,
+          dvCompat: s.dvCompat,
+          codecTag: s.codecTag,
+          bitDepth: s.bitDepth,
+          profile: s.profile,
+          level: s.level,
+          interlaced: s.interlaced,
+          external: s.externalPath !== null,
+          // Relative to the video's folder: next to it, or in its `Subs` folder (spec.md "Sidecar subtitles").
+          ...(s.externalPath ? { sidecar: relativePath(dirname(f.path), s.externalPath) } : {}),
+        })),
         missingSince: f.missingSince?.toISOString() ?? null,
         addedAt: f.addedAt.toISOString(),
       };
@@ -894,11 +914,7 @@ export function createScanner(deps: {
     `)) as unknown as { a: string; b: string; cls: DuplicateClass }[];
     if (!rows.length) return [];
     const vs = new Map(
-      (
-        await versions(
-          inArray(mediaFile.id, [...new Set(rows.flatMap((r) => [r.a, r.b]))]) as unknown as ReturnType<typeof eq>,
-        )
-      ).map((v) => [v.id, v]),
+      (await versions(inArray(mediaFile.id, [...new Set(rows.flatMap((r) => [r.a, r.b]))]))).map((v) => [v.id, v]),
     );
     const action = { "true-duplicate": "trash", version: "keep-decision", "possible-mismatch": "review" } as const;
     return rows.flatMap((r) => {
@@ -946,14 +962,40 @@ export function createScanner(deps: {
     return { folder, moves: [f.path, ...sidecars, ...extra] };
   }
 
+  /** Where a trashed file's copies lie (`from`) and belong (`to`), the file itself first. */
+  async function trashCopies(f: FileRow) {
+    const { folder, moves } = await trashMoves(f);
+    const own = trashDir(folder, f.id);
+    const copy = (dir: string, p: string) => ({ from: join(dir, p.slice(folder.length + 1)), to: p });
+    if (await isThere(own)) return moves.map((p) => copy(own, p));
+    // 1.0.0 trashed without the ID folder, so a later file from the same path overwrote the earlier copy: what lies
+    // there belongs to the last one trashed.
+    const later = await db.db
+      .select()
+      .from(mediaFile)
+      .where(
+        and(
+          eq(mediaFile.libraryId, f.libraryId),
+          gt(mediaFile.trashedAt, f.trashedAt as Date),
+          or(
+            inArray(mediaFile.path, moves),
+            sql`exists (select 1 from ${mediaStream} s where s.file_id = ${mediaFile.id} and ${inArray(sql`s.external_path`, moves)})`,
+          ),
+        ),
+      );
+    const taken = new Set<string>();
+    for (const l of later)
+      if (!(await isThere(trashDir(folder, l.id)))) for (const p of (await trashMoves(l)).moves) taken.add(p);
+    return moves.filter((p) => !taken.has(p)).map((p) => copy(join(folder, ".catodi-trash"), p));
+  }
+
   /** Deletes a trashed file's trash copies and its row; never while its folder is unmounted, or the copies would stay. */
   async function purgeRow(f: FileRow, by: string) {
     const folder = folderOf(f, await db.db.select().from(libraryPath).where(eq(libraryPath.libraryId, f.libraryId)));
     if (!folder || (await folderState(folder, [f])) === "unavailable")
       throw new Problem(scanErrors.unavailable, { paths: folder ? [folder] : [] });
-    const { moves } = await trashMoves(f);
-    for (const p of moves)
-      await unlink(trashOf(folder, p)).catch((err) => {
+    for (const { from } of await trashCopies(f))
+      await unlink(from).catch((err) => {
         if ((err as { code?: string }).code !== "ENOENT") throw fsProblem(err, f.id);
       });
     await db.db.transaction(async (tx) => {
@@ -975,6 +1017,7 @@ export function createScanner(deps: {
     mint,
     writeStreams,
     liveCounts,
+    placed,
     duplicates,
 
     /** Queues a scan of one folder and below (an arr import); returns its library, or null when none holds it. */
@@ -1062,18 +1105,11 @@ export function createScanner(deps: {
     },
 
     /** Present files with `itemId` null, oldest first. */
-    unplaced: async (libraryId: string, limit: number): Promise<Version[]> =>
-      (
-        await versions(
-          and(
-            eq(mediaFile.libraryId, libraryId),
-            isNull(mediaFile.itemId),
-            isNull(mediaFile.missingSince),
-          ) as unknown as ReturnType<typeof eq>,
-        )
-      )
-        .sort((a, b) => (a.addedAt < b.addedAt ? -1 : a.addedAt > b.addedAt ? 1 : a.id < b.id ? -1 : 1))
-        .slice(0, limit),
+    unplaced: (libraryId: string, limit: number): Promise<Version[]> =>
+      versions(
+        and(eq(mediaFile.libraryId, libraryId), isNull(mediaFile.itemId), isNull(mediaFile.missingSince)),
+        limit,
+      ),
 
     async setItem(tx: Tx, fileId: string, itemId: string | null, edition: string | null) {
       const done = await tx
@@ -1084,8 +1120,7 @@ export function createScanner(deps: {
       if (!done.length) throw new Problem(scanErrors.fileNotFound, { id: fileId });
     },
 
-    versionsOf: async (itemIds: string[]) =>
-      itemIds.length ? versions(inArray(mediaFile.itemId, itemIds) as unknown as ReturnType<typeof eq>) : [],
+    versionsOf: async (itemIds: string[]) => (itemIds.length ? versions(inArray(mediaFile.itemId, itemIds)) : []),
     version: async (id: string) => (await versions(eq(mediaFile.id, id)))[0],
 
     async dismissDuplicate(a: string, b: string, by: string) {
@@ -1104,16 +1139,17 @@ export function createScanner(deps: {
       });
     },
 
-    /** Moves the file and its sidecars to `<library folder>/.catodi-trash/<relative path>`; the row keeps them. */
+    /** Moves the file and its sidecars to `<library folder>/.catodi-trash/<mf>/<relative path>`; the row keeps them. */
     async trash(fileId: string, by: string) {
       const f = await fileRow(fileId);
       if (f.trashedAt) throw new Problem(scanErrors.fileNotFound, { id: fileId });
       const { folder, moves } = await trashMoves(f);
       try {
         for (const p of moves) {
-          if (p !== f.path && !(await stat(p).catch(() => null))) continue;
-          await mkdir(dirname(trashOf(folder, p)), { recursive: true });
-          await rename(p, trashOf(folder, p));
+          if (p !== f.path && !(await isThere(p))) continue;
+          const to = join(trashDir(folder, f.id), p.slice(folder.length + 1));
+          await mkdir(dirname(to), { recursive: true });
+          await rename(p, to);
         }
       } catch (err) {
         throw fsProblem(err, fileId);
@@ -1129,20 +1165,19 @@ export function createScanner(deps: {
     async restore(fileId: string, by: string): Promise<{ itemId: string | null; libraryId: string }> {
       const f = await fileRow(fileId);
       if (!f.trashedAt) throw new Problem(scanErrors.fileNotFound, { id: fileId });
-      const { folder, moves } = await trashMoves(f);
       const back = [];
-      for (const p of moves) if (await stat(trashOf(folder, p)).catch(() => null)) back.push(p);
-      if (!back.includes(f.path)) throw new Problem(scanErrors.fileNotFound, { id: fileId });
+      for (const c of await trashCopies(f)) if (await isThere(c.from)) back.push(c);
+      if (back[0]?.to !== f.path) throw new Problem(scanErrors.fileNotFound, { id: fileId });
       const [taken] = await db.db
         .select({ id: mediaFile.id })
         .from(mediaFile)
         .where(and(eq(mediaFile.path, f.path), isNull(mediaFile.trashedAt)));
-      for (const p of back)
-        if (taken || (await stat(p).catch(() => null))) throw new Problem(scanErrors.restoreConflict, { id: fileId });
+      for (const { to } of back)
+        if (taken || (await isThere(to))) throw new Problem(scanErrors.restoreConflict, { id: fileId });
       try {
-        for (const p of back) {
-          await mkdir(dirname(p), { recursive: true });
-          await rename(trashOf(folder, p), p);
+        for (const { from, to } of back) {
+          await mkdir(dirname(to), { recursive: true });
+          await rename(from, to);
         }
       } catch (err) {
         throw fsProblem(err, fileId);
@@ -1171,7 +1206,8 @@ export function createScanner(deps: {
         const folder = folderOf(f, paths);
         // An unmounted or emptied folder (or one no longer in the library) hides its trash: wait, never purge blind.
         if (!folder || (await folderState(folder, [f])) === "unavailable") continue;
-        const vanished = !(await stat(trashOf(folder, f.path)).catch(() => null));
+        const [copy] = await trashCopies(f);
+        const vanished = copy?.to !== f.path || !(await isThere(copy.from));
         if (!vanished && (f.trashedAt?.getTime() ?? 0) > now() - GRACE_MS) continue;
         try {
           await purgeRow(f, "system");

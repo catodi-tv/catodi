@@ -48,7 +48,8 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
   movie or album only when no other wants it; a series' seasons and episodes one by one (a season stays while
   another wants it or one of its episodes), an all-seasons request only when no other wants any. Only for a service
   whose `describe` lists `capabilities.withdraw`; best effort after the transition: a failure is logged and moves the
-  target's health, never the cancel. Nothing is deleted or removed at the backend; unsent requests reach nothing. `available`, `declined` and `cancelled` are final.
+  target's health, never the cancel. A request cancelled or declined while its `submit` is still at the target is
+  withdrawn once that answers, and the asker gets it as cancelled. Nothing is deleted or removed at the backend; unsent requests reach nothing. `available`, `declined` and `cancelled` are final.
 - `detail` holds the code (and an admin message) of the last failure; it clears on `retry`. `reason` is the
   decline reason as written.
 

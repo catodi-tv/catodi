@@ -280,6 +280,14 @@ test("a retryable failure comes back after the backoff; a final one fails", asyn
   expect(await jobs.get(bad)).toMatchObject({ state: "failed", error: "job.failed" });
 });
 
+test("a job its worker handed back while stopping is due at once, not after the backoff", async () => {
+  const jobs = jobsWith({ "test.stopping": {} });
+  const { id } = await jobs.enqueue("test.stopping");
+  await jobs.claim({ kinds: ["test.stopping"], by: "w" });
+  await jobs.fail(id, 1, { code: "worker.stopping", retryable: true });
+  expect((await jobs.claim({ kinds: ["test.stopping"], by: "w2" }))?.id).toBe(id);
+});
+
 test("cancel ends a queued job and tells a running attempt at its heartbeat", async () => {
   const jobs = jobsWith({ "test.cancel": { concurrency: 2 } });
   const queued = await jobs.enqueue("test.cancel");

@@ -2,7 +2,7 @@
 // decide() and the state and reports handles: transcode and direct play, the HLS origin (serve, wait, far seek,
 // timeout), throttle, capture, track switches, admin stop, the idle sweep and the LRU keeping open sessions.
 import { afterAll, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Version } from "@catodi/files";
@@ -13,7 +13,7 @@ import type { Decision, DeviceProfile } from "@catodi/playback-decision";
 import { createShare, shareKey } from "@catodi/share";
 import { testDb } from "@catodi/testdb";
 import { outputDir, type TranscodeSpec } from "@catodi/transcode";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import type { Viewer } from "../catalog/index.ts";
 import { CAST_PROFILE } from "./cast.ts";
@@ -32,9 +32,9 @@ import {
   type SessionFacts,
   type WorkerFacts,
 } from "./playback.ts";
-import { playbackExtract, playbackKeyframes, playbackSession } from "./schema.ts";
+import { derivedFile, playbackExtract, playbackKeyframes, playbackSession } from "./schema.ts";
 
-const db = await testDb({ playbackSession, playbackExtract, playbackKeyframes, job, jobState, event });
+const db = await testDb({ derivedFile, playbackSession, playbackExtract, playbackKeyframes, job, jobState, event });
 const tmp = mkdtempSync(join(tmpdir(), "catodi-playback-"));
 afterAll(async () => {
   await db.drop();
@@ -175,6 +175,9 @@ const capped: (number | undefined)[] = [];
 const indexed: (boolean | undefined)[] = [];
 let workers: WorkerFacts[] = [];
 const kept = { value: false };
+let free: number | null = Number.POSITIVE_INFINITY;
+let diskSize = 100e9;
+let limit = 1;
 const reported: ReportEvents[] = [];
 /** Reports opened for sessions, and the decision each was opened with. */
 const opened: { sessionId: string; decision: Decision; workers?: SessionFacts["workers"] }[] = [];
@@ -219,7 +222,11 @@ const deps: Parameters<typeof createPlayback>[0] = {
   },
   share: createShare(shareKey(tmp), now),
   cache,
-  cacheLimit: () => 1,
+  cacheLimit: () => limit,
+  statfs: () => {
+    if (free === null) throw new Error("ENOSYS");
+    return { blocks: diskSize, bavail: free, bsize: 1 };
+  },
   decide: (v, d, limits) => {
     decided.push({ audioTrack: limits.audioTrack, subtitle: limits.subtitle });
     if (refuse && v.every((x) => x.id === refuse)) return { mode: "unsupported", versionId: null, reasons: [] };
@@ -269,6 +276,9 @@ beforeEach(() => {
   decision = transcode;
   workers = [{ ...worker, lastSeenAt: new Date(clock).toISOString() }];
   kept.value = false;
+  free = Number.POSITIVE_INFINITY;
+  diskSize = 100e9;
+  limit = 1;
   during = undefined;
   copies = [copy];
   probes.clear();
@@ -481,6 +491,33 @@ test("PLAY-1: the end keeps where the player stood, not the last heartbeat's pos
   await p.heartbeat(me, t.id, { positionMs: 300_000, paused: false, buffering: false, events: [] });
   await p.end(me, t.id);
   expect(progressed.at(-1)).toBe(300_000);
+});
+
+test("a player left paused writes its position once: another device's newer one stays, also when it closes", async () => {
+  const s = await start(0);
+  const me = caller().personId;
+  const beat = (positionMs: number, paused: boolean) =>
+    p.heartbeat(me, s.id, { positionMs, paused, buffering: false, events: [] });
+  progressed.length = 0;
+  await beat(1_800_000, false);
+  await beat(1_800_000, true); // the first one paused still saves
+  await beat(1_800_000, true);
+  await beat(1_800_000, true);
+  expect(progressed).toEqual([1_800_000, 1_800_000]);
+  await beat(2_000_000, true); // a seek while paused
+  await beat(2_000_000, true);
+  expect(progressed.slice(2)).toEqual([2_000_000]);
+  // A seek while paused that a track switch overtakes is saved by the next beat.
+  await p.switchTracks(me, s.id, { audio: 1, positionMs: 2_100_000 });
+  await beat(2_100_000, true);
+  expect(progressed.slice(3)).toEqual([2_100_000]);
+  await p.end(me, s.id, 2_100_000);
+  expect(progressed).toHaveLength(4);
+  // Closed somewhere else than it last said: saved.
+  const t = await start(0);
+  await p.heartbeat(me, t.id, { positionMs: 300_000, paused: true, buffering: false, events: [] });
+  await p.end(me, t.id, 400_000);
+  expect(progressed.slice(4)).toEqual([300_000, 400_000]);
 });
 
 test("after a server restart a seek into a gap behind the running attempt's head restarts the job (W10b.4)", async () => {
@@ -835,6 +872,119 @@ test("no worker: a transcode answers 503 playback.no-worker; direct play still w
   expect(((await start().catch((e) => e)) as Problem).def.code).toBe("playback.no-worker");
   decision = directPlay;
   expect((await start()).mode).toBe("direct-play");
+});
+
+test("a disk almost full refuses a new conversion with a kept report; direct play and a running one's switch go on", async () => {
+  const me = caller().personId;
+  const s = await start();
+  free = 4 * 1024 ** 3;
+  expect(((await start().catch((e) => e)) as Problem).def.code).toBe("playback.no-space");
+  expect(opened.at(-1)?.decision.mode).toBe("transcode");
+  expect(reported.at(-1)?.error?.code).toBe("playback.no-space");
+  expect((await p.switchTracks(me, s.id, { audio: 1, positionMs: 0 })).mode).toBe("transcode");
+  decision = directPlay;
+  const d = await start();
+  expect(d.mode).toBe("direct-play");
+  decision = transcode;
+  const err = await p.switchTracks(me, d.id, { audio: 1, positionMs: 0 }).catch((e) => e);
+  expect((err as Problem).def.code).toBe("playback.no-space");
+});
+
+test("the free-space floor follows the disk's size: a 4 GB cache volume converts; unknown space does too", async () => {
+  diskSize = 4e9;
+  free = 3.5e9;
+  expect((await start()).mode).toBe("transcode");
+  free = null;
+  expect((await start()).mode).toBe("transcode");
+  free = 1e8;
+  expect(((await start().catch((e) => e)) as Problem).def.code).toBe("playback.no-space");
+});
+
+test("below the floor, starts at once share one clean-up of unused folders under the cache limit; used ones stay", async () => {
+  await p.evictNow();
+  limit = 1e6;
+  const folder = (id: string, ageS: number) => {
+    const dir = outputDir(cache, id, 1);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "f"), Buffer.alloc(400));
+    const t = Date.now() / 1000 - ageS;
+    for (const x of [join(dir, "f"), join(cache, "jobs", id)]) utimesSync(x, t, t);
+  };
+  const left = (id: string) => existsSync(join(cache, "jobs", id));
+  // The oldest folders are in use: an open session's, a running prepare's, the subtitles of the file being played.
+  const open = await start();
+  await p.evictNow();
+  folder(jobOf(open.url), 900);
+  const at = new Date();
+  const row = { runAt: at, createdAt: at, maxAttempts: 1, attempt: 1 };
+  await db.db.insert(job).values([
+    { ...row, id: "jb_running", kind: "transcode.prepare", state: "running" },
+    { ...row, id: "jb_sprites", kind: "transcode.trickplay", state: "done", result: {} },
+  ]);
+  folder("jb_running", 800);
+  await db.db
+    .insert(playbackExtract)
+    .values({ fileId: version.id, kind: "trickplay", jobId: "jb_sprites" })
+    .onConflictDoUpdate({ target: [playbackExtract.fileId, playbackExtract.kind], set: { jobId: "jb_sprites" } });
+  folder("jb_sprites", 700);
+  // Its bytes live on in the analysis cache: deleting it frees nothing.
+  folder("jb_linked", 600);
+  linkSync(join(cache, "jobs/jb_linked/a1/f"), join(cache, "linked"));
+  folder("jb_old", 500);
+  folder("jb_new", 400);
+  // The disk never reports the freed bytes (btrfs does so late): one run must still stop at what it needs.
+  free = 5e9 - 300;
+  const both = await Promise.all([start(), start()]);
+  expect(both.map((s) => s.mode)).toEqual(["transcode", "transcode"]);
+  expect(["jb_old", "jb_new"].map(left)).toEqual([false, true]);
+  expect([jobOf(open.url), "jb_running", "jb_sprites", "jb_linked"].map(left)).toEqual([true, true, true, true]);
+  // More missing than the unused folders hold: refused, and the used ones still stay.
+  free = 5e9 - 5000;
+  expect(((await start().catch((e) => e)) as Problem).def.code).toBe("playback.no-space");
+  expect([jobOf(open.url), "jb_running", "jb_sprites"].map(left)).toEqual([true, true, true]);
+  // Two at once walk the cache once: each folder's "in use?" is asked as often as for one.
+  let asked = 0;
+  p.hold(async () => {
+    asked++;
+    return [];
+  });
+  await p.requireSpace().catch(() => {});
+  const once = asked;
+  asked = 0;
+  await Promise.allSettled([p.requireSpace(), p.requireSpace()]);
+  expect(once).toBeGreaterThan(0);
+  expect(asked).toBe(once);
+  await db.db.delete(job).where(inArray(job.id, ["jb_running", "jb_sprites"]));
+  await db.db.delete(playbackExtract).where(eq(playbackExtract.jobId, "jb_sprites"));
+});
+
+/** The live jobs still queued or running. */
+const liveJobs = async () =>
+  (await db.db.select().from(job).where(eq(job.kind, "transcode.live")))
+    .filter((j) => j.state === "queued" || j.state === "running")
+    .map((j) => j.id);
+
+test("two track switches at once both hold and leave one live job; a session closed meanwhile leaves none", async () => {
+  const me = caller().personId;
+  const before = new Set(await liveJobs());
+  const added = async () => (await liveJobs()).filter((id) => !before.has(id));
+  const s = await start(0);
+  await Promise.all([
+    p.switchTracks(me, s.id, { audio: 1, positionMs: 0 }),
+    p.switchTracks(me, s.id, { audioOffsetMs: 100, positionMs: 0 }),
+  ]);
+  const [row] = await db.db.select().from(playbackSession).where(eq(playbackSession.id, s.id));
+  expect(await added()).toEqual([row?.jobId as string]);
+  expect(row?.audioIndex).toBe(1);
+  expect((await jobs.row(row?.jobId as string))?.payload).toMatchObject({ audioOffsetMs: 100, audio: { track: 0 } });
+  // Closed while a switch is on its way, whichever comes first.
+  await Promise.allSettled([p.switchTracks(me, s.id, { audio: 2, positionMs: 0 }), p.end(me, s.id)]);
+  expect(await added()).toEqual([]);
+  const t = await start(0);
+  const switching = p.switchTracks(me, t.id, { audio: 1, positionMs: 0 }).catch(() => {});
+  await Bun.sleep(1);
+  await Promise.all([switching, p.stop(t.id, "us_admin")]);
+  expect(await added()).toEqual([]);
 });
 
 test("track switches: a text subtitle keeps the stream; another audio track is a new job and URL", async () => {

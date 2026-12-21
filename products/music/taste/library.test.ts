@@ -1,6 +1,8 @@
 // The real sources port on the scanned fixture library (needs ffmpeg on PATH): track facts, names, cards, listens,
 // and the day's mixes made from what the scan found.
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
+import { mediaFile } from "@catodi/files";
+import { eq } from "drizzle-orm";
 import { createRadio } from "../discover/radio.ts";
 import * as discoverSchema from "../discover/schema.ts";
 import * as enrichSchema from "../enrich/schema.ts";
@@ -9,18 +11,17 @@ import * as librarySchema from "../library/schema.ts";
 import * as queueSchema from "../queue/schema.ts";
 import { hasFfmpeg } from "../scan/fixtures.ts";
 import { sortKey } from "../scan/names.ts";
-import { track } from "../scan/schema.ts";
+import { album, track } from "../scan/schema.ts";
 import { type MusicKit, musicKit } from "../scan/testkit.ts";
 import { librarySources } from "./library.ts";
 import * as tasteSchema from "./schema.ts";
-import type { MusicSources } from "./sources.ts";
 import { createTaste } from "./taste.ts";
 import { ADULT, KID, OTHER, PEOPLE_TABLES, seedPeople } from "./testkit.ts";
 
 const t = test.skipIf(!hasFfmpeg);
 const NOW = Date.parse("2026-11-25T12:00:00Z");
 let k: MusicKit;
-let src: MusicSources;
+let src: ReturnType<typeof librarySources>;
 
 beforeAll(async () => {
   if (!hasFfmpeg) return;
@@ -153,6 +154,57 @@ t("a person limited to another library gets no track, card, mix or radio track f
   expect(await taste.autoplay(OTHER, [one.id])).toEqual([]);
   await expect(radio.radio(OTHER, { kind: "track", id: one.id }, 10)).rejects.toThrow();
   expect((await radio.radio(OTHER, { kind: "decade", year: 2020 }, 10)).trackIds).toEqual([]);
+});
+
+t(
+  "the kept facts: asked for once, right at once for who may see what and for a file gone, new tags after `forget`",
+  async () => {
+    const all = await src.tracks();
+    const one = all[0] as (typeof all)[number];
+    const has = async (who = ADULT) => (await src.tracks(undefined, who)).some((x) => x.id === one.id);
+    const spy = spyOn(k.db.db, "execute");
+    expect(await src.tracks(undefined, ADULT)).toEqual(all);
+    expect(spy).toHaveBeenCalledTimes(1); // which tracks there are, no facts
+    spy.mockRestore();
+    expect([await has(ADULT), await has(OTHER)]).toEqual([true, false]);
+
+    const file = (await k.db.db.select({ id: track.fileId }).from(track).where(eq(track.id, one.id)))[0]?.id as string;
+    for (const gone of ["missingSince", "trashedAt"] as const) {
+      await k.db.db
+        .update(mediaFile)
+        .set({ [gone]: new Date(NOW) })
+        .where(eq(mediaFile.id, file));
+      expect(await has()).toBe(false);
+      await k.db.db
+        .update(mediaFile)
+        .set({ [gone]: null })
+        .where(eq(mediaFile.id, file));
+      expect(await has()).toBe(true);
+    }
+
+    const title = async () => (await src.tracks()).find((x) => x.id === one.id)?.title;
+    await k.db.db.update(track).set({ title: "Retagged" }).where(eq(track.id, one.id));
+    src.forget();
+    expect(await title()).toBe("Retagged");
+    await k.db.db.update(track).set({ title: one.title }).where(eq(track.id, one.id));
+    // A read still running when the scan says so keeps nothing of what it read before.
+    src.forget();
+    const running = src.tracks();
+    src.forget();
+    await running;
+    expect(await title()).toBe(one.title);
+  },
+);
+
+t("an album called [] does not stand in for the empty lists of the tracks read after it", async () => {
+  const one = (await src.tracks()).find((x) => !x.featured.length) as { albumId: string; album: string };
+  await k.db.db.update(album).set({ title: "[]" }).where(eq(album.id, one.albumId));
+  src.forget();
+  const all = await src.tracks();
+  expect(all.find((x) => x.albumId === one.albumId)?.album).toBe("[]");
+  for (const x of all) for (const l of [x.main, x.featured, x.artists, x.genres]) expect(l).toBeArray();
+  await k.db.db.update(album).set({ title: one.album }).where(eq(album.id, one.albumId));
+  src.forget();
 });
 
 t("favourites sort keys: sort title, album year, this profile's plays per track, album and main artist", async () => {

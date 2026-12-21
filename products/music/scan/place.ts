@@ -215,11 +215,12 @@ export function createPlacer(deps: {
       return m;
     };
     const free = tracks.filter((t) => !claimed.has(t.id));
+    const freeBySig = new Map(free.map((t) => [t.audioSig, t]));
     const freeSigs = bySig(free);
     const fileSigs = bySig(parsed.filter((p) => !idOf.has(p)));
     for (const p of parsed) {
       if (idOf.has(p) || !p.audioSig || fileSigs.get(p.audioSig) !== 1 || freeSigs.get(p.audioSig) !== 1) continue;
-      const t = free.find((x) => x.audioSig === p.audioSig);
+      const t = freeBySig.get(p.audioSig);
       if (t && !claimed.has(t.id)) claim(p, t.id);
     }
     // Pass 3: a known file with other tags is the same track, retagged. Pass 4: everything else is new.
@@ -234,7 +235,7 @@ export function createPlacer(deps: {
     // --- Albums of the files read.
     const reread = new Set(idOf.values());
     // Counted in memory: `tracks` holds every track, and an id list per query would hit Postgres's parameter cap.
-    const stays = (albumId: string) => tracks.filter((t) => t.albumId === albumId && !reread.has(t.id)).length;
+    const staying = new Set(tracks.filter((t) => !reread.has(t.id)).map((t) => t.albumId));
     const albumOf = new Map<Parsed, string>();
     const unknown = new Map<string, Parsed[]>();
     const albumMb = (p: Parsed) => (p.albumKeys.mb ? [p.albumKeys.mb] : []);
@@ -254,7 +255,7 @@ export function createPlacer(deps: {
       const [prev] = before;
       const first = members[0] as Parsed;
       const id =
-        before.size === 1 && prev && !taken.has(prev) && stays(prev) === 0
+        before.size === 1 && prev && !taken.has(prev) && !staying.has(prev)
           ? prev
           : (lookup("album", albumMb(first), first.albumKeys.text) ?? mint("album", group, ""));
       taken.add(id);
@@ -346,8 +347,8 @@ export function createPlacer(deps: {
         // Only the artist tags spell an artist; remixer, composer and producer tags just mention a person.
         const spells = c.role === "main" || c.role === "featured";
         const aid = artistId(c.mbid ? { n: c.name, m: c.mbid } : { n: c.name }, spells, c.sortName, c.notMbid);
-        if (!artistLinks.some((l) => l.trackId === id && l.artistId === aid && l.role === c.role))
-          artistLinks.push({ trackId: id, artistId: aid, role: c.role, position: i });
+        // One person credited twice in a role: the insert keeps the first (its primary key).
+        artistLinks.push({ trackId: id, artistId: aid, role: c.role, position: i });
         if (spells) names.push(c.name);
       });
       for (const g of p.genres) genreLinks.push({ trackId: id, genreId: genreId(g) });

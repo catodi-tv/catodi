@@ -3,6 +3,7 @@ import { routePath } from "../../../packages/ui-core/rules.ts";
 import {
   backHome,
   homeUnder,
+  nextTurn,
   ownBack,
   pageHref,
   pagesAhead,
@@ -199,4 +200,21 @@ test("a Stack page's address for the router", () => {
     pathname: "/album/[id]",
     params: { id: "al_1" },
   });
+});
+
+test("the player starts afresh when a person or profile is left, never when the same one comes back", () => {
+  const seen = (...owners: string[]) => owners.reduce(nextTurn, { owner: "", turn: 0 }).turn;
+  const anna = "https://s|us_anna|first";
+  // The app starts (nobody known yet), then Anna; the server goes away and comes back, her token is renewed: `me`
+  // stays or comes again with the same IDs.
+  expect(seen("", anna, anna, anna)).toBe(0);
+  const t = { owner: anna, turn: 0 };
+  expect(nextTurn(t, anna)).toBe(t);
+  // She signs out: afresh at once, and not once more when Ben signs in.
+  expect(seen(anna, "")).toBe(1);
+  expect(seen(anna, "", "https://s|us_ben|first")).toBe(1);
+  // Another profile, person or server without a sign-out between.
+  expect(seen(anna, "https://s|us_anna|pr_kid")).toBe(1);
+  expect(seen(anna, "https://s|us_ben|first")).toBe(1);
+  expect(seen(anna, "https://other|us_anna|first")).toBe(1);
 });

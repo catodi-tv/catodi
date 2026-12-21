@@ -405,14 +405,16 @@ export function createOAuth(deps: OAuthDeps) {
       if (row) await tokens.revoke(row.id, "system");
     },
 
-    /** Daily: registered clients without a grant a day after registering, or without one for 90 days. */
+    /**
+     * Daily: clients without a grant a day after registering (or after the last fetch of their document), or without
+     * one for 90 days. Anyone may name a document; one still in use is fetched again when asked for.
+     */
     async prune() {
       const hasGrant = sql`exists (select 1 from ${agentToken} where ${agentToken.clientId} = ${oauthClient.clientId})`;
       await db.db
         .delete(oauthClient)
         .where(
           and(
-            eq(oauthClient.kind, "registered"),
             sql`not ${hasGrant}`,
             or(
               and(isNull(oauthClient.lastGrantAt), lt(oauthClient.createdAt, new Date(now() - DAY))),

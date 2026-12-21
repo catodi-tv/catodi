@@ -102,30 +102,6 @@ export function TitleCard({ card, width, menu }: { card: Card; width: number; me
   );
 }
 
-/** A named row of cards that scrolls sideways (the row, never the page); hidden when empty. */
-export function CardRow({
-  title,
-  caption,
-  cards,
-  menu,
-}: {
-  title: string;
-  caption?: string;
-  cards: Card[];
-  /** Each card's menu, from the screen. */
-  menu?: (c: Card) => CardMenu;
-}) {
-  const w = cardWidth(useWindowDimensions().width);
-  if (cards.length === 0) return null;
-  return (
-    <ContentRow title={title} caption={caption} arrows={{ back: t("rowBack"), next: t("rowNext") }}>
-      {cards.map((c) => (
-        <TitleCard key={c.id} card={c} width={w} menu={menu?.(c)} />
-      ))}
-    </ContentRow>
-  );
-}
-
 /**
  * A grid of cards that fills its own width: as many columns as fit (3 on a phone, 7 at 1440), sharing the width so
  * both edges are flush. Until it is measured it assumes the window minus the gutters. While loading, `skeletons`
@@ -199,19 +175,6 @@ export const GridRow = ({
     ))}
   </View>
 );
-
-/** Loading: still blocks in the cards' exact size (art, name and meta lines), after 300 ms; never a spinner. */
-export function SkeletonCards({ n = 8 }: { n?: number }) {
-  const w = cardWidth(useWindowDimensions().width);
-  return (
-    <View style={styles.grid} aria-busy accessibilityLabel={t("loading")}>
-      {Array.from({ length: n }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: placeholders without identity
-        <CardSkeleton key={i} width={w} />
-      ))}
-    </View>
-  );
-}
 
 /**
  * The language chips (components/Chip: on by fill only); a tap changes them for this session (`lang`). Until the

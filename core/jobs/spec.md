@@ -46,7 +46,8 @@ These are code, not settings: no household changes them.
   Three times per job (counted in the server process): after that a release costs the attempt, and one on the last
   attempt fails the job as `job.lost`, so a worker that keeps giving a job back never spins it for ever.
 - **Failure.** `fail(id, attempt, { code, retryable })`. Retryable with attempts left: queued again after
-  `backoffMs(attempt)` (30 s, doubling, at most 1 h). Otherwise failed; `error` holds the code (`<area>.<kebab>`,
+  `backoffMs(attempt)` (30 s, doubling, at most 1 h), or at once for `worker.stopping` (its worker restarts: a stream
+  someone watches must not wait). Otherwise failed; `error` holds the code (`<area>.<kebab>`,
   anything else is stored as `job.failed`).
 - **Cancel** ends a queued or running job. The running attempt learns it from its next heartbeat (`cancel: true`).
 - **requeue** queues a done or cancelled job again, due now, optionally with a new payload: its next claim is a new attempt

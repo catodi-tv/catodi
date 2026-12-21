@@ -4,28 +4,31 @@ import { readdir, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 /**
- * Bytes under `dir`, and the newest mtime of anything in it (the folder's own included). A file that goes away during
+ * Bytes under `dir`, those of them that deleting it frees (a file hard linked elsewhere, as job outputs are into the
+ * analysis cache, frees none), and the newest mtime of anything in it (the folder's own included). A file that goes away during
  * the walk (a running job renames and deletes its own files) is left out; null when the folder cannot be read.
  */
-async function usage(dir: string): Promise<{ bytes: number; used: number } | null> {
+async function usage(dir: string): Promise<{ bytes: number; frees: number; used: number } | null> {
   try {
     const files = (await readdir(dir, { withFileTypes: true, recursive: true })).filter((e) => e.isFile());
     let used = (await stat(dir)).mtimeMs;
     let bytes = 0;
+    let frees = 0;
     for (const s of await Promise.all(files.map((e) => stat(join(e.parentPath, e.name)).catch(() => null)))) {
       if (!s) continue;
       bytes += s.size;
+      if (s.nlink === 1) frees += s.size;
       used = Math.max(used, s.mtimeMs);
     }
-    return { bytes, used };
+    return { bytes, frees, used };
   } catch {
     return null;
   }
 }
 
 /** The child folders of `root` with their usage; a folder the walk cannot read is left out. */
-async function folders(root: string): Promise<{ id: string; bytes: number; used: number }[]> {
-  const out: { id: string; bytes: number; used: number }[] = [];
+async function folders(root: string) {
+  const out: { id: string; bytes: number; frees: number; used: number }[] = [];
   for (const e of await readdir(root, { withFileTypes: true }).catch(() => [])) {
     // A folder the walk cannot read is left for the next run: counted as unused, it would go first.
     const u = e.isDirectory() ? await usage(join(root, e.name)) : null;
@@ -88,6 +91,23 @@ export async function evict(cache: string, limit: number, keep: () => Promise<Re
   return out;
 }
 
+/**
+ * Frees `bytes` on the cache's disk whatever the cache's limit: unused job folders, least recently used first, `keep`
+ * as in `evict`. True when that much was deleted. It counts what it deletes instead of asking the disk again: btrfs
+ * and ZFS report the space only seconds later, and every folder would go meanwhile.
+ */
+export async function freeUp(cache: string, bytes: number, keep: () => Promise<ReadonlySet<string>>): Promise<boolean> {
+  const root = join(cache, "jobs");
+  let left = bytes;
+  for (const d of (await folders(root)).toSorted((a, b) => a.used - b.used)) {
+    if (left <= 0) break;
+    if (!d.frees || (await keep()).has(d.id)) continue;
+    await rm(join(root, d.id), { recursive: true, force: true });
+    left -= d.frees;
+  }
+  return left <= 0;
+}
+
 /** The setting's value in bytes: `auto` is 5 % of the disk that holds the cache. */
 export function cacheLimit(cache: string, setting: "auto" | number): number {
   if (setting !== "auto") return setting * 1024 ** 3;
@@ -98,6 +118,24 @@ export function cacheLimit(cache: string, setting: "auto" | number): number {
     return 10 * 1024 ** 3;
   }
 }
+
+/** The most that must stay free on the cache's disk for a new conversion; a small disk needs 5 % of its size. */
+const MIN_FREE_BYTES = 5 * 1024 ** 3;
+
+/**
+ * Bytes missing on the cache's disk, which often is the database's too, before a new conversion may start; 0 when
+ * there is room or the disk does not say.
+ * shortcut: conversions already running write on below it; size it by their films if disks still fill.
+ */
+export function missingBytes(cache: string, statfs: (path: string) => DiskFacts = statfsSync): number {
+  try {
+    const s = statfs(cache);
+    return Math.max(0, Math.min(MIN_FREE_BYTES, s.blocks * s.bsize * 0.05) - s.bavail * s.bsize);
+  } catch {
+    return 0;
+  }
+}
+export type DiskFacts = { blocks: number; bavail: number; bsize: number };
 
 const TYPES: Record<string, string> = {
   mp4: "video/mp4",

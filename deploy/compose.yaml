@@ -1,6 +1,6 @@
 # Catodi for a household: `docker compose -f compose.yaml up -d`, then open http://<this machine>:7787.
 # No .env and nothing to fill in. The server, its transcode worker and Postgres; the worker finds the server by
-# itself (the join token on the shared data volume), so it needs no enrolment.
+# itself (the join token on the shared cache volume), so it needs no enrolment.
 name: catodi
 services:
   catodi:
@@ -27,9 +27,10 @@ services:
     restart: unless-stopped
     # The server's media folders, at the same paths: list them once, above.
     volumes_from: ["catodi:ro"]
+    # volumes_from brings the server's data volume too: an empty /data hides it, so ffmpeg, which reads files nobody
+    # vetted, never sees the server's keys and backups.
+    tmpfs: [/data]
     volumes:
-      # Read-only: the worker only reads the join token here.
-      - data:/data:ro
       - cache:/cache
     depends_on:
       catodi:

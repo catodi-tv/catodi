@@ -7,7 +7,7 @@ import { catalogueId, keys } from "@catodi/ids";
 import { Problem } from "@catodi/kernel";
 import { profile, subtitleMode } from "@catodi/profiles";
 import { and, eq, inArray } from "drizzle-orm";
-import { externalId } from "../catalog/schema.ts";
+import { externalId, title } from "../catalog/schema.ts";
 import { videoKit } from "../catalog/testkit.ts";
 import { rating } from "../ratings/schema.ts";
 import { playState } from "../state/schema.ts";
@@ -271,4 +271,14 @@ test("asking whether a title is on the watchlist writes nothing: a profile witho
   const fresh: Who = { viewer: grown.viewer, profileId: "pr_01kav9ft00b9d5mpjtb9d5mpzz" };
   expect(await lists.onWatchlist(fresh, GF)).toBe(false);
   expect(await k.db.db.select().from(list).where(eq(list.profileId, fresh.profileId))).toEqual([]);
+});
+
+test("a title whose files are all missing can be added, and added again: one entry, hidden until the files are back", async () => {
+  const w = await lists.watchlist(grown);
+  await k.db.db.update(title).set({ available: false }).where(eq(title.id, MATRIX));
+  expect(await lists.add(grown, w.id, MATRIX)).toMatchObject({ created: true, entry: { ref: MATRIX } });
+  expect(await lists.add(grown, w.id, MATRIX)).toMatchObject({ created: false, entry: { ref: MATRIX } });
+  expect(await refs(grown, w.id)).not.toContain(MATRIX);
+  await k.db.db.update(title).set({ available: true }).where(eq(title.id, MATRIX));
+  expect((await refs(grown, w.id)).filter((r) => r === MATRIX)).toHaveLength(1);
 });

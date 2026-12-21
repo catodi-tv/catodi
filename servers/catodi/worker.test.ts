@@ -1,5 +1,5 @@
 // W0.10 acceptance, end to end: the real server on a test database, the real worker process as a same-host CPU worker
-// (join token from the shared data folder), ffprobe on a generated fixture. Needs ffmpeg 7 (AGENTS.md §7).
+// (join token from the shared cache folder), ffprobe on a generated fixture. Needs ffmpeg 7 (AGENTS.md §7).
 import { afterAll, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, statSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -54,7 +54,7 @@ test("the server keeps an idle long-poll claim open (Bun's idleTimeout is in sec
 
 // Runs before the same-host worker starts, so nothing else claims the job. Bun.serve refused bodies over 128 MiB by
 // default; a prepared MP4 from a remote worker is far bigger. A sparse file streams from disk, never into memory.
-test("a remote worker uploads an output over 128 MiB; other routes still refuse such a body", async () => {
+test("a remote worker uploads an output over 128 MiB; other routes refuse far smaller bodies", async () => {
   const url = (p: string) => `http://127.0.0.1:${server.port}/api/v1/workers${p}`;
   const post = (p: string, body: unknown, token?: string) =>
     fetch(url(p), {
@@ -93,7 +93,7 @@ test("a remote worker uploads an output over 128 MiB; other routes still refuse 
   const json = await fetch(url("/enrolments"), {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: Bun.file(big),
+    body: Bun.file(big).slice(0, 9 * 1024 * 1024),
   });
   expect(json.status).toBe(413);
   expect(((await json.json()) as { code: string }).code).toBe("server.body-too-large");

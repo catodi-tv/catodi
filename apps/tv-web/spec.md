@@ -222,7 +222,7 @@ the control that opened it.
 5. **Heartbeat** `PATCH …/{ps}` every `heartbeatS`: position, paused, buffering and the events since the last one
    (play, pause, seek, stall, stall-end, track, error, ended; at most 50). `stop: "admin"` or `playback.stopped`
    closes playback with "An admin stopped this playback". A media error or a fatal hls.js error sends a heartbeat
-   with `error` at once (the server keeps the report; play.ts `errorBody` adds `domain` and `nativeCode`: `MediaError`
+   with `error` at once (the server keeps the report; @catodi/client/playback `errorBody` adds `domain` and `nativeCode`: `MediaError`
    and its code, or `hls.js` and its details) and shows the error with Back and "Report a problem".
    `DELETE …/{ps}` when the player closes. A broken or stalled stream (25 s without movement) opens a new session at
    the position after 1, 3 and 8 s; the three tries are spent until playback moved 30 s on, so a stream that never
@@ -237,7 +237,7 @@ the control that opened it.
    the usual retries. A refusal on a file that played directly (the TV said it could and cannot) makes that new
    session and every later one of this playback name no containers, so the server streams the file instead of
    handing out the same one again (PLAY-6, play.ts `startProfile`). A refusal before the first frame of a file or
-   copied stream sends `loadFailed` instead, so the server converts (reason `load-failed`, play.ts `fallbackAfter`);
+   copied stream sends `loadFailed` instead, so the server converts (reason `load-failed`, `fallbackAfter` in @catodi/client/playback, shared with the app);
    a transcode that fails before its first frame for any reason but the network (play.ts `network`) asks once more
    for H.264 up to 1080p with AAC, then keeps the usual retries.
 6. **OSD:** the title, a progress bar (transform only), time, how it plays (direct, repackaged, converted, with the

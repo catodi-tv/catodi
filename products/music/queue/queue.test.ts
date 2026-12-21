@@ -215,6 +215,31 @@ test("the sweep: a device gone quiet while playing is paused there; a revoked on
   expect([s.playback.activeDeviceId, s.devices]).toEqual([null, []]);
 });
 
+test("the sweep leaves a device alone that took over while it looked", async () => {
+  live.add(LAPTOP);
+  await q.presence(phone);
+  await q.takeOver(phone);
+  await q.position(phone, { itemId: "item-000a", positionMs: 1000, playing: true });
+  // One that has heard of no device, so it means to pause the phone; the laptop takes over before it does.
+  const sweeper = createQueue({
+    db,
+    events,
+    profiles: async (id) => {
+      await q.presence(laptop);
+      await q.takeOver(laptop);
+      return profiles(id);
+    },
+    devices: async () => [PHONE, LAPTOP].map((id) => ({ id, name: id, platform: null, createdAt: "" }) as never),
+    tracks: async () => [],
+    now: () => clock,
+  });
+  await sweeper.sweep();
+  const s = await q.snapshot(laptop);
+  expect([s.playback.activeDeviceId, s.playback.playing]).toEqual([LAPTOP, true]);
+  live.delete(LAPTOP);
+  await q.sweep();
+});
+
 test("the queue survives a restart (memory holds only presence)", async () => {
   const again = createQueue({
     db,

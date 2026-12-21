@@ -901,6 +901,45 @@ test("withdraw: a cancelled sent request is unmonitored at the target, unless an
   expect((await r.targets.get(tg)).config?.health.code).toBe("request.target-unreachable");
 });
 
+test("cancelled while the target takes it: it is withdrawn there, and the asker gets the cancelled request", async () => {
+  const tg = await target("Radarr DE", "movie", "de");
+  const submit = fake.submit;
+  /** Cancels the request while `run`'s submit is at the target. */
+  const cancelDuring = async <T>(run: () => Promise<T>) => {
+    fake.submit = async (...a) => {
+      const [row] = await db.db.select().from(request).where(eq(request.status, "approved"));
+      expect((await r.decide(manager, row?.id ?? "", "cancel")).status).toBe("cancelled");
+      expect(withdrawn).toEqual([]);
+      return submit(...a);
+    };
+    try {
+      return await run();
+    } finally {
+      fake.submit = submit;
+    }
+  };
+  expect((await cancelDuring(() => r.create(manager, { subject: MOVIE }))).status).toBe("cancelled");
+  expect(withdrawn).toMatchObject([{ externalRef: `ref-${MOVIE}` }]);
+
+  // A target that refuses it: nothing to withdraw, still cancelled.
+  withdrawn.length = 0;
+  submitError = new CrpError("invalid", "excluded by a list");
+  expect((await cancelDuring(() => r.create(manager, { subject: MOVIE }))).status).toBe("cancelled");
+  expect(withdrawn).toEqual([]);
+  submitError = null;
+
+  // The sync job's resend of an approved request that never went out.
+  const stuck = await r.create(viewer(A), { subject: MOVIE });
+  await db.db
+    .update(request)
+    .set({ status: "approved", targetId: tg, decidedAt: new Date(clock) })
+    .where(eq(request.id, stuck.id));
+  clock += 10 * 60_000;
+  await cancelDuring(() => r.sync());
+  expect((await r.get(stuck.id, manager)).status).toBe("cancelled");
+  expect(withdrawn).toMatchObject([{ externalRef: `ref-${MOVIE}` }]);
+});
+
 test("search's have: a film counts any copy's language, a series only a language every episode has", () => {
   const lang = (l: string, items: number, of: number) => ({ lang: l, items, of, seasons: [] });
   const h = { titleId: "ti_1", languages: [lang("en", 1, 1), lang("it", 1, 1)] };

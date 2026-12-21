@@ -60,7 +60,11 @@
       <h1 class="display">Updates</h1>
       <p class="lede">Pull the new images and start again. Your data stays where it is.</p>
       <section><h2 class="h2">Update</h2><p>In the folder with compose.yaml:</p><pre class="code"><code>docker compose pull
-docker compose up -d</code></pre><p>The server brings its database up to date by itself when it starts. If that fails, it starts nothing and the old data stays as it was.</p></section><aside class="note"><h2 class="h3">Before a big update</h2><p>Make a backup first: Back up now in Admin → Backups. See <a href="/backups/">Backups and restore</a>.</p></aside>
+docker compose up -d</code></pre><p>The server brings its database up to date by itself when it starts. If that fails, it starts nothing and the old data stays as it was.</p></section><section><h2 class="h2">Installed with version 1.0.0?</h2><p>Your compose.yaml keeps working as it is. One change is worth making: it keeps the server's keys and backups out of the worker's reach. Once both images are updated, find these lines under catodi-worker:</p><pre class="code"><code>volumes:
+  - data:/data:ro
+  - cache:/cache</code></pre><p>Replace them with these, then run <code>docker compose up -d</code>. Leave the catodi service as it is.</p><pre class="code"><code>tmpfs: [/data]
+volumes:
+  - cache:/cache</code></pre></section><aside class="note"><h2 class="h3">Before a big update</h2><p>Make a backup first: Back up now in Admin → Backups. See <a href="/backups/">Backups and restore</a>.</p></aside>
       <a class="next" href="/backups/"><span class="caption">Next</span><span class="h2">Backups and restore</span></a>
     </main>
   </div>

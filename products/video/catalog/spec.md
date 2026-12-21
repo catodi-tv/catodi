@@ -50,7 +50,8 @@ files (`media_file`, `media_stream`), reached through the `Files` handle.
 - **Refresh**: job `catalog.refresh` (payload `{ titleId }`, dedupe key the title, two at once). New matched titles
   are refreshed at once. Job `catalog.daily` queues refreshes for titles in `/3/movie/changes` and `/3/tv/changes`
   since yesterday and for a 14th of the titles older than 14 days (so each comes round every 14 days), fetches the
-  genre names (`/3/genre/{movie,tv}/list` per language), then removes orphans. Locked fields and `matchLocked`
+  genre names (`/3/genre/{movie,tv}/list` per language), then removes orphans. Before all that it recomputes the
+  libraries of titles that name a library that is gone (a removal whose `video.place` never ran). Locked fields and `matchLocked`
   matches stay.
 - Genres: one set for films and series (VAPP-1). TMDB's merged series genres are stored as the film genres they
   merge (`filmGenres` in tmdb.ts): Action & Adventure → Action, Adventure; Sci-Fi & Fantasy → Science Fiction,

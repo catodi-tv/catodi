@@ -272,6 +272,8 @@ async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<O
     for (const name of readdirSync(att.dir).sort()) {
       const m = OUT.exec(name);
       if (!m || sent.has(name)) continue;
+      // ffmpeg creates init.mp4 empty and fills it with the first segment: sent then, or a remote worker's stays empty.
+      if (statSync(join(att.dir, name)).size === 0) continue;
       await att.publish(name);
       sent.add(name);
       if (m[2]) have.add(Number(m[2]));
@@ -384,8 +386,10 @@ async function subtitles(env: Env, att: Attempt, spec: SubtitlesSpec): Promise<O
   const done = new Set<number>();
   const publish = async (track: number) => {
     const output = `sub_${track}.vtt`;
+    // Read first: a remote worker's file is gone once published.
+    const cues = countCues(readFileSync(join(att.dir, output), "utf8"));
     await att.publish(output);
-    result.tracks.push({ track, output, cues: countCues(readFileSync(join(att.dir, output), "utf8")) });
+    result.tracks.push({ track, output, cues });
     done.add(track);
   };
   const slow = spec.tracks.filter((t) => !indexed.has(t));
@@ -603,13 +607,14 @@ async function trickplay(env: Env, att: Attempt, spec: TrickplaySpec): Promise<O
   const sprites = readdirSync(att.dir)
     .filter((n) => /^sprite_\d{5}\.jpg$/.test(n))
     .sort();
-  for (const s of sprites) await att.publish(s);
+  // Measured first: a remote worker's files are gone once published.
   const sheetFacts = await runTool([
     env.ffprobe,
     ...["-v", "error", "-show_entries", "format=duration:stream=width,height", "-of", "json"],
     join(att.dir, sprites[0] ?? "none.jpg"),
   ]);
   const sheet = sprites.length ? (JSON.parse(sheetFacts.stdout).streams?.[0] ?? {}) : {};
+  for (const s of sprites) await att.publish(s);
   const result: TrickplayResult = {
     intervalMs: spec.intervalS * 1000,
     width: spec.width,

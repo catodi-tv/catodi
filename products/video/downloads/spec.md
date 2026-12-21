@@ -102,15 +102,24 @@ Media files are only ever read.
   stores files in the origin private file system (OPFS) with `fetch` ranges and plays them from a `File` URL; a
   service worker keeps the app shell so the app opens offline. After the file, the app saves the title and player
   screens (`/api/v1/screens/title/{ti}`, `/api/v1/screens/player/{it}`) and their images, checks sizes, then deletes
-  the server-side download.
+  the server-side download. A download cancelled while its last pieces come stays gone, files included (`broughtIn`).
 - **Offline:** without the server the app opens on Downloads (list, detail pages from the saved screens) and plays
   from the device: audio tracks of the MP4 and the WebVTT files as side-loaded text tracks. Audio switching needs
   the player's track API: native players have it, browsers mostly do not (`audioTracks` is Safari-only), so on the
   web build the sheet takes one audio language per download.
+- **Whose:** a download on the device, one asked for and a play queued offline belong to the profile that made them
+  (`ours`): another profile neither sees nor plays them, and its plays go out only from its own session. Records of
+  1.0.0 name no profile: they show on the person's grown-up profiles, never on a kids one, and their queued plays go
+  out under the active grown-up profile. Offline without a session the list shows everyone's on this server, unless a
+  kids profile was in last on this device: then only its own.
+- **Where it starts:** the page's button and the player start where the download was last played on this device
+  (`position` on its record), at 0 once watched to the end. When the server answers within 2 s, the newer of its place
+  and the device's wins (`playStart`). A place under a minute replaces no longer one, as on the server.
 - **Offline play state:** each pause, stop, seek and every 30 s overwrite the item's queued entry
   `{ positionMs, at, watched }`; `at` is the device clock plus the offset measured from the server's `Date` header
   at download time. Back online the queue is sent oldest first with `PUT /api/v1/me/play-states/{it}` and its `at`
-  (video.state keeps the newer write: a position made later on another device wins). A `404` drops the entry. No
+  (video.state keeps the newer write: a position made later on another device wins). A position saved while the queue
+  is being sent stays (`playStore`; the merge is `afterFlush`, packages/account, shared with Music). A `404` drops the entry. No
   playback session is opened for offline play.
 
 - **The button** (APP-68): idle → the quality sheet; then preparing (the server's percentage) → downloading (the
@@ -128,7 +137,7 @@ Only the person's own routes (above, plus `getDownloadOptions`); no admin routes
 
 ## Errors
 
-`download.not-allowed` 403, `download.not-found` 404 (also another person's), `download.no-audio` 422,
+`download.not-allowed` 403, `download.not-found` 404 (also another person's), `download.no-audio` 422, `playback.no-space` 503 (the disk is too full for another conversion),
 `download.too-many` 409, `download.not-ready` 409 (file or subtitle of a download that is not `ready`).
 
 ## As built (W5.5)

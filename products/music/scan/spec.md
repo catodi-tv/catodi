@@ -57,7 +57,7 @@ then in one transaction:
    new keys, then what nothing points to any more is dropped (its keys stay).
 
 After each place run the module calls its `onPlaced` handlers (music.playlists queues its playlist-file import). A run that added or
-changed tracks emits `music-library.changed` (subject: the library, audience: everyone), so open apps refetch Home and
+changed tracks calls its `onChanged` handlers first (music.taste drops the track facts it keeps) and emits `music-library.changed` (subject: the library, audience: everyone), so open apps refetch Home and
 the Library instead of waiting for a reload.
 
 A missing file's track stays (hidden by every read) until core.files drops the file row after the grace; the track

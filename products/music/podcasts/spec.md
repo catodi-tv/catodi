@@ -8,12 +8,15 @@ episodes on the data volume under a cap, and stores resume points per profile.
   `music_episode_progress(profile, episode, position_ms, completed, updated_at)`.
 - **Fetching** (`fetch.ts`, a reviewed guard): http(s) only, no credentials, every address of a name and
   every redirect hop (at most 10: podcast hosts chain trackers) checked against loopback, private, link-local, CGNAT, multicast and v4-in-v6
-  addresses, the socket connects to the address that was checked (no rebinding), size and time limits. The feed
+  addresses, the socket connects to the address that was checked (no rebinding), size and time limits. Of a redirect or an
+  error page only the status and headers are read, never the body. The feed
   parser is linear on hostile input and refuses doctypes.
 - Subscribing reads the feed (`podcast.feed-unusable` with the reason), stores the cover by its bytes, and keeps the latest
   3 episodes on the server on its own (`KEEP_LATEST`; build answer 25: no listener asks for it, storage shows only in Verwaltung). The last one out removes the feed and its files. A feed explicit as a whole, and explicit episodes,
   are hidden from kids profiles (`podcast.explicit`).
-- Jobs: `music.podcasts.refresh` every 6 h (an unchanged feed is one 304; the newest 3 episodes that were never fetched download) and
+- Jobs: `music.podcasts.refresh` every 6 h (an unchanged feed is one 304; the newest 3 episodes that were never fetched download; an
+  episode takes its feed's current audio address, for a show that moved or signs its links, and one already stored is
+  not fetched again) and
   `music.podcasts.download`. A stored file's type comes from its bytes (mp3, aac, m4a, ogg, opus), not the feed. A
   stored row whose file is gone turns `evicted` and can be downloaded again. A download first claims the row
   (`downloading`), so a second one of the same episode does nothing; at start, rows left `downloading` turn `failed`.

@@ -6,7 +6,7 @@ import { Button, color, Empty, Screen, space, useDropSplash, useLastPage, useUiF
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { router, Stack, useGlobalSearchParams, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "../src/api";
@@ -17,7 +17,7 @@ import { consentWaiting, keepReturn, returnDone, returnWaiting } from "../src/li
 import { flushOutbox, scopeOf } from "../src/outbox";
 import { outboxStore } from "../src/outbox-store";
 import { PlayerProvider } from "../src/player";
-import { OPEN, playingScreen, where } from "../src/route";
+import { nextTurn, OPEN, playingScreen, type Turn, where } from "../src/route";
 import { SessionProvider, useSession } from "../src/session";
 import { PageFrame, Shell, stackOptions } from "../src/shell";
 import { theme } from "../src/theme-boot";
@@ -42,16 +42,15 @@ const lastPages =
     : null;
 const reopen = (to: string) => router.push(to as never);
 
+const newClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: { staleTime: 60_000, retry: retryOnce, refetchInterval: retryWhileDown, enabled: () => signedIn },
+    },
+  });
+
 export default function RootLayout() {
   const fonts = useUiFonts();
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: { staleTime: 60_000, retry: retryOnce, refetchInterval: retryWhileDown, enabled: () => signedIn },
-        },
-      }),
-  );
   // Native text measured in the system font stays clipped once the real font arrives (the video app's W12.5 finding):
   // the first frame waits for the files, an empty ink screen, a moment. Below the hooks, so their order never changes.
   if (!fonts) return <View style={{ flex: 1, backgroundColor: color.ink0 }} />;
@@ -59,17 +58,37 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style={theme === "paper" ? "dark" : "light"} />
       <SessionProvider>
-        <QueryClientProvider client={client}>
-          <PlayerProvider>
-            <Guard />
-          </PlayerProvider>
-        </QueryClientProvider>
+        <PerPerson />
       </SessionProvider>
     </SafeAreaProvider>
   );
 }
 
-function Guard() {
+/** The player and the query cache start afresh for the next person or profile (`nextTurn`): nothing of the last one stays. */
+function PerPerson() {
+  const owner = scopeOf(useSession().me);
+  const [held, setHeld] = useState<Turn>({ owner, turn: 0 });
+  const next = nextTurn(held, owner);
+  if (next !== held) setHeld(next);
+  // Read by the leaving player's cleanup: gone with its person, or only with the app's screens.
+  const turn = useRef(0);
+  turn.current = next.turn;
+  return <ForOne key={next.turn} turn={turn} />;
+}
+
+function ForOne({ turn }: { turn: RefObject<number> }) {
+  const [client] = useState(newClient);
+  return (
+    <QueryClientProvider client={client}>
+      <PlayerProvider turn={turn}>
+        <Guard first={turn.current === 0} />
+      </PlayerProvider>
+    </QueryClientProvider>
+  );
+}
+
+/** `first`: nobody was signed in before this person since the app started, so the kept last page is theirs. */
+function Guard({ first }: { first: boolean }) {
   const session = useSession();
   const path = usePathname();
   const { code } = useGlobalSearchParams<{ code?: string }>();
@@ -86,6 +105,7 @@ function Guard() {
   const lang = useLanguage(session.me?.person.language ?? null);
   const qc = useQueryClient();
   const known = session.status === "ready" && !!session.me;
+  if (!session.me) signedIn = false;
   useEffect(() => {
     signedIn = known;
     if (known) qc.invalidateQueries();
@@ -112,7 +132,8 @@ function Guard() {
       clearInterval(timer);
     };
   }, [scope, session.status]);
-  useLastPage(lastPages, `${path}${rest}`, known && !target, !path.startsWith("/g/"), reopen);
+  const [pages] = useState(() => (first ? lastPages : lastPages && { ...lastPages, get: async () => null }));
+  useLastPage(pages, `${path}${rest}`, known && !target, !path.startsWith("/g/"), reopen);
   useEffect(() => {
     if (target === "/sign-in") keepReturn(path, rest);
     if (target && target === returnWaiting()) returnDone();

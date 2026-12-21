@@ -38,6 +38,7 @@ import { type App, mountIdentityRoutes } from "./routes.ts";
 import * as schema from "./schema.ts";
 import { createSetup, linkBase } from "./setup/setup.ts";
 
+export { limitBodies } from "./body-limit.ts";
 export * from "./defs.ts";
 export type { DeviceIn, IdentityCore, Me, Person, Via } from "./identity.ts";
 export { allowedRedirect, createIdentity, deviceName, personName } from "./identity.ts";
@@ -114,6 +115,12 @@ type ManageIn =
   | { action: "delete"; user: string }
   | { action: "revoke_device"; user: string; device: string }
   | { action: "reset_totp"; user: string };
+
+/** The addresses a `user_manage` call sets, for the summary: the approval page shows nothing else (auth spec §13). */
+const emailsOf = (e: { email?: string | null; proxyEmail?: string | null; oidcEmail?: string | null }) => {
+  const set = [...new Set([e.email, e.proxyEmail, e.oidcEmail].filter(Boolean))];
+  return set.length ? ` (${set.join(", ")})` : "";
+};
 
 export const identityModule = defineModule<App, IdentityCore>({
   id: "core.identity",
@@ -220,7 +227,7 @@ export const identityModule = defineModule<App, IdentityCore>({
     {
       name: "user_manage",
       description:
-        "Add a person, rename them, change their language or e-mails (oidcEmail links the e-mail their identity provider vouches for; null unlinks OIDC), lock them (update with locked: true, for a login several people share such as a demo: they can still sign in, but cannot change their password, two-step sign-in, name or e-mail, make agent tokens or approve agent connections), sign out one of their devices, turn their two-step sign-in (TOTP) off when they lost the authenticator and the recovery codes, or delete them. Deleting a person, turning someone's TOTP off, or linking a proxy e-mail to an admin, needs the person's approval in Catodi; signing out someone else's device needs confirmation. Role and flags: user_access. New people usually join by invite: invites.",
+        "Add a person, rename them, change their language or e-mails (oidcEmail links the e-mail their identity provider vouches for; null unlinks OIDC), lock them (update with locked: true, for a login several people share such as a demo: they can still sign in, but cannot change their password, two-step sign-in, name or e-mail, make agent tokens or approve agent connections), sign out one of their devices, turn their two-step sign-in (TOTP) off when they lost the authenticator and the recovery codes, or delete them. Deleting a person, turning someone's TOTP off, adding an admin or a manager, or giving one of them a new e-mail (any kind: each can sign them in), needs the person's approval in Catodi; signing out someone else's device needs confirmation. Role and flags: user_access. New people usually join by invite: invites.",
       scope: "admin.write",
       covers: ["createUser", "updateUser", "deleteUser", "revokeUserDevice", "resetUserTotp"],
       input: z.discriminatedUnion("action", [
@@ -230,23 +237,28 @@ export const identityModule = defineModule<App, IdentityCore>({
         z.object({ action: z.literal("revoke_device"), user, device: z.string() }),
         z.object({ action: z.literal("reset_totp"), user }),
       ]),
-      // Tiers (auth spec §13, §18): delete, a TOTP reset and a proxy e-mail on an admin are Tier 2, someone else's
-      // device Tier 1.
+      // Tiers (auth spec §13, §18): delete, a TOTP reset, a new admin or manager and a new e-mail on one (recovery mail
+      // goes to it, so it signs in as them) are Tier 2, someone else's device Tier 1.
       tier: async (input: ManageIn, ctx) => {
         if (input.action === "reset_totp" && input.user === ctx.person) throw new Problem(accessErrors.self);
         const id = core();
         if (input.action === "create")
-          return (input.proxyEmail || input.oidcEmail) && input.access.role === "admin"
-            ? {
+          return input.access.role === "viewer"
+            ? null
+            : {
                 tier: 2,
-                summary: "Add a new admin who signs in through the proxy or the identity provider.",
+                summary: `Add a new ${input.access.role}, "${input.name}"${emailsOf(input)}.`,
                 preview: { name: input.name },
-              }
-            : null;
+              };
         const u = await id.user(input.user);
         if (input.action === "update")
-          return (input.proxyEmail || input.oidcEmail) && u.access.role === "admin"
-            ? { tier: 2, summary: `Link a sign-in e-mail to the admin ${u.name}.`, preview: { user: u.id } }
+          return u.access.role !== "viewer" &&
+            (input.proxyEmail || input.oidcEmail || (input.email && input.email !== u.email))
+            ? {
+                tier: 2,
+                summary: `Give the ${u.access.role} ${u.name} a new e-mail${emailsOf(input)}: whoever reads it can sign in as them.`,
+                preview: { user: u.id },
+              }
             : null;
         if (input.action === "delete")
           return { tier: 2, summary: `Delete ${u.name}, their profiles and devices.`, preview: { user: u.id } };

@@ -29,7 +29,7 @@ the `invites` tool for list, viewer invites and revoke), TV device codes and the
 admin link, redeem). `index.ts` wires them (`createOnboarding`, `mountOnboarding`); they share one 20-a-minute
 limiter for invite inspect, invite accept and recovery redeem. Still 501 until core/mcp's tiers (W1.7): manager
 invites and `user_recovery_link` through MCP (Tier 2, link on the approval page), and the `user_manage` actions
-that need a tier (delete, sign out a device, link a proxy e-mail to an admin).
+that need a tier (delete, sign out a device, add an admin or manager, give one a new e-mail).
 
 The product (kernel `Product`, set by each server's composition root and passed to `boot`) names the server where a
 person reads it: the TOTP issuer, the `/link` and sign-in error pages, the setup log line and its port, the fallback
@@ -83,7 +83,8 @@ Files: `defs.ts` (errors, settings, env), `identity.ts` (the core every route an
 `routes.ts`, `proxy.ts` (proxy SSO: the four trust checks, `auth.proxy-refused` with its seven reasons, 20 a minute
 per address, the two routes; `proxy.person(req)` is the one way to learn who the proxy vouches for, and
 `plainEmail()` is the one e-mail rule for the header and for linking), `throttle.ts` (client address, TCP peer,
-`/64` keys, limiters). A sign-in surface checks a password with
+`/64` keys, limiters), `body-limit.ts` (`limitBodies`, both servers' body limit: 8 MB on every route, 128 MB on `/mcp`
+for `state_merge` when the request states its length). A sign-in surface checks a password with
 `checkPassword(name, password, ip)` (throttles, mode, disabled, same answer and work for every refusal) and signs a
 device in with `createSession(tx, …)` or `signIn(…)`, then answers with `signedIn(c, …)` (cookie for web, token
 otherwise). The server's fetch handler notes the TCP peer with `notePeer(req, ip)`. Session and link cookies are

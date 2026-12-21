@@ -2,8 +2,9 @@
 import { afterAll, expect, test } from "bun:test";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createFakeTmdb, FAKE_TMDB_TOKEN } from "@catodi/fake-tmdb";
+import { library, libraryPath } from "@catodi/files";
 import { catalogueId, copyId, keys } from "@catodi/ids";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { alias, image, item, textI18n, title, titleLanguage } from "./schema.ts";
 import { videoKit } from "./testkit.ts";
 import { createTmdb } from "./tmdb.ts";
@@ -218,6 +219,47 @@ test("daily: TMDB changes queue refreshes; titles without files are removed with
   await k.db.db.update(title).set({ libraries: [] }).where(eq(title.id, GF));
   expect((await k.catalog.daily()).removed).toBe(1);
   expect((await k.db.db.select().from(textI18n).where(eq(textI18n.owner, GF))).length).toBe(0);
+});
+
+test("a removed library's titles leave the catalogue with its last placer run, or with the next daily job", async () => {
+  k.write("gone1/Alien (1979)/Alien.1979.mkv", "gone2/Brazil (1985)/Brazil.1985.mkv");
+  const viewer = await k.catalog.viewer(k.me());
+  const names = async () => (await k.catalog.cards(viewer, { langs: [], sort: "name", limit: 200 })).items.length;
+  const before = await names();
+  const [one, two] = [await k.library("gone1", "en"), await k.library("gone2", "en")];
+  await k.scan(one.id);
+  await k.scan(two.id);
+  expect(await names()).toBe(before + 2);
+  await k.db.db.delete(library).where(inArray(library.id, [one.id, two.id]));
+  await k.placer.run(one.id);
+  expect(await names()).toBe(before + 1);
+  await k.catalog.daily();
+  expect(await names()).toBe(before);
+});
+
+test("a folder given to another library: its titles are there after that library's scan", async () => {
+  k.write("swap/Alien (1979)/Alien.1979.mkv");
+  const a = await k.library("swap", "en");
+  await k.scan(a.id);
+  const items = (await k.db.db.select({ id: item.id }).from(item)).map((i) => i.id);
+  const file = (await k.files.versionsOf(items)).find((v) => v.libraryId === a.id);
+  const titleOf = async () =>
+    (
+      await k.db.db
+        .select({ libraries: title.libraries, available: title.available })
+        .from(title)
+        .innerJoin(item, eq(item.titleId, title.id))
+        .where(eq(item.id, file?.itemId ?? ""))
+    )[0];
+  await k.db.db
+    .update(libraryPath)
+    .set({ path: `${k.media}/elsewhere` })
+    .where(eq(libraryPath.libraryId, a.id));
+  const b = await k.library("swap", "en");
+  await k.scan(a.id);
+  expect(await titleOf()).toEqual({ libraries: [a.id], available: false });
+  await k.scan(b.id);
+  expect(await titleOf()).toEqual({ libraries: [b.id], available: true });
 });
 
 test("the TMDB client keeps 40 a second and waits out a 429", async () => {

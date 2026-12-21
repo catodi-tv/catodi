@@ -1,7 +1,7 @@
 // Offline downloads on the device (products/video/downloads/spec.md "The app"), the pure parts bun test covers:
 // the ranges a resumed download asks for and what an answer means, the saved records, and the queue
 // of play states made offline, sent oldest first once the server answers again.
-import { enqueue, flush, type Outbox } from "@catodi/account";
+import { afterFlush, enqueue, flush, type Outbox } from "@catodi/account";
 import type { Schemas } from "@catodi/client";
 
 /** The server's presets (packages/contract `PresetId`). */
@@ -39,12 +39,16 @@ export function clockOffset(date: string | null, sentAt: number, receivedAt: num
   return Math.round(server + 500 - (sentAt + receivedAt) / 2);
 }
 
+type Position = { ms: number; at: number; watched: boolean };
+
 /** A download kept on this device: enough to list it, show its page and play it without the server. */
 export type Saved = {
   id: string;
   /** Who downloaded it, on which server: another person on this device does not see it. */
   server: string;
   personId: string;
+  /** Whose profile; missing on records from 1.0.0 and of a person who never chose one (`ours`). */
+  profileId?: string;
   itemId: string;
   titleId: string;
   versionId: string;
@@ -68,21 +72,79 @@ export type Saved = {
   /** Saved art: `poster` when the poster is on the device. */
   poster: boolean;
   savedAt: number;
+  /** Where it was last played here (`at` on the server's clock); missing until it was. */
+  position?: Position;
 };
 
-/** The person's downloads on this device, newest first. */
-export const mine = (all: Record<string, Saved>, server: string, personId: string | null) =>
+/** A position under this is no resume (video.state's rule). */
+const STARTED_MS = 60_000;
+
+/** Where Play starts it by what this device knows: the place last played here, else the server's at download time. */
+export function startOf(s: Saved): number {
+  const p = s.position;
+  if (p) return p.watched || p.ms < STARTED_MS ? 0 : p.ms;
+  return (s.screens.player as { resume?: { positionMs: number } | null } | undefined)?.resume?.positionMs ?? 0;
+}
+
+/** Where Play starts it once the server told its state: the newer of the two wins (a tie is this device's own write). */
+export const startFrom = (
+  s: Saved,
+  server: { positionMs: number; watched: boolean; updatedAt: string } | null | undefined,
+): number =>
+  !server || (s.position && s.position.at >= Date.parse(server.updatedAt))
+    ? startOf(s)
+    : server.watched
+      ? 0
+      : server.positionMs;
+
+/**
+ * Whether a position is kept: one under a minute never replaces a real one (a player closed before its seek landed
+ * says 0) nor "watched", which may still wait to be sent.
+ */
+export const keepsPosition = (s: Saved, p: { ms: number; watched: boolean }) =>
+  p.watched || p.ms >= STARTED_MS || (startOf(s) === 0 && !s.position?.watched);
+
+/** The records with `s` as brought, unless its record went meanwhile (cancelled while its last pieces came). */
+export const broughtIn = <R extends { saved: Record<string, Saved> }>(r: R, s: Saved): R =>
+  r.saved[s.id] ? { ...r, saved: { ...r.saved, [s.id]: s } } : r;
+
+/** Who uses the app: the person and the session's profile (missing until one is chosen: the first), and whether it is a kids one. */
+export type Who = { personId: string; profileId?: string; kids?: boolean };
+type Me = { person: { id: string }; profile: { id: string; kidsMaxAge: number | null } | null };
+export const whoOf = (me: Me): Who => ({
+  personId: me.person.id,
+  profileId: me.profile?.id,
+  kids: me.profile?.kidsMaxAge != null,
+});
+
+/**
+ * Whether a record is `who`'s (null: everyone's on this server). One without a profile (1.0.0 kept none) counts for
+ * the person's grown-up profiles, never for a kids one; one without an owner (before 1.0.0) for every grown-up.
+ */
+export const ours = (
+  r: { server?: string; personId?: string; profileId?: string },
+  server: string,
+  who: Who | null,
+): boolean =>
+  (r.server ?? server) === server &&
+  (!who ||
+    ((r.personId ?? who.personId) === who.personId &&
+      (r.profileId ? !who.profileId || r.profileId === who.profileId : !who.kids)));
+
+/** The profile's downloads on this device, newest first. */
+export const mine = (all: Record<string, Saved>, server: string, who: Who | null) =>
   Object.values(all)
-    .filter((s) => s.server === server && (personId === null || s.personId === personId))
+    .filter((s) => ours(s, server, who))
     .sort((a, b) => b.savedAt - a.savedAt);
 
-/** The person's finished download of this item, if any: Play prefers it to the stream, online or not (AND-17). */
-export const savedItem = (all: Record<string, Saved>, server: string, personId: string | null, itemId: string) =>
-  mine(all, server, personId).find((s) => s.itemId === itemId && s.state === "saved");
+/** The profile's finished download of this item, if any: Play prefers it to the stream, online or not (AND-17). */
+export const savedItem = (all: Record<string, Saved>, server: string, who: Who | null, itemId: string) =>
+  mine(all, server, who).find((s) => s.itemId === itemId && s.state === "saved");
 
 export type Play = { positionMs: number; at: number; watched: boolean; versionId: string };
-/** One entry per item and person: the newest write overwrites the item's entry (spec "Offline play state"). */
-export type PlayQueue = Outbox<Play & { server: string; personId: string; itemId: string }>;
+type Owner = { server: string; personId: string; profileId?: string };
+/** One entry per item and profile: the newest write overwrites the item's entry (spec "Offline play state"). */
+export type PlayQueue = Outbox<Play & Owner & { itemId: string }>;
 
 /** The stored queue (device.kv writes temp then move, so a kill mid-write cannot tear it); an unreadable one is empty. */
 export function readQueue(raw: string | null): PlayQueue {
@@ -94,32 +156,55 @@ export function readQueue(raw: string | null): PlayQueue {
   }
 }
 
-const scope = (server: string, personId: string) => `${server}|${personId}`;
-export const queueKey = (server: string, personId: string, itemId: string) => `${server}|${personId}|${itemId}`;
+/** Without a profile: an entry from 1.0.0, or of a person who never chose one. */
+const scope = (o: Owner) => [o.server, o.personId, o.profileId].filter(Boolean).join("|");
 
-export function queuePlay(q: PlayQueue, who: { server: string; personId: string; itemId: string }, p: Play): PlayQueue {
-  return enqueue(
-    q,
-    queueKey(who.server, who.personId, who.itemId),
-    scope(who.server, who.personId),
-    { ...who, ...p },
-    p.at,
-  );
-}
+export const queuePlay = (q: PlayQueue, who: Owner & { itemId: string }, p: Play): PlayQueue =>
+  enqueue(q, `${scope(who)}|${who.itemId}`, scope(who), { ...who, ...p }, p.at);
 
 /**
- * Sends the queued entries of this server and person, oldest first, with `put` (the play-state PUT with `at`;
+ * Sends the queued entries of this server and profile (a grown-up one also sends the person's entries without a
+ * profile), oldest first, with `put` (the play-state PUT with `at`;
  * video.state keeps the newer write). Sent entries and refused ones (404: the item is gone) leave the queue; an
  * unreachable server or a signed-out person stops the run and loses nothing, a failing server is tried again later
  * with a growing wait (packages/account/outbox.ts). Returns the queue left.
  */
-export const flushPlays = (
+export async function flushPlays(
   q: PlayQueue,
   server: string,
-  personId: string,
+  who: Who,
   put: (itemId: string, p: Play) => Promise<number>,
   now = Date.now(),
-): Promise<PlayQueue> => flush(q, scope(server, personId), (_key, e) => put(e.itemId, e), now);
+): Promise<PlayQueue> {
+  const send = (box: PlayQueue, profileId?: string) =>
+    flush(box, scope({ server, personId: who.personId, profileId }), (_key, e) => put(e.itemId, e), now);
+  const left = who.kids ? q : await send(q);
+  return who.profileId ? send(left, who.profileId) : left;
+}
+
+const QUEUE = "catodi.playQueue";
+/**
+ * The stored queue. Changes go one at a time, each from what is stored then, so a position saved while `send` waits
+ * for the network stays, and neither undoes the other's write.
+ */
+export function playStore(kv: { get(k: string): Promise<string | null>; set(k: string, v: string): Promise<unknown> }) {
+  const read = async () => readQueue(await kv.get(QUEUE));
+  let turn: Promise<unknown> = Promise.resolve();
+  const edit = (fn: (q: PlayQueue) => PlayQueue) => {
+    const p = turn.then(async () => kv.set(QUEUE, JSON.stringify(fn(await read()))));
+    turn = p.catch(() => {});
+    return p;
+  };
+  return {
+    edit,
+    /** Runs `flushed` (a `flushPlays`) on the queue and keeps what it left and what came meanwhile. */
+    async send(flushed: (q: PlayQueue) => Promise<PlayQueue>) {
+      const sent = await read();
+      const left = await flushed(sent);
+      await edit((now) => afterFlush(now, sent, left));
+    },
+  };
+}
 
 /** The sheet's audio default: the copy's language, then the original language (one only on the web, spec "Offline"). */
 export function defaultAudio(copyLang: string | null, originalLang: string | null, oneOnly: boolean): string[] {

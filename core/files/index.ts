@@ -69,7 +69,8 @@ export type Files = {
   /** Clears every present file's "could not be read" mark and scans the libraries that had some; the count read again.
    *  `code`: only the files that failed with it. */
   retryUnreadable(by: string, code?: string): Promise<number>;
-  /** Called after every finished scan, and after a probe changed a file's streams (the product matches then). */
+  /** Called after every finished scan, after a probe changed a file's streams (the product matches then), and once
+   *  after a library was removed. */
   onScanned(fn: (libraryId: string) => Promise<void>): void;
   /** The extensions scans pick up instead of the video ones; Catodi Music passes `AUDIO` at start (spec "Walk"). */
   useExtensions(exts: string[]): void;
@@ -84,7 +85,7 @@ export type Files = {
   mint(tx: Tx, prefix: CataloguePrefix, keys: string[]): Promise<string>;
   duplicates(libraryId: string, cls?: DuplicateClass): Promise<Duplicate[]>;
   dismissDuplicate(a: string, b: string, by: string): Promise<void>;
-  /** Moves the file to `<library folder>/.catodi-trash/`; the row stays (trashed) so it can come back. */
+  /** Moves the file to `<library folder>/.catodi-trash/<mf>/`; the row stays (trashed) so it can come back. */
   trash(fileId: string, by: string): Promise<void>;
 
   // --- M4 (W4.8), spec.md "Trash" and video.health ---------------------------------------------------------
@@ -187,7 +188,12 @@ export const filesModule = defineModule<OpenAPIHono, Files>({
       mediaRoot,
       queueScan: (tx, id) => jobs.enqueue(SCAN, { libraryId: id }, { dedupeKey: id, tx }),
     });
-    started = { ...lib, scanner: sc };
+    // The product's own rows (titles, albums) still name a removed library until its placer runs once more.
+    const remove = async (id: string, by: string) => {
+      await lib.remove(id, by);
+      await sc.placed(id);
+    };
+    started = { ...lib, remove, scanner: sc };
     audit.namesWith("lb", lib.names);
     // A worker's probe lands as job.finished; the file takes its streams then.
     events.onEvent((e) => {

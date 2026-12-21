@@ -462,11 +462,19 @@ test("a metadata-document client is fetched, named verified, cached for a day", 
   expect(seen.client.verifiedHost).toBe("claude.example.ai");
 });
 
-test("prune drops registered clients nobody uses", async () => {
+test("prune drops clients nobody uses, registered or by document; one with a grant stays", async () => {
   const unused = await register();
+  const doc = "https://unused.example.ai/client.json";
+  const used = "https://used.example.ai/client.json";
+  for (const id of [doc, used]) {
+    docs.set(id, { client_id: id, client_name: "Agent", redirect_uris: [REDIRECT] });
+    await oauth.client(id);
+  }
+  await exchange(used, await consentAndCode(used, vic));
   clock += 25 * 3600_000;
   await oauth.prune();
-  expect(await oauth.client(unused)).toBeUndefined();
+  const rows = (await t.db.select({ id: schema.oauthClient.clientId }).from(schema.oauthClient)).map((r) => r.id);
+  expect([unused, doc, used].map((id) => rows.includes(id))).toEqual([false, false, true]);
 });
 
 // --- The metadata-document fetcher ---

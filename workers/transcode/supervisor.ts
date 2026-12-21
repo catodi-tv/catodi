@@ -30,9 +30,9 @@ export type Log = (level: "info" | "warn" | "error", msg: string, fields?: Recor
 export type SupervisorOptions = {
   /** `http://catodi:7787` in the bundled compose file. */
   server: string;
-  /** Holds the worker's own token, or (same host) the server's data volume with the join token. */
+  /** Holds the worker's own token. */
   data: string;
-  /** The shared cache volume, used only on the server's host. */
+  /** The shared cache volume, used only on the server's host: outputs, and the join token. */
   cache: string;
   /** Backend, tools and scratch: what `runJob` needs. */
   env: Env;
@@ -326,17 +326,27 @@ export function createSupervisor(o: SupervisorOptions) {
       signal: signal ?? o.signal,
     });
 
-  /** Our own token, else the join token from the shared data volume, else a device-code enrolment. */
+  /**
+   * The same-host join token from the shared cache folder; else from the server's data folder, where a server up to
+   * 1.0.0 left it and compose files of that time mount it.
+   */
+  const joinToken = () => read(join(o.cache, JOIN_TOKEN_FILE)) || read(join(o.data, JOIN_TOKEN_FILE));
+
+  /** Our own token, else the join token, else a device-code enrolment. */
   async function findToken() {
     const own = read(join(o.data, OWN_TOKEN_FILE));
-    const joined = read(join(o.data, JOIN_TOKEN_FILE));
+    const joined = joinToken();
     if (own) [token, sameHost] = [own, false];
     else if (joined) [token, sameHost] = [joined, true];
-    else [token, sameHost] = [await enrol(), false];
+    else {
+      [token, sameHost] = [await enrol(), false];
+      if (!token) return findToken();
+    }
     // Folders a crash (or a kill) left behind: nothing runs yet, so none is in use. Same host has no work folder.
     if (!sameHost && !running.size) rmSync(join(o.data, "work"), { recursive: true, force: true });
   }
 
+  /** The token an admin's approval gave; "" once a join token appeared meanwhile (the server was updated after us). */
   async function enrol(): Promise<string> {
     for (;;) {
       const res = await call("POST", "/api/v1/workers/enrolments", { name: o.name });
@@ -349,6 +359,7 @@ export function createSupervisor(o: SupervisorOptions) {
       for (let left = e.expiresInS; left > 0; left -= e.intervalS) {
         await Bun.sleep(e.intervalS * 1000);
         if (o.signal.aborted) throw new Error("stopped while enrolling");
+        if (joinToken()) return "";
         const poll = await call("POST", "/api/v1/workers/enrolments/token", { deviceCode: e.deviceCode });
         if (poll.status === 404) break; // expired: start again
         const r = EnrolToken.parse(await poll.json());
@@ -377,6 +388,8 @@ export function createSupervisor(o: SupervisorOptions) {
       token = "";
       throw new Error("the server does not know this worker's token; enrolling again");
     }
+    // The server made a new join token (its data was reset): read it again.
+    if (res.status === 401) token = "";
     if (!res.ok) throw new Error(`register refused: ${res.status} ${await res.text()}`);
     workerId = Registered.parse(await res.json()).workerId;
     o.log("info", "registered", { workerId, sameHost, backend: o.capabilities.backend });

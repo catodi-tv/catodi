@@ -8,7 +8,7 @@ import { job } from "../schema.ts";
 export const workerToken = pgTable("worker_token", {
   hash: text().primaryKey(),
   name: text().notNull(),
-  /** The join token from the shared data volume: workers using it write outputs into the shared cache. */
+  /** The join token from the shared cache folder: workers using it write outputs into the shared cache. */
   sameHost: boolean("same_host").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 });

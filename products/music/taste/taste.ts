@@ -165,25 +165,29 @@ export function createTaste(deps: { db: Db; now?: () => number }) {
     },
 
     /**
-     * An offline change (music.sync, inside its receipt's transaction): each part (rating; favourite/disliked) is
-     * taken only when it was made after that part last changed on the server; a tie keeps the server's.
+     * An offline change (music.sync): checked now, written by the function it answers, inside the receipt's
+     * transaction. The check reads through the pool, and a transaction that waits there for a second connection hangs
+     * the server once enough of them do. Each part (rating; favourite/disliked) is taken only when it was made after
+     * that part last changed on the server; a tie keeps the server's.
      */
-    async offline(tx: Tx, v: Viewer, kind: CardKind, refId: string, change: TasteChange, at: Date) {
+    async offline(v: Viewer, kind: CardKind, refId: string, change: TasteChange, at: Date) {
       await check(v, kind, refId, change);
-      const [r] = await tx
-        .select()
-        .from(musicTaste)
-        .where(where(v, kind, refId));
-      const newer = (t: Date | null | undefined) => !t || at > t;
-      const take: TasteChange = {};
-      if (change.rating !== undefined && newer(r?.ratingAt)) take.rating = change.rating;
-      if (newer(r?.prefAt)) {
-        if (change.favourite !== undefined) take.favourite = change.favourite;
-        if (change.disliked !== undefined) take.disliked = change.disliked;
-      }
-      if (!Object.keys(take).length) return "stale" as const;
-      await write(tx, v, kind, refId, take, at);
-      return "applied" as const;
+      return async (tx: Tx) => {
+        const [r] = await tx
+          .select()
+          .from(musicTaste)
+          .where(where(v, kind, refId));
+        const newer = (t: Date | null | undefined) => !t || at > t;
+        const take: TasteChange = {};
+        if (change.rating !== undefined && newer(r?.ratingAt)) take.rating = change.rating;
+        if (newer(r?.prefAt)) {
+          if (change.favourite !== undefined) take.favourite = change.favourite;
+          if (change.disliked !== undefined) take.disliked = change.disliked;
+        }
+        if (!Object.keys(take).length) return "stale" as const;
+        await write(tx, v, kind, refId, take, at);
+        return "applied" as const;
+      };
     },
 
     async lookup(v: Viewer, refs: { kind: CardKind; id: string }[]) {

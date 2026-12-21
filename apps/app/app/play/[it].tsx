@@ -95,7 +95,7 @@ import { ApiError, api, call, errorKey, isWeb, serverBase } from "../../src/api"
 import { brightness } from "../../src/brightness";
 import { castLoad, castMedia, pickReceiver, type RemoteControl, type RemoteState, useCastState } from "../../src/cast";
 import { device } from "../../src/device";
-import { useRecords } from "../../src/downloads";
+import { playStart, useRecords, useWho } from "../../src/downloads";
 import { CHAIN_MS, levelAt, nextTap, pinched, pinchFill, TAP2_MS, type Taps } from "../../src/gestures";
 import { lang, t } from "../../src/i18n";
 import { HardwareKeys } from "../../src/keys";
@@ -276,13 +276,21 @@ const reasonText = (r: { code: string; params?: Record<string, string | number> 
  */
 export default function PlayRoute() {
   const { it, copy, lang, start } = useLocalSearchParams<Params>();
-  const me = useSession().me;
-  const local = savedItem(useRecords().saved, serverBase(), me?.person.id ?? null, it);
+  const local = savedItem(useRecords().saved, serverBase(), useWho(), it);
   const id = !copy && !lang ? local?.id : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `local` is the record of `id`
   useEffect(() => {
-    // "resume" (autoplay, Next): the offline player starts at the resume point by itself.
-    const at = start && start !== "resume" ? { start } : {};
-    if (id) router.replace({ pathname: "/downloads/play", params: { dl: id, ...at } });
+    if (!id || !local) return;
+    let gone = false;
+    const go = (at: number | string) => {
+      if (!gone) router.replace({ pathname: "/downloads/play", params: { dl: id, start: String(at) } });
+    };
+    // "resume" (autoplay, Next) as a plain Play: the newer of the server's place and this device's.
+    if (start && start !== "resume") go(start);
+    else void playStart(local).then(go);
+    return () => {
+      gone = true;
+    };
   }, [id, start]);
   return id ? null : <Player />;
 }

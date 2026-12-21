@@ -69,6 +69,19 @@ export async function flush<T>(
   return left;
 }
 
+/**
+ * The box to keep after a `flush`: `now` is the box as it is by then, `sent` the one the flush began with and `left`
+ * what it returned. What was queued meanwhile (a new entry, a newer write of a sent one) stays as it is.
+ */
+export function afterFlush<T>(now: Outbox<T>, sent: Outbox<T>, left: Outbox<T>): Outbox<T> {
+  const kept: Outbox<T> = {};
+  for (const [k, e] of Object.entries(now)) {
+    const keep = sent[k]?.at === e.at ? left[k] : e;
+    if (keep) kept[k] = keep;
+  }
+  return kept;
+}
+
 /** The part of expo-file-system's `File` that fileStore needs (a fake in the tests). */
 export type FileLike<F> = {
   readonly exists: boolean;

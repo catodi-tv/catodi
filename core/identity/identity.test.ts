@@ -1236,3 +1236,22 @@ test("ADMIN-25: a locked person signs in anywhere but changes no credential; unl
   expect((await call("DELETE", "/api/v1/me/devices", { token: a })).status).toBe(204);
   expect((await call("PUT", "/api/v1/me/password", { token: a, body: { password: "mine again" } })).status).toBe(204);
 });
+
+test("X-Forwarded-For from a peer that is not in auth.proxyTrusted is logged once; a listed proxy's never", async () => {
+  const lines: string[] = [];
+  const own = await createIdentity({ ...deps, proxySecretEnv: "", log: createLogger("warn", (l) => lines.push(l)) });
+  const from = (peer: string, forwarded = true) => {
+    const req = new Request("http://x/", { headers: forwarded ? { "x-forwarded-for": "198.51.100.9" } : {} });
+    notePeer(req, peer);
+    return own.clientAddress(req);
+  };
+  values["auth.proxyTrusted"] = ["10.0.0.2"];
+  expect(from("10.0.0.2")).toBe("198.51.100.9");
+  expect(from("192.0.2.5", false)).toBe("192.0.2.5");
+  expect(lines).toEqual([]);
+  expect([from("192.0.2.5"), from("192.0.2.6")]).toEqual(["192.0.2.5", "192.0.2.6"]);
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toContain("192.0.2.5");
+  expect(lines[0]).not.toContain("198.51.100.9");
+  values["auth.proxyTrusted"] = [];
+});

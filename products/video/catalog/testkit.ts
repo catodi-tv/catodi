@@ -7,17 +7,20 @@ import type { Audit } from "@catodi/audit";
 import { createFakeTmdb, FAKE_TMDB_TOKEN } from "@catodi/fake-tmdb";
 import * as filesSchema from "@catodi/files";
 import { createFiles, createScanner, type Files, mediaStream } from "@catodi/files";
-import type { Me } from "@catodi/identity";
+import { type Me, person } from "@catodi/identity";
 import { createJobs, job, jobState } from "@catodi/jobs";
 import { createLogger } from "@catodi/kernel";
 import { createEvents, event } from "@catodi/kernel/events";
-import type { Profile } from "@catodi/profiles";
+import { type Profile, profile as profileTable, subtitleMode } from "@catodi/profiles";
 import { testDb } from "@catodi/testdb";
 import { eq } from "drizzle-orm";
+import { list, listEntry, listKind } from "../lists/schema.ts";
 import { createAniList } from "../match/anilist.ts";
 import { createMatch } from "../match/match.ts";
+import { playbackSession } from "../playback/schema.ts";
 import { rating } from "../ratings/schema.ts";
 import { createPlacer, PLACE } from "../scan/place.ts";
+import { playEvent, playState, trackMemory, versionPick } from "../state/schema.ts";
 import { createCatalog, DAILY, REFRESH } from "./catalog.ts";
 import * as schema from "./schema.ts";
 import { createTmdb } from "./tmdb.ts";
@@ -41,7 +44,10 @@ export async function videoKit(
     guessLanguage: _e,
     ...tables
   } = filesSchema as Record<string, unknown>;
-  const db = await testDb({ ...tables, ...schema, rating, event, job, jobState, ...opts.schema });
+  // A merge of two titles moves watch state and list entries (state/move.ts), so every kit has those tables.
+  const people = { person, profile: profileTable, subtitleMode };
+  const state = { playState, playEvent, trackMemory, versionPick, listKind, list, listEntry, playbackSession };
+  const db = await testDb({ ...tables, ...schema, rating, event, job, jobState, ...people, ...state, ...opts.schema });
   let clock = Date.parse("2026-11-24T10:00:00Z");
   const now = () => clock;
   const log = createLogger("error", () => {});

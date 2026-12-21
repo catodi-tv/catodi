@@ -1,5 +1,14 @@
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogger, problemResponse } from "@catodi/kernel";
@@ -150,6 +159,24 @@ test("revoking a worker drops its token; the same-host worker cannot be revoked"
   expect(await code(workers.revoke(wk, "us_admin"))).toBe("worker.not-found");
   const join1 = readFileSync(await workers.ensureJoinToken(), "utf8").trim();
   expect(await code(workers.revoke(await register(join1, "next-door", true), "us_admin"))).toBe("worker.same-host");
+});
+
+test("the join token reaches the shared cache folder at every start, and a planted link there is not followed", async () => {
+  const token = readFileSync(await workers.ensureJoinToken(), "utf8");
+  const shared = join(cache, JOIN_TOKEN_FILE);
+  expect(readFileSync(shared, "utf8")).toBe(token);
+  expect(statSync(shared).mode & 0o777).toBe(0o600);
+  // The worker can write the cache folder: what it leaves there is replaced, never read and never written through.
+  const key = join(dir, "tokenbox.key");
+  writeFileSync(key, "secret");
+  rmSync(shared);
+  symlinkSync(key, shared);
+  await workers.ensureJoinToken();
+  expect(readFileSync(shared, "utf8")).toBe(token);
+  expect(readFileSync(key, "utf8")).toBe("secret");
+  // A server without a usable cache folder still starts.
+  const none = createWorkers({ db: t, jobs, events, log, data, cache: join(key, "cache"), now, audit });
+  expect(readFileSync(await none.ensureJoinToken(), "utf8")).toBe(token);
 });
 
 test("the join token in the data volume makes a same-host worker; a device token cannot claim same host", async () => {
@@ -550,6 +577,45 @@ test("PLAY-9: a live job that keeps HDR goes only to a worker whose probe encode
   expect((await claim(sdrWk, oldToken, ["live"])).status).toBe(204);
   expect((await claim(hdrWk, hdrToken, ["live"])).body).toMatchObject({ jobId: kept.id });
   for (const j of [kept, sdr]) await jobs.cancel(j.id);
+});
+
+test("a live tone map goes only to a worker that proved that HDR kind; one without a proven list still gets it", async () => {
+  // The self-test decides `tonemap`, so it is written as its result leaves it.
+  const box = async (name: string, tonemap?: string[]) => {
+    const token = await enrolled(name);
+    const wk = await registerWith(token, name, gpu({ kinds: ["live", "prepare"] }));
+    if (tonemap)
+      await t.db
+        .update(worker)
+        .set({ capabilities: { ...gpu({ kinds: ["live", "prepare"] }), tonemap } })
+        .where(eq(worker.id, wk));
+    return { wk, token };
+  };
+  const intel = await box("tone-pq", ["hdr10"]);
+  const all = await box("tone-all", ["hdr10", "hlg", "dv"]);
+  const fresh = await box("tone-unproven");
+  const job = (sourceVideo: object, kind = "live") => ({
+    kind,
+    source: { path: "/media/tone.mkv" },
+    sourceVideo: { codec: "hevc", bitDepth: 10, ...sourceVideo },
+    video: { codec: "h264", width: 1920, height: 1080, bitrateKbps: 6000, tonemap: true },
+    audio: kind === "live" ? { track: 0, codec: "aac", channels: 2, bitrateKbps: 128 } : [],
+    ...(kind === "live" ? {} : { container: "mp4" }),
+  });
+  const ask = (w: { wk: string; token: string }) => claim(w.wk, w.token, ["live"]);
+  for (const sv of [{ hdr: "hlg" }, { hdr: "dv", dvProfile: 5 }, { hdr: "dv", dvProfile: 8, dvCompat: 4 }]) {
+    for (const w of [all, fresh]) {
+      const { id } = await jobs.enqueue("transcode.live", job(sv));
+      expect((await ask(intel)).status).toBe(204);
+      expect((await ask(w)).body).toMatchObject({ jobId: id });
+      await jobs.cancel(id);
+    }
+  }
+  for (const sv of [{ hdr: "hdr10" }, { hdr: "dv", dvProfile: 8, dvCompat: 1 }, { hdr: "dv", dvCompat: 2 }, {}]) {
+    const { id } = await jobs.enqueue("transcode.live", job(sv));
+    expect((await ask(intel)).body).toMatchObject({ jobId: id });
+    await jobs.cancel(id);
+  }
 });
 
 test("PLAY-15 after a restart: a worker back with a fast probe (h264) gets its lost HEVC live job back at once", async () => {

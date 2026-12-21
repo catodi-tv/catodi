@@ -1,6 +1,6 @@
 // Playlists (RFC 8216) and the disk helpers: segment math, CODECS, LRU eviction and byte ranges.
 import { afterAll, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Target } from "@catodi/playback-decision";
@@ -177,8 +177,12 @@ test("the LRU drops the least recently used job folders until the cache fits, ne
   mk("jb_open", 400, 200);
   mk("jb_mid", 400, 100);
   mk("jb_new", 400, 10);
+  // The same-host worker's join token sits at the top of the cache (core/jobs/workers): never swept.
+  writeFileSync(join(cache, "worker-join-token"), "token");
   expect(await evict(cache, 900, async () => new Set(["jb_open"]))).toEqual(["jb_old", "jb_mid"]);
   expect(await evict(cache, 900, async () => new Set(["jb_open"]))).toEqual([]);
+  expect(await evict(cache, 0, async () => new Set(["jb_open"]))).toEqual(["jb_new"]);
+  expect(existsSync(join(cache, "worker-join-token"))).toBe(true);
   expect(await evict(join(tmp, "nothing"), 0, async () => new Set())).toEqual([]);
   expect(cacheLimit(cache, 2)).toBe(2 * 1024 ** 3);
   expect(cacheLimit(cache, "auto")).toBeGreaterThan(0);

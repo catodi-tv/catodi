@@ -232,6 +232,8 @@ export function createPodcasts(
         .where(eq(musicPodcast.id, p.id));
       for (const e of feed.episodes) {
         const values = {
+          // A show that moved host, or signs its links, names the same episodes at new addresses.
+          enclosureUrl: e.enclosureUrl,
           title: e.title,
           description: e.description,
           publishedAt: e.publishedAt === null ? null : new Date(e.publishedAt),
@@ -240,7 +242,7 @@ export function createPodcasts(
         };
         await tx
           .insert(musicEpisode)
-          .values({ id: newId("ep", now()), podcastId: p.id, guid: e.guid, enclosureUrl: e.enclosureUrl, ...values })
+          .values({ id: newId("ep", now()), podcastId: p.id, guid: e.guid, ...values })
           .onConflictDoUpdate({ target: [musicEpisode.podcastId, musicEpisode.guid], set: values });
       }
     });

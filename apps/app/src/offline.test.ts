@@ -1,18 +1,26 @@
 import { expect, test } from "bun:test";
 import {
+  broughtIn,
   bytesText,
   clockOffset,
   defaultAudio,
   defaultPreset,
   flushPlays,
+  keepsPosition,
   mine,
   nextRange,
+  ours,
   type PlayQueue,
+  playStore,
   queuePlay,
   rangeOutcome,
   readQueue,
   type Saved,
   savedItem,
+  startFrom,
+  startOf,
+  type Who,
+  whoOf,
 } from "./offline.ts";
 
 test("ranges: pieces up to the end; 206 appends, 200 starts over, 416 past the end is done", () => {
@@ -33,6 +41,8 @@ test("the clock offset comes from the Date header at the request's midpoint", ()
   expect(clockOffset("nonsense", sent, sent)).toBe(0);
 });
 
+const ann = { personId: "us_ann" };
+
 test("the play queue: one entry per item, newest wins; sent oldest first; 404 drops, a failure keeps the rest", async () => {
   const who = (itemId: string, personId = "us_ann") => ({ server: "https://c", personId, itemId });
   let q: PlayQueue = {};
@@ -46,7 +56,7 @@ test("the play queue: one entry per item, newest wins; sent oldest first; 404 dr
   const left = await flushPlays(
     q,
     "https://c",
-    "us_ann",
+    ann,
     async (it, p) => {
       sent.push(`${it}@${p.positionMs}`);
       return it === "it_c" ? 404 : 200;
@@ -60,7 +70,7 @@ test("the play queue: one entry per item, newest wins; sent oldest first; 404 dr
   const offline = await flushPlays(
     q,
     "https://c",
-    "us_ann",
+    ann,
     async () => {
       if (n++ === 1) throw new Error("network");
       return 200;
@@ -73,7 +83,7 @@ test("the play queue: one entry per item, newest wins; sent oldest first; 404 dr
       .sort(),
   ).toEqual(["it_a", "it_a", "it_c"]);
   // Signed out: nothing is dropped.
-  expect(Object.keys(await flushPlays(q, "https://c", "us_ann", async () => 401, 100))).toHaveLength(4);
+  expect(Object.keys(await flushPlays(q, "https://c", ann, async () => 401, 100))).toHaveLength(4);
 });
 
 test("defaults and helpers", () => {
@@ -84,10 +94,9 @@ test("defaults and helpers", () => {
   expect(bytesText(2_988_000_000)).toBe("3.0 GB");
   expect(bytesText(350_400_000)).toBe("350 MB");
   const s = (id: string, personId: string, savedAt: number) => ({ id, server: "x", personId, savedAt }) as Saved;
-  expect(mine({ a: s("a", "p", 1), b: s("b", "p", 2), c: s("c", "q", 3) }, "x", "p").map((x) => x.id)).toEqual([
-    "b",
-    "a",
-  ]);
+  expect(
+    mine({ a: s("a", "p", 1), b: s("b", "p", 2), c: s("c", "q", 3) }, "x", { personId: "p" }).map((x) => x.id),
+  ).toEqual(["b", "a"]);
 });
 
 test("a broken stored play queue reads as empty, so later plays still queue and sync", () => {
@@ -115,7 +124,113 @@ test("Play finds the person's finished download of the item, not a running one o
     b: s("b", "q", "it_2", "saved"),
     c: s("c", "p", "it_2", "saved"),
   };
-  expect(savedItem(all, "x", "p", "it_1")).toBeUndefined();
-  expect(savedItem(all, "x", "p", "it_2")?.id).toBe("c");
-  expect(savedItem(all, "y", "p", "it_2")).toBeUndefined();
+  expect(savedItem(all, "x", { personId: "p" }, "it_1")).toBeUndefined();
+  expect(savedItem(all, "x", { personId: "p" }, "it_2")?.id).toBe("c");
+  expect(savedItem(all, "y", { personId: "p" }, "it_2")).toBeUndefined();
+});
+
+test("a position saved while the queue is being sent stays; what was sent leaves", async () => {
+  const disk = new Map<string, string>();
+  const store = playStore({ get: async (k) => disk.get(k) ?? null, set: async (k, v) => disk.set(k, v) });
+  const save = (itemId: string, positionMs: number, at: number) =>
+    store.edit((q) =>
+      queuePlay(q, { server: "s", personId: "p", itemId }, { positionMs, at, watched: false, versionId: "v" }),
+    );
+  await save("it_a", 1000, 1);
+  await save("it_b", 1000, 2);
+  // While the first PUT is on its way the offline player saves twice.
+  await store.send((q) =>
+    flushPlays(
+      q,
+      "s",
+      { personId: "p" },
+      async (it) => {
+        if (it === "it_a") await Promise.all([save("it_a", 9000, 3), save("it_c", 5000, 4)]);
+        return 200;
+      },
+      100,
+    ),
+  );
+  const left = Object.values(readQueue(disk.get("catodi.playQueue") ?? null)).map((e) => e.value);
+  expect(left.map((p) => [p.itemId, p.positionMs])).toEqual([
+    ["it_a", 9000],
+    ["it_c", 5000],
+  ]);
+});
+
+test("a download cancelled while its last pieces came does not come back as saved", () => {
+  const s = (state: Saved["state"]) => ({ id: "dl_1", state }) as Saved;
+  const coming = { saved: { dl_1: s("downloading") }, asked: {} };
+  expect(broughtIn(coming, s("saved")).saved.dl_1?.state).toBe("saved");
+  expect(broughtIn({ saved: {}, asked: {} }, s("saved")).saved).toEqual({});
+});
+
+const adult: Who = { personId: "p", profileId: "pr_mum", kids: false };
+const other: Who = { personId: "p", profileId: "pr_dad", kids: false };
+const kid: Who = { personId: "p", profileId: "pr_kid", kids: true };
+
+test("downloads belong to the profile; one of 1.0.0 (no profile) shows on the grown-up ones, never on a kids one", () => {
+  const seen = (r: { personId?: string; profileId?: string }) =>
+    [adult, other, kid, null].map((w) => ours({ server: "x", ...r }, "x", w));
+  expect(seen({ personId: "p", profileId: "pr_mum" })).toEqual([true, false, false, true]);
+  expect(seen({ personId: "p", profileId: "pr_kid" })).toEqual([false, false, true, true]);
+  expect(seen({ personId: "p" })).toEqual([true, true, false, true]);
+  expect(seen({ personId: "q", profileId: "pr_mum" })).toEqual([false, false, false, true]);
+  // Asked before records named their owner.
+  expect(seen({})).toEqual([true, true, false, true]);
+  expect(ours({ server: "y", personId: "p" }, "x", adult)).toBe(false);
+  // No profile chosen yet is the first, a grown-up one.
+  expect(whoOf({ person: { id: "p" }, profile: null })).toEqual({ personId: "p", profileId: undefined, kids: false });
+  expect(whoOf({ person: { id: "p" }, profile: { id: "pr_kid", kidsMaxAge: 0 } }).kids).toBe(true);
+});
+
+test("offline plays go out under their own profile; those of 1.0.0 under a grown-up one, never a kids one", async () => {
+  const play = { positionMs: 1, at: 5, watched: false, versionId: "v" };
+  let q: PlayQueue = {};
+  q = queuePlay(q, { server: "s", personId: "p", profileId: "pr_mum", itemId: "it_1" }, play);
+  q = queuePlay(q, { server: "s", personId: "p", profileId: "pr_kid", itemId: "it_1" }, play);
+  // As 1.0.0 stored it.
+  q = {
+    ...q,
+    "s|p|it_2": {
+      scope: "s|p",
+      at: 5,
+      tries: 0,
+      retryAt: 0,
+      value: { ...play, server: "s", personId: "p", itemId: "it_2" },
+    },
+  };
+  const sent = async (w: Who) => {
+    const out: string[] = [];
+    const left = await flushPlays(q, "s", w, async (it) => out.push(it) && 200, 100);
+    return [out, Object.keys(left)];
+  };
+  expect(await sent(adult)).toEqual([["it_2", "it_1"], ["s|p|pr_kid|it_1"]]);
+  expect(await sent(kid)).toEqual([["it_1"], ["s|p|pr_mum|it_1", "s|p|it_2"]]);
+  expect(await sent(other)).toEqual([["it_2"], ["s|p|pr_mum|it_1", "s|p|pr_kid|it_1"]]);
+});
+
+test("Play starts a download where it was last played here, at 0 once watched, else at the server's place", () => {
+  const min = 60_000;
+  const at = Date.parse("2026-12-20T20:00:00Z");
+  const old = { screens: { player: { resume: { positionMs: 5 * min } } } } as unknown as Saved;
+  const here = (ms: number, watched = false): Saved => ({ ...old, position: { ms, at, watched } });
+  expect(startOf(old)).toBe(5 * min);
+  expect(startOf({ screens: {} } as Saved)).toBe(0);
+  // Watched 40 minutes on the plane, closed and opened again.
+  expect(startOf(here(40 * min))).toBe(40 * min);
+  expect(startOf(here(90 * min, true))).toBe(0);
+  // Online, the newer of the two.
+  const server = (updatedAt: string, positionMs: number, watched = false) => ({ updatedAt, positionMs, watched });
+  expect(startFrom(here(40 * min), server("2026-12-20T21:00:00Z", 70 * min))).toBe(70 * min);
+  expect(startFrom(here(40 * min), server("2026-12-20T19:00:00Z", 10 * min))).toBe(40 * min);
+  expect(startFrom(here(40 * min), server("2026-12-20T21:00:00Z", 0, true))).toBe(0);
+  expect(startFrom(here(40 * min), null)).toBe(40 * min);
+  expect(startFrom(old, server("2026-12-20T19:00:00Z", 12 * min))).toBe(12 * min);
+  // Opened and closed before the seek landed: 0 replaces no real place, and the end always counts.
+  expect(keepsPosition(here(40 * min), { ms: 0, watched: false })).toBe(false);
+  expect(keepsPosition(here(40 * min), { ms: 2 * min, watched: false })).toBe(true);
+  expect(keepsPosition(here(40 * min), { ms: 0, watched: true })).toBe(true);
+  expect(keepsPosition(here(90 * min, true), { ms: 0, watched: false })).toBe(false);
+  expect(keepsPosition({ screens: {} } as Saved, { ms: 7000, watched: false })).toBe(true);
 });

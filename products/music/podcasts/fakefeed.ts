@@ -84,6 +84,7 @@ export function createFakeFeed(opts: FakeFeedOptions) {
     // Redirects for ever.
     if (p === "/loop") return new Response(null, { status: 302, headers: { location: "/loop" } });
     // No length, just keeps sending 64 kB chunks until the client leaves.
+    // ?status= and ?to= as an error page or a redirect with such a body.
     if (p === "/big-stream")
       return new Response(
         new ReadableStream({
@@ -91,6 +92,10 @@ export function createFakeFeed(opts: FakeFeedOptions) {
             c.enqueue(new Uint8Array(64 * 1024));
           },
         }),
+        {
+          status: Number(url.searchParams.get("status") ?? 200),
+          headers: { location: url.searchParams.get("to") ?? "/" },
+        },
       );
     if (p === "/slow") return new Promise<Response>(() => {});
     if (p === "/page.html")

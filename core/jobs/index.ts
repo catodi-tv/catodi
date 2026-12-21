@@ -363,7 +363,10 @@ export function createJobs(deps: {
       });
     },
 
-    /** A retryable failure with attempts left is queued again after `backoffMs`; otherwise the job fails. */
+    /**
+     * A retryable failure with attempts left is queued again after `backoffMs`; otherwise the job fails. A worker that
+     * stopped says nothing about the job: it is queued again at once (someone may be watching it).
+     */
     async fail(id: string, attempt: number, f: { code: string; retryable: boolean }) {
       const code = CODE.test(f.code) ? f.code : "job.failed";
       await db.db.transaction(async (t) => {
@@ -371,7 +374,12 @@ export function createJobs(deps: {
         if (!f.retryable || row.attempt >= row.maxAttempts) return finish(t, id, "failed", { error: code });
         await t
           .update(job)
-          .set({ state: "queued", error: code, leaseUntil: null, runAt: at(backoffMs(row.attempt)) })
+          .set({
+            state: "queued",
+            error: code,
+            leaseUntil: null,
+            runAt: at(code === "worker.stopping" ? 0 : backoffMs(row.attempt)),
+          })
           .where(eq(job.id, id));
         await emit(t, "job.queued", id, { kind: row.kind, attempt: row.attempt, error: code });
       });

@@ -242,6 +242,54 @@ test("same host: the join token registers as same host and outputs go straight i
   await loop;
 });
 
+test("same host: the cache folder's join token comes before the one 1.0.0 left in the data folder; a refused one is read again", async () => {
+  const data = mkdtempSync(join(dir, "same-cache-"));
+  const [stale, made] = [`ctk_w_${"s".repeat(43)}`, `ctk_w_${"m".repeat(43)}`];
+  mkdirSync(join(data, "cache"));
+  writeFileSync(join(data, "cache", JOIN_TOKEN_FILE), `${stale}\n`);
+  writeFileSync(join(data, JOIN_TOKEN_FILE), `ctk_w_${"d".repeat(43)}\n`);
+  const used: (string | null)[] = [];
+  const { fetch: fake } = fakeServer((s) =>
+    s.path === "/api/v1/workers" ? json({ workerId: "wk_s", protocol: 1 }, 201) : undefined,
+  );
+  const fetch = (async (url: string, init: RequestInit) => {
+    const auth = new Headers(init.headers).get("authorization");
+    if (url.endsWith("/api/v1/workers")) used.push(auth);
+    if (auth !== `Bearer ${stale}`) return fake(url, init);
+    // The server was reset meanwhile and wrote its new token.
+    writeFileSync(join(data, "cache", JOIN_TOKEN_FILE), `${made}\n`);
+    return json({}, 401);
+  }) as unknown as typeof globalThis.fetch;
+  const { ctrl, sup } = supervisor(data, okProbe, fetch);
+  const loop = sup.loop();
+  await until(() => sup.state.workerId === "wk_s");
+  expect(used).toEqual([`Bearer ${stale}`, `Bearer ${made}`]);
+  expect(sup.state.sameHost).toBe(true);
+  ctrl.abort();
+  await loop;
+});
+
+test("same host: a worker updated before its server stops waiting for approval once the join token appears", async () => {
+  const data = mkdtempSync(join(dir, "same-late-"));
+  const { seen, fetch } = fakeServer((s) => {
+    if (s.path.endsWith("/enrolments"))
+      return json({ deviceCode: "dev", userCode: "1234 5678", expiresInS: 600, intervalS: 0 }, 201);
+    if (s.path.endsWith("/enrolments/token")) {
+      mkdirSync(join(data, "cache"), { recursive: true });
+      writeFileSync(join(data, "cache", JOIN_TOKEN_FILE), `ctk_w_${"j".repeat(43)}\n`);
+      return json({ pending: true }, 202);
+    }
+    if (s.path === "/api/v1/workers") return json({ workerId: "wk_s", protocol: 1 }, 201);
+  });
+  const { ctrl, sup } = supervisor(data, okProbe, fetch);
+  const loop = sup.loop();
+  await until(() => sup.state.workerId === "wk_s");
+  expect(seen.find((s) => s.path === "/api/v1/workers")?.body).toMatchObject({ sameHost: true });
+  expect(existsSync(join(data, OWN_TOKEN_FILE))).toBe(false);
+  ctrl.abort();
+  await loop;
+});
+
 test("remote: outputs are uploaded, and a 409 upload throws so the attempt stops", async () => {
   const data = mkdtempSync(join(dir, "remote-"));
   writeFileSync(join(data, OWN_TOKEN_FILE), `ctk_w_${"o".repeat(43)}\n`);

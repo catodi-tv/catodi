@@ -593,6 +593,15 @@ test("/link: strict headers, no code lookup before sign-in, password sign-in, co
   expect(row?.approvedBy).toBe(anna.id);
 });
 
+test("a name or password longer than any can be is refused like a wrong one, and the name throttle never keeps it", async () => {
+  // Kept as a key, the sixth try would be throttled (429) for that name.
+  for (let i = 0; i < 6; i++) {
+    const page = await call("GET", "/link", { ip: `203.0.113.${i}` });
+    const form = { csrf: await csrfOf(page), name: "x".repeat(101), password: "wrong" };
+    expect((await post("/link", cookieOf(page), form)).status).toBe(401);
+  }
+});
+
 test("/link/approve reads the session again: signed out or a kids profile since the page opened ends the link", async () => {
   const anna = await person();
   const open = async () => {

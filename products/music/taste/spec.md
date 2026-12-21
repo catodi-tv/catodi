@@ -13,8 +13,11 @@ tracks a catalogue or chart match can land on (an album's, an artist's, by recor
 by the words of a title, album or main artist name), read through indexes (`track_mbid`, `artist_mbid`,
 `album_info_group`, the `*_search_trgm` trigram indexes on the padded `search`), a superset the caller filters with
 its exact rule. Request paths (request search and status, missing tracks, charts, an artist's top tracks and play)
-use `find`; only radio, the mixes and smart playlists read every track, in keyset pages of 2000 (28 Nov: whole-library
-reads per request OOM-killed staging's Postgres). **Wiring (W8.9):** music.taste registers
+use `find`; only radio, the mixes and smart playlists read every track (28 Nov: whole-library reads per request
+OOM-killed staging's Postgres). The server keeps **one copy of the track facts** for those, read in pages of 2000 on
+first use (about 46 MB at 100 000 tracks) and dropped when a scan added or changed tracks (music.scan's `onChanged`).
+It holds only what a track is: which tracks are present and which libraries the person may see are asked on every
+read, and plays, likes and the kids filter are never kept. **Wiring (W8.9):** music.taste registers
 the real port at start (`library.ts` `librarySources`): track facts from the scan tables (present files only), names,
 music.library's own cards by ID, and music.queue's `music_play`. Cards, and track facts asked with a viewer, keep to
 the libraries the person may see (core.access, read through music.library), so mixes, radio, charts, smart playlists
@@ -30,7 +33,8 @@ null = the person's first profile) and `seq` is `music_play.seq`, the arrival or
 - Favourite and disliked exclude each other: the one just set wins (`taste.conflict` when both are sent). Setting
   something the profile cannot see (unknown, or explicit on a kids profile) is `taste.not-found`.
 - `rating_at` and `pref_at` say when each part last changed, so music.sync can merge an offline change field by field.
-  music.taste registers `sync.useTaste` at start (`offline(tx, viewer, kind, id, change, at)`): on the session's active
+  music.taste registers `sync.useTaste` at start (`offline(viewer, kind, id, change, at)`, which checks
+  first and answers what to run in the receipt's transaction): on the session's active
   profile, each part is taken only when made after it last changed here (a tie keeps the server's); nothing taken is
   `stale`, a conflict or an unseen ref is `rejected` with its code.
 - **Autoplay rule** (`autoplay(viewer, ids)`): keeps the order and leaves out unknown IDs, explicit tracks on a kids

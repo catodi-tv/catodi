@@ -134,7 +134,8 @@ export function createBackup(deps: {
     /** The bundle first (it is what an upgrade needs), then the dump; prunes only after both are written. */
     async nightly(o: { force?: boolean } = {}): Promise<{ bundle: string; dump: string } | { skipped: "not-due" }> {
       const folder = deps.folder();
-      const newest = listBackups(folder)[0];
+      // A run whose dump failed left only its bundle: the week starts with the last run that wrote both.
+      const newest = listBackups(folder).find((f) => f.kind === "dump");
       if (!o.force && deps.every?.() === "weekly" && newest && now() - Date.parse(newest.at) < WEEKLY_DUE_MS)
         return { skipped: "not-due" };
       mkdirSync(folder, { recursive: true });

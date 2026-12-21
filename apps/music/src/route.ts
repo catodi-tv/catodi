@@ -149,3 +149,12 @@ export function pagesAhead(ahead: readonly Page[], was: readonly Page[], now: re
 
 /** A Stack page's address for the router: "album/[id]" with its params, "playlists/index" as "/playlists". */
 export const pageHref = ({ name, params }: Page) => ({ pathname: `/${name.replace(/\/?index$/, "")}`, params });
+
+/**
+ * Whose player and query cache this is (`owner`: outbox.ts `scopeOf`, "" for nobody). `turn` goes up when that person,
+ * profile or server is left (a sign-out, another profile), and the app then starts both afresh. A dropped connection
+ * keeps the session's `me`, so the same person coming back is no turn, and nor is the first sign-in.
+ */
+export type Turn = { owner: string; turn: number };
+export const nextTurn = (t: Turn, owner: string): Turn =>
+  t.owner === owner ? t : { owner, turn: t.owner ? t.turn + 1 : t.turn };

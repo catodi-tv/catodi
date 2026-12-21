@@ -165,7 +165,9 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   reach the speaker one at a time, in order; volume goes on its own. A burst of next taps or queue changes loads only
   the newest track, and taking playback back drops the commands still waiting. A speaker counts as out of reach only
   after its state reads failed 3 times in a row and for 30 s: one slow reply or a phone waking from sleep is not
-  the end of the cast. Out of reach is no take-back either (SONOS-9): the speaker may play on while this phone is off
+  the end of the cast. The sleep timer stops the speaker too: at zero it is paused (no fade, on `castTimers`), and at the
+  end of the track or album it gets no next track and stops there, the next item waiting paused (`stopsHere`).
+  Out of reach is no take-back either (SONOS-9): the speaker may play on while this phone is off
   its Wi-Fi, so the phone stays quiet, the cast and its lock screen card stay, and the player's banner says
   "{room} is not answering" with one tap to carry on here (from where the speaker would be by now). The cast keeps
   reading it; once it answers, the banner goes and it is driven as before. Picking a speaker that does not answer its
@@ -256,6 +258,11 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
 - **Settings** also lists the person's AI agent tokens (revoke) and edits name and language.
 - An album page lists the tracks MusicBrainz knows for it that the library lacks as dashed rows with "Wünschen"
   (`GET /api/v1/music/albums/{al}/missing-tracks`).
+- One person at a time: when the person, their profile or the server is left (`nextTurn` in `src/route.ts`), the
+  player and the query cache start afresh. The sound stops, a speaker still on this cast's queue stops (one that
+  plays something else by now is left alone, `leave` in `src/cast.ts`), and nothing of the old queue is sent; it stays
+  that person's on the server, and what waits in the outbox stays theirs. A server that is away for a while, or the same person's session read again,
+  changes nothing: the music plays on.
 - Android reopens the last page after it ended the app in the background, never after a swipe from Recents, Back or
   a fresh install (AND-12, the video app's `plugins/last-page.js` and ui-core `useLastPage`).
 

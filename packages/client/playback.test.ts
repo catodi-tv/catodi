@@ -125,6 +125,7 @@ test("the error screen says the admin sees it only when the server kept a report
     ["playback.analysing", 503],
     ["playback.unreadable", 422],
     ["playback.no-worker", 503],
+    ["playback.no-space", 503],
     ["playback.failed", 410],
     ["playback.interrupted", 410],
   ] as const)

@@ -62,7 +62,7 @@ test("taste waits (503, nothing applied) until music.taste hands in its rule", a
 
 test("a taste change is applied exactly once, in the receipt's transaction, never in the future", async () => {
   const seen: string[] = [];
-  sync.useTaste(async (_tx, who, item) => {
+  sync.useTaste(async (who, item) => async () => {
     seen.push(`${who.person.id} ${item.ref.id} ${item.at}`);
     return item.opId.endsWith("2") ? { status: "stale", code: null } : { status: "applied", code: null };
   });
@@ -74,9 +74,18 @@ test("a taste change is applied exactly once, in the receipt's transaction, neve
     `${ANN} tr_aaaaaaaaaaaaaaaa ${new Date(clock).toISOString()}`,
   ]);
   // A rule that throws leaves no receipt: the item is tried again next time.
-  sync.useTaste(async () => {
+  sync.useTaste(async () => async () => {
     throw new Error("boom");
   });
   await expect(sync.apply(anna, { items: [taste(3)] })).rejects.toThrow("boom");
   expect((await db.db.select().from(musicSyncReceipt)).map((r) => r.opId).sort()).toEqual(["op-taste-1", "op-taste-2"]);
+});
+
+test("more taste batches at once than the pool has connections: all finish, the rule reading through the pool", async () => {
+  sync.useTaste(async () => {
+    await db.db.select().from(musicPlay);
+    return async () => ({ status: "applied", code: null });
+  });
+  const all = await Promise.all(Array.from({ length: 12 }, (_, n) => sync.apply(anna, { items: [taste(10 + n)] })));
+  expect(all.map((r) => r.results[0]?.status)).toEqual(Array(12).fill("applied"));
 });

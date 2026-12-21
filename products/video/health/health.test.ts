@@ -78,7 +78,9 @@ test("missing on unmount and back on remount, probe failures, unmatched titles, 
   const t = await health.trash({ limit: 10 });
   expect(t.items).toMatchObject([{ id: friends.id, titleId: expect.any(String), name: "The Intouchables" }]);
   expect(
-    existsSync(join(k.media, "movies/.catodi-trash/Ziemlich beste Freunde (2011)/Ziemlich beste Freunde 2011.mkv")),
+    existsSync(
+      join(k.media, `movies/.catodi-trash/${friends.id}/Ziemlich beste Freunde (2011)/Ziemlich beste Freunde 2011.mkv`),
+    ),
   ).toBe(true);
   expect(await k.files.restore(friends.id, "us_x")).toMatchObject({ itemId: friends.itemId });
   expect(await fileAt("movies/Ziemlich beste Freunde (2011)/Ziemlich beste Freunde 2011.mkv")).toMatchObject({

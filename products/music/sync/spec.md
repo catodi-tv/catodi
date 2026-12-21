@@ -7,7 +7,8 @@ resend memory applies.
 - **Plays** go to music.queue's listen writer: once per play id (`duplicate` on a resend), never in the future,
   `rejected` (`music.track-not-found`) for a track the profile may not play.
 - **Taste changes** (favourite, dislike, rating) are music.taste's (W7.3), which hands its rule in with
-  `sync.useTaste((tx, me, item) => { status, code })` at start; the rule there: the change made last wins by the time
+  `sync.useTaste((me, item) => (tx) => { status, code })` at start (profile and library are read before the
+  transaction, which uses its own connection only: ten at once would otherwise wait for each other); the rule there: the change made last wins by the time
   it was made, a tie keeps the server's. Each is applied with its receipt in one transaction, so a resend answers
   `duplicate` and a crash applies nothing. `at` is clamped to the server clock.
 - Until music.taste has started, a batch with a taste item answers `503 music.sync-unavailable` and applies nothing:

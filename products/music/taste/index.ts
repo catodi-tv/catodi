@@ -9,6 +9,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
 import { libraryModule } from "../library/index.ts";
 import { compact } from "../library/mcp.ts";
+import { scanModule } from "../scan/index.ts";
 import { syncModule } from "../sync/index.ts";
 import { createFollow, type Follow, followErrors } from "./follow.ts";
 import { librarySources } from "./library.ts";
@@ -49,7 +50,7 @@ type TasteInput = z.infer<typeof TasteInput>;
 
 export const tasteModule = defineModule<OpenAPIHono, TasteCore & { follow: Follow }>({
   id: "music.taste",
-  needs: ["core.db", "core.identity", "core.profiles", "music.library", "music.queue", "music.sync"],
+  needs: ["core.db", "core.identity", "core.profiles", "music.library", "music.queue", "music.scan", "music.sync"],
   schema,
   errors: [...Object.values(tasteErrors), ...Object.values(followErrors)],
   start: (ctx) => {
@@ -57,21 +58,22 @@ export const tasteModule = defineModule<OpenAPIHono, TasteCore & { follow: Follo
     const taste = createTaste({ db });
     const library = ctx.need(libraryModule);
     // What a person may see of the library: core.access' restriction, read through music.library.
-    taste.useSources(librarySources(db, library.q, async (id) => (await library.agentViewer(id)).libraries));
+    const sources = librarySources(db, library.q, async (id) => (await library.agentViewer(id)).libraries);
+    taste.useSources(sources);
+    ctx.need(scanModule).onChanged(sources.forget);
     const follow = createFollow({ db, sources: taste.sources });
     // Offline changes (music.sync's outbox) land on the session's active profile, the newer change per part winning.
     const profiles = ctx.need(profilesModule);
-    ctx.need(syncModule).useTaste(async (tx, me, item) => {
+    ctx.need(syncModule).useTaste(async (me, item) => {
       const p = await profiles.active(me);
       const v = { personId: me.person.id, profileId: p.id, kids: p.kidsMaxAge !== null };
       try {
-        return {
-          status: await taste.offline(tx, v, item.ref.kind, item.ref.id, item.change, new Date(item.at)),
-          code: null,
-        };
+        const write = await taste.offline(v, item.ref.kind, item.ref.id, item.change, new Date(item.at));
+        return async (tx) => ({ status: await write(tx), code: null });
       } catch (e) {
-        if (e instanceof Problem) return { status: "rejected", code: e.def.code };
-        throw e;
+        if (!(e instanceof Problem)) throw e;
+        const { code } = e.def;
+        return async () => ({ status: "rejected", code });
       }
     });
     core = { ...taste, follow, agent: viewers(ctx.need(identityModule), ctx.need(profilesModule)).agent };

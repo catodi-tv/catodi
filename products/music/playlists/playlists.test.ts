@@ -179,6 +179,19 @@ describe("smart playlists", () => {
     }
   });
 
+  test("the profile's listens are read only for rules or a sort that count them", async () => {
+    const spy = spyOn(fake.sources, "plays");
+    try {
+      await p.preview(ADULT, rules);
+      expect(spy).not.toHaveBeenCalled();
+      await p.preview(ADULT, { ...rules, sort: "plays" });
+      await p.preview(ADULT, { ...rules, rules: [{ field: "plays", op: "gte", value: 1 }] });
+      expect(spy).toHaveBeenCalledTimes(2);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   test("preview answers the matches before saving; the owner changes the rules", async () => {
     const pre = await p.preview(ADULT, { ...rules, rules: [{ field: "year", op: "lte", value: 1970 }] });
     expect(pre.total).toBe(8);

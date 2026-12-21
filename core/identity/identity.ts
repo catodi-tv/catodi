@@ -20,9 +20,11 @@ import { identity, invite, person, type platform, recoveryToken, session } from 
 import {
   clientAddress,
   forwardedOrigin,
+  inList,
   limiter,
   MINUTE,
   nameThrottle,
+  peerOf,
   secureRequest,
   throttleKey,
 } from "./throttle.ts";
@@ -242,6 +244,21 @@ export async function createIdentity(deps: IdentityDeps) {
     );
   }
 
+  let warned = false;
+  /** The client's address (auth spec §12); says once per process when a proxy in front is not listed. */
+  function addressOf(req: Request): string {
+    const peer = peerOf(req);
+    if (!warned && peer && req.headers.has("x-forwarded-for") && !inList(peer, trusted())) {
+      warned = true;
+      log(
+        "warn",
+        "a request came with X-Forwarded-For from an address that is not in auth.proxyTrusted: if it is your reverse proxy, add it to that setting, or everyone behind it shares one sign-in limit",
+        { peer },
+      );
+    }
+    return clientAddress(req, trusted());
+  }
+
   /** The one way a route learns its caller (auth spec §7). Only a session token counts (rule 8). */
   async function resolveMe(req: Request): Promise<Me | null> {
     const { token, cookie } = tokenOf(req);
@@ -253,7 +270,7 @@ export async function createIdentity(deps: IdentityDeps) {
     if (me && now() - row.s.lastSeenAt.getTime() >= TOUCH_MS)
       await db.db
         .update(session)
-        .set({ lastSeenAt: at(), lastIp: clientAddress(req, trusted()) || null })
+        .set({ lastSeenAt: at(), lastIp: addressOf(req) || null })
         .where(eq(session.id, row.s.id));
     return me;
   }
@@ -350,6 +367,12 @@ export async function createIdentity(deps: IdentityDeps) {
    */
   async function checkPassword(name: string, password: string, ip: string, only?: string): Promise<string> {
     limits.passwordIp(throttleKey(ip));
+    // Longer than any name or password can be (the contract's bounds; the /link form has none of its own): refused
+    // before the name throttle keeps it as a key.
+    if (name.length > 100 || password.length > 256) {
+      await audit.record(db.db, { kind: activities.signInRefused, actor: "system", params: { reason: "unknown" }, ip });
+      throw new Problem(identityErrors.signInFailed);
+    }
     const key = name.trim().toLowerCase();
     limits.names.take(key);
     const [row] = await db.db
@@ -727,7 +750,7 @@ export async function createIdentity(deps: IdentityDeps) {
     changeUser,
     /** Whether a cookie set on this request must be Secure (throttle.ts secureRequest). */
     secureCookie: (req: Request) => secureRequest(req, trusted(), settings.get<string>("server.publicUrl") ?? ""),
-    clientAddress: (req: Request) => clientAddress(req, trusted()),
+    clientAddress: addressOf,
     /** The origin the browser used: a trusted proxy's forwarded one, else the request's own. */
     requestOrigin: (req: Request) => forwardedOrigin(req, trusted()) ?? new URL(req.url).origin,
     /** Deletes sessions idle for 180 days, expired recovery links and invites that can no longer be used (daily job). */

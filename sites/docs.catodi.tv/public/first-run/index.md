@@ -35,4 +35,4 @@ Then run `docker compose up -d` again.
 
 ### Behind a proxy or a domain?
 
-Set `CATODI_PUBLIC_URL` (scheme and host only, for example https://media.example.org) the same way, so the setup link and invite links name the public address.
+Set `CATODI_PUBLIC_URL` (scheme and host only, for example https://media.example.org) the same way, so the setup link and invite links name the public address. Behind a reverse proxy, also add the proxy's IP address under Admin → Sign-in → Proxy addresses: otherwise everyone behind it shares one sign-in limit.

@@ -20,7 +20,11 @@ Workers hold `ctk_w_` tokens (docs/specs/ids.md §6); only the SHA-256 is stored
   The worker's next poll gets its token once; the enrolment row is then gone. Codes live 10 minutes; at most 20
   wait at once (more: `429 worker.too-many-enrolments`), so the open endpoint cannot fill the table.
 - **Same-host join token**: at start the server makes `$CATODI_DATA/worker-join-token` (mode 0600) once and records
-  its hash. A worker container that mounts the server's data volume uses it without enrolment. Only a worker
+  its hash. Every start also writes a copy to `$CATODI_CACHE/worker-join-token`, moved into place (the worker can write
+  that folder, so the server never reads the copy nor follows a link there); the cache LRU touches only `jobs/` and
+  `analysis/`. A worker container that mounts the cache volume uses it without enrolment, and needs no data volume: the
+  server's keys and backups are there. The copy in the data folder stays the original, and compose files from 1.0.0
+  (both volumes mounted) work whichever container is updated first. A cache folder that cannot be written is a warning. Only a worker
   holding that token may register as `sameHost`; it then writes outputs into the shared cache volume instead of
   uploading them.
 
@@ -77,7 +81,7 @@ in the same transaction, with the admin's `us_` or the agent's `ag_` as actor.
   the code next to the worker's name so the admin compares it with the worker's log.
 - `DELETE /api/v1/workers/{wk}` (`revokeWorker`; tool `worker_revoke`, `admin.write`): deletes the worker's token
   and so every worker on it (cascade); their next call is `401`. The same-host worker is refused with
-  `409 worker.same-host`: its token lives in the data volume and comes back at the next start.
+  `409 worker.same-host`: its token lives with the server and comes back at the next start.
 - App: `apps/app/app/admin/workers.tsx` (Admin → Workers).
 
 ## M3 (built in W3.3)
@@ -113,7 +117,9 @@ W3.3; W3.4 plugs playback in through `steer`.
   from the worker's probe (`workers/transcode/spec.md`); no admin override.
 - **Fit (PLAY-15).** A worker claims a job that encodes video (live, prepare) only in a codec of its `encode`
   (unprobed: `h264`), and a CPU worker no live job taller than `CPU_MAX_HEIGHT` (1080): with a GPU and a CPU worker,
-  a 4K live job waits for the GPU one. Copied video and other kinds fit every worker. A worker's own lost job (a
+  a 4K live job waits for the GPU one. A live job that tone-maps goes only to a worker with that HDR kind in its proven
+  `tonemap` (an Intel worker does HDR10 but no HLG); a worker without a proven list yet is not held back, and a prepare
+  is not filtered (nothing checked that some worker does it). Copied video and other kinds fit every worker. A worker's own lost job (a
   restart) comes back to it whatever its new capabilities: after a fast probe (h264 only) it still runs its HEVC job.
 - **Captures for reports.** `captures(jobIds)` already returns redacted captures; `video.reports` reads them.
 

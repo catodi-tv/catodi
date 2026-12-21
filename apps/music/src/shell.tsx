@@ -1513,9 +1513,6 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-/** The gutter of a page by layout: phone 16, desktop 32 (the boards' `mmain` padding). */
-export const pagePad = (width: number) => (width < 768 ? space[4] : space[8]);
-
 const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0, minHeight: 0, backgroundColor: color.ink0 },
   row: { flex: 1, flexDirection: "row", minHeight: 0 },

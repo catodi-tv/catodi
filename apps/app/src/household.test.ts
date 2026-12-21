@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { strings } from "@catodi/i18n";
 import {
   entryLabel,
-  fileSize,
   issueKey,
   type ListEntry,
   moveUpBefore,
@@ -79,12 +78,6 @@ describe("household helpers", () => {
       yearFrom: 1990,
     });
     expect(smartFields(null)).toEqual({ kind: null, unwatched: false, minRating: null, sort: "added" });
-  });
-
-  test("file sizes", () => {
-    expect(fileSize(2_500_000_000)).toBe("2.5 GB");
-    expect(fileSize(300_000)).toBe("1 MB");
-    expect(fileSize(450_000_000)).toBe("450 MB");
   });
 
   test("every label key exists", () => {

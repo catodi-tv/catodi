@@ -103,6 +103,3 @@ export const SHADOWS: Record<Exclude<Theme, "cinema">, Record<"focusRing" | "foc
     float: "0 0 0 2px #8a8a8a",
   },
 };
-
-/** Contrast gives every surface a 1.5px `line` border, because shade alone does not separate them there. */
-export const surfaceBorder = (theme: Theme) => (theme === "contrast" ? 1.5 : 0);

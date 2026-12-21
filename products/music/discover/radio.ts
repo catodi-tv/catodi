@@ -50,34 +50,21 @@ export function createRadio(deps: { db: Db; taste: TasteCore; now?: () => number
 
   /**
    * What one request works on: every track the profile may see, and what it did with them.
-   * ponytail: reads the whole library per call; a radio asks once per 25 tracks. Keep it in
-   * memory per profile, dropped on scan, if that ever shows.
+   * shortcut: weighs every track and reads every play per call (0.7 s at 100 000 of each), count the plays in SQL once
+   * that shows.
    */
   async function load(v: Viewer) {
-    const [facts, plays, everyone, likedRows] = await Promise.all([
+    const [facts, everyone, likedRows] = await Promise.all([
       src().tracks(undefined, v),
-      src().plays({ profileId: v.profileId }),
       src().plays({}),
       deps.taste.liked(v.profileId),
     ]);
-    const cands = new Map<string, Cand>();
-    const byId = new Map<string, TrackFact>();
+    const plays = everyone.filter((p) => p.profileId === v.profileId);
     // How much each genre tells (pick.ts): "Pop" on half the library says little, "K-Pop" a lot.
     const idf = genreWeights(facts);
     const gw = (g: string) => idf.get(g) ?? 1;
-    for (const t of facts) {
-      if (v.kids && t.explicit) continue;
-      byId.set(t.id, t);
-      cands.set(t.id, {
-        id: t.id,
-        albumId: t.albumId,
-        year: t.year,
-        addedAt: t.addedAt,
-        main: t.main,
-        featured: t.featured,
-        genres: t.genres,
-      });
-    }
+    const byId = new Map(facts.filter((t) => !v.kids || !t.explicit).map((t) => [t.id, t]));
+    const cands: Map<string, Cand> = byId;
 
     // An artist's sound, as far as tags tell: its genres by track count and its middle year.
     const artists = new Map<string, ArtistProfile & { years: number }>();

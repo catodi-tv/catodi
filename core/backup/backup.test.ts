@@ -279,6 +279,28 @@ test("a weekly schedule skips until the newest backup is older than 6.5 days; ba
   expect(files.map((f) => f.kind)).toEqual(["bundle", "dump", "bundle", "dump"]);
 });
 
+test("a weekly schedule tries again the next day after a failed dump", async () => {
+  let clock = Date.UTC(2026, 10, 1, 3, 15, 0);
+  let broken = true;
+  const backup = createBackup({
+    db: a,
+    schema,
+    secretSettings: SECRET,
+    folder: () => join(dir, "weekly-failed"),
+    every: () => "weekly",
+    databaseUrl: "",
+    dump: async (_url, file) => {
+      if (broken) throw new Error("pg_dump failed: no space left");
+      writeFileSync(file, "PGDMP");
+    },
+    now: () => clock,
+  });
+  await expect(backup.nightly()).rejects.toThrow("no space left");
+  broken = false;
+  clock += 24 * 3600_000;
+  expect(await backup.nightly()).toHaveProperty("dump");
+});
+
 test("a row without a newer column gets its default; one without a default is refused by name", async () => {
   const play = pgTable("play_state", {
     personId: text("person_id").primaryKey(),

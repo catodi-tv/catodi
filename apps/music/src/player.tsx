@@ -10,8 +10,19 @@
 
 import { useEvents } from "@catodi/account-ui/events";
 import type { playback } from "@catodi/contract/music";
+import { globalTimers } from "@catodi/upnp";
 import { useQuery } from "@tanstack/react-query";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AppState, Platform } from "react-native";
 import type { z } from "zod";
 import {
@@ -98,7 +109,7 @@ import {
 } from "./queue.ts";
 import type { RoomPresence } from "./rooms.ts";
 import { useSession } from "./session.tsx";
-import { fadeGain, type Sleep, sleepLeftMs, stopsAfter } from "./sleep.ts";
+import { fadeGain, type Sleep, sleepLeftMs, stopAt, stopsAfter } from "./sleep.ts";
 import { streamFault } from "./stream-fault.ts";
 import {
   freshAfter,
@@ -265,7 +276,8 @@ function begin(listen: { current: Listen | null }, q: Queue<Track>) {
     : null;
 }
 
-export function PlayerProvider({ children }: { children: ReactNode }) {
+/** `turn` changes when the person or profile it plays for is left (app/_layout.tsx): then its cast ends with it. */
+export function PlayerProvider({ children, turn }: { children: ReactNode; turn: RefObject<number> }) {
   const [queue, setQueue] = useState<Queue<Track>>(EMPTY);
   const [playing, setPlaying] = useState(false);
   const [positionMs, setPosition] = useState(0);
@@ -412,6 +424,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, []);
   const sleepRef = useRef<Sleep | null>(null);
   sleepRef.current = sleep;
+  /** The sleep timer ends with `q`'s current track ("end of the track" or of the album). */
+  const stopsHere = useCallback((q: Queue<Track>) => {
+    const asleep = sleepRef.current;
+    return !!asleep && asleep.kind !== "time" && stopsAfter(asleep, q.items[q.at + 1]?.track ?? null);
+  }, []);
   const latest = useRef(queue);
   latest.current = queue;
   const { me } = useSession();
@@ -550,12 +567,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const on = (f: () => void) => () => {
         if (a === audio.current) f();
       };
-      /** The sleep timer ends with this track ("end of the track" or of the album). */
-      const stopsHere = () => {
-        const asleep = sleepRef.current;
-        const q = latest.current;
-        return !!asleep && asleep.kind !== "time" && stopsAfter(asleep, q.items[q.at + 1]?.track ?? null);
-      };
       /**
        * Gapless: the next track waits loaded in the spare; it starts now, before React hears of it. With `fadeMs` it
        * starts silent and turns up while this one turns down (crossfade), and this one stops at the fade's end.
@@ -565,7 +576,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         stopFade();
         const q = latest.current;
         const n = nextIndex(q, true);
-        const it = n === null || n === q.at || stopsHere() ? undefined : q.items[n];
+        const it = n === null || n === q.at || stopsHere(q) ? undefined : q.items[n];
         const w = warm.current;
         const b = it && w ? handOver(audio, spare, w.key, it.key) : null;
         if (!b || !it || !w || n === null) return false;
@@ -662,7 +673,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const onEnded = () => {
         if (handNext()) return;
         sendListen(true);
-        if (stopsHere()) {
+        if (stopsHere(latest.current)) {
           // "End of the track" or of the album: stay on the next item, paused.
           setFade(1);
           setSleepState(null);
@@ -777,10 +788,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       for (const [type, f] of listeners) a.addEventListener(type, f);
       return () => {
         clearTimeout(early?.timer);
-        a.pause();
-        a.removeAttribute("src");
+        // Before the pause: what it would report belongs to a session that may be another person's by now.
         for (const [type, f] of listeners) a.removeEventListener(type, f);
         a.removeEventListener("error", onError);
+        a.pause();
+        a.removeAttribute("src");
       };
     };
     const make = () => (isWeb ? new Audio() : (new NativeAudio() as unknown as HTMLAudioElement));
@@ -794,7 +806,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       for (const u of unwire) u();
       for (const x of both) if (x instanceof NativeAudio) x.release();
     };
-  }, [sendListen, setFade, failCurrent, stopFade, warmRetry, loadRetry]);
+  }, [sendListen, setFade, failCurrent, stopFade, warmRetry, loadRetry, stopsHere]);
 
   /** The stream load under way, from the stream effect or a track's end (`loadItem`). */
   const [loader] = useState(loads);
@@ -931,7 +943,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [queue, playing, casting]);
 
   // While casting, a different current item (next, previous, a tap in the queue) goes to the speaker; any other queue
-  // change refreshes what it is told to play next.
+  // change refreshes what it is told to play next, and so does a sleep timer set or taken off (`stopsHere`).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `sleep` changes what comes next
   useEffect(() => {
     const c = cast.current;
     if (!c || !casting) return;
@@ -942,7 +955,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (from) resumeAt.current = null;
       castTap(c, "track", { itemKey: currentKey ?? undefined, playing: true }, c.load(queue, from, true));
     } else c.follow(queue).catch(() => {});
-  }, [queue, currentKey, casting]);
+  }, [queue, currentKey, casting, sleep]);
 
   // While casting, the lock screen and the notification show the speaker's track (and keep the queue going with the
   // screen off: cast-remote.ts). A new track starts at 0 with its own length (the speaker's view still has the old
@@ -1010,11 +1023,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [casting]);
 
   // The sleep timer: every second the volume follows the fade, and at zero the music pauses.
+  // On a speaker it pauses the speaker instead; the end of a track or album is the session's (`stopsHere`).
   useEffect(() => {
     if (!sleep) return;
+    if (casting)
+      return sleep.kind === "time"
+        ? stopAt(sleep.endsAt, castTimers ?? globalTimers, () => {
+            const c = cast.current;
+            // Between two speakers: `casting` changes once the new one plays, and this runs again.
+            if (!c) return;
+            setSleepState(null);
+            if (playingNow(c.state(), { playing: false, waiting: false, autoplay: false }))
+              castTap(c, "other", { playing: false }, c.pause());
+          })
+        : undefined;
     const timer = setInterval(() => {
       const a = audio.current;
-      if (!a) return;
+      // On its way to a speaker: this effect starts again once it plays there.
+      if (!a || castRef.current) return;
       const q = latest.current;
       const stopsHere = stopsAfter(sleep, q.items[q.at + 1]?.track ?? null);
       const left = sleepLeftMs(sleep, Date.now(), durationMsRef.current - positionRef.current, stopsHere);
@@ -1028,7 +1054,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       clearInterval(timer);
       setFade(1);
     };
-  }, [sleep, setFade]);
+  }, [sleep, setFade, casting]);
 
   const go = useCallback(
     (index: number | null) => {
@@ -1090,6 +1116,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               };
             });
           },
+          stopsHere,
+          // As here: it stays on the next item, paused. From the event, as no render may run with the screen off.
+          onStopped() {
+            if (cast.current !== next) return;
+            sleepRef.current = null;
+            setSleepState(null);
+            // The speaker's item: after advances with the screen off `latest` may still be on an earlier one.
+            const at = latest.current.items.findIndex((i) => i.key === castLoaded.current);
+            const q = at < 0 ? latest.current : { ...latest.current, at };
+            const n = nextIndex(q, true);
+            const k = n === null ? undefined : q.items[n]?.key;
+            if (n === null || n === q.at || !k) return;
+            castLoaded.current = k;
+            const on = (x: Queue<Track>) => ({ ...markHeard(x, q.items[q.at]?.key ?? ""), at: n });
+            latest.current = on(q);
+            setQueue(on);
+            castTap(next, "track", { itemKey: k, playing: false }, next.load(latest.current, 0, false));
+          },
           // Only the live session's failure is said. It is no take-back: the speaker may still play (SONOS-9).
           onError: ownFailure(
             cast,
@@ -1104,7 +1148,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       );
       return next;
     },
-    [castFailed],
+    [castFailed, stopsHere],
   );
   /** The speaker plays: this device is silent, and the lock screen, notification and volume keys drive the speaker. */
   const attachCast = useCallback((session: CastSession) => {
@@ -1136,6 +1180,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setCasting({ id: session.rendererId, name: session.name, volume: remote.current.volume });
     setCastLost(null);
   }, []);
+
+  // The person went: a cast ends with this player. Only then: when Android drops the app's screens the speaker plays on.
+  useEffect(() => {
+    const mine = turn.current;
+    return () => {
+      if (turn.current === mine) return;
+      castTarget.current = null;
+      ++castAsks.current;
+      ++castGen.current;
+      const c = cast.current;
+      cast.current = null;
+      // A switch under way gives way to this one and stops the speaker it started.
+      void switchSpeaker(cast, async () => null);
+      void c?.leave();
+      remote.current?.stop();
+    };
+  }, [turn]);
 
   /** A command to the device that plays (MUS-16); one it never got is said. */
   const remoteCommand = useCallback(

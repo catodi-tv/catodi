@@ -75,7 +75,8 @@ another server into a database that is in use ([merge-spec.md](merge-spec.md)); 
 `backup.nightly` (queued every 24 h, also `backup_now` and the admin page's "Back up now", which skip the schedule):
 writes the bundle, then `pg_dump --format=custom` next to it, both as `catodi-<stamp>.{json,dump}` in `backup.folder`
 (written as `.part` and renamed). With `backup.every` = `weekly` the daily run does nothing (`skipped: not-due`) while
-the newest backup, by the time in its name, is younger than 6.5 days. Then the newest `backup.keep` (7) of each
+the newest dump, by the time in its name, is younger than 6.5 days (a run whose dump failed does not count, so the
+next day tries again). Then the newest `backup.keep` (7) of each
 kind stay and older ones are deleted; files with other names are never touched. A failed dump keeps the bundle,
 deletes nothing and fails the job without a retry (`backup.dump-failed`). The admin pages follow the job (`job.finished`):
 the new files show when it ends, or why it failed. The image carries `postgresql17-client`.

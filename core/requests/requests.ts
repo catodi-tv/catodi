@@ -834,8 +834,16 @@ export function createRequests(deps: {
     const r = await rowOf(id);
     if (r.status !== "approved") return r;
     const t = r.targetId ? await targetRow(r.targetId).catch(() => null) : null;
-    const fail = (code: string, message: string | null) =>
-      db.db.transaction((tx) => transition(tx, id, "fail", null, { detailCode: code, detailMessage: message }));
+    /** The transition, or null when the request left `approved` meanwhile (cancelled during the submit). */
+    const step = (action: Action, set: Partial<RequestRow>) =>
+      db.db
+        .transaction((tx) => transition(tx, id, action, null, set))
+        .catch((err) => {
+          if (err instanceof Problem && err.def === requestErrors.invalidState) return null;
+          throw err;
+        });
+    const fail = async (code: string, message: string | null) =>
+      (await step("fail", { detailCode: code, detailMessage: message })) ?? rowOf(id);
     if (!t) return fail("request.target-removed", null);
     // Turned off after the approval (the sync job's resend): never sent there.
     if (!t.enabled) return fail("request.no-target", null);
@@ -851,19 +859,23 @@ export function createRequests(deps: {
         ...(r.quality === "4k" ? { quality: "4k" } : {}),
       });
       const { externalRef } = await call(t, "submit", input, SubmitResult);
-      const sent = await db.db.transaction((tx) =>
-        transition(tx, id, "send", null, {
-          externalRef,
-          sentAt: at(),
-          phase: null,
-          detailCode: null,
-          detailMessage: null,
-        }),
-      );
+      const sent = await step("send", {
+        externalRef,
+        sentAt: at(),
+        phase: null,
+        detailCode: null,
+        detailMessage: null,
+      });
+      if (!sent) {
+        // Cancelled or declined while the target took it: it knows the title now, so it is asked to let go of it.
+        const left = await rowOf(id);
+        if (left.status === "cancelled" || left.status === "declined") await withdraw({ ...r, externalRef });
+        return left;
+      }
       // An artist's new releases only: the target watches from now on, so the request is done once it took it.
       if (r.kind !== "artist" || r.releases !== "new") return sent;
       const titleId = (await needCatalog().have(r.subject, libs(t))).titleId;
-      return await db.db.transaction((tx) => transition(tx, id, "arrive", null, { titleId, availableAt: at() }));
+      return (await step("arrive", { titleId, availableAt: at() })) ?? (await rowOf(id));
     } catch (err) {
       if (err instanceof Problem) throw err;
       // Not the connector's answer (a parse or a database error): stored as internal, never `target-undefined`.
@@ -1366,9 +1378,12 @@ export function createRequests(deps: {
         if (clash) throw new Problem(requestErrors.alreadyRequested, { requestId: clash });
         await transition(tx, id, action, c.actor, { ...set, targetId: t.id, language: t.language ?? r.language });
       });
-    } else await db.db.transaction((tx) => transition(tx, id, action, c.actor, set));
+    } else {
+      // The row as it left: `r` may be from before the send that gave it its `externalRef`.
+      const left = await db.db.transaction((tx) => transition(tx, id, action, c.actor, set));
+      if (action === "cancel" || action === "decline") await withdraw(left);
+    }
     if (action === "approve" || action === "retry") await send(id);
-    else await withdraw(r);
     return one(id, c);
   }
 

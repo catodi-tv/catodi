@@ -16,11 +16,12 @@ import {
   savingProgress,
   useMySaved,
   useRecords,
+  useWho,
 } from "../../src/downloads";
 import { t } from "../../src/i18n";
 import { artUrl } from "../../src/library";
 import { BackTo, ThumbRow } from "../../src/listparts";
-import { bytesText } from "../../src/offline";
+import { bytesText, ours } from "../../src/offline";
 import { OfflineItem } from "../../src/offline-player";
 import { useScope } from "../../src/query";
 import { useSession } from "../../src/session";
@@ -77,7 +78,11 @@ function List() {
     ),
   );
   const posters = useSavedPosters(saved);
-  const waiting = (pending.data?.items ?? []).filter((d) => records.saved[d.id]?.state !== "saved");
+  // The server lists the person's; one asked here by another profile is that one's.
+  const who = useWho();
+  const waiting = (pending.data?.items ?? []).filter(
+    (d) => records.saved[d.id]?.state !== "saved" && ours(records.asked[d.id] ?? {}, serverBase(), who),
+  );
   const cancel = async (dl: string) => {
     await cancelDownload(dl);
     void pending.refetch();
