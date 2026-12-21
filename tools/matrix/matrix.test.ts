@@ -47,7 +47,7 @@ test("expected.yaml: every row of architecture §16 and Music, each with its run
     "music-stream",
   ]);
   const ready = Object.entries(expected).filter(([, r]) => r.waits.length === 0);
-  expect(ready.map(([id]) => id)).toEqual(["install", "server", "cpu", "music-boot"]);
+  expect(ready.map(([id]) => id)).toEqual(["install", "server", "music-boot"]);
   for (const [id, row] of ready) expect(row.runner, id).toBe("main");
   // A row on an unregistered runner says so first; its own note follows.
   expect(expected.nvenc?.waits).toEqual([
@@ -100,7 +100,9 @@ test("the dry run lists every row with its runner, its expected results and what
   const lines = plan(expected);
   expect(lines).toHaveLength(Object.keys(expected).length);
   expect(lines[0]).toMatch(/^install +main +its script passes +ready$/);
-  expect(lines.find((l) => l.startsWith("cpu "))).toMatch(/14 golden cases \(golden\.ts, cpu\) +ready$/);
+  expect(lines.find((l) => l.startsWith("cpu "))).toMatch(
+    /14 golden cases \(golden\.ts, cpu\) +pending: runner gpu-intel/,
+  );
   expect(lines.find((l) => l.startsWith("c1-hello "))).toMatch(/hello within 20 s +pending: runner device-lab: /);
   expect(lines.find((l) => l.startsWith("music-stream "))).toMatch(/main +4 checks +pending: playback \(W7\.2\)/);
   for (const [i, [, row]] of Object.entries(expected).entries())

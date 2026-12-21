@@ -71,7 +71,7 @@ jobs:
           POSTGRES_PASSWORD: catodi
           POSTGRES_DB: catodi
         ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U catodi -d catodi" --health-interval 2s --health-retries 30
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U catodi -d catodi" --health-interval 2s --health-retries 30
     env:
       TEST_DATABASE_URL: postgres://catodi:catodi@127.0.0.1:5432/catodi
       # One workspace after the other, all of them even when one fails.
@@ -96,7 +96,7 @@ jobs:
           POSTGRES_USER: catodi
           POSTGRES_PASSWORD: catodi
           POSTGRES_DB: catodi
-        options: --health-cmd "pg_isready -U catodi -d catodi" --health-interval 2s --health-retries 30
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U catodi -d catodi" --health-interval 2s --health-retries 30
     env:
       TEST_DATABASE_URL: postgres://catodi:catodi@postgres:5432/catodi
       AGENT_BROWSER_ARGS: --no-sandbox,--disable-dev-shm-usage

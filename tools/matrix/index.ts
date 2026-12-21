@@ -6,8 +6,8 @@
 //    install and c1-hello start the throwaway stack from deploy/compose.yaml with the images tagged --tag; music-boot
 //    starts deploy/compose.music.yaml with the local image catodi-music:<--tag> (built by hand or by the workflow).
 //    server runs each of its checks' test files with `bun test` (TEST_DATABASE_URL: a throwaway Postgres).
-//    ios and tvos run the simulator tour on the Mac mini (tools/ios-tour/tour.ts --flows, matrix.ts TOURS) and judge
-//    each check from the runs' steps.json.
+//    ios and tvos run the simulator tour on the Mac mini (.local/internal/tools/ios-tour/tour.ts --flows, in the
+//    maintainers' private repo; matrix.ts TOURS) and judge each check from the runs' steps.json.
 // `bun tools/matrix list`
 //    The dry run: every row, its runner, its expected results and what it waits for. Runs nothing.
 // `bun tools/matrix report [--out matrix-report.json]`
@@ -149,10 +149,10 @@ async function musicBoot(row: Row) {
       version: async () => (await get("/api/v1/version", /"version":"/)).trim(),
       hello: async () => void (await get("/api/v1/hello", /"id":"/)),
       setup: async () => {
-        // Asked first: the first local request completes the link with its host (core/identity setup).
         await get("/api/v1/auth/methods", /"setupNeeded":true/);
+        // The line at start: a placeholder for the host, and the port the compose file publishes.
         const log = (await musicStack(project, values.tag, "logs", "--no-log-prefix", "catodi-music")).out;
-        const link = log.match(/Set up Catodi: (http:\/\/[^/"\s]+:7787\/setup)#code=[0-9a-z]{8}/)?.[1];
+        const link = log.match(/Set up Catodi Music: (http:\/\/[^/"]+:8097\/setup)#code=[0-9a-z]{8}/)?.[1];
         if (!link) throw new Error("no setup link with a one-time code in the log");
         return link;
       },
@@ -171,7 +171,8 @@ async function iosTour(row: Row, rowId: string) {
   // and its checks fail with "no result".
   for (const id of ids) rmSync(join(ROOT, ".artifacts/ios-tour", id), { recursive: true, force: true });
   // A failing tour still wrote its steps: the checks say what failed.
-  for (const args of plan.tours) await execLocal(["bun", join(ROOT, "tools/ios-tour/tour.ts"), ...args, "--flows"]);
+  for (const args of plan.tours)
+    await execLocal(["bun", join(ROOT, ".local/internal/tools/ios-tour/tour.ts"), ...args, "--flows"]);
   const runs = Object.fromEntries(
     ids.map((id) => {
       try {

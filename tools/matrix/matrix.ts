@@ -251,7 +251,7 @@ export async function pageText(base: string, timeoutMs = 3000): Promise<string |
   }
 }
 
-/** One run of the simulator tour (tools/ios-tour/tour.ts --flows writes it as steps.json); `error`: it broke off. */
+/** One run of the simulator tour (.local/internal/tools/ios-tour/tour.ts --flows writes it as steps.json); `error`: it broke off. */
 export type TourRun = { error: string; steps: { name: string; status: "ok" | "fail" | "skip"; note: string }[] };
 const VIDEO = ["flows-iphone", "flows-ipad"];
 const MUSIC = ["flows-music-iphone", "flows-music-ipad"];

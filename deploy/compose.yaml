@@ -79,7 +79,8 @@ services:
       - pg:/var/lib/postgresql/data
     networks: [db]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d catodi"]
+      # Over TCP: while a new database is set up, Postgres answers on its socket only, then restarts.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d catodi"]
       interval: 2s
       timeout: 3s
       retries: 30

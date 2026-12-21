@@ -23,10 +23,11 @@ sources:
   dv-8.1: dolby-vision/dv-8.1-1080p-eac3.mkv
   dv-5: dolby-vision/dv-5-2160p.mkv
 
-# The self-hosted runners (D12); they belong to a private repository, never to this one. `pending`: not registered yet, so its rows wait.
+# The runners (D12). The self-hosted ones belong to a private repository, never to this one. `pending`: not registered
+# yet, so its rows wait.
 runners:
   main:
-    machine: the existing CI runner on the main server (10 GB host)
+    machine: one of GitHub's own (ubuntu-latest)
   gpu-intel:
     machine: main server, Arc A750 (renderD129) and UHD 770 (renderD128)
     pending: not registered (D12)
@@ -69,7 +70,7 @@ rows:
       servers/catodi/onboarding.test.ts: setup link, first admin, invite, TV sign-in by code
       servers/catodi/worker.test.ts: a worker enrols, claims a job and uploads its result
   cpu:
-    runner: main
+    runner: gpu-intel
     backend: cpu
     what: The golden set on the CPU fallback in the catodi-worker image (the runner needs CATODI_MATRIX_MEDIA)
   vaapi:
@@ -116,7 +117,7 @@ rows:
     runner: mac-host
     what: >-
       The client flows in the iPhone 17 Pro and iPad Pro 11 (M5) simulators (iOS 26.4) on the Mac mini host, by an
-      agent: `bun tools/matrix run ios` runs `tools/ios-tour/tour.ts iphone ipad --flows` and `music iphone ipad
+      agent: `bun tools/matrix run ios` runs `.local/internal/tools/ios-tour/tour.ts iphone ipad --flows` and `music iphone ipad
       --flows` (Maestro taps on the Release builds, a local fixture server through the ssh tunnel) and judges the
       steps (matrix.ts TOURS). Not covered yet: the network sweep (the tunnel has no LAN), transcode, tracks, resume on another
       client and the report flow; TestFlight needs the owner's Apple account
@@ -132,7 +133,7 @@ rows:
     runner: mac-host
     what: >-
       The client flows in the Apple TV 4K simulator (tvOS 26.4) on the Mac mini host, by an agent: `bun tools/matrix
-      run tvos` runs `tools/ios-tour/tour.ts tv --flows` (the XCUITest remote, tools/ios-tour/remote, one session for
+      run tvos` runs `.local/internal/tools/ios-tour/tour.ts tv --flows` (the XCUITest remote, .local/internal/tools/ios-tour/remote, one session for
       the flow) and judges the steps. Not covered yet: discovery, transcode, tracks, resume on another client and the
       report flow; Apple TV is not released until this row passes (D10, D12)
     checks:

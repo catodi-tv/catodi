@@ -16,7 +16,7 @@ its own `pending` note; a row tools/matrix has no flow for must have that note (
 | `server` | `bun test <file>` for each check (a test file of the real composition with fakes), `TEST_DATABASE_URL` a throwaway Postgres | Every file passes |
 | `c1-hello` | The matrix stack on port 7787, the .ipk installed and launched with ares-cli, the page text read over DevTools (`ares-inspect`) | "Connected to" within `helloWithinS` |
 | `music-boot` | `deploy/compose.music.yaml` under a throwaway project with the local image `catodi-music:<--tag>` (built before the row runs), no published port; routes read with `wget` inside the server | health, version, hello, and a setup link with a one-time code while sign-in methods say setup is needed |
-| `ios`, `tvos` | By an agent (no runner on the Mac's host by design): `tools/ios-tour/tour.ts … --flows` on the Mac mini's simulators, the tours and their checks in `matrix.ts` `TOURS`; each check is judged from the runs' `steps.json` | Every check's steps passed in every run it names, and none of those runs broke off or crashed |
+| `ios`, `tvos` | By an agent (no runner on the Mac's host by design): `.local/internal/tools/ios-tour/tour.ts … --flows` on the Mac mini's simulators, the tours and their checks in `matrix.ts` `TOURS`; each check is judged from the runs' `steps.json` | Every check's steps passed in every run it names, and none of those runs broke off or crashed |
 | Client flows (`web`, `android-phone`, `android-tv`, `webos`, `tizen`) | Pending: no flow scripts yet; their `checks` are the shared `flows:` of architecture §16 | Every flow passes |
 | `music-scan`, `music-stream` | Pending on W7.1 and W7.2; the flows come with W7.11's music journey | Every check passes |
 
