@@ -396,6 +396,11 @@ start Android does not restore. Catodi Music does the same with the same plugin.
 - **Sign-in by code (APP-16):** the code and the address to type on the left, the QR of the approval page with the
   code on the right (as on tv-web). The address is the server's public URL, else the one the TV reached it at; setup
   from the server's own machine (`127.0.0.1`, `::1`, `localhost`, `0.0.0.0`) does not become the public URL.
+- **Old, slow TVs:** no large SVG on a page (react-native-svg paints each into a bitmap on the CPU, at 3840 x 2160 on
+  the stage): the veils over backdrops and under the player's controls are view backgrounds, which the GPU draws.
+  Card pictures do not fade in on a TV, and a row mounts one screen of cards each side (`listWindow`). Home walked with
+  the D-pad on the emulator (22 Dec 2026, `jank.ts` counters): late frames 92 % → 7 %, render thread 9.4 → 1.0 s,
+  memory 270 → 222 MB. No slow TV measured yet.
 - Checked on the Android TV emulator at its real density with `tools/emu-tour` (`bun tools/emu-tour/tour.ts tv`).
 
 ## Native builds (W7.8)

@@ -335,16 +335,16 @@ export const sameEdges = (a: { start: boolean; end: boolean }, b: { start: boole
 
 /**
  * How much of a virtualised list is mounted (FlatList): the first render holds `initial` items, then `window`
- * viewports' worth (half before, half after). A TV keeps more mounted, so the next row or card is there for the
- * D-pad before the list catches up; Android phones also detach what is off screen (never on TV, where a detached view
- * cannot take focus).
+ * viewports' worth (half before, half after). A TV row keeps one screen of cards each side: enough for a held D-pad
+ * (15 presses a second on an emulator slowed to 1.2 cores), and light on an old TV. Android phones also detach what is
+ * off screen (never on TV, where a detached view cannot take focus).
  */
 export function listWindow(kind: "page" | "row", tv: boolean, android: boolean) {
   const initial = kind === "page" ? (tv ? 3 : 4) : tv ? 8 : 6;
   return {
     initialNumToRender: initial,
     maxToRenderPerBatch: initial,
-    windowSize: tv ? 7 : 5,
+    windowSize: tv && kind === "row" ? 3 : 5,
     removeClippedSubviews: android && !tv,
   };
 }

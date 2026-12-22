@@ -11,7 +11,6 @@ import {
   type RefObject,
   useContext,
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -33,7 +32,6 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Badge, type MenuAt, type MenuItem, MenuPopover } from "./controls.tsx";
 import { Icon } from "./icon.tsx";
 import { linkPress } from "./link.ts";
@@ -95,7 +93,13 @@ export function Picture({
   return (
     <View style={[styles.art, { aspectRatio: ratio, borderRadius: small ? radius.sm : radius.md }]} aria-hidden>
       {uri ? (
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} {...noInvert} {...decorative} />
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          fadeDuration={isTV ? 0 : undefined}
+          {...noInvert}
+          {...decorative}
+        />
       ) : title ? (
         <Text style={[type.t3, styles.missingArt]} numberOfLines={small ? 2 : 4}>
           {title}
@@ -739,38 +743,28 @@ export const VEILS: Record<VeilKind, Ramp[]> = {
   ],
 };
 
+/** Each veil as CSS gradients: a stop past the last keeps its colour, as an SVG gradient's does. */
+const veilLook = Object.fromEntries(
+  Object.entries(VEILS).map(([kind, ramps]) => [
+    kind,
+    {
+      backgroundImage: ramps
+        .map(([, y2, stops]) => {
+          const to = y2 < 0 ? "to top" : y2 > 0 ? "to bottom" : "to right";
+          return `linear-gradient(${to}, ${stops.map(([o, a]) => `rgba(11,9,8,${a}) ${Math.round(o * 100)}%`).join(", ")})`;
+        })
+        .join(", "),
+    } as ViewStyle,
+  ]),
+) as Record<VeilKind, ViewStyle>;
+
 /**
- * The veils over a backdrop, so text always meets 4.5:1 (`VEILS`). Fills its parent. The gradient ids are unique per
- * veil: on web a pushed screen keeps the one below it mounted but hidden, and a shared id resolved to that hidden
- * copy, so the new page drew no veil at all (APP-52).
+ * The veils over a backdrop, so text always meets 4.5:1 (`VEILS`). Fills its parent. A view background, which the GPU
+ * draws: as an SVG each veil was a bitmap painted by the CPU, 3840 x 2160 (33 MB) on the TV stage at 320 dpi.
  */
-export function Veil({ kind }: { kind: VeilKind }) {
-  const id = `veil${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" aria-hidden>
-      <Defs>
-        {VEILS[kind].map(([x2, y2, st], i) => (
-          <LinearGradient
-            key={`${x2}${y2}`}
-            id={`${id}-${i}`}
-            x1="0"
-            y1={y2 < 0 ? "1" : "0"}
-            x2={String(x2)}
-            y2={y2 < 0 ? "0" : String(y2)}
-          >
-            {st.map(([o, a]) => (
-              <Stop key={o} offset={o} stopColor={color.ink0} stopOpacity={a} />
-            ))}
-          </LinearGradient>
-        ))}
-      </Defs>
-      {VEILS[kind].map((_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: fixed drawing
-        <Rect key={i} width="100%" height="100%" fill={`url(#${id}-${i})`} />
-      ))}
-    </Svg>
-  );
-}
+export const Veil = ({ kind }: { kind: VeilKind }) => (
+  <View style={[StyleSheet.absoluteFill, veilLook[kind]]} aria-hidden />
+);
 
 /**
  * A wide picture filling its parent, cropped to `heroFocusY`, not the middle. Web: a CSS background (react-native-web's Image

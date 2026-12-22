@@ -34,7 +34,8 @@ test("listWindow mounts far fewer than a full row of 20 and keeps a TV's focus t
   expect(phone.removeClippedSubviews).toBe(true);
   const tv = listWindow("row", true, true);
   expect(tv.removeClippedSubviews).toBe(false);
-  expect(tv.windowSize).toBeGreaterThan(phone.windowSize);
+  // One screen of cards each side: fast enough for a held D-pad (tried on a slowed emulator), light on an old TV.
+  expect(tv.windowSize).toBe(3);
   expect(listWindow("page", false, false).removeClippedSubviews).toBe(false);
 });
 
@@ -46,9 +47,8 @@ test("ContentRow is a FlatList on native and keeps no per-event scroll state", (
   expect(row).toContain("sameEdges(");
 });
 
-test("the episode band and the wide frame draw no SVG of their own; only the backdrop veil does", () => {
-  expect(content.match(/<Svg\b/g)?.length).toBe(1);
-  expect(content).toContain("export function Veil");
+test("the backdrop's veils, the episode band and the wide frame are view backgrounds, never an SVG bitmap", () => {
+  expect(content).not.toMatch(/react-native-svg|<Svg\b/);
   expect(content).toMatch(/epsRamp: \{\s+backgroundImage: "linear-gradient\(to top/);
   expect(content).toMatch(/nobd: \{[^}]*radial-gradient\(ellipse 70% 90% at 20% 50%/);
 });

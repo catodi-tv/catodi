@@ -201,7 +201,7 @@ export function GenrePanel({
         <>
           <View style={styles.col8}>
             <Text style={[isTV ? type.tvCaption : type.overline, styles.cream]}>{overline}</Text>
-            <Text style={[styles.gpanelName, isTV && type.tvHero]}>{name}</Text>
+            <Text style={[styles.gpanelName, isTV && type.tvTitle]}>{name}</Text>
           </View>
           <View style={styles.col4}>
             <Text style={[isTV ? type.tvCaption : type.body, styles.cream]}>{detail}</Text>
@@ -473,8 +473,9 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "12deg" }],
     boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
   },
+  // On a TV wide enough for the longest genre in one line of `tvTitle` ("Dokumentarfilm").
   gpanel: {
-    width: 248,
+    width: isTV ? 320 : 248,
     alignSelf: "stretch",
     borderRadius: radius.md,
     padding: 22,
