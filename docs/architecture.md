@@ -747,7 +747,7 @@ stack (fresh Postgres, the fixture library, fake arrs), never against the live s
 | CPU | any | Same, CPU fallback | Same |
 | Web | `device-lab` | Playwright, Chromium, Firefox and WebKit | Flows below |
 | Android, Android TV | `device-lab`: the household phone and Android TV over adb (emulators as a fallback) | Maestro flows | Flows below |
-| iOS, tvOS | `mac-host`: the Mac mini's own macOS (not its runner VM), iPhone, iPad and Apple TV simulators driven by an agent over `tools/mac/ssh.sh`, plus a household iPhone when attached | Maestro flows (iPhone, iPad), a remote-key driver (Apple TV) | Flows below |
+| iOS, tvOS | `mac-host`: the Mac mini's own macOS (not its runner VM), iPhone, iPad and Apple TV simulators driven by an agent over SSH, plus a household iPhone when attached | Maestro flows (iPhone, iPad), a remote-key driver (Apple TV) | Flows below |
 | LG webOS | `device-lab`: the real C1 through ares-cli and CDP | Install the .ipk, drive keys, read the video element's state | Flows below, first card under 2 s |
 | Samsung Tizen | `device-lab`: Tizen TV emulator (a real TV when the household has one, D12) | Install the .wgt, drive keys | Flows below |
 

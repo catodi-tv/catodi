@@ -10,7 +10,7 @@
 # Every other row lists its expected results under `checks` (check id: what passes); the row passes only when every
 # check passed. A row without either (install, c1-hello) passes on its script's verdict, named in `what`.
 #
-# Pending: a row waits while its runner is not registered (`runners`, D12, deploy/runners/README.md) or while it has
+# Pending: a row waits while its runner is not registered (`runners`) or while it has
 # its own `pending` note (its flow, build or device is missing; tools/matrix refuses a row without a flow that has no
 # note). A pending row still blocks a release until it passes or the owner skips it. `bun tools/matrix list` is the dry
 # run: every row, its runner, its expected results and what it waits for.
@@ -38,7 +38,7 @@ runners:
     machine: Mac mini M4 (launchd, no Docker)
     pending: not registered; the Mac mini is not reachable yet (D12)
   mac-host:
-    machine: Mac mini M4 host (not its runner VM), simulators driven by an agent over tools/mac/ssh.sh
+    machine: Mac mini M4 host (not its runner VM), simulators driven by an agent over SSH
     pending: no runner on the host by design (its VM is the runner); an agent runs these rows by hand
   device-lab:
     machine: main server on the TV's LAN, LG C1 over ares-cli, Android phone and Android TV over adb

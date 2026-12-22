@@ -1,8 +1,8 @@
 # Catodi Request Protocol (CRP), version 2
 
 What a **host** (`core/requests` in Catodi and Catodi Music) and a **request service** say to each other over HTTP
-(§3, D30), and what a **connector** (code for one kind of backend: Radarr, Sonarr, Tidarr) answers inside that
-service (architecture §11). The hosts contain no connector: the request service (the catodi-requests repo) runs them. Written fresh for Catodi
+(§3), and what a **connector** (code for one kind of backend: Radarr, Sonarr, Tidarr) answers inside that
+service (architecture §11). The hosts contain no connector: the request service (the catodi-requests repo) runs them. Written for Catodi
 from the public Servarr docs and Catodi's own model; no other request tool's code or wire format.
 
 `index.ts` holds the zod schemas and the in-process `Connector` interface (§3.1); `crp-v2.schema.json` is the wire
