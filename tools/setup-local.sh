@@ -5,8 +5,10 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 dir=$root/.local/tools
 file=$root/workers/transcode/Dockerfile
-url=$(grep -o 'https://github.com/BtbN/[^ ]*\.tar\.xz' "$file")
-sum=$(sed -n 's/.*--checksum=sha256:\([0-9a-f]\{64\}\).*/\1/p' "$file")
+case $(uname -m) in aarch64 | arm64) arch=linuxarm64 ;; *) arch=linux64 ;; esac
+url=$(grep -o "https://github.com/BtbN/[^ ]*-$arch-[^ ]*\.tar\.xz" "$file")
+# The checksum is on the line above its address.
+sum=$(grep -B1 -F "$url" "$file" | sed -n 's/.*--checksum=sha256:\([0-9a-f]\{64\}\).*/\1/p')
 name=$(basename "$url" .tar.xz)
 mkdir -p "$dir"
 [ -x "$dir/$name/bin/ffmpeg" ] || {
