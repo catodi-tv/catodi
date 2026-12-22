@@ -210,7 +210,8 @@ function plan(backend: Backend, spec: Pick<TranscodeSpec, "sourceVideo" | "burnI
   const down =
     backend === "nvenc" && tone !== "none"
       ? []
-      : ["hwdownload", `format=${backend === "videotoolbox" ? "nv12|p010le" : upload}`];
+      : // VideoToolbox's scaler keeps the source's depth, and `hwdownload` takes only the format the frames have.
+        ["hwdownload", `format=${backend === "videotoolbox" ? (deep ? "p010le" : "nv12") : upload}`];
   const chain = [...gpu.chain, ...down];
   if (backend === "vaapi")
     return {

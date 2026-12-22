@@ -411,7 +411,8 @@ all four, 5 on NVENC; refused elsewhere).
 ## Not yet
 
 - VideoToolbox on a Mac mini M4 (macOS 26.6, Homebrew `ffmpeg-full` 9.1, 22 Dec 2026): every case passes except
-  `encode-av1` (no such encoder) and the Dolby Vision ones, which need a source file. Not run on an M1 to M3.
+  `encode-av1` (no such encoder) and the Dolby Vision ones, which need a source file. Real clips of 28 kinds played
+  through the server: all but Dolby Vision 5 (refused, no RPU support). VVC decodes in software. Not run on an M1 to M3.
 - The Arc A750 ran only as snapshots.
 - The self-test cannot generate Dolby Vision (ffmpeg cannot write an RPU): since W4.0 the server hands the DV cases
   a library file (`video.playback`), so `tonemap` lists `dv` once a worker passes `dv-5` with it.

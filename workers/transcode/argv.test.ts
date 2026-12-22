@@ -917,7 +917,10 @@ test("a burn-in goes on the finished picture, also when the source was uploaded 
     /^\[0:V:0\]format=p010le,hwupload,.*scale_vaapi=[^[]*,hwdownload,format=nv12\[b\]/,
   );
   const vt = graph("videotoolbox", { codec: "h264", width: 1920, height: 1080 });
-  expect(vt).toMatch(/^\[0:V:0\][^[]*,hwupload,scale_vt=[^[]*,hwdownload,format=nv12\|p010le,setparams=[^[]*\[b\]/);
+  expect(vt).toMatch(/^\[0:V:0\][^[]*,hwupload,scale_vt=[^[]*,hwdownload,format=nv12,setparams=[^[]*\[b\]/);
+  // A 10-bit source stays 10-bit through scale_vt; asking for nv12 there fails the run (Mac mini M4, 22 Dec 2026).
+  const vt10 = graph("videotoolbox", { codec: "hevc", bitDepth: 10, width: 1440, height: 1080 });
+  expect(vt10).toMatch(/,hwdownload,format=p010le,setparams=[^[]*\[b\]/);
 });
 
 test("VideoToolbox takes software frames: the M4 refuses interlaced H.264 and MPEG-2, an M1 has no AV1", () => {
