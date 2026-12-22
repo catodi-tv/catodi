@@ -71,7 +71,7 @@ test("golden inputs: HDR10 carries PQ, BT.2020 and mastering metadata; interlace
   expect(a).toContain("-pix_fmt yuv420p10le");
   expect(a).toContain("transfer=smpte2084");
   expect(a).toContain("master-display=");
-  expect(a).toContain("-color_trc smpte2084");
+  expect(a).toContain("color_trc=smpte2084");
   expect(inputArgv("ffmpeg", i, "/w").argv.join(" ")).toContain("-flags +ildct+ilme -x264-params tff=1");
   expect(inputArgv("ffmpeg", pgs, "/w").argv).toContain("/w/sub.sup");
 });

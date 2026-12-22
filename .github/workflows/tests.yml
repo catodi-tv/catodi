@@ -31,7 +31,7 @@ jobs:
               bun run notices:check
               bun run mcp-coverage
               bun test tools/*.test.ts
-              $each './core/*' --filter './packages/*' --filter './protocols/*' typecheck test
+              $each './core/*' --filter './packages/*' --filter './protocols/*' --filter './tools/*' typecheck test
           # The committed API file, client and docs/reference must match what generation gives.
           - part: video
             run: |

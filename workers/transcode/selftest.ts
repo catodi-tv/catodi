@@ -66,12 +66,12 @@ export function inputArgv(ffmpeg: string, g: GeneratedInput, dir: string): { arg
             `${v.hdr === "hdr10" ? HDR10 : v.hdr === "hlg" ? HLG : ""}:log-level=error:${LEAN_X265}`,
           ]
         : ["-c:v", "libsvtav1", "-preset", "12", "-svtav1-params", "lp=1"];
-  const colour =
-    v.hdr === "hdr10"
-      ? ["-color_primaries", "bt2020", "-color_trc", "smpte2084", "-colorspace", "bt2020nc"]
-      : v.hdr === "hlg"
-        ? ["-color_primaries", "bt2020", "-color_trc", "arib-std-b67", "-colorspace", "bt2020nc"]
-        : [];
+  // A filter tags the frames: ffmpeg 8 ignores the encoder options (-color_trc and so on).
+  const trc = v.hdr === "hdr10" ? "smpte2084" : v.hdr === "hlg" ? "arib-std-b67" : undefined;
+  const filters = [
+    ...(v.interlaced ? ["setfield=tff"] : []),
+    ...(trc ? [`setparams=color_primaries=bt2020:color_trc=${trc}:colorspace=bt2020nc`] : []),
+  ];
   const a = g.audio;
   const audio =
     a.codec === "aac"
@@ -90,11 +90,10 @@ export function inputArgv(ffmpeg: string, g: GeneratedInput, dir: string): { arg
       ...["-f", "lavfi", "-i", `sine=f=440:sample_rate=48000:d=${g.durationS}`],
       ...subs.flatMap((s) => ["-i", s]),
       ...["-map", "0:v", "-map", "1:a", ...subs.flatMap((_, i) => ["-map", String(i + 2)])],
-      ...(v.interlaced ? ["-vf", "setfield=tff"] : []),
+      ...(filters.length ? ["-vf", filters.join(",")] : []),
       "-pix_fmt",
       pix,
       ...enc,
-      ...colour,
       ...audio,
       ...["-ac", String(a.channels)],
       ...(subs.length ? ["-c:s", "copy"] : []),

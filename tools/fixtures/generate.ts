@@ -22,12 +22,9 @@ const video: Record<VideoCodec, string[]> = {
     "32",
     "-pix_fmt",
     "yuv420p10le",
-    "-color_primaries",
-    "bt2020",
-    "-color_trc",
-    "smpte2084",
-    "-colorspace",
-    "bt2020nc",
+    // A filter tags the frames: ffmpeg 8 ignores the encoder options (-color_trc and so on).
+    "-vf",
+    "setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc",
     "-x265-params",
     [
       "log-level=error",
@@ -122,7 +119,7 @@ function prepare(out: string) {
 
 export function generate(outDir = ".fixtures"): string {
   const out = resolve(outDir);
-  if (!Bun.which("ffmpeg")) throw new Error("tools/fixtures needs ffmpeg 7 on PATH");
+  if (!Bun.which("ffmpeg")) throw new Error("tools/fixtures needs ffmpeg on PATH");
   prepare(out);
   const work = join(out, ".work");
   for (const f of library) {
