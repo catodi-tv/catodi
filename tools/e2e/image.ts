@@ -1,4 +1,4 @@
-// The onboarding smoke on the built image (roadmap W5.0d): deploy/compose.yaml as a household runs it, with the images
+// The onboarding smoke on the built image: deploy/compose.yaml as a household runs it, with the images
 // built from this checkout and the household layout bind-mounted read-only, driven in Chromium: a wrong setup code
 // is refused with its translated reason → setup from the log's code (one suggestion left out) → Admin → Libraries
 // adds it → the first scan and the worker's probes → a fixture plays → the old setup link is refused as "already set

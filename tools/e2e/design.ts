@@ -1,4 +1,4 @@
-// The design run (roadmap W6.13): every board of docs/design/catodi/screens beside its route at the board's size,
+// The design run: every board of docs/design/catodi/screens beside its route at the board's size,
 // axe at four widths, and the design checks (design-checks.ts) on every route at 390, 1440 and 1920 (the TV boards
 // in the TV app at 1920), the desktop heroes also at 110% and 125% browser zoom. A throwaway server
 // (apps/app/e2e/serve.ts) with a same-host CPU worker, the fake TMDB behind a patched fetch with generated artwork

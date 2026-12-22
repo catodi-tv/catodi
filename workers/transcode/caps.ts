@@ -274,7 +274,7 @@ export async function probe(ffmpeg: string, scratch: string, m = machine(), o: P
       if (c.backend === "nvenc" && !o.fast) await trial(c, "h264");
       const t = await trial(c, "h264", true);
       if (!t) continue;
-      // QSV replaces VAAPI on the same node only when clearly faster (docs/hardware.md: VAAPI won on the Arc).
+      // QSV replaces VAAPI on the same node only when clearly faster (VAAPI won on an Arc A750).
       if (!best || (c.backend === "qsv" && t.speed > best.speed * 1.1)) best = { c, ...t };
     }
     if (!best) throw new Error("not even the CPU encodes; check the ffmpeg build");

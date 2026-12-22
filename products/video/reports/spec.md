@@ -108,7 +108,7 @@ that exactly the expected ones fail.
 `report.not-found` (404), `report.gone` (404: the draft was dropped), `playback.session-not-found` (404, also for
 someone else's session).
 
-## Acceptance (roadmap W3.6)
+## Acceptance
 
 A forced failure yields a report with argv and stderr tail and no secret; replay-report turns it into a failing
 test.

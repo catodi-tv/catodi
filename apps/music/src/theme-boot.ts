@@ -2,7 +2,7 @@
 // constants its styles read when its modules load, so the theme's values go into that same object before the first
 // ui-core module that makes styles loads: the relative import reaches ui-core's palette module itself (the bundler
 // keys modules by real path, so it is the one `@catodi/ui-core` uses). A theme change reloads the page.
-// ponytail: web only (localStorage); native apps stay Cinema until ui-core has themes of its own (MUSIC-10 in docs/handoff.md).
+// ponytail: web only (localStorage); native apps stay Cinema until ui-core has themes of its own.
 import { color, shadow } from "../../../packages/ui-core/palette.ts";
 import { PALETTES, readAppearance, resolveTheme, SHADOWS, THEME_KEY } from "./theme.ts";
 

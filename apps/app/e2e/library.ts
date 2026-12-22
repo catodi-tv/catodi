@@ -1,4 +1,4 @@
-// The M2 library flows (roadmap W2.8) against a throwaway server that reads the test library in place (read-only: no
+// The M2 library flows against a throwaway server that reads the test library in place (read-only: no
 // step here trashes, moves or writes a media file), in Chromium through agent-browser, with a screenshot and axe of
 // every screen at five widths:
 //   setup with six language libraries → scans and matching → home (hero, rows, chips) → a chip on → browse films →

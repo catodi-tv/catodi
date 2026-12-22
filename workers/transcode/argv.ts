@@ -613,7 +613,7 @@ export const subtitleArgv = (track: number, io: Io, out = track, copyts = false)
 
 /**
  * Trickplay sprite sheets `sprite_00000.jpg`: one frame every `intervalS`, `width` wide, `cols` × `rows` per sheet.
- * Only keyframes are decoded (`-skip_frame nokey`: 10x faster, 28x less CPU, worker-speed.md §4.2), so each tick
+ * Only keyframes are decoded (`-skip_frame nokey`: 10x faster, 28x less CPU), so each tick
  * shows the keyframe at or before it. The last picture is held to the end (`tpad`) and the ticks cut at
  * `trickTicks` (`trim`), so the ticks after the last keyframe are not lost. This path reads the whole file; with a
  * container index the job reads only the keyframes instead (`keyreadArgv`, keyread.ts).

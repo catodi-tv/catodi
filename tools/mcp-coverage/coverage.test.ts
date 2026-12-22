@@ -64,7 +64,7 @@ test("the Catodi server is covered", () => {
 });
 
 test("the Music server is covered", async () => {
-  // Music has no committed openapi.json yet (INFRA-6 in docs/handoff.md): its document comes from a boot on a throwaway schema.
+  // Music has no committed openapi.json yet: its document comes from a boot on a throwaway schema.
   const data = mkdtempSync(join(tmpdir(), "catodi-music-coverage-"));
   const url = process.env.TEST_DATABASE_URL || "postgres://catodi:catodi@127.0.0.1:55432/catodi";
   const schema = `coverage_${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;

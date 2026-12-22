@@ -97,7 +97,7 @@ apply to the guest beyond the sharer's own check at creation.
 Errors: `share.not-found` 404, `share.expired` 410, `share.used` 410, `share.too-many` 409, `share.not-allowed` 403
 (kids profile), `auth.account-locked` 403 (a locked, shared account makes no link; it may revoke), `share.slow-down` 429. Limits: 20 active links per person; 30 days at most; guest calls 60 a minute per link.
 
-Acceptance (roadmap W4.5): expired and revoked links are refused (injected clock); a single-use link plays once; no
+Acceptance: expired and revoked links are refused (injected clock); a single-use link plays once; no
 session token in any URL the guest page or its answers contain (a test scans them for `ctk_`); a guest session
 writes no play state.
 

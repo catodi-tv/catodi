@@ -1,4 +1,4 @@
-// M1 onboarding end to end through the generated client (roadmap W1.4): fresh database → setup link from the log →
+// M1 onboarding end to end through the generated client: fresh database → setup link from the log →
 // admin with a library; invite → new person; TV device code approved → TV session.
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -111,6 +111,14 @@ test("a library the admin removes takes its titles off everyone's screens at onc
   };
   await until(1); // the setup's library is scanned and placed
   const [l] = (await admin.GET("/api/v1/libraries")).data?.items ?? [];
+  // A placing run of the library is still going when it is removed: the removal must not count as that run.
+  await pg.unsafe(
+    `insert into "${schema}".job (id, kind, dedupe_key, state, run_at, attempt, max_attempts, lease_until, created_at)
+     values ('jb_busy', 'video.place', $1, 'running', now(), 1, 1, now() + interval '1 hour', now())
+     on conflict do nothing`,
+    [l?.id ?? ""],
+  );
   await admin.DELETE("/api/v1/libraries/{lb}", { params: { path: { lb: l?.id ?? "" } } });
+  await pg.unsafe(`update "${schema}".job set state = 'done' where id = 'jb_busy'`);
   await until(0);
 }, 25_000);

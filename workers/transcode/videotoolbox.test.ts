@@ -1,5 +1,5 @@
 // The macOS worker without a Mac: the VideoToolbox probe against a fake ffmpeg, and the launchd plist against the
-// worker's environment table. The real run waits for the Mac mini (docs/hardware.md).
+// worker's environment table. The real run waits for the Mac mini.
 import { afterAll, expect, test } from "bun:test";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

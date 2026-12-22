@@ -1,5 +1,5 @@
 // `bun run e2e:screens`: the library screens in Chromium against a fake server that answers the screen routes with
-// generated cards (roadmap W2.9). Measures the first card (navigation start → first card rendered, read from
+// generated cards. Measures the first card (navigation start → first card rendered, read from
 // `window.catodiFirstCard`) cold and with the CPU slowed 4× over CDP (a rough stand-in for the C1, not a substitute:
 // the real number comes from the TV, spec.md "Timing"), then drives the remote: rows, remembered focus per row,
 // OK into a title, seasons, Back onto the same card, browse with paging and a genre, chips, Back at the root asking

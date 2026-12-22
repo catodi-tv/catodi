@@ -2,7 +2,7 @@
 // sign that device out again, also on failure (staging's Test account had 44 stale devices from one-off runs).
 // Every harness or one-off script that signs in to staging goes through `withSignIn`. As a CLI:
 //
-//   bun tools/e2e/staging.ts approve <code> [--env .local/video-test.env]   approves a TV's sign-in code (docs/c1.md)
+//   bun tools/e2e/staging.ts approve <code> [--env .local/video-test.env]   approves a TV's sign-in code
 //   bun tools/e2e/staging.ts get <path> [--env .local/music-test.env]       one authenticated read, the JSON printed
 //
 // The env file has <P>_URL, <P>_USER and <P>_PASSWORD with P = VIDEO or MUSIC (never printed).

@@ -18,3 +18,19 @@ test("two test files at once get separate schemas and never see each other's row
   await admin.end();
   expect(left).toHaveLength(0);
 });
+
+test("drop waits for queries still running instead of deadlocking with them", async () => {
+  const other = pgTable("other", { id: text().primaryKey() });
+  const t = await testDb({ note, other });
+  const read = (first: string, second: string) =>
+    t.sql.begin(async (tx) => {
+      await tx.unsafe(`select 1 from "${first}"`);
+      await tx`select pg_sleep(0.3)`;
+      await tx.unsafe(`select 1 from "${second}"`);
+    });
+  const running = Promise.all([read("note", "other"), read("other", "note")]);
+  running.catch(() => {}); // awaited below
+  await Bun.sleep(100);
+  await t.drop();
+  await running;
+});

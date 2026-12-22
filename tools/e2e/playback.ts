@@ -1,9 +1,8 @@
-// The M3 real playback run (roadmap W3.10): per backend, the real server and one `catodi-worker` container (the image
+// The M3 real playback run: per backend, the real server and one `catodi-worker` container (the image
 // as shipped) on a throwaway schema scan the read-only test library with the real TMDB, then every manifest file goes
 // through decide() for every reference device, and one file per class is played through the real HLS origin or by
 // range: first two segments and one far seek, each segment checked with ffprobe. Then subtitles (WebVTT extraction,
 // PGS burn-in), cross-language resume between two clients, and a forced failure per client read back through MCP.
-// docs/reports/m3-playback.md reports a run.
 //
 //   CATODI_REAL_TMDB=1 bun tools/e2e/playback.ts --image catodi-worker [cpu] [vaapi] [nvenc] [--json out.json]
 //   CATODI_E2E_NETWORK=container:<id>   the network the worker joins to reach :7787 (default: this container's)

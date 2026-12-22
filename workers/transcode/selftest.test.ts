@@ -100,7 +100,7 @@ test("the PGS writer makes two display sets: show (PCS, WDS, PDS, ODS, END) and 
 });
 
 // The real thing, when an ffmpeg with libx264 and libass is on PATH (the agent container: .local/tools). The full
-// golden set runs per backend in the worker image (docs/hardware.md, the matrix).
+// golden set runs per backend in the worker image (tools/matrix).
 const ffmpeg = Bun.which("ffmpeg");
 test.skipIf(!ffmpeg)(
   "CPU self-test passes the cases a plain ffmpeg can run: H.264, PGS burn-in, text subtitles, trickplay",

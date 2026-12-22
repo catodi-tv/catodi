@@ -1,5 +1,5 @@
 #!/bin/sh
-# Check under load (owner, 28 Nov 2026): a test that fails while the machine is busy is a finding, not noise.
+# Check under load : a test that fails while the machine is busy is a finding, not noise.
 # Runs every workspace's `bun test` (tools/e2e included) in parallel on cores 16-19 while CPU and disk stress run on
 # the same cores, RUNS times, and collects every failing test with its log. Cores 0-15 stay free for the four locked full-check
 # slots (tools/check/full-check.sh).
@@ -28,7 +28,7 @@ taskset -c "$CORES" sh -c "while :; do dd if=/dev/zero of='$OUT/io.bin' bs=1M co
 PIDS="$PIDS $!"
 trap 'kill $PIDS 2>/dev/null; rm -f "$OUT/io.bin"' EXIT INT TERM
 
-WORKSPACES=$(cd "$ROOT" && for d in core/* packages/* protocols/* servers/* workers/* connectors/* products/* apps/* tools/*; do
+WORKSPACES=$(cd "$ROOT" && for d in core/* packages/* protocols/* servers/* workers/* products/* apps/* tools/*; do
   [ -f "$d/package.json" ] && grep -q '"test":' "$d/package.json" && echo "$d"
 done)
 

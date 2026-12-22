@@ -91,7 +91,9 @@ export const scanModule = defineModule<
         events.emit(tx, { type: "music-library.changed", subject: libraryId, audience: "everyone" }),
       );
     files.onScanned(async (libraryId) => {
-      await jobs.enqueue(PLACE, { libraryId }, { dedupeKey: libraryId });
+      // A removed library has its own key: a run still busy with it started before the removal and would swallow this one.
+      const dedupeKey = (await files.library(libraryId)) ? libraryId : `${libraryId}:removed`;
+      await jobs.enqueue(PLACE, { libraryId }, { dedupeKey });
     });
     return { onPlaced: (fn) => void placed.push(fn), onChanged: (fn) => void changed.push(fn) };
   },

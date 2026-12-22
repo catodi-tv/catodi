@@ -1,4 +1,4 @@
-// The Music app's design run (roadmap W8.9): a throwaway Catodi Music server (servers/music buildApp) on a fresh
+// The Music app's design run: a throwaway Catodi Music server (servers/music buildApp) on a fresh
 // Postgres schema with the generated fixture library (never real media), the app's web export on the same origin,
 // then every route at 390 and 1440 beside its board, the Paper and Contrast themes, axe and sideways scrolling.
 // Not app code: the app never imports the server; the server and fixtures load through a variable.

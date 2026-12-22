@@ -1,4 +1,4 @@
-// Admin → Playback (roadmap W3.7, products/video/reports/spec.md): who plays what now (stop asks again), the problem
+// Admin → Playback (products/video/reports/spec.md): who plays what now (stop asks again), the problem
 // reports by state, and every worker's last self-test against the expected results. Now playing refreshes every 10 s.
 import { Badge, Choice, color, Empty, Notice, Progress, Row, radius, Section, space, type } from "@catodi/ui-core";
 import { router } from "expo-router";

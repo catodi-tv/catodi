@@ -1,6 +1,6 @@
 #!/bin/sh
 # The Catodi Music iPhone/iPad app (no TV build, D8), like the video app's scripts/ios.sh. Run from apps/music after
-# `bun install`, on macOS with Xcode and CocoaPods (the Mac mini host; tools/mac/ssh.sh gets there):
+# `bun install`, on macOS with Xcode and CocoaPods:
 #   sh scripts/ios.sh -> dist/native/catodi-music.app: a Release simulator build, ad-hoc signed (below), for
 #                        `xcrun simctl install` on iPhone and iPad.
 # ios/ is generated from app.config.ts, never committed. modules/catodi-cast and catodi-ssdp are Android-only

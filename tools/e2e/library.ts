@@ -1,6 +1,6 @@
-// The M2 real-library run (roadmap W2.11): the real server (servers/catodi/main.ts on :7787) and a CPU worker for the
+// The M2 real-library run: the real server (servers/catodi/main.ts on :7787) and a CPU worker for the
 // probes, on a throwaway schema, scan the read-only test library, match it against the real TMDB, and the script
-// prints what docs/reports/m2-library.md reports: match rate overall and per manifest class, misses, scan, match and
+// prints the match rate overall and per manifest class, misses, scan, match and
 // rescan times, probe results, and the screen routes' sizes. A second run on hardlinked copies in a temp folder
 // renames and moves files and checks that their IDs hold.
 //

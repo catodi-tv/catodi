@@ -26,7 +26,7 @@ test("a folder name prefix does not count as touching", () => {
 });
 
 test("docs touch no workspace", () => {
-  expect(names(["docs/roadmap.md", "AGENTS.md"])).toEqual([]);
+  expect(names(["docs/vision.md", "AGENTS.md"])).toEqual([]);
 });
 
 test("a root config change checks everything", () => {
@@ -102,7 +102,7 @@ test("tests that inject real slowness run in the local check only: the marker is
   // Every "[local]" test is skipped without the marker (alone or first in the condition): none of them leaks into CI,
   const skip = /skipIf\(!process\.env\.CATODI_LOCAL_CHECK(\)| \|\| )/g;
   for (const f of new Bun.Glob(
-    "{core,packages,protocols,servers,workers,connectors,products,apps,tools}/**/*.test.{ts,tsx}",
+    "{core,packages,protocols,servers,workers,products,apps,tools}/**/*.test.{ts,tsx}",
   ).scanSync({ cwd: root })) {
     if (f.includes("node_modules")) continue;
     const text = read(f);

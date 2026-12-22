@@ -1,4 +1,4 @@
-// Offline downloads (roadmap W5.5) in Chromium through agent-browser, against a throwaway server and a same-host CPU
+// Offline downloads in Chromium through agent-browser, against a throwaway server and a same-host CPU
 // worker over a generated fixture (two sound tracks, English and German, and English text subtitles; never real
 // media): ask for the film at "Small" with the German (second) track and English subtitles → the worker prepares
 // the MP4 → the app brings it into OPFS, saves the screens and the server forgets the download → the browser goes

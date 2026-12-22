@@ -1,4 +1,4 @@
-// The scanner over the real test library, read-only (roadmap §8): first scan, the no-change rescan time, and the Star
+// The scanner over the real test library, read-only: first scan, the no-change rescan time, and the Star
 // Wars file in de/ and en/. Skips when the test media is not there (CI uses the generated fixtures).
 import { afterAll, expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";

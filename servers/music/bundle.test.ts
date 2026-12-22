@@ -18,7 +18,7 @@ import { exportCmd, importCmd } from "./cli.ts";
 /** Per-person and per-profile music tables that stay out of the bundle, with the reason (products/music/admin/spec.md). */
 const LEFT_OUT: Record<string, string> = {
   music_playback_pref:
-    "levelling and gapless go back to their defaults after a reset (MUSIC-14 in docs/handoff.md: bundle it with the household)",
+    "levelling and gapless go back to their defaults after a reset (not bundled with the household yet)",
   music_queue: "where playback is right now; a reset starts with an empty queue",
   music_renderer_pref:
     "renderers are not bundled (the phones find them again), so their favourites cannot point at them",

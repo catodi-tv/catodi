@@ -1,4 +1,4 @@
-// The TV shows request status only (roadmap W4.4): on a title's page, the person's own latest request for it, with
+// The TV shows request status only: on a title's page, the person's own latest request for it, with
 // its phase while it is on its way. Requesting happens in the app. ES2019 only (no `?.`, no `??`) for Chromium 79.
 import type { Key } from "@catodi/i18n";
 import type { S } from "./api.ts";

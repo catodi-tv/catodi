@@ -1,20 +1,18 @@
 #!/bin/sh
-# Full `bun run check` on reserved cores with its own test Postgres, up to four at a time
-# (owner, 28 Nov 2026: use the machine; full checks must not queue for hours, and stay reliable).
+# Full `bun run check` on reserved cores with its own test Postgres, up to four at a time. For a dev container with
+# 16 cores or more that reaches Docker; anywhere else run shared-db.sh and `bun run check`.
 # Usage: sh tools/check/full-check.sh <repo or worktree path> [--changed] [log file]   (from the main checkout or any worktree)
 #   --changed: `bun run check -- --changed` for iterating; the full check (no flag) before a merge into main or a push.
 #   slot a = cores 0-3,  Postgres catodi-orch-pg-a-<host id> on 127.0.0.1:55441
 #   slot b = cores 4-7,  Postgres catodi-orch-pg-b-<host id> on 127.0.0.1:55442
 #   slot c = cores 8-11, Postgres catodi-orch-pg-c-<host id> on 127.0.0.1:55443
 #   slot d = cores 12-15,Postgres catodi-orch-pg-d-<host id> on 127.0.0.1:55444
-# <host id> = first 12 chars of this Smartcode container's ID. The DBs share this container's network
-# namespace, so a portal restart (new container, new ID) gets fresh DBs under new names. A catodi-orch-pg*
-# container joined to a container that no longer exists is unreachable and gets removed (owner, 28 Nov 2026).
-# Port table (127.0.0.1, all in the Smartcode container's network namespace):
+# <host id> = first 12 chars of this dev container's ID. The DBs share its network namespace, so a recreated
+# container (new ID) gets fresh DBs under new names. A catodi-orch-pg*
+# container joined to a container that no longer exists is unreachable and gets removed.
+# Port table (127.0.0.1, all in the dev container's network namespace):
 #   55432        shared test DB for targeted tests (catodi-orch-pg-shared-<host id>, shared-db.sh)
 #   55441-55444  full-check slots a-d (full-check.sh)
-#   55461        lean-docs (catodi-orch-pg-leandocs)
-#   55471        music hotfix (catodi-orch-pg-hotfix)
 #   >= 55490     tests and helpers
 # Cores 16-19 and the shared test DB on :55432 are for targeted tests, the TV tour and load runs.
 # Takes whichever slot frees first (waits if all four are busy). Exit code = the check's exit code.

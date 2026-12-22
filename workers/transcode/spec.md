@@ -43,7 +43,7 @@ cannot create a Vulkan instance without a display.
    node's kernel driver is `i915` or `xe`; the CPU last.
 2. Each candidate encodes a generated 3 s 1080p H.264 clip (looped three times) to 720p H.264 with its own
    `buildArgv`; the first that works wins. QSV replaces VAAPI on the same node only when at least 10 % faster
-   (VAAPI won on the main server's Arc, `docs/hardware.md`). NVENC runs once to warm up first: CUDA compiles its
+   (VAAPI won on an Arc A750). NVENC runs once to warm up first: CUDA compiles its
    kernels on first use in a fresh container (3.4 s on the RTX 5090).
 3. The winner tries HEVC and AV1 too (`encode`), then, on a GPU backend, HEVC Main 10 tagged HDR10
    (`encodeHdr: ["hevc"]` when it works, PLAY-9; a CPU worker never claims it: libx265 Main 10 is no real-time encoder
@@ -129,7 +129,7 @@ says `reconnected to the server` (a claim alone could wait out a 25 s long poll 
 - **Per kind** (`PER_KIND`), whatever the units: `keyframes-scan` 1, `subtitles` 2; `trickplay`, `keyframes` and
   `fingerprint` are self-tuned (below), starting at 2, 8 and 3. Staging's iGPU worker (16 units, 4 CPUs) took 16
   keyframe scans and 12 subtitle demuxes at once, and a live copy beside them ran at 1.1x: 15 s to its first
-  segment (El Dorado, 27 Nov); 16 sprite runs went over its 2 GB (worker-speed.md §4.4).
+  segment (El Dorado, 27 Nov); 16 sprite runs went over its 2 GB.
 - **Trickplay's full read is heavy:** once an attempt falls back to the whole file (`path: "full"`, 6 % on staging,
   10 to 160 s and up to 10 GB) it waits for the worker's one heavy slot (`att.heavyRead`) and holds it until it
   ends: one whole-file sprite run at a time. It gives its light slot back meanwhile, and so does the next one
@@ -214,7 +214,7 @@ finds it out (`tune.ts`, no setting; a restart starts over from the start values
 
 ## Trickplay from the keyframes alone
 
-Sprite sheets need one keyframe per tick, not the whole file (worker-speed.md §7.7). The job reads the container
+Sprite sheets need one keyframe per tick, not the whole file. The job reads the container
 index off the main thread (`offThread`, op `keyindex`): MKV Cues give each keyframe's Cluster and, when the muxer
 wrote it, the block's place in it (else the Cluster is walked to the track's block at the cued time); MP4 sample
 tables give each sync sample's offset and size. For tick n it takes the last keyframe before (n + ½)·interval, which
@@ -403,7 +403,7 @@ through the CPU chain (tone-mapped cases against the CPU tone map), and for the 
 
 Results on the owner's PC (24 Nov 2026, image with BtbN ffmpeg n8.1.3): CPU, the Arrow Lake iGPU over VAAPI and over
 QSV, and the RTX 5090 over NVENC each match `EXPECTED` on every case; the DV cases with test-media sources (8.1 on
-all four, 5 on NVENC; refused elsewhere). Numbers in `docs/hardware.md`.
+all four, 5 on NVENC; refused elsewhere).
 
 ## Not yet
 

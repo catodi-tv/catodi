@@ -1,6 +1,6 @@
 # Spike: how tv-web finds the server without a typed address
 
-Question (roadmap W0.8): on webOS (LG C1) and Tizen, can tv-web find a Catodi server on the LAN with no address
+Question: on webOS (LG C1) and Tizen, can tv-web find a Catodi server on the LAN with no address
 typed, through a platform discovery service or a subnet probe of `GET /api/v1/hello` on port 7787?
 
 ## Platform discovery (public vendor docs, checked 2026-11-24)

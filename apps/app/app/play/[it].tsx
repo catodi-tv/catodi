@@ -1,4 +1,4 @@
-// The player (roadmap W3.7, restyled to DeskPlayer, PhonePlayer, PhoneResume and TvPlayer in W6.3, README "Build
+// The player (restyled to DeskPlayer, PhonePlayer, PhoneResume and TvPlayer in W6.3, README "Build
 // defaults" 3–7 and 11 in W8.4; products/video/playback/spec.md): the player screen, the resume dialog, a playback
 // session for this device's profile, the picture (src/Video), our own controls with the ui-core Scrubber (time and
 // trickplay on hover), sound and subtitle Menus grouped by the profile's languages with the audio offset Stepper,
@@ -675,7 +675,7 @@ const OFFSET_SETTLE_MS = 700;
 /** A row of the TV remote's Left or Right presses settles into one seek after this pause (`seekRow`, tv-web's too). */
 const SEEK_SETTLE_MS = 700;
 /**
- * Test only: launched with `-catodiTestHudSticky 1` (tools/ios-tour --flows; iOS hands launch arguments to
+ * Test only: launched with `-catodiTestHudSticky 1` (the iOS simulator tour; iOS hands launch arguments to
  * NSUserDefaults, which Settings reads), the controls never hide on their own, so UI automation slower than the 4 s
  * hide (Maestro takes about 4 s per tap while the picture moves) taps them like a person. Off in every normal launch.
  */

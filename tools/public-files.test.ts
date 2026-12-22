@@ -2,14 +2,13 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The household compose files (published on docs.catodi.tv) and the sites are public: they name the public registry,
-// never the private Gitea (D32). deploy/staging and deploy/demo are private and may.
+// A household downloads these from docs.catodi.tv: every Catodi image in them is the published one.
 const root = join(import.meta.dir, "..");
-const PRIVATE = "gitea.example.com";
 
-test("public compose files and sites never name the private Gitea", () => {
-  const listed = Bun.spawnSync(["git", "ls-files", "sites"], { cwd: root }).stdout.toString().split("\n");
-  const files = ["deploy/compose.yaml", "deploy/compose.music.yaml", ...listed.filter(Boolean)];
-  const hits = files.filter((f) => readFileSync(join(root, f), "latin1").includes(PRIVATE));
-  expect(hits).toEqual([]);
+test("the household compose files name the published images", () => {
+  for (const f of ["deploy/compose.yaml", "deploy/compose.music.yaml"]) {
+    const images = [...readFileSync(join(root, f), "utf8").matchAll(/^[ #]*image: (\S*catodi\S*)/gm)].map((m) => m[1]);
+    expect(images.length).toBeGreaterThan(0);
+    expect(images.filter((i) => !/^ghcr\.io\/catodi-tv\/[a-z-]+:latest$/.test(i ?? ""))).toEqual([]);
+  }
 });

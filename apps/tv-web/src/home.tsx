@@ -589,7 +589,7 @@ function UpCard(props: { ctx: Ctx; n: S["ContinueCard"]; primary: boolean; onFoc
 
 /**
  * A trending entry (the app's TrendingRow): one in the library opens its title (OK, ▶︎ and the options as any card);
- * one it lacks only shows, and its stage says to ask for it in the app (requests happen there, roadmap W4.4).
+ * one it lacks only shows, and its stage says to ask for it in the app (requests happen there).
  */
 function TrendCard({ ctx, e, setStage }: { ctx: Ctx; e: S["NewEntry"]; setStage: (s: Stage) => void }) {
   const { t } = ctx;

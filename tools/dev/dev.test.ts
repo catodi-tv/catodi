@@ -16,12 +16,7 @@ test("dev starts only the pieces this checkout has", () => {
   writeFileSync(join(dir, "servers/catodi/package.json"), JSON.stringify({ scripts: { dev: "bun --watch x.ts" } }));
   mkdirSync(join(dir, "workers/transcode"), { recursive: true });
   writeFileSync(join(dir, "workers/transcode/package.json"), JSON.stringify({ scripts: {} }));
-  mkdirSync(join(dir, "tools/fake-arr"), { recursive: true });
-  writeFileSync(join(dir, "tools/fake-arr/serve.ts"), "");
-  expect(pieces(dir).map((p) => p.name)).toEqual(["server", "radarr", "sonarr"]);
-  mkdirSync(join(dir, "servers/requests"), { recursive: true });
-  writeFileSync(join(dir, "servers/requests/main.ts"), "");
-  expect(pieces(dir).map((p) => p.name)).toEqual(["server", "radarr", "sonarr", "requests"]);
+  expect(pieces(dir).map((p) => p.name)).toEqual(["server"]);
 });
 
 test("db:reset empties the current schema and leaves others alone", async () => {

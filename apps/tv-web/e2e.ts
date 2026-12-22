@@ -1,4 +1,4 @@
-// `bun run e2e`: tv-web's sign-in driven end to end in Chromium against a real dev server (roadmap W1.9).
+// `bun run e2e`: tv-web's sign-in driven end to end in Chromium against a real dev server.
 // Starts `servers/catodi/main.ts` on :7787 with a throwaway Postgres schema, makes the admin through the setup link
 // from the log, serves dist/web from another origin (so CORS is exercised like file:// on the TV), and drives the
 // page with agent-browser: the code screen shows a code and a QR → the admin approves it via the API → the profile

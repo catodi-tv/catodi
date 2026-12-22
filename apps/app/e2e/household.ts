@@ -1,4 +1,4 @@
-// The wave 4 household screens (roadmap W4.9) in Chromium through agent-browser, against a throwaway server and a
+// The wave 4 household screens in Chromium through agent-browser, against a throwaway server and a
 // same-host CPU worker over generated fixtures (never real media; the media folder is a temp copy):
 //   a rated film (IMDb, seeded into this run's schema) → My list → share a copy (link and QR) → report a content
 //   problem → lists: a playlist with the film, My list, a smart list by rating → a manual collection filled by search

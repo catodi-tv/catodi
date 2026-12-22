@@ -1,4 +1,4 @@
-// The M4a household run (roadmap W4.10, rerun in W5.0f; report docs/reports/m4a-household.md), against the real
+// The M4a household run against the real
 // composition (servers/catodi buildApp) on a throwaway schema with fakes only: the fake TMDB, a generated IMDb ratings
 // slice, and a request service over CRP HTTP (the reference fake of protocols/request). Anna (admin) and Bruno
 // (viewer, may request) request a missing film and the missing German of a series, watch the phases the fake
@@ -240,7 +240,7 @@ const runNow = async (kind: string) => {
     ),
   );
   await ok("POST", `/api/v1/jobs/${job.id}/run-now`, { token: anna, body: {} });
-  // run-now only makes it due; the runner claims it on its next 5 s tick (ADMIN-15 in docs/handoff.md), so claim it at once.
+  // run-now only makes it due; the runner claims it on its next 5 s tick, so claim it at once.
   await jobs.runDue();
   await until(`${kind} to finish`, async () =>
     (await ok("GET", "/api/v1/jobs?limit=100", { token: anna })).items.find(

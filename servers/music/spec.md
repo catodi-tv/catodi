@@ -37,5 +37,4 @@ MCP tool `server_status` (`admin.read`): name, version info, uptime in seconds a
 ## Image
 
 `servers/music/Dockerfile`, built from the repo root: the LGPL audio ffmpeg and `fpcalc` (media stage), the Music app's web export (app stage, on Node like Catodi's clients stage), the Bun bundle of
-`main.ts`, `pg_dump` for core/backup. `music.yml` builds it without pushing until the
-wave 8 switch-over.
+`main.ts`, `pg_dump` for core/backup.

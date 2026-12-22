@@ -1,4 +1,4 @@
-// The guest half of the household run (roadmap W4.10; the old finding "the guest page … was not driven in
+// The guest half of the household run (the old finding "the guest page … was not driven in
 // Chromium"): Anna shares a copy of a generated film; a browser with no account opens the link, sees what was shared,
 // plays it until the picture moves, and after Anna revokes the link a reload shows the translated refusal and no
 // further guest call works. Throwaway server and same-host CPU worker (apps/app/e2e/serve.ts), never real media.

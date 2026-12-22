@@ -100,8 +100,8 @@ type Running = {
 /**
  * At most this many attempts of a kind at once, whatever the units: the units measure the encoder, and none of these
  * uses it. A worker with 16 units took 16 keyframe scans and 12 subtitle demuxes at once from the same disks, and a
- * live copy beside them ran at 1.1x on staging's 4 CPUs (27 Nov, El Dorado); 16 sprite runs went over its 2 GB
- * (worker-speed.md §4.4). Whole-file readers (`keyframes-scan`, `subtitles`) stay few. `trickplay`, `keyframes` and
+ * live copy beside them ran at 1.1x on staging's 4 CPUs (27 Nov, El Dorado); 16 sprite runs went over its 2 GB.
+ * Whole-file readers (`keyframes-scan`, `subtitles`) stay few. `trickplay`, `keyframes` and
  * `fingerprint` are tuned instead (tune.ts: they start at these and follow what the machine takes); trickplay's
  * whole-file fallback is one at a time on top (`heavyRead`).
  */

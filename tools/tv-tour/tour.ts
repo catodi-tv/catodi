@@ -1,4 +1,4 @@
-// The TV tour (roadmap W8b.7): walks tv-web through every screen with remote keys, saves one shot per screen and
+// The TV tour: walks tv-web through every screen with remote keys, saves one shot per screen and
 // checks each one (checks.ts: focus visible and inside the safe area, no overlapping text, text ≥ 22 px).
 //
 //   bun tools/tv-tour/tour.ts --fullhd     the same in the 1280×720 window of LG's Full HD models
@@ -6,7 +6,7 @@
 //                                          first proves the checks on a planted page, fails on any finding
 //   bun tools/tv-tour/tour.ts --c1         the real C1 over the webOS inspector (CDP at $CDP, default
 //                                          http://localhost:9334); reports findings, steps the server's data cannot
-//                                          show are skipped. Orchestrator only: README.md
+//                                          show are skipped. See README.md
 //
 //   SHOTS=<dir>   where the shots and report.md go (default: a fresh temp folder, printed at the end)
 //   E2E_NO_BUILD=1   use the tv-web build already in apps/tv-web/dist (local)
@@ -190,7 +190,7 @@ const fail = (): never => {
 };
 
 /**
- * Geometry, not presence (roadmap §17): on Home the focused row's cards start on one line (home.tsx LINE, 640 px)
+ * Geometry, not presence: on Home the focused row's cards start on one line (home.tsx LINE, 640 px)
  * whichever row it is, and nothing of a row above shows. Waits out the rail's 180 ms move first.
  */
 async function onLine(tv: Tv) {
