@@ -423,7 +423,9 @@ all four, 5 on NVENC; refused elsewhere).
 - Units come from the probe at start (cached: the most measured on the same key); the self-test's per-case `speed` is reported but not fed back.
 - The macOS build: `bun run build:darwin` makes `dist/catodi-worker-darwin-arm64` (cross-compiled from Linux, a
   Mach-O arm64 file of about 89 MB); `bun run package:darwin` adds the tarball with the launchd plist
-  (`deploy/launchd/`); `deploy/mac-worker.sh` installs a release's tarball. The VideoToolbox probe and the plist are
+  (`deploy/launchd/`); `deploy/mac-worker.sh` installs a release's tarball. macOS keeps the
+  worker off the local network (EHOSTUNREACH) until someone allows it, as an agent and as a daemon that runs as a user
+  (seen on macOS 26.6). The VideoToolbox probe and the plist are
   tested against a fake ffmpeg (`videotoolbox.test.ts`).
 - Unchecked: whether VideoToolbox's hardware encoder opens from a LaunchDaemon with nobody logged in (a LaunchAgent
   works).

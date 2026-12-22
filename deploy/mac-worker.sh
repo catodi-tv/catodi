@@ -2,8 +2,7 @@
 # Installs or updates Catodi's worker on a Mac with an M chip (https://docs.catodi.tv/gpu/#mac):
 #   curl -fsSL https://docs.catodi.tv/mac-worker.sh | bash -s -- http://192.168.1.20:7787
 # The address is your Catodi server's; an update needs none. Installs Homebrew's ffmpeg-full, puts the worker into
-# /usr/local/catodi and starts it with the Mac as a LaunchDaemon that runs as you. A daemon, not a LaunchAgent: macOS
-# keeps an agent in the background away from other machines at home.
+# /usr/local/catodi and starts it with the Mac as a LaunchDaemon that runs as you.
 # CATODI_WORKER_URL: another download, for tests.
 set -euo pipefail
 
@@ -14,7 +13,7 @@ main() {
   local label=tv.catodi.worker data=/Users/Shared/catodi-worker brew=/opt/homebrew/bin/brew
   local plist=/Library/LaunchDaemons/$label.plist log=$data/worker.log
   local url=${CATODI_WORKER_URL:-https://github.com/catodi-tv/catodi/releases/latest/download/catodi-worker-mac.tar.gz}
-  local server=${1:-} from=1 line
+  local server=${1:-} from=1 asked= new line
 
   [[ $(uname -sm) == "Darwin arm64" ]] || fail "This is for a Mac with an M chip."
   [[ $EUID != 0 ]] || fail "Run it without sudo; it asks for your password when it needs it."
@@ -31,6 +30,8 @@ main() {
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   curl -fL --progress-bar "$url" | tar -xz -C "$tmp"
+  # The name macOS shows for it in Privacy & Security; Bun's own is "a.out".
+  codesign --force --sign - --identifier "$label" "$tmp/catodi-worker-darwin-arm64" 2>/dev/null
   plutil -replace UserName -string "$(id -un)" "$tmp/$label.plist"
   plutil -replace EnvironmentVariables.CATODI_SERVER -string "$server" "$tmp/$label.plist"
 
@@ -45,14 +46,21 @@ main() {
   [[ ! -f $log ]] || from=$(($(wc -l <"$log") + 1))
   sudo launchctl bootstrap system "$plist"
 
-  for _ in {1..90}; do
-    line=$(tail -n "+$from" "$log" 2>/dev/null | grep -m1 -oE 'Approve code [0-9 ]+|"msg":"registered"' || true)
+  for _ in {1..180}; do
+    new=$(tail -n "+$from" "$log" 2>/dev/null || true)
+    line=$(grep -m1 -oE 'Approve code [0-9 ]+|"msg":"registered"' <<<"$new" || true)
     case $line in
       Approve*) echo "✓ Running. In Catodi, open Admin → Workers and approve the code ${line#Approve code }(valid for 10 minutes)."; return ;;
       ?*) echo "✓ Running and connected to $server"; return ;;
     esac
+    # curl reached the server from here, so this is macOS asking first.
+    if [[ -z $asked && $new == *EHOSTUNREACH* ]]; then
+      asked=1
+      echo "▶ macOS asks on the Mac's screen whether the worker may find devices on your network: click Allow"
+    fi
     sleep 1
   done
+  [[ -z $asked ]] || fail "macOS keeps it off your network. Allow it in System Settings → Privacy & Security → Local Network."
   fail "It has not connected yet. Its log: $log"
 }
 

@@ -51,7 +51,7 @@ Install [Homebrew](https://brew.sh/), then run this in Terminal on the Mac, with
 curl -fsSL https://docs.catodi.tv/mac-worker.sh | bash -s -- http://192.168.1.20:7787
 ```
 
-It installs ffmpeg and the worker, asks for your Mac password once, and shows a code. In Catodi, open Admin → Workers and approve that code. From then on the worker starts with the Mac; keep the Mac from going to sleep.
+It installs ffmpeg and the worker, asks for your Mac password once, and shows a code. If macOS asks whether the worker may find devices on your network, click Allow; without that it cannot reach your server. In Catodi, open Admin → Workers and approve that code. From then on the worker starts with the Mac; keep the Mac from going to sleep.
 
 To update it, after each update of the server:
 
