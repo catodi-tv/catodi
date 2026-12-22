@@ -25,7 +25,7 @@ export const ENV = {
   },
   CATODI_FFMPEG: {
     default: "ffmpeg",
-    effect: "The ffmpeg binary (macOS: Homebrew's). ffprobe is taken from the same folder.",
+    effect: "The ffmpeg binary (macOS: Homebrew's `ffmpeg-full`). ffprobe is taken from the same folder.",
   },
   CATODI_RENDER_NODE: {
     default: "",

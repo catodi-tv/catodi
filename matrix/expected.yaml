@@ -36,10 +36,10 @@ runners:
     pending: not registered; the RTX 4070 box is not reachable yet (D12)
   gpu-vt:
     machine: Mac mini M4 (launchd, no Docker)
-    pending: not registered; the Mac mini is not reachable yet (D12)
+    pending: no runner; an agent runs the row by hand on the Mac
   mac-host:
-    machine: Mac mini M4 host (not its runner VM), simulators driven by an agent over SSH
-    pending: no runner on the host by design (its VM is the runner); an agent runs these rows by hand
+    machine: Mac mini M4 host, simulators driven by an agent over SSH
+    pending: no runner on the host by design; an agent runs these rows by hand
   device-lab:
     machine: main server on the TV's LAN, LG C1 over ares-cli, Android phone and Android TV over adb
     pending: not registered; no devices attached, the C1's Developer Mode needs renewing (D12)
@@ -91,7 +91,7 @@ rows:
   videotoolbox:
     runner: gpu-vt
     backend: videotoolbox
-    what: The golden set over VideoToolbox on the Mac mini M4, the worker from source with Homebrew ffmpeg (CATODI_FFMPEG)
+    what: The golden set over VideoToolbox on the Mac mini M4, the worker from source with Homebrew ffmpeg-full (CATODI_FFMPEG)
   c1-hello:
     runner: device-lab
     what: tv-web .ipk installed on the real LG C1 with ares-cli; it finds the matrix server and says hello

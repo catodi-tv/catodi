@@ -49,7 +49,7 @@ const HW_DECODE: Record<Backend, string[]> = {
   vaapi: ["h264", "hevc", "av1", "vp9", "vp8", "mpeg2video"],
   qsv: ["h264", "hevc", "av1", "vp9", "vp8", "mpeg2video"],
   nvenc: ["h264", "hevc", "av1", "vp9", "vp8", "mpeg2video", "mpeg4", "vc1"],
-  videotoolbox: ["h264", "hevc", "av1", "vp9", "mpeg2video"],
+  videotoolbox: ["h264", "hevc", "av1", "vp9"],
 };
 const QSV_DECODER: Record<string, string> = {
   h264: "h264_qsv",
@@ -298,8 +298,12 @@ function gpuPlan(
       };
     case "videotoolbox":
       return {
-        input: hwaccel("videotoolbox", node),
+        input: ["-init_hw_device", "videotoolbox=vt", "-filter_hw_device", "vt", ...hwaccel("videotoolbox", node)],
         chain: [
+          // Which streams the chip decodes differs per Mac (the M4 refuses interlaced H.264, an M1 has no AV1), and
+          // ffmpeg then hands over software frames: those are uploaded here, GPU frames pass through untouched.
+          "format=nv12|p010le|videotoolbox_vld",
+          "hwupload",
           ...(deint ? ["yadif_videotoolbox"] : []),
           `${hwScale("videotoolbox", w, h)}${tone !== "none" ? ":color_matrix=bt709:color_primaries=bt709:color_transfer=bt709" : ""}`,
         ],
@@ -571,10 +575,13 @@ export function copyStart(cuts: number[], n: number): number {
   return Math.round(at + Math.min(300, (next - at) / 2)) / 1000;
 }
 
-/** Splits a chain before its upload step (`format=nv12,hwupload…`), so a burn-in goes on the software frames. */
+/**
+ * Splits a chain before its final upload step (`format=nv12,hwupload…`), so a burn-in goes on the finished software
+ * frames. An upload before the last `hwdownload` only feeds the GPU's scaler.
+ */
 function splitUpload(chain: string[]): [string[], string[]] {
-  const i = chain.findIndex((f) => f.startsWith("hwupload"));
-  return i < 0 ? [chain, []] : [chain.slice(0, i - 1), chain.slice(i - 1)];
+  const i = chain.findLastIndex((f) => f.startsWith("hwupload"));
+  return i < chain.lastIndexOf("hwdownload") || i < 0 ? [chain, []] : [chain.slice(0, i - 1), chain.slice(i - 1)];
 }
 
 /**

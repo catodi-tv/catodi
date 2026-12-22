@@ -37,7 +37,7 @@ Separately built artifacts, each with its own pipeline, and the images composed 
 | worker | Bun binary (Linux, darwin-arm64) | The worker supervisor |
 | `catodi` | Server image | core + video. **No ffmpeg.** |
 | `catodi-music` | Server image (M6) | core + music |
-| `catodi-worker` | Image (Linux), tarball + launchd plist (macOS) | worker + pinned ffmpeg (Linux); Homebrew ffmpeg checked by the self-test (macOS) |
+| `catodi-worker` | Image (Linux), tarball + launchd plist (macOS) | worker + pinned ffmpeg (Linux); Homebrew `ffmpeg-full` checked by the self-test (macOS) |
 | Clients | Expo builds (Catodi, Catodi Music), `tv-web` packages (.ipk, .wgt) | UI only |
 
 An image job only copies built artifacts together; it never rebuilds or retests them. A household runs `catodi`,
@@ -605,7 +605,7 @@ sequenceDiagram
 | Main server | `worker-arc` container on `renderD129` (Arc), same host, shared cache | VAAPI baseline, QSV (oneVPL) only where the probe proves it | h264, hevc 10-bit, av1, vp9 | h264, hevc, av1 | `tonemap_vaapi` (HDR10 only); libplacebo via Vulkan for HLG/DV if probed | Live |
 | Main server | `worker-igpu` on `renderD128` | VAAPI | per probe | h264, hevc | `tonemap_vaapi` | Live overflow, trickplay |
 | RTX box | `worker-nvenc` | NVDEC + NVENC, `scale_cuda` | h264, hevc 10-bit, av1, vp9 | h264, hevc, av1 | libplacebo (Vulkan), `tonemap_opencl` fallback | Live (session cap 8 or 12, from probe) |
-| Mac mini M4 | native `darwin-arm64` under launchd | VideoToolbox, `scale_vt` | h264, hevc, av1 | h264, hevc (no av1) | `scale_vt`; libplacebo on MoltenVK or CPU if HLG fails | Batch, prepared versions |
+| Mac mini M4 | native `darwin-arm64` under launchd | VideoToolbox, `scale_vt` | h264 (not interlaced), hevc, av1, vp9; the rest in software | h264, hevc (no av1) | `scale_vt` (HDR10, HLG) | Batch, prepared versions |
 | Every worker | CPU fallback | `zscale` + `tonemap` + libx264 (GPL image) | all | h264 | CPU | Last resort |
 
 - **One worker process per render node.** This avoids the "wrong Intel adapter" bug class by construction.
@@ -618,8 +618,8 @@ sequenceDiagram
   a release cannot ship a regression the self-test would only find later in a home.
 - **Packaging:** one Linux image with a pinned BtbN GPL static ffmpeg (libx264 for the CPU fallback) and a source
   link in `THIRD-PARTY-NOTICES.md`; NVIDIA and Intel share it with different device mappings. No LGPL variant
-  (principle 2). macOS: a `bun build --compile` tarball plus launchd plist, using Homebrew ffmpeg through
-  `CATODI_FFMPEG`.
+  (principle 2). macOS: a `bun build --compile` tarball plus launchd plist, using Homebrew's
+  `ffmpeg-full` through `CATODI_FFMPEG` (its plain `ffmpeg` lacks `zscale`, which HDR previews and the CPU tone map need).
 - **Risk spike in M0:** 24 h of SIGSTOP/SIGCONT and kill cycles under a compiled Bun binary on launchd. Go is the
   fallback only if that fails.
 
@@ -743,11 +743,11 @@ stack (fresh Postgres, the fixture library, fake arrs), never against the live s
 | Server | any | Full API e2e through `packages/client` and the MCP tools: sign-in paths, scan, match, requests with fake arrs, events | All green |
 | NVENC | `gpu-nvenc` (RTX 4070 box) | Worker self-test, golden set, plus 4 parallel live sessions | Matches `matrix/expected.yaml` (each case passes or is the expected "unsupported") |
 | QSV/VAAPI | `gpu-intel`: Arc A750 and iGPU, one worker each | Same | Same |
-| VideoToolbox | `gpu-vt` (Mac mini M4, launchd) | Same, through the native binary | Same |
+| VideoToolbox | by hand on the Mac mini M4 (launchd) | Same, through the native binary | Same |
 | CPU | any | Same, CPU fallback | Same |
 | Web | `device-lab` | Playwright, Chromium, Firefox and WebKit | Flows below |
 | Android, Android TV | `device-lab`: the household phone and Android TV over adb (emulators as a fallback) | Maestro flows | Flows below |
-| iOS, tvOS | `mac-host`: the Mac mini's own macOS (not its runner VM), iPhone, iPad and Apple TV simulators driven by an agent over SSH, plus a household iPhone when attached | Maestro flows (iPhone, iPad), a remote-key driver (Apple TV) | Flows below |
+| iOS, tvOS | `mac-host`: the Mac mini's own macOS, iPhone, iPad and Apple TV simulators driven by an agent over SSH, plus a household iPhone when attached | Maestro flows (iPhone, iPad), a remote-key driver (Apple TV) | Flows below |
 | LG webOS | `device-lab`: the real C1 through ares-cli and CDP | Install the .ipk, drive keys, read the video element's state | Flows below, first card under 2 s |
 | Samsung Tizen | `device-lab`: Tizen TV emulator (a real TV when the household has one, D12) | Install the .wgt, drive keys | Flows below |
 

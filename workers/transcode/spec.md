@@ -27,7 +27,7 @@ ffmpeg-codecs, the VAAPI and QSV wiki pages) and the vendors' guides (NVIDIA Vid
 | `CATODI_SERVER` | `http://catodi:7787` | The server to pull jobs from (the bundled compose file's service name) |
 | `CATODI_DATA` | `/data` | Where a worker on another machine keeps its token. Not needed next to the server: the join token is in the cache volume (a server up to 1.0.0 left it in its data volume, so a worker without one in the cache still looks here). A remote worker also stages outputs under `work/` here until they are uploaded. |
 | `CATODI_CACHE` | `/cache` | The server's cache volume: the join token (`worker-join-token`) and the outputs; used only on the server's host |
-| `CATODI_FFMPEG` | `ffmpeg` | The ffmpeg binary (macOS: Homebrew's). ffprobe is taken from the same folder. |
+| `CATODI_FFMPEG` | `ffmpeg` | The ffmpeg binary (macOS: Homebrew's `ffmpeg-full`). ffprobe is taken from the same folder. |
 | `CATODI_RENDER_NODE` | none | Only when the container sees several render nodes: the one this worker drives (`renderD129`) |
 | `CATODI_MEDIA_MAP` | none | Only when the worker's media mount differs from the server's: `server-prefix=worker-prefix`, comma-separated |
 | `CATODI_WORKER_UNITS` | none | Only when a shared GPU (several servers on one card) needs a limit below what the worker measures: at most this many units, so transcodes at once. A whole number ≥ 1; anything else stops the worker at start with an error |
@@ -281,7 +281,7 @@ their node: the `*_qsv` decoders ignore `-skip_frame` (2880 of 2880 frames out i
 - **Same sheets.** Checked on generated media (SDR H.264 1080p, HEVC Main 10 HDR10 2160p, HEVC with CRA keyframes,
   both paths, VAAPI, QSV and CUDA): the decoded pictures' timestamps equal the CPU's, picture for picture; per tile
   42 to 44 dB PSNR (Y) against the CPU's sheets, HDR 33 dB (VAAPI) and 38 dB (CUDA), the scalers' softness on
-  thin lines (neighbouring ticks differ by 29 dB). VideoToolbox is argv-only (snapshots).
+  thin lines (neighbouring ticks differ by 29 dB).
 - **Measured** (cores 16 to 19, two threads, user+sys / wall per file; 10 s ticks; ffmpeg n8.1.3):
 
   | File | Path | CPU | VAAPI (Arrow Lake iGPU) | QSV (via VAAPI) | CUDA (RTX 5090) |
@@ -315,6 +315,9 @@ their node: the `*_qsv` decoders ignore `-skip_frame` (2880 of 2880 frames out i
 
 - Codecs a backend cannot decode in hardware (and 10-bit H.264 everywhere) are decoded in software and uploaded
   (`hwupload` for VAAPI and QSV; NVENC and VideoToolbox take software frames).
+- What VideoToolbox decodes differs per Mac: the M4 refuses interlaced H.264 and MPEG-2, an M1 has no AV1. ffmpeg then
+  hands over software frames, so the chain starts with `format=nv12|p010le|videotoolbox_vld,hwupload`: those are
+  uploaded, GPU frames pass through (same speed on the M4).
 - A burned-in subtitle is drawn on software frames at the output size: the backend still decodes, scales and
   tone-maps on the GPU, then `hwdownload` brings the finished frames down and VAAPI and QSV upload them again
   (PLAY-8: 4K HDR + PGS tone-mapped on the CPU never made a first segment). Image subtitles (PGS, VobSub) are thinned
@@ -346,7 +349,7 @@ their node: the `*_qsv` decoders ignore `-skip_frame` (2880 of 2880 frames out i
   on every segment's keyframe) and as `mdcv`/`clli` in `init.mp4`, also from a source that keeps them only in the
   container (no SEI); a copied HDR10 keeps the source's SEI. ffmpeg 7.0 and later take them from the decoded frames
   (`decoded_side_data`), so the argv adds nothing; ffmpeg 5.1's libx265 dropped them. `argv.test.ts` checks it on
-  the CPU, and on GPUs with `CATODI_HDR_BACKENDS`. VideoToolbox: argv only (no Mac here); ffmpeg 8.1's
+  the CPU, and on GPUs with `CATODI_HDR_BACKENDS`. VideoToolbox: ffmpeg 8.1's
   `hevc_videotoolbox` writes no mastering or CLL SEI (no option or bitstream filter adds one), so only the
   `mdcv`/`clli` boxes, which libavcodec fills for every encoder, would carry it.
 - **Dolby Vision bases (PLAY-10):** a DV 7/8 tone map follows its base layer: `dvCompat` 4 (8.4) as HLG, 2 (8.2)
@@ -407,7 +410,9 @@ all four, 5 on NVENC; refused elsewhere).
 
 ## Not yet
 
-- VideoToolbox and the Arc A750 ran only as snapshots; they wait for the Mac mini and the main server's runner.
+- VideoToolbox on a Mac mini M4 (macOS 26.6, Homebrew `ffmpeg-full` 9.1, 22 Dec 2026): every case passes except
+  `encode-av1` (no such encoder) and the Dolby Vision ones, which need a source file. Not run on an M1 to M3.
+- The Arc A750 ran only as snapshots.
 - The self-test cannot generate Dolby Vision (ffmpeg cannot write an RPU): since W4.0 the server hands the DV cases
   a library file (`video.playback`), so `tonemap` lists `dv` once a worker passes `dv-5` with it.
 - Trickplay decodes keyframes only: a tick shows the keyframe at or before it (a few seconds early in a long GOP);
@@ -417,6 +422,5 @@ all four, 5 on NVENC; refused elsewhere).
   Mach-O arm64 file of about 89 MB); `bun run package:darwin` adds the tarball with the launchd plist
   (`deploy/launchd/`); install steps in the plist and `spikes/bun-launchd`. The VideoToolbox probe and the plist are
   tested against a fake ffmpeg (`videotoolbox.test.ts`).
-- Unchecked until the Mac mini: whether `h264_videotoolbox` takes the 10-bit frames `scale_vt` keeps after an HDR
-  tone map (`scale_vt` keeps the input's pixel format; the self-test's `hdr10-4k` case proves or refuses it), and
-  whether VideoToolbox's hardware encoder opens from a LaunchDaemon with nobody logged in.
+- Unchecked: whether VideoToolbox's hardware encoder opens from a LaunchDaemon with nobody logged in (a LaunchAgent
+  works).

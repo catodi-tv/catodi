@@ -7,7 +7,8 @@
     sudo install -m 755 catodi-worker-darwin-arm64 /usr/local/catodi/catodi-worker
     sudo install -m 644 tv.catodi.worker.plist /Library/LaunchDaemons/
     sudo launchctl bootstrap system /Library/LaunchDaemons/tv.catodi.worker.plist
-  Edit CATODI_SERVER and UserName first. The first start logs an 8-digit code; approve it with the MCP tool
+  ffmpeg: `brew install ffmpeg-full` (the plain formula lacks zscale, which HDR previews need).
+  Edit CATODI_SERVER and UserName first; CATODI_MEDIA_MAP when the media folder has another path than on the server. The first start logs an 8-digit code; approve it with the MCP tool
   worker_enrol. The token is then kept in CATODI_DATA.
 -->
 <plist version="1.0">
@@ -27,7 +28,7 @@
     <key>CATODI_DATA</key>
     <string>/Users/Shared/catodi-worker</string>
     <key>CATODI_FFMPEG</key>
-    <string>/opt/homebrew/bin/ffmpeg</string>
+    <string>/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg</string>
   </dict>
   <key>RunAtLoad</key>
   <true/>

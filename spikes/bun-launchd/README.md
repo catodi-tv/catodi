@@ -13,7 +13,7 @@ fallback for the macOS worker.
    # = bun build --compile --target=bun-darwin-arm64 main.ts --outfile dist/catodi-worker-darwin-arm64
    ```
 
-2. Install on the Mac (Homebrew ffmpeg at `/opt/homebrew/bin/ffmpeg`, a `catodi` user, or edit `UserName`):
+2. Install on the Mac (`brew install ffmpeg-full`, a `catodi` user, or edit `UserName`):
    the commands at the top of [`deploy/launchd/tv.catodi.worker.plist`](../../deploy/launchd/tv.catodi.worker.plist).
    Set `CATODI_SERVER` to the staging URL. The first start logs "Approve code 1234 5678"; approve it with the MCP
    tool `worker_enrol`. Unsigned binaries copied with `scp` carry no quarantine flag; one downloaded in a browser

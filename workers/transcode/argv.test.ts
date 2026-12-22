@@ -905,3 +905,26 @@ test("PLAY-8: a burn-in keeps GPU decode, scale and tone map, and only the outpu
   expect(graph("nvenc").g.match(/hwdownload/g)).toHaveLength(1);
   for (const b of ["vaapi", "qsv", "nvenc", "videotoolbox"] as const) expect(graph(b).g).not.toContain("zscale");
 });
+
+test("a burn-in goes on the finished picture, also when the source was uploaded for the GPU's scaler", () => {
+  const graph = (b: Backend, video: object) => {
+    const a = buildArgv(b, with_({ sourceVideo: video, burnIn: { track: 0, image: true } }), io);
+    return a[a.indexOf("-filter_complex") + 1] ?? "";
+  };
+  // Dolby Vision on VAAPI and every source on VideoToolbox upload before the scaler.
+  const dv = { codec: "hevc", bitDepth: 10, hdr: "dv", dvProfile: 8, width: 3840, height: 2160 };
+  expect(graph("vaapi", dv)).toMatch(
+    /^\[0:V:0\]format=p010le,hwupload,.*scale_vaapi=[^[]*,hwdownload,format=nv12\[b\]/,
+  );
+  const vt = graph("videotoolbox", { codec: "h264", width: 1920, height: 1080 });
+  expect(vt).toMatch(/^\[0:V:0\][^[]*,hwupload,scale_vt=[^[]*,hwdownload,format=nv12\|p010le,setparams=[^[]*\[b\]/);
+});
+
+test("VideoToolbox takes software frames: the M4 refuses interlaced H.264 and MPEG-2, an M1 has no AV1", () => {
+  const args = (codec: string, deinterlace = false) =>
+    buildArgv("videotoolbox", with_({ sourceVideo: { codec }, video: { ...sdr.video, deinterlace } }), io).join(" ");
+  expect(args("h264", true)).toContain("format=nv12|p010le|videotoolbox_vld,hwupload,yadif_videotoolbox,scale_vt=");
+  expect(args("h264", true)).toContain("-filter_hw_device vt -hwaccel videotoolbox");
+  expect(args("av1")).toContain("videotoolbox_vld,hwupload,scale_vt=");
+  expect(args("mpeg2video")).not.toContain("-hwaccel");
+});
