@@ -24,7 +24,7 @@ check_aab() {
   keytool -printcert -jarfile "$1" | grep -q 'Owner:' || { echo "$1: not signed" >&2; exit 1; }
   ! keytool -printcert -jarfile "$1" | grep -q 'CN=Android Debug' || { echo "$1: debug-signed" >&2; exit 1; }
   # aapt2 cannot read a bundle; its manifest is protobuf, whose attribute values are plain strings.
-  m=$(unzip -p "$1" base/manifest/AndroidManifest.xml | tr -c '[:print:]' '\n')
+  m=$(unzip -p "$1" base/manifest/AndroidManifest.xml | tr -cs '[:print:]' '\n')
   echo "$m" | grep -qx "$3\"\\?" || { echo "$1: versionCode is not $3" >&2; exit 1; }
   if [ "$2" = 1 ]; then
     echo "$m" | grep -q LEANBACK_LAUNCHER || { echo "$1: no leanback launcher entry" >&2; exit 1; }
