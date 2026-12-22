@@ -64,8 +64,9 @@ in `Ms` or `S`. Errors are problem+json with a stable `code`.
     to `sub_<track>.vtt`; completes with `SubtitlesResult` (cues per track, failed tracks by
     code). Image subtitles are never extracted; they are burned in.
   - `SelftestSpec`: golden-set case IDs, each with an optional `source`; completes with `SelftestResult`.
-- **Source.** `path` is the server's absolute path; a worker whose media mount differs maps it (W3.3). `url` is a
-  signed range URL for a worker without the mount.
+- **Source.** `path` is the server's absolute path; a worker whose media mount differs maps it (W3.3). `url` is
+  for a worker on another machine without that mount (protocol 3): a path on the server, `/s/<signature>/job/<jb>/<a>/<n>.<ext>`,
+  `n` counting the job's files as `sourcesOf` lists them. It answers byte ranges, only while that worker holds the attempt.
 - **Capabilities.** Besides backend, host, ffmpeg, device, driver, kinds and units, a probed worker sends `encode`
   (codecs it encodes), `encodeHdr` (codecs its probe encoded as 10-bit HDR: HEVC Main 10, PLAY-9), `tonemap` (HDR
   kinds whose self-test case passed, never assumed) and `sessionCap` (NVENC). All are optional so an unprobed CPU

@@ -595,7 +595,8 @@ sequenceDiagram
   is cut at the source's own keyframes instead, one GOP per segment, from a `keyframes` job run after the probe
   (D19). The server writes the full VOD playlist up front, so a seek is a segment request. Audio and video muxed together (webOS needs it). TS segments
   only as a fallback profile.
-- **Source input:** a read-only mount with a per-worker path map; a signed HTTP range URL as fallback.
+- **Source input:** a read-only mount with a per-worker path map; without that mount (a worker on another machine), a signed
+  HTTP range URL on the server.
 - **Same host:** a worker on the server host writes outputs into the shared cache volume instead of uploading.
 
 **Hardware matrix**

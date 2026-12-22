@@ -1,7 +1,8 @@
 // Transcode workers (architecture §12): enrolment, registration, long-poll claims and the attempt calls of
 // protocols/transcode, under /api/v1/workers/*, on top of the core/jobs queue. Workers never see Postgres. See spec.md.
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { type Audit, auditModule, defineActivity } from "@catodi/audit";
 import { jobs as contract } from "@catodi/contract";
 import { hashSecret, idPattern, newId, newSecret, parseSecret } from "@catodi/ids";
@@ -14,6 +15,7 @@ import {
   type Logger,
   maskTokens,
   Problem,
+  rangeResponse,
 } from "@catodi/kernel";
 import { type Db, dbModule } from "@catodi/kernel/db";
 import { type Events, eventsModule } from "@catodi/kernel/events";
@@ -42,6 +44,7 @@ import {
   Register,
   SelftestResult,
   SubtitlesResult,
+  sourcesOf,
   TrickplayResult,
 } from "@catodi/transcode";
 import type { OpenAPIHono } from "@hono/zod-openapi";
@@ -196,6 +199,10 @@ export const CATODI_CACHE = defineEnv({
     "Folder for transcode outputs: uploads land here, and a same-host worker writes here directly. Read once at start.",
 });
 
+/** Signs one file of one attempt with the worker's stored token hash, so revoking the worker ends its URLs too. */
+const sourceMac = (tokenHash: string, jobId: string, attempt: number, n: number) =>
+  createHmac("sha256", tokenHash).update(`${jobId}\n${attempt}\n${n}`).digest("base64url");
+
 /** Tokens and `/s/` capability paths out of a capture before it is stored (principle 3: reports are redacted). */
 export function redactCapture(c: Capture): Capture {
   const clean = (s: string) => maskTokens(s).replace(/\/s\/[^/\s"']+/g, "/s/…");
@@ -293,10 +300,14 @@ export function createWorkers(deps: {
     return row;
   }
 
-  /** A claim as the worker gets it; null when its payload is no spec. */
-  const answer = (c: Claim) => {
+  /** A claim as the worker gets it; null when its payload is no spec. A worker elsewhere gets a URL per file. */
+  const answer = (c: Claim, w: Pick<typeof worker.$inferSelect, "sameHost" | "tokenHash">) => {
     const spec = JobSpec.safeParse(c.payload);
     if (!spec.success) return null;
+    if (!w.sameHost)
+      sourcesOf(spec.data).forEach((s, n) => {
+        s.url = `/s/${sourceMac(w.tokenHash, c.id, c.attempt, n)}/job/${c.id}/${c.attempt}/${n}${extname(s.path)}`;
+      });
     return ClaimedJob.parse({
       jobId: c.id,
       attempt: c.attempt,
@@ -615,7 +626,7 @@ export function createWorkers(deps: {
               jobId: owed.id,
               attempt: owed.attempt,
             });
-            const got = answer(owed);
+            const got = answer(owed, w);
             if (got) return got;
             await jobs.fail(owed.id, owed.attempt, { code: "transcode.bad-spec", retryable: false });
           } else await giveBack(owed, "the next poll asks for other kinds");
@@ -653,7 +664,7 @@ export function createWorkers(deps: {
           // It stopped, or has nothing to ask for, when no next poll comes.
           if (c && signal?.aborted) return await pass(c);
           if (c) {
-            const got = answer(c);
+            const got = answer(c, w);
             if (got) return got;
             await jobs.fail(c.id, c.attempt, { code: "transcode.bad-spec", retryable: false });
           }
@@ -735,6 +746,30 @@ export function createWorkers(deps: {
       const part = join(dir, `.${name}.part`);
       await Bun.write(part, new Response(body));
       renameSync(part, join(dir, name));
+    },
+
+    /**
+     * A file of a job for the worker that runs it on another machine, by range. The URL opens only that file, only
+     * while that worker holds the attempt, and dies with its token (404 otherwise).
+     */
+    async source(mac: string, jobId: string, a: number, name: string, range: string | undefined) {
+      const none = () => new Response(null, { status: 404 });
+      const m = /^(\d{1,4})(\.[^.]+)?$/.exec(name);
+      const [row] = await db.db
+        .select({ kind: job.kind, payload: job.payload, tokenHash: worker.tokenHash })
+        .from(job)
+        .innerJoin(worker, eq(worker.id, job.claimedBy))
+        .where(and(eq(job.id, jobId), eq(job.attempt, a), eq(job.state, "running")));
+      if (!m || !row) return none();
+      const wanted = Buffer.from(sourceMac(row.tokenHash, jobId, a, Number(m[1])));
+      const given = Buffer.from(mac);
+      if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return none();
+      const spec = JobSpec.safeParse(row.payload);
+      let path = spec.success ? sourcesOf(spec.data)[Number(m[1])]?.path : undefined;
+      // ffmpeg reads the pictures of an `.idx` from the `.sub` next to it.
+      if (path && /^\.sub$/i.test(m[2] ?? "")) path = path.replace(/\.idx$/i, ".sub");
+      if (!path || !(await Bun.file(path).exists())) return none();
+      return rangeResponse(path, range, "application/octet-stream");
     },
 
     /** Set once at start by `video.playback`: library files for the Dolby Vision self-test cases (W4.0). */
@@ -847,6 +882,10 @@ export function mountWorkerRoutes(app: Hono, w: Workers) {
     const { t, wk, jb, a } = await who(c);
     await w.upload(t.hash, wk, jb, a, c.req.param("name") ?? "", c.req.raw.body);
     return c.body(null, 204);
+  });
+  app.get("/s/:mac/job/:jb/:a/:name", async (c) => {
+    const { mac, jb, a, name } = c.req.param();
+    return w.source(mac, jb, /^\d{1,9}$/.test(a) ? Number(a) : -1, name, c.req.header("range"));
   });
 }
 

@@ -31,7 +31,7 @@ import * as schema from "./schema.ts";
 import { createPlaybackSettings, type PlaybackSettings } from "./settings.ts";
 
 export { CAST_PROFILE } from "./cast.ts";
-export { cacheLimit, evict, mimeOf, rangeResponse } from "./disk.ts";
+export { cacheLimit, evict, mimeOf } from "./disk.ts";
 export * from "./hls.ts";
 export * from "./playback.ts";
 export { DEFAULT_SETTINGS, type PlaybackSettings, skipAction } from "./settings.ts";

@@ -11,7 +11,7 @@ import { newId } from "@catodi/ids";
 import type { Jobs } from "@catodi/jobs";
 import { BACKGROUND, job as jobTable } from "@catodi/jobs";
 import type { SteerAnswer } from "@catodi/jobs/workers";
-import { defineError, type Logger, Problem, problemResponse } from "@catodi/kernel";
+import { defineError, type Logger, Problem, problemResponse, rangeResponse } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
 import type { Events } from "@catodi/kernel/events";
 import { baseCode, isUntagged } from "@catodi/lang";
@@ -41,7 +41,7 @@ import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { catalogErrors, type Viewer } from "../catalog/index.ts";
 import { ANALYSIS_KINDS, createAnalysisCache } from "./analysis.ts";
-import { type DiskFacts, evict, freeUp, mimeOf, missingBytes, rangeResponse } from "./disk.ts";
+import { type DiskFacts, evict, freeUp, mimeOf, missingBytes } from "./disk.ts";
 import {
   gopTimeline,
   gridTimeline,

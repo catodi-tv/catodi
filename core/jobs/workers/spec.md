@@ -58,6 +58,14 @@ holds that attempt (`409 job.attempt-stale` otherwise, also for an upload). A ki
 heartbeating: after the lease the job is claimed again as a new attempt, and anything the old attempt still sends
 gets 409.
 
+## Sources
+
+A worker on the server's host reads the files where the server does. Any other worker gets a `url` with every source of
+the job it claims (`/s/<mac>/job/<jb>/<a>/<n>.<ext>`, byte ranges), so it needs no access to the media folders. The
+signature is an HMAC with the worker's stored token hash over the job, the attempt and the file's number: it opens that
+one file, only while that worker holds the attempt, and ends when the worker is revoked (`404` otherwise). A `.sub` is
+answered next to its `.idx`.
+
 ## Outputs and captures
 
 Uploads are written to `$CATODI_CACHE/jobs/<jb>/a<n>/<name>` (one folder per attempt, so a stale attempt never

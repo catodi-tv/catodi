@@ -270,7 +270,7 @@ test("a claim long-polls, wakes on a new job, and answers 204 when nothing comes
   await events.wake();
   const got = await waiting;
   expect(got).toMatchObject({ status: 200, body: { jobId: id, attempt: 1, kind: "probe", leaseMs: 60_000 } });
-  expect(got.body.spec).toEqual({ kind: "probe", source: { path: "/media/a.mkv" } });
+  expect(got.body.spec).toMatchObject({ kind: "probe", source: { path: "/media/a.mkv" } });
   // Another token cannot use this worker ID.
   const other = await enrolled("other");
   expect((await call("POST", `/api/v1/workers/${wk}/claims`, { freeUnits: 1, kinds: ["probe"] }, other)).status).toBe(
@@ -994,4 +994,52 @@ test("a claim's memory share shows on the worker list, the newest one kept", asy
   await claim({});
   expect((await seen())?.memoryPct).toBe(41);
   expect((await claim({ memoryPct: -1 })).status).toBe(400);
+});
+
+test("a worker on another machine gets a URL per file of its job, open only while it holds the attempt", async () => {
+  await t.db.delete(job);
+  const film = join(dir, "Film.mkv");
+  writeFileSync(film, "0123456789");
+  writeFileSync(join(dir, "Film.de.idx"), "index");
+  writeFileSync(join(dir, "Film.de.sub"), "pictures");
+  const spec = {
+    ...{ kind: "live", source: { path: film }, sourceVideo: { codec: "h264" }, segmentS: 6, startSegment: 0 },
+    video: { codec: "h264", width: 1280, height: 720, bitrateKbps: 3000 },
+    audio: { track: 0, copy: true },
+    burnIn: { track: 0, image: true, source: { path: join(dir, "Film.de.idx") } },
+  };
+  const worker1 = async (token: string, sameHost: boolean) => {
+    const capabilities = { ...caps, kinds: ["live"] };
+    const body = { version: "0.1.0", protocol: PROTOCOL, name: "far", capabilities, sameHost };
+    const wk = (await call("POST", "/api/v1/workers", body, token)).body.workerId as string;
+    const { id } = await jobs.enqueue("transcode.live", spec);
+    const got = (await call("POST", `/api/v1/workers/${wk}/claims`, { freeUnits: 1, kinds: ["live"] }, token)).body;
+    expect(got.jobId).toBe(id);
+    return { wk, id, spec: got.spec };
+  };
+
+  const near = await worker1(readFileSync(await workers.ensureJoinToken(), "utf8").trim(), true);
+  expect([near.spec.source.url, near.spec.burnIn.source.url]).toEqual([undefined, undefined]);
+  await jobs.cancel(near.id);
+
+  const far = await worker1(await enrolled("far"), false);
+  const get = async (url: string, range?: string) => {
+    const r = await app.request(url, range ? { headers: { range } } : {});
+    return [r.status, await r.text()];
+  };
+  const url = far.spec.source.url as string;
+  const idx = far.spec.burnIn.source.url as string;
+  expect(url).toMatch(/^\/s\/[\w-]{43}\/job\/jb_\w+\/1\/0\.mkv$/);
+  expect(await get(url)).toEqual([200, "0123456789"]);
+  expect(await get(url, "bytes=2-4")).toEqual([206, "234"]);
+  expect(await get(idx)).toEqual([200, "index"]);
+  expect(await get(idx.replace(/idx$/, "sub"))).toEqual([200, "pictures"]);
+  // The signature opens its own file and attempt, nothing else.
+  expect((await get(url.replace("/0.mkv", "/1.idx")))[0]).toBe(404);
+  expect((await get(url.replace("/1/0.mkv", "/2/0.mkv")))[0]).toBe(404);
+  expect((await get(url.replace(/^\/s\/./, "/s/")))[0]).toBe(404);
+  rmSync(film);
+  expect((await get(url))[0]).toBe(404);
+  await workers.revoke(far.wk, "us_admin");
+  expect((await get(idx))[0]).toBe(404);
 });

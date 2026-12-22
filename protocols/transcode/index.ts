@@ -6,7 +6,7 @@ import { GoldenCaseId } from "./golden.ts";
 export { EXPECTED, GOLDEN, type GoldenCase, GoldenCaseId } from "./golden.ts";
 
 /** Raised only by a breaking change. Server and worker must match exactly (no ranges before v1, principle 5). */
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 
 /**
  * Job kinds a worker can claim. The server queues them as `transcode.<kind>`. `subtitles` extracts text subtitle
@@ -116,10 +116,25 @@ export const ClaimRequest = z.object({
 });
 
 /**
- * Where the input is: the server's absolute path (the worker maps it onto its own read-only media mount), or a signed
- * range URL as fallback when the path is not on the worker's mount.
+ * Where the input is: the server's absolute path (the worker maps it onto its own read-only media mount), and for a
+ * worker on another machine the signed path on the server (`/s/…`) it reads the file from by range without that mount.
  */
-export const Source = z.object({ path: z.string().min(1), url: z.url().optional() });
+export const Source = z.object({ path: z.string().min(1), url: z.string().startsWith("/s/").optional() });
+export type Source = z.infer<typeof Source>;
+
+/** Every file a job reads, in a fixed order: the server numbers them in the URLs it signs. */
+export function sourcesOf(spec: JobSpec): Source[] {
+  switch (spec.kind) {
+    case "live":
+      return [spec.source, ...(spec.burnIn?.source ? [spec.burnIn.source] : [])];
+    case "subtitles":
+      return [spec.source, ...spec.sidecars.map((s) => s.source)];
+    case "selftest":
+      return spec.cases.flatMap((c) => c.source ?? []);
+    default:
+      return [spec.source];
+  }
+}
 
 /** What the server's probe knows about the source's video, so the worker picks a decoder and filters without probing again. */
 export const SourceVideo = z.object({

@@ -15,7 +15,7 @@ import {
   SubtitlesResult,
 } from "./index.ts";
 
-test("the protocol has one number", () => expect(PROTOCOL).toBe(2));
+test("the protocol has one number", () => expect(PROTOCOL).toBe(3));
 
 test("a probe claim parses and a transcode spec gets its defaults", () => {
   expect(

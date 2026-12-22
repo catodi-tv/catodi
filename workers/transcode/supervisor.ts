@@ -554,7 +554,7 @@ export function createSupervisor(o: SupervisorOptions) {
       outcome: "done",
     };
     try {
-      const out = await runJobFn(o.env, att);
+      const out = await runJobFn({ ...o.env, server: o.server }, att);
       if ("aborted" in out) {
         if (lost) end = { outcome: "lost" };
         else if (o.signal.aborted) {

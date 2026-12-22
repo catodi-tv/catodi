@@ -149,11 +149,13 @@ says `reconnected to the server` (a claim alone could wait out a 25 s long poll 
   is there empty from the start, so an empty file is not handed over yet. A file is read before it is published:
   afterwards a remote worker no longer has it (`remote.test.ts`).
 - **Source.** `CATODI_MEDIA_MAP` moves the server's path onto this worker's mount; when the file is not there and
-  the spec has a `url`, ffmpeg reads the signed URL.
+  the spec has a `url`, ffmpeg reads the film from the server by range, so a worker on another machine needs no share.
+  A dropped connection is opened again where it stopped (`overHttp`): the server closes the idle one of an ffmpeg
+  paused by `throttle`. A text sidecar is fetched whole first (its encoding is checked like a local one's).
 
 | Kind | Does | Fails as |
 |---|---|---|
-| `probe` | ffprobe JSON → `ProbeResult` | `probe.unreadable` (retryable only when killed); `probe.file-not-found` when ffprobe says "No such file or directory" |
+| `probe` | ffprobe JSON → `ProbeResult` | `probe.unreadable` (retryable only when killed); `probe.file-not-found` when ffprobe says "No such file or directory" or the server answers 404 |
 | `keyframes` | The container index (MKV Cues; MP4 stss with stts, ctts and the edit list), read alone (well under 1 MB), when it passes `trustIndex`: the duration known, every gap at most 12 s (to the end too) and exactly the packet scan's list in a 10 s window at the start and, from a minute long, one in the middle → `KeyframesResult`, keyframe times in ms from the container's start. Otherwise (no Cues, fragmented MP4, sample groups, other containers) `{ timesMs: [], needsScan: true }`, and the server queues `keyframes-scan` | `keyframes.unreadable` (retryable only when killed) |
 | `keyframes-scan` | ffprobe of the first video stream's packets over the whole file (no decoding) → `KeyframesResult` | `keyframes.unreadable` (retryable only when killed) |
 | `live` | `buildArgv` → CMAF/fMP4 (or TS) HLS segments, `init.mp4` | `transcode.unsupported` (the backend refuses on purpose), `transcode.ffmpeg-failed`; neither retryable |

@@ -29,7 +29,22 @@ export type Tool = {
   done: Promise<ToolRun>;
 };
 
-export function startTool(argv: string[], opts: { signal?: AbortSignal; graceMs?: number } = {}): Tool {
+/**
+ * A film read from the server (`/s/…`): a dropped connection is opened again where it stopped. A paused ffmpeg reads
+ * nothing, so the server closes its idle connection; without this the stream ends there.
+ */
+const RECONNECT = [
+  ...["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_on_network_error", "1"],
+  ...["-reconnect_on_http_error", "5xx", "-reconnect_delay_max", "30"],
+];
+const isUrl = (s: string | undefined) => /^https?:\/\//.test(s ?? "");
+export const overHttp = (argv: string[]) =>
+  argv.flatMap((a, i) =>
+    (a === "-i" && isUrl(argv[i + 1])) || (isUrl(a) && argv[i - 1] !== "-i") ? [...RECONNECT, a] : [a],
+  );
+
+export function startTool(args: string[], opts: { signal?: AbortSignal; graceMs?: number } = {}): Tool {
+  const argv = overHttp(args);
   const t0 = performance.now();
   const grace = opts.graceMs ?? 5000;
   const p = Bun.spawn(argv, { stdin: "pipe", stdout: "pipe", stderr: "pipe" });

@@ -282,6 +282,9 @@ for (const name of ["h264.mkv", "h264.mp4", "hdr.mkv", "hdr.mp4", "vp9.webm"])
     }
   });
 
+/** The address of the newest range server: what the worker puts in front of a source's `url`. */
+let base = "";
+
 /**
  * A range server over one file; `sent` counts the bytes of closed ranges (`bytes=a-b`), which only keyread's own
  * reads ask for (ffmpeg and ffprobe ask for open ones). `stall` holds the matching requests forever.
@@ -316,18 +319,20 @@ function serve(path: string, stall?: (from: number, to: number | null) => boolea
       return new Response(body, { status: 206, headers: { "content-range": `bytes ${from}-${end}/${total}` } });
     },
   });
-  return { url: `http://127.0.0.1:${server.port}/f`, sent: () => sent, stop: () => server.stop(true) };
+  base = `http://127.0.0.1:${server.port}`;
+  return { url: `${base}/s/f`, sent: () => sent, stop: () => server.stop(true) };
 }
 
 const spec = (input: string) =>
   TrickplaySpec.parse({
     kind: "trickplay",
-    source: input.startsWith("http") ? { path: "/not/here", url: input } : { path: input },
+    source: input.startsWith("http") ? { path: "/not/here", url: new URL(input).pathname } : { path: input },
     // Small sheets, so 13 ticks fill several.
     cols: 3,
     rows: 2,
   });
 const env = () => ({
+  server: base,
   backend: "cpu" as const,
   ffmpeg: ffmpeg as string,
   ffprobe: ffprobe as string,

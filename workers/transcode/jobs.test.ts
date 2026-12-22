@@ -28,10 +28,9 @@ test("the media map moves the server's path onto this worker's mount; a missing 
   ]);
   expect(inputOf({ mediaMap: map }, { path: "/media/a b/c.mkv" })).toBe("/mnt/nas/a b/c.mkv");
   expect(inputOf({ mediaMap: map }, { path: "/mediathek/c.mkv" })).toBe("/mediathek/c.mkv");
-  expect(inputOf({ mediaMap: map }, { path: "/x/c.mkv", url: "http://catodi:7787/s/t/c" })).toBe(
-    "http://catodi:7787/s/t/c",
-  );
-  expect(inputOf({}, { path: dir, url: "http://catodi:7787/s/t/c" })).toBe(dir);
+  const server = "http://catodi:7787";
+  expect(inputOf({ mediaMap: map, server }, { path: "/x/c.mkv", url: "/s/t/c" })).toBe("http://catodi:7787/s/t/c");
+  expect(inputOf({ server }, { path: dir, url: "/s/t/c" })).toBe(dir);
 });
 
 test("progress is the newest time= on stderr", () => {

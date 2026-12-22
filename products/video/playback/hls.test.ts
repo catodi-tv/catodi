@@ -3,8 +3,9 @@ import { afterAll, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { rangeResponse } from "@catodi/kernel";
 import type { Target } from "@catodi/playback-decision";
-import { cacheLimit, evict, mimeOf, rangeResponse } from "./disk.ts";
+import { cacheLimit, evict, mimeOf } from "./disk.ts";
 import {
   gopTimeline,
   gridTimeline,

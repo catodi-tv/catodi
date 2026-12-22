@@ -64,6 +64,8 @@ export type Env = {
   device?: string;
   /** `CATODI_MEDIA_MAP`: server path prefix → this worker's path prefix. */
   mediaMap?: [string, string][];
+  /** The server's address, in front of a source's `url`. */
+  server?: string;
   /** Scratch space for the self-test. */
   scratch: string;
   /** `ffmpeg -version`, first line, for the self-test result. */
@@ -117,7 +119,7 @@ export const whyFailed = (c: Pick<Capture, "exitCode" | "signal" | "stderrTail">
     : lastLine(c.stderrTail) || `ffmpeg exited with ${c.exitCode ?? c.signal}`;
 
 /** The server's path on this worker's mount (`CATODI_MEDIA_MAP`), or the signed URL when the file is not there. */
-export function inputOf(env: Pick<Env, "mediaMap">, source: { path: string; url?: string }): string {
+export function inputOf(env: Pick<Env, "mediaMap" | "server">, source: { path: string; url?: string }): string {
   let path = source.path;
   for (const [from, to] of env.mediaMap ?? []) {
     if (path === from || path.startsWith(`${from.replace(/\/+$/, "")}/`)) {
@@ -125,7 +127,7 @@ export function inputOf(env: Pick<Env, "mediaMap">, source: { path: string; url?
       break;
     }
   }
-  return source.url && !existsSync(path) ? source.url : path;
+  return source.url && !existsSync(path) ? `${env.server ?? ""}${source.url}` : path;
 }
 
 /** `/a=/b,/c=/d` → pairs; empty or malformed parts are skipped. */
@@ -149,7 +151,9 @@ export async function runJob(env: Env, att: Attempt): Promise<Outcome> {
         return {
           ok: false,
           // Mostly a media folder that is not mounted in the worker's container; read again when a worker registers.
-          code: /No such file or directory\s*$/.test(r.stderrTail) ? "probe.file-not-found" : "probe.unreadable",
+          code: /(No such file or directory|404 Not Found)\s*$/.test(r.stderrTail)
+            ? "probe.file-not-found"
+            : "probe.unreadable",
           message: lastLine(r.stderrTail) || `ffprobe exited with ${r.exitCode ?? r.signal}`,
           retryable: r.exitCode === null,
           capture,
@@ -257,7 +261,7 @@ async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<O
       ? {
           sub: spec.burnIn.image
             ? inputOf(env, spec.burnIn.source)
-            : utf8Copy(inputOf(env, spec.burnIn.source), join(att.dir, "side_burn")),
+            : await sideFile(inputOf(env, spec.burnIn.source), join(att.dir, "side_burn"), att.signal),
         }
       : {}),
     ...(spec.burnIn?.source && spec.burnIn.image
@@ -406,10 +410,12 @@ async function subtitles(env: Env, att: Attempt, spec: SubtitlesSpec): Promise<O
     ...[...indexed].map(([track, mkv]) => ({ track, argv: subtitleArgv(0, { ...io, input: mkv }, track, true) })),
     ...slow.filter((t) => !done.has(t)).map((track) => ({ track, argv: subtitleArgv(track, io) })),
     // A sidecar (PLAY-14) is a file of its own: its only track, written under its place among the version's tracks.
-    ...spec.sidecars.map(({ track, source }) => ({
-      track,
-      argv: subtitleArgv(0, { ...io, input: utf8Copy(inputOf(env, source), join(att.dir, `side_${track}`)) }, track),
-    })),
+    ...(await Promise.all(
+      spec.sidecars.map(async ({ track, source }) => {
+        const input = await sideFile(inputOf(env, source), join(att.dir, `side_${track}`), att.signal);
+        return { track, argv: subtitleArgv(0, { ...io, input }, track) };
+      }),
+    )),
   ];
   for (const { track, argv } of runs) {
     const tool = startTool(argv, { signal: att.signal, graceMs: env.graceMs });
@@ -471,6 +477,23 @@ async function startOf(ffprobe: string, path: string, signal: AbortSignal): Prom
  * ponytail: other legacy code pages (Cyrillic, Greek) read as 1252; sniff them if a household has them.
  */
 export const SIDE_MAX = 32 * 1024 * 1024;
+
+/** A text sidecar ready for ffmpeg (`utf8Copy`); one behind a URL is fetched first. Not reachable: the URL as it is. */
+async function sideFile(input: string, copy: string, signal: AbortSignal): Promise<string> {
+  if (!/^https?:\/\//.test(input)) return utf8Copy(input, copy);
+  const local = `${copy}_got${extname(input)}`;
+  try {
+    const res = await fetch(input, { signal: AbortSignal.any([signal, AbortSignal.timeout(INDEX_TIMEOUT_MS)]) });
+    if (!res.ok || Number(res.headers.get("content-length")) > SIDE_MAX) {
+      await res.body?.cancel();
+      return input;
+    }
+    await Bun.write(local, res);
+    return utf8Copy(local, copy);
+  } catch {
+    return input;
+  }
+}
 
 export function utf8Copy(path: string, copy: string): string {
   let bytes: Buffer;
