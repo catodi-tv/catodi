@@ -3,7 +3,7 @@
 # LGPL ffmpeg and chromaprint's fpcalc for streaming transcode, loudness and fingerprints, and the Music app's web
 # export at / (servers/music/web.ts). No worker. Build from the repo root: docker buildx build -f servers/music/Dockerfile -t catodi-music .
 # BuildKit is required (cache mount).
-ARG BUN_IMAGE=oven/bun:1.4.5-alpine
+ARG BUN_IMAGE=oven/bun:1.5.0-alpine
 
 # --- media: LGPL ffmpeg (no --enable-gpl / --enable-nonfree), without video devices, and fpcalc linked to it ---
 # servers/music/media-SOURCE.txt (shipped in the image) repeats the URLs, checksums and build commands: keep it in step.
@@ -30,7 +30,7 @@ RUN tar xf chromaprint-1.6.0.tar.gz && cd chromaprint-1.6.0 \
 
 # --- app: the Music app's web export (Expo's CLI needs real Node), on the CI app stage's image ---
 FROM node:24-bookworm-slim AS app
-COPY --from=oven/bun:1.4.5 /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=oven/bun:1.5.0 /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /src
 ENV BUN_INSTALL_CACHE_DIR=/bun-cache
 COPY . .

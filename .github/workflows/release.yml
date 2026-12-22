@@ -51,7 +51,7 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/sideload.jks" -storepass:env PASSWORD -alias sideload >/dev/null ||
             { echo "::error::the keystore does not open with that password"; exit 1; }
       - name: Install
-        run: npm install -g --silent bun@1.4.5 && bun install --frozen-lockfile
+        run: npm install -g --silent bun@1.5.0 && bun install --frozen-lockfile
       # Gradle would fetch it too, but gives up on the first broken download (about 1 GB; seen here).
       - name: The Android NDK
         run: |
@@ -86,7 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install
-        run: npm install -g --silent bun@1.4.5 @webos-tools/cli@3.2.6 && bun install --frozen-lockfile
+        run: npm install -g --silent bun@1.5.0 @webos-tools/cli@3.2.6 && bun install --frozen-lockfile
       - name: The tag's version
         if: github.ref_type == 'tag'
         run: bash deploy/app-version.sh "$GITHUB_REF_NAME"

@@ -2,7 +2,7 @@
 // drives it through packages/upnp, and the speaker fetches signed cast URLs from staging as the Test account
 // (cast-real-run.ts signs in from .local/music-test.env, or MUSIC_ENV, and signs out after), so the real transport timings exercise the cast state. Runs in a host-network container:
 //
-//   docker run --rm --network host -v <repo>:<repo> -w <worktree> oven/bun:1.4.5 \
+//   docker run --rm --network host -v <repo>:<repo> -w <worktree> oven/bun:1.5.0 \
 //     bun apps/music/e2e/cast-real.ts <state|discover|run> [--speaker 192.168.1.70] [--volume 1] [--only a,b]
 //
 // `state` and `discover` only read. `run` first reads the speaker and refuses when it plays or is paused with

@@ -4,7 +4,7 @@
 # Build from the repo root: docker buildx build -f workers/transcode/Dockerfile -t catodi-worker .
 # The ffmpeg licence: ffmpeg-SOURCE.txt.
 # glibc Bun, so the compiled binary links against glibc like the runtime below.
-ARG BUN_IMAGE=oven/bun:1.4.5-debian
+ARG BUN_IMAGE=oven/bun:1.5.0-debian
 
 # --- binary: a self-contained linux-x64 executable ---
 FROM ${BUN_IMAGE} AS binary

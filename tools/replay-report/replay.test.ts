@@ -89,7 +89,9 @@ async function run(dir: string, source: string) {
   mkdirSync(join(root, dir), { recursive: true });
   writeFileSync(path, source);
   written.push(path);
-  const p = Bun.spawn(["bun", "test", path], { cwd: join(root, dir, ".."), stdout: "pipe", stderr: "pipe" });
+  // As a developer runs it: in CI Bun writes no new snapshot.
+  const env = { ...process.env, CI: "false", GITHUB_ACTIONS: undefined };
+  const p = Bun.spawn(["bun", "test", path], { cwd: join(root, dir, ".."), env, stdout: "pipe", stderr: "pipe" });
   const out = (await new Response(p.stdout).text()) + (await new Response(p.stderr).text());
   return { code: await p.exited, out };
 }
@@ -97,9 +99,9 @@ async function run(dir: string, source: string) {
 test("the decision replay reproduces the report and fails until the expected decision is written", async () => {
   const { code, out } = await run("packages/playback-decision/replays", decisionTest(report));
   expect(code).not.toBe(0);
-  // Bun names failing tests only: the reproduction is the one that passed.
+  // The reproduction itself passed.
   expect(out).toContain(`(fail) ${rp}: decide() makes the expected decision`);
-  expect(out).not.toContain("reproduces the reported decision [");
+  expect(out).not.toMatch(/\(fail\).*reproduces the reported decision/);
   expect(out).toMatch(/ 1 pass\n 1 fail/);
 }, 30_000);
 
@@ -112,7 +114,7 @@ test("the argv replay rebuilds the spec and fails while buildArgv makes the fail
   const { code, out } = await run("workers/transcode/replays", source ?? "");
   expect(code).not.toBe(0);
   expect(out).toContain(`(fail) ${rp}: buildArgv no longer makes the argv that failed`);
-  expect(out).not.toContain("argv snapshot [");
+  expect(out).not.toMatch(/\(fail\).*argv snapshot/);
   expect(out).toMatch(/ 1 pass\n 1 fail/);
 }, 30_000);
 

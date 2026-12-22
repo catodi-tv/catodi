@@ -36,3 +36,17 @@ test("nothing is released without the tests", () => {
   expect(jobs?.tests?.uses).toBe("./.github/workflows/tests.yml");
   expect(jobs?.release?.needs).toContain("tests");
 });
+
+// Bun 1.4.5 closed connections without saying so, and ffmpeg 8 then lost the start of a film: only tests on the images'
+// own Bun can see such a thing.
+test("the tests, the apps and the images use one Bun", () => {
+  const root = join(import.meta.dir, "..");
+  const images = ["servers/catodi", "servers/music", "workers/transcode"].map((d) =>
+    readFileSync(join(root, d, "Dockerfile"), "utf8"),
+  );
+  const found = [...workflows.map((w) => w.text), ...images].flatMap((t) =>
+    [...t.matchAll(/\bbun[@:](\d+\.\d+\.\d+)/g)].map((m) => m[1]),
+  );
+  expect(found.length).toBeGreaterThan(5);
+  expect([...new Set(found)]).toHaveLength(1);
+});
