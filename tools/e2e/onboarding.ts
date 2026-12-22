@@ -50,8 +50,16 @@ const type = (who: string, label: string, value: string) =>
   find(who, "role", "textbox", "fill", value, "--name", label);
 /** An entry of the avatar's menu (W6.0: Admin and "Sign in a TV" live there). */
 async function menu(who: string, person: string, item: string) {
-  await press(who, en.profileMenu.replace("{{name}}", person));
-  await find(who, "role", "menuitem", "click", "--name", item);
+  // The remount (see `find`) closes a menu opened just before it: then it is opened again.
+  for (let i = 0; ; i++) {
+    await press(who, en.profileMenu.replace("{{name}}", person));
+    try {
+      await ab(who, "wait", "[role=menuitem]", "--timeout", "3000");
+      return await ab(who, "find", "role", "menuitem", "click", "--name", item);
+    } catch (e) {
+      if (i === 4) throw e;
+    }
+  }
 }
 const shot = (who: string, name: string) => (shots ? ab(who, "screenshot", join(shots, `${name}.png`)) : undefined);
 
