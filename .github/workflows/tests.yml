@@ -81,11 +81,6 @@ jobs:
       - name: Install
         run: npm install -g --silent bun@1.4.5 && bun install --frozen-lockfile
       # Without ffmpeg the playback, scan and worker tests skip themselves.
-      - uses: actions/cache@v6
-        if: contains(fromJSON('["core", "video", "music", "worker"]'), matrix.part)
-        with:
-          path: .local/tools
-          key: ffmpeg-${{ hashFiles('tools/setup-local.sh') }}
       - name: ffmpeg
         if: contains(fromJSON('["core", "video", "music", "worker"]'), matrix.part)
         run: sh tools/setup-local.sh && echo "$PWD/.local/tools" >>"$GITHUB_PATH"

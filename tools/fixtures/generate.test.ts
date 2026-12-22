@@ -88,8 +88,8 @@ test.skipIf(!Bun.which("ffmpeg") || !Bun.which("ffprobe"))(
       }
       const pgs = f.subs.findIndex((s) => s.kind === "pgs");
       if (pgs >= 0) {
-        // The image cue decodes: one bitmap shown at 0.5 s, cleared at 1.5 s. Within 50 ms: other ffmpeg builds than
-        // .local/tools' 7.0.2 (a distro's, CI's apt one) mux the first cue about 21 ms late (0.521).
+        // The image cue decodes: one bitmap shown at 0.5 s, cleared at 1.5 s. Within 50 ms: ffmpeg builds
+        // differ, some mux the first cue about 21 ms late (0.521).
         const { frames } = probe(["-select_streams", `s:${pgs}`, "-show_frames", file]);
         const times = frames.map((x: { pts_time: string }) => Number(x.pts_time));
         expect(times).toHaveLength(2);

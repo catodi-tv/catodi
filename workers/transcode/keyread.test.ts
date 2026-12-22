@@ -218,6 +218,7 @@ beforeAll(() => {
   // HDR tagged only by its transfer (HEVC PQ, primaries and matrix unset), and VP9 HDR10, whose transfer only the
   // container carries.
   const short = ["-f", "lavfi", "-i", "testsrc=s=320x240:r=24", "-t", "30", "-pix_fmt", "yuv420p10le"];
+  const hdr10 = "setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc";
   ff(
     ...short,
     "-c:v",
@@ -230,8 +231,8 @@ beforeAll(() => {
   );
   ff(
     ...short,
-    ...["-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-g", "48", "-color_trc", "smpte2084"],
-    ...["-color_primaries", "bt2020", "-colorspace", "bt2020nc", f("vp9hdr.webm")],
+    ...["-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-g", "48"],
+    ...["-vf", hdr10, f("vp9hdr.webm")],
   );
   // Cues pointing a few bytes off their Cluster: the index lies, the whole-file read must take over.
   const bad = new Uint8Array(readFileSync(files["h264.mkv"] as string));

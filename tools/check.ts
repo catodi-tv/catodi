@@ -60,7 +60,7 @@ function changedFiles(root: string): string[] {
 }
 
 /**
- * PATH with the static ffmpeg 7.0.2 first (`.local/tools` in the checkout, or two up from a worktree in
+ * PATH with the worker image's ffmpeg first (`.local/tools` in the checkout, or two up from a worktree in
  * `.worktrees/<branch>`), when it is there: the fixtures and the transcode tests expect that build. Else unchanged.
  */
 export function toolsPath(

@@ -113,7 +113,7 @@ fixtures; never real media, the real arrs or a live server.
 - Test Postgres 17 with pgvector: `TEST_DATABASE_URL`, by default `postgres://catodi:catodi@127.0.0.1:55432/catodi`
   (superuser, test only; `sh tools/check/shared-db.sh` starts one). Create your own database or schema named after
   your branch and drop it when done.
-- ffmpeg and ffprobe 7.0.2 static builds: `.local/tools` (`sh tools/setup-local.sh` fetches them when missing;
+- ffmpeg and ffprobe, the worker image's build: `.local/tools` (`sh tools/setup-local.sh` fetches them when missing;
   `export PATH=$PWD/.local/tools:$PATH`; never commit binaries). `bun run check` puts them first on PATH itself.
 
 ## 8. i18n
