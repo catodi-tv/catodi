@@ -424,6 +424,13 @@ code {
   display: grid;
   gap: 12px;
 }
+.unreleased {
+  padding: 12px 24px;
+  background: var(--ink200);
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+}
 .note {
   display: grid;
   gap: 8px;

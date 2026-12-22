@@ -7,7 +7,7 @@
   "scripts": {
     "start": "bun main.ts",
     "build:darwin": "bun build --compile --target=bun-darwin-arm64 main.ts cpu-worker.ts --outfile dist/catodi-worker-darwin-arm64",
-    "package:darwin": "bun run build:darwin && tar -czf dist/catodi-worker-darwin-arm64.tar.gz -C dist catodi-worker-darwin-arm64 -C ../../../deploy/launchd tv.catodi.worker.plist",
+    "package:darwin": "bun run build:darwin && tar -czf dist/catodi-worker-mac.tar.gz -C dist catodi-worker-darwin-arm64 -C ../../../deploy/launchd tv.catodi.worker.plist",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },

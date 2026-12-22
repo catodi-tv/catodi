@@ -2,13 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   Catodi transcode worker on macOS (architecture §12, §14): the compiled darwin-arm64 Bun binary as a
-  LaunchDaemon, outbound only. Install (see spikes/bun-launchd/README.md):
-    sudo install -d -o "$USER" /usr/local/catodi /Users/Shared/catodi-worker
-    sudo install -m 755 catodi-worker-darwin-arm64 /usr/local/catodi/catodi-worker
-    sudo install -m 644 tv.catodi.worker.plist /Library/LaunchDaemons/
-    sudo launchctl bootstrap system /Library/LaunchDaemons/tv.catodi.worker.plist
-  ffmpeg: `brew install ffmpeg-full` (the plain formula lacks zscale, which HDR previews need).
-  Edit CATODI_SERVER and UserName first; the films come from the server over the network; CATODI_MEDIA_MAP only to read them from a mounted share instead. The first start logs an 8-digit code; approve it with the MCP tool
+  LaunchDaemon, outbound only. deploy/mac-worker.sh installs it and fills in CATODI_SERVER and UserName.
+  ffmpeg: Homebrew's `ffmpeg-full` (the plain formula lacks zscale, which HDR previews need). The films come from the server over the network; CATODI_MEDIA_MAP only to read them from a mounted share instead. The first start logs an 8-digit code; approve it with the MCP tool
   worker_enrol. The token is then kept in CATODI_DATA.
 -->
 <plist version="1.0">

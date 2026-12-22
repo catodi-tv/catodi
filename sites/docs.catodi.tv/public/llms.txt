@@ -17,7 +17,7 @@
 
 ## Docs: Run it
 
-- [Transcoding with a GPU](https://docs.catodi.tv/gpu/index.md): Give Catodi's transcoding worker an Intel or NVIDIA GPU.
+- [Transcoding with a GPU](https://docs.catodi.tv/gpu/index.md): Give Catodi's transcoding worker an Intel or NVIDIA GPU, or the video chip of a Mac.
 - [Updates](https://docs.catodi.tv/updates/index.md): Update Catodi to the latest version.
 - [Backups and restore](https://docs.catodi.tv/backups/index.md): Catodi's nightly backups, and how to restore one.
 - [Ask an AI assistant](https://docs.catodi.tv/mcp/index.md): Connect an AI assistant to Catodi over MCP with an agent token.

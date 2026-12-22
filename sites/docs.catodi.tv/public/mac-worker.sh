@@ -1,0 +1,1 @@
+../../../deploy/mac-worker.sh

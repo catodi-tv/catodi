@@ -56,7 +56,7 @@ before changing the module.
 - **Done means:** the feature, its MCP tool, its `spec.md`, and a `reason` for every new setting.
 - **Docs move with the change:** whatever changes what a doc says (setup, ports, settings, a screen or flow, a tool)
   updates that doc in the same change: the docs pages in `sites/docs.catodi.tv` (then
-  `bun run site-md`), the website (its own repo, [catodi-tv/catodi.tv](https://github.com/catodi-tv/catodi.tv)), `docs/` and the `spec.md`.
+  `bun run site-md`; docs.catodi.tv shows them from the next release on, [releasing.md](docs/releasing.md#the-docs)), the website (its own repo, [catodi-tv/catodi.tv](https://github.com/catodi-tv/catodi.tv)), `docs/` and the `spec.md`.
 - **No compatibility code before v1:** a breaking change updates every caller in the same change.
 - **Checks:** run `bun run lint:fix` (Biome's fixes) before any check, then `bun run check:changed`
   while iterating and `bun run check` before a change is done.

@@ -1,7 +1,8 @@
 name: images
 
 # The catodi, catodi-worker and catodi-music images of each push to main, to ghcr.io/catodi-tv as :<build>, the commit's
-# first 12 characters (deploy/ci.sh). release.yml adds :<version> and :latest.
+# first 12 characters, for Intel/AMD and ARM: each half is built and smoke-tested on its own kind of machine as
+# :<build>-<arch>, then both are joined (deploy/ci.sh). release.yml adds :<version> and :latest.
 # No concurrency group: any commit may be the one a release tags, so none is skipped.
 # Secret TMDB_TOKEN (optional): the TMDB read access token the image uses when a household sets none of its own.
 on:
@@ -19,7 +20,11 @@ env:
 
 jobs:
   catodi:
-    runs-on: ubuntu-latest
+    strategy: &machines
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -30,9 +35,18 @@ jobs:
         run: deploy/ci.sh image server --push && deploy/ci.sh image worker --push
 
   music:
-    runs-on: ubuntu-latest
+    strategy: *machines
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - name: Build, start, push
         run: deploy/ci.sh image music --push
+
+  join:
+    needs: [catodi, music]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: deploy/ci.sh join

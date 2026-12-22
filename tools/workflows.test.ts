@@ -3,7 +3,13 @@ import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-type Job = { "runs-on"?: string; uses?: string; needs?: string[]; permissions?: unknown };
+type Job = {
+  "runs-on"?: string;
+  strategy?: { matrix: { machine?: string[] } };
+  uses?: string;
+  needs?: string[];
+  permissions?: unknown;
+};
 type Workflow = { on: Record<string, unknown>; permissions?: unknown; jobs: Record<string, Job> };
 
 const dir = join(import.meta.dir, "../.github/workflows");
@@ -15,7 +21,8 @@ const workflows = readdirSync(dir).map((file) => {
 test("every job runs on GitHub's own runners, never on a self-hosted one", () => {
   for (const { file, jobs } of workflows)
     for (const [id, job] of Object.entries(jobs))
-      expect(job["runs-on"] ?? job.uses, `${file} ${id}`).toMatch(/^(ubuntu-latest|\.\/\.github\/workflows\/.+)$/);
+      for (const on of job.strategy?.matrix.machine ?? [job["runs-on"] ?? job.uses])
+        expect(on, `${file} ${id}`).toMatch(/^(ubuntu-latest|ubuntu-24\.04-arm|\.\/\.github\/workflows\/.+)$/);
 });
 
 test("a pull request's code gets no secret and no write token", () => {

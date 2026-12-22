@@ -30,8 +30,8 @@ export function workspaceDirs(root: string): string[] {
 // Not npm packages: the native binaries the container images ship. Each image carries their licences and where their source is.
 const IMAGE_BINARIES = `## Binaries in the container images
 
-- \`catodi-worker\`: ffmpeg n8.1.3-27-g8dca1586f4 (FFmpeg-Builds autobuild-2026-10-31-12-59, linux64-gpl-shared-8.1),
-  GPL-3.0, with the libraries linked into it. Licence and where the source is in \`/opt/ffmpeg\` (\`LICENSE.txt\`,
+- \`catodi-worker\`: ffmpeg n8.1.3-27-g8dca1586f4 (FFmpeg-Builds autobuild-2026-10-31-12-59, linux64-gpl-shared-8.1;
+  linuxarm64 on ARM), GPL-3.0, with the libraries linked into it. Licence and where the source is in \`/opt/ffmpeg\` (\`LICENSE.txt\`,
   \`SOURCE.txt\`); its Corresponding Source, stored next to the image by \`deploy/ffmpeg-source.sh\` (GPLv3 §6(d)):
   https://github.com/catodi-tv/catodi/releases#n8.1.3-27-g8dca1586f4-linux64-gpl-shared-8.1
 - \`catodi-music\`: FFmpeg 8.1.3 (LGPL-2.1-or-later) and Chromaprint 1.6.0's fpcalc (MIT, parts LGPL-2.1), built from

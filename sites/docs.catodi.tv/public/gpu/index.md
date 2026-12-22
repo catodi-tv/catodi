@@ -40,3 +40,36 @@ docker compose up -d
 ```
 
 One worker per GPU. Without a GPU, a film that must be converted plays in 1080p at most.
+
+## Mac with an M chip
+
+Docker on a Mac cannot reach the video chip, so the worker for the Mac runs without Docker. It can help a server on any machine at home: the films come from the server over the network, and it starts converting before a film has fully arrived.
+
+Install [Homebrew](https://brew.sh/), then run this in Terminal on the Mac, with your server's address:
+
+```
+curl -fsSL https://docs.catodi.tv/mac-worker.sh | bash -s -- http://192.168.1.20:7787
+```
+
+It installs ffmpeg and the worker, asks for your Mac password once, and shows a code. In Catodi, open Admin → Workers and approve that code. From then on the worker starts with the Mac; keep the Mac from going to sleep.
+
+To update it, after each update of the server:
+
+```
+curl -fsSL https://docs.catodi.tv/mac-worker.sh | bash
+```
+
+To remove it:
+
+```
+sudo launchctl bootout system/tv.catodi.worker
+sudo rm -r /Library/LaunchDaemons/tv.catodi.worker.plist /usr/local/catodi /Users/Shared/catodi-worker
+```
+
+## Server and worker on the same Mac
+
+Use http://127.0.0.1:7787 as the address. Then switch off the worker in Docker, which would take half the work and do it slowly: add this line under catodi-worker in compose.yaml and run `docker compose up -d`.
+
+```
+scale: 0
+```

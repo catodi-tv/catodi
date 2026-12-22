@@ -1,15 +1,15 @@
 ffmpeg in this image: where its source is
 
 /opt/ffmpeg holds ffmpeg, ffprobe and their shared libraries (libav*) from the FFmpeg-Builds autobuild
-autobuild-2026-10-31-12-59, file ffmpeg-n8.1.3-27-g8dca1586f4-linux64-gpl-shared-8.1.tar.xz, unmodified. It is
-licensed under the GNU General Public License version 3 (/opt/ffmpeg/LICENSE.txt); the libraries linked into it keep
+autobuild-2026-10-31-12-59, file ffmpeg-n8.1.3-27-g8dca1586f4-linux64-gpl-shared-8.1.tar.xz (on ARM: the same with
+linuxarm64), unmodified. It is licensed under the GNU General Public License version 3 (/opt/ffmpeg/LICENSE.txt); the libraries linked into it keep
 their own licences (GPL, LGPL and permissive), which come with their sources.
 
 Catodi runs ffmpeg as a separate program; Catodi's own code is not part of it.
 
-The complete Corresponding Source of this build (ffmpeg at commit 8dca1586f468bfcbb78ae3ed618af1361d9f140a, the
-FFmpeg-Builds scripts at commit 5031c6f1082414e53688d39e521849905071070d that built it, and the source of every
-library linked into it) is available at no charge, from the releases of the repository that publishes this image:
+The complete Corresponding Source of both builds (ffmpeg at commit 8dca1586f468bfcbb78ae3ed618af1361d9f140a, the
+FFmpeg-Builds scripts at commit 5031c6f1082414e53688d39e521849905071070d that built them, and the source of every
+library linked into them) is available at no charge, from the releases of the repository that publishes this image:
 
   https://github.com/catodi-tv/catodi/releases#n8.1.3-27-g8dca1586f4-linux64-gpl-shared-8.1
 

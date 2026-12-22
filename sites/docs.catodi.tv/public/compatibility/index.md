@@ -50,11 +50,11 @@ Should work.
 
 ### ARM: Raspberry Pi and ARM NAS
 
-Coming soon. A small board will be fine for films that play as they are, and slow at converting.
+Should work, with a 64-bit system. The ARM version is tested on other ARM computers, not on these yet. A small board is fine for films that play as they are, and slow at converting.
 
 ### Mac with an M chip
 
-Coming soon, together with ARM.
+Tested on a device: a Mac mini M4 with Docker Desktop. To convert with its video chip, install the [worker for the Mac](https://docs.catodi.tv/gpu/index.md#mac).
 
 ### AMD graphics
 

@@ -15,6 +15,8 @@ docker compose up -d
 
 The server brings its database up to date by itself when it starts. If that fails, it starts nothing and the old data stays as it was.
 
+A [worker on a Mac](https://docs.catodi.tv/gpu/index.md#mac) is updated on the Mac.
+
 ## Installed with version 1.0.0?
 
 Your compose.yaml keeps working as it is. One change is worth making: it keeps the server's keys and backups out of the worker's reach. Once both images are updated, find these lines under catodi-worker:

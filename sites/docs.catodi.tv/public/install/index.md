@@ -1,6 +1,6 @@
 # Install Catodi
 
-You need a computer or NAS with a 64-bit Intel or AMD processor and Docker that can read your films. [What it runs on](https://docs.catodi.tv/compatibility/index.md) has the details; ARM is coming soon. One compose file starts the server, its transcoding worker and the database.
+You need a computer or NAS with a 64-bit processor (Intel, AMD or ARM), or a Mac with an M chip. It needs Docker and must be able to read your films. [What it runs on](https://docs.catodi.tv/compatibility/index.md) has the details. One compose file starts the server, its transcoding worker and the database.
 
 ### Public beta
 

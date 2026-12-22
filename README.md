@@ -67,7 +67,7 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Quick start
 
-You need a 64-bit Intel or AMD machine ([what it runs on](https://docs.catodi.tv/compatibility/); ARM is coming soon), Docker with Compose and a folder of media.
+You need a 64-bit machine (Intel, AMD or ARM) or a Mac with an M chip ([what it runs on](https://docs.catodi.tv/compatibility/)), Docker with Compose and a folder of media.
 
 1. Download [`deploy/compose.yaml`](deploy/compose.yaml) and uncomment the media line, pointing it at your folder
    (mounted read-only; Catodi never writes to your media). For a GPU, uncomment the matching block of the worker.
