@@ -272,7 +272,7 @@ function NewList({ onCancel }: { onCancel: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: color.ink0 },
+  page: { flex: 1 },
   column: { width: "100%", alignSelf: "center", gap: 40 },
   head: {
     flexDirection: "row",

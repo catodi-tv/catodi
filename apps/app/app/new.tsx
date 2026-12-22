@@ -95,7 +95,7 @@ export default function New() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: color.ink0 },
+  page: { flex: 1 },
   column: { width: "100%", maxWidth: 1600, alignSelf: "center", gap: space[5] },
   head: { gap: space[1] },
   bigTitle: { fontSize: 40, lineHeight: 44 },

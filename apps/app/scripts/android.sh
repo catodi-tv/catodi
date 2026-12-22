@@ -42,6 +42,8 @@ for variant in "$@"; do
     *) echo "unknown variant $variant (phone or tv)" >&2; exit 2 ;;
   esac
   EXPO_TV=$tv ANDROID_VERSION_CODE=$((vc + tv)) CI=1 node node_modules/expo/bin/cli prebuild -p android --clean --no-install
+  # The scanner's barcode library (6 MB per ABI): a TV shows NoCamera and never loads it (ui-core qr-scan.tsx).
+  [ "$tv" = 0 ] || printf '\nandroid.packagingOptions.excludes=**/libbarhopper_v3.so\n' >>android/gradle.properties
   if [ "${AAB:-}" = 1 ]; then
     upload_signing
     (cd android && taskset -c "$cpus" ./gradlew bundleRelease --no-daemon -q --parallel --build-cache --max-workers="$workers" -PreactNativeArchitectures="$abis")

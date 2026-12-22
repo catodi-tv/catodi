@@ -253,7 +253,7 @@ function Select(props: {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: color.ink0 },
+  page: { flex: 1 },
   column: { width: "100%", maxWidth: MAX, alignSelf: "center" },
   stack: { gap: space[6] },
   head: {

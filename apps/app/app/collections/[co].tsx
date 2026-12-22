@@ -322,8 +322,8 @@ export default function Collection() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: color.ink0 },
-  backdrop: { position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden", backgroundColor: color.ink0 },
+  page: { flex: 1 },
+  backdrop: { position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" },
   back: { position: "absolute", zIndex: 5 },
   column: { width: "100%", alignSelf: "center", gap: space[8], paddingBottom: space[12] },
   head: { gap: space[3], maxWidth: 620 },

@@ -155,6 +155,6 @@ function Guard() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: color.ink0 },
+  fill: { flex: 1 },
   buttons: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space[3] },
 });

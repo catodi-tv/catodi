@@ -452,7 +452,7 @@ function useSections(home: HomeScreen | undefined): { items: SectionItem[]; gap:
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: color.ink0 },
+  page: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   // The panel spans the posters' art: the track's 8px inset above, the name and meta lines below.
   panelRow: { flexDirection: "row", gap: space[5] },

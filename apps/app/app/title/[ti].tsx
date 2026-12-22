@@ -951,8 +951,8 @@ export default function Title() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: color.ink0 },
-  backdrop: { position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden", backgroundColor: color.ink0 },
+  page: { flex: 1 },
+  backdrop: { position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" },
   bar: { position: "absolute", zIndex: 5, flexDirection: "row", justifyContent: "space-between" },
   icons: { flexDirection: "row", gap: space[2] },
   row: { flexDirection: "row", alignItems: "flex-start" },

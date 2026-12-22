@@ -743,27 +743,38 @@ export const VEILS: Record<VeilKind, Ramp[]> = {
   ],
 };
 
-/** Each veil as CSS gradients: a stop past the last keeps its colour, as an SVG gradient's does. */
+/** Each ramp of a veil as a view with a CSS gradient, only as long as it shows: a GPU pays for clear pixels too. */
 const veilLook = Object.fromEntries(
   Object.entries(VEILS).map(([kind, ramps]) => [
     kind,
-    {
-      backgroundImage: ramps
-        .map(([, y2, stops]) => {
-          const to = y2 < 0 ? "to top" : y2 > 0 ? "to bottom" : "to right";
-          return `linear-gradient(${to}, ${stops.map(([o, a]) => `rgba(11,9,8,${a}) ${Math.round(o * 100)}%`).join(", ")})`;
-        })
-        .join(", "),
-    } as ViewStyle,
+    ramps.map(([, y2, stops]): ViewStyle => {
+      const [end, alpha] = stops[stops.length - 1] as [number, number];
+      const long = alpha ? 1 : end;
+      const [to, box] = y2
+        ? ([y2 < 0 ? "top" : "bottom", { left: 0, right: 0, height: `${long * 100}%` }] as const)
+        : (["right", { top: 0, bottom: 0, width: `${long * 100}%` }] as const);
+      const ramp = stops.map(([o, a]) => `rgba(11,9,8,${a}) ${Math.round((o / long) * 1000) / 10}%`).join(", ");
+      return {
+        position: "absolute",
+        [{ top: "bottom", bottom: "top", right: "left" }[to]]: 0,
+        ...box,
+        backgroundImage: `linear-gradient(to ${to}, ${ramp})`,
+      } as ViewStyle;
+    }),
   ]),
-) as Record<VeilKind, ViewStyle>;
+) as Record<VeilKind, ViewStyle[]>;
 
 /**
- * The veils over a backdrop, so text always meets 4.5:1 (`VEILS`). Fills its parent. A view background, which the GPU
+ * The veils over a backdrop, so text always meets 4.5:1 (`VEILS`). Fills its parent. View backgrounds, which the GPU
  * draws: as an SVG each veil was a bitmap painted by the CPU, 3840 x 2160 (33 MB) on the TV stage at 320 dpi.
  */
 export const Veil = ({ kind }: { kind: VeilKind }) => (
-  <View style={[StyleSheet.absoluteFill, veilLook[kind]]} aria-hidden />
+  <View style={StyleSheet.absoluteFill} aria-hidden>
+    {veilLook[kind].map((look, i) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: fixed drawing
+      <View key={i} style={look} />
+    ))}
+  </View>
 );
 
 /**
@@ -1225,7 +1236,7 @@ const styles = StyleSheet.create({
   backdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" },
   backdropImage: { position: "absolute", top: 0, left: 0, right: 0, bottom: 1 },
   veils: { position: "absolute", top: 0, left: 0, right: 0, bottom: -2 },
-  hero: { width: "100%", justifyContent: "flex-end", overflow: "hidden", backgroundColor: color.ink0 },
+  hero: { width: "100%", justifyContent: "flex-end", overflow: "hidden" },
   heroText: { gap: space[3], paddingBottom: space[12] },
   facts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: space[3], marginTop: space[2] },

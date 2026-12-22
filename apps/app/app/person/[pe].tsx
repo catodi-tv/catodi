@@ -394,7 +394,7 @@ function NotInLibrary({ p, phone }: { p: Person; phone: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: color.ink0 },
+  page: { flex: 1 },
   col: { gap: 0 },
   col16: { gap: space[4] },
   col8: { gap: space[2] },

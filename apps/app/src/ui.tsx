@@ -298,6 +298,8 @@ export const stackOptions = ({ route }: { route: { key?: string } }) => {
   if (route.key && !cameIn.has(route.key)) cameIn.set(route.key, nextIn);
   return {
     headerShown: false,
+    // The one ground under every page (over the window's own). The shell, the frames and the pages paint none: each
+    // was one more full screen of ink per frame, nine in all, more than an old TV's GPU fills in time.
     contentStyle: { backgroundColor: color.ink0 },
     animation: (route.key && cameIn.get(route.key)) || nextIn,
   };
@@ -802,7 +804,7 @@ const styles = StyleSheet.create({
   linkNoticeRow: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
   toasts: { position: "absolute", left: space[4], right: space[4], gap: space[2] },
   confirm: { gap: space[2] },
-  fill: { flex: 1, backgroundColor: color.ink0 },
+  fill: { flex: 1 },
   float: { position: "absolute", left: 0, right: 0, top: 0, zIndex: 1 },
   dock: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 1 },
   badgeOnIcon: { position: "absolute", top: -2, right: -4 },

@@ -401,6 +401,10 @@ start Android does not restore. Catodi Music does the same with the same plugin.
   Card pictures do not fade in on a TV, and a row mounts one screen of cards each side (`listWindow`). Home walked with
   the D-pad on the emulator (22 Dec 2026, `jank.ts` counters): late frames 92 % → 7 %, render thread 9.4 → 1.0 s,
   memory 270 → 222 MB. No slow TV measured yet.
+  **One ground per page:** only the Stack's `contentStyle` paints `ink-000`; the shell, the frames and the pages paint
+  none (nine full screens of it per frame before), and each ramp of a veil is only as large as it shows. Look with
+  `adb shell setprop debug.hwui.overdraw show` before adding a full-screen fill: empty parts of a page are blue.
+  Tried without a gain: the React Compiler, inline requires, rounding pictures instead of clipping cards.
 - Checked on the Android TV emulator at its real density with `tools/emu-tour` (`bun tools/emu-tour/tour.ts tv`).
 
 ## Native builds (W7.8)
