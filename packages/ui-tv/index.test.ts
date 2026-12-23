@@ -1,5 +1,19 @@
 import { expect, test } from "bun:test";
-import { genreCover, isBack, isOk, keyDir, mediaKey, move, pick, pickRow, type Rect, rowScroll } from "./index.ts";
+import {
+  focus,
+  genreCover,
+  isBack,
+  isOk,
+  keyDir,
+  lastIn,
+  mediaKey,
+  move,
+  pick,
+  pickRow,
+  type Rect,
+  reveal,
+  rowScroll,
+} from "./index.ts";
 
 const r = (left: number, top: number, width = 100, height = 100): Rect => ({ left, top, width, height });
 
@@ -169,6 +183,32 @@ test("Up and Down between rows of cards land on the card across, not the one rem
   expect(doc.activeElement).toBe(els[1] as El);
   move("down", root); // the row below last had its first card; the card across wins
   expect(doc.activeElement).toBe(els[3] as El);
+  delete (globalThis as { document?: unknown }).document;
+  delete (globalThis as { window?: unknown }).window;
+});
+
+test("reveal slides a row to an element past the screen's edge without focusing it", () => {
+  (globalThis as { window?: unknown }).window = { innerWidth: 1920 };
+  const style = { transform: "", transition: "" };
+  const box = () => r(0, 0, 1920, 60);
+  const track = { classList: { contains: () => true }, offsetWidth: 6000, offsetLeft: 96, style };
+  const row = {
+    firstElementChild: { ...track, getBoundingClientRect: () => r(96, 0, 6000, 60) },
+    scrollLeft: 0,
+    clientWidth: 1920,
+    getBoundingClientRect: box,
+  };
+  const { doc, els } = fakeDom([{ rect: r(3000, 0, 200, 60), group: row }]);
+  reveal(els[0] as unknown as HTMLElement);
+  expect(style.transform).toBe("translateX(-2140px)"); // its centre, 3100, on the screen's
+  expect(doc.activeElement).toBeNull();
+  // A row knows the element focused in it last, while it is still there.
+  const group = Object.assign(row, { contains: () => true }) as unknown as Element;
+  expect(lastIn(group)).toBeNull();
+  focus(els[0] as unknown as HTMLElement);
+  expect(lastIn(group)).toBe(els[0] as unknown as HTMLElement);
+  Object.assign(row, { contains: () => false });
+  expect(lastIn(group)).toBeNull();
   delete (globalThis as { document?: unknown }).document;
   delete (globalThis as { window?: unknown }).window;
 });

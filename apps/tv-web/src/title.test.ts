@@ -14,6 +14,7 @@ import {
   moreHint,
   playLang,
   progress,
+  rowStart,
   seasonTab,
   seriesKind,
   seriesLangRow,
@@ -132,6 +133,14 @@ test("progress and time left", () => {
   // T16: one wording and one rounding for the title page, Home and the resume sheet: over an hour reads in hours.
   expect(left(de, 0, 65 * 60000)).toBe(left(de, 0, 64.6 * 60000));
   expect(left(de, 0, 65 * 60000)).toContain("1 Std.");
+});
+
+test("the episode row opens on the card Back lands on, else on the next episode of its season", () => {
+  const n = nu(ep(4), 0, 1); // season 2
+  expect(rowStart("episode/it_9", n, 2)).toBe("episode/it_9");
+  expect(rowStart("play", n, 2)).toBe("episode/it_4");
+  expect(rowStart(undefined, n, 1)).toBeUndefined();
+  expect(rowStart(undefined, null, 2)).toBeUndefined();
 });
 
 test("the series button and the episode lines", () => {

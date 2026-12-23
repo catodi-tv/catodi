@@ -130,6 +130,16 @@ button.tvchip.on:focus {
 .tvmenu .langs > * + * {
   margin-left: 12px;
 }
+/* Six to eight languages: without the check discs, or search and the profile end up off screen. */
+.tvmenu .langs.many .mk {
+  display: none;
+}
+.tvmenu .langs.many button {
+  padding: 0 16px;
+}
+.tvmenu .langs.many > * + * {
+  margin-left: 8px;
+}
 .tvmenu .rule {
   flex: none;
   width: 2px;

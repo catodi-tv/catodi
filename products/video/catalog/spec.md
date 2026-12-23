@@ -141,7 +141,7 @@ the packages/lang text rule (text languages, original language, en).
 |---|---|
 | `GET /api/v1/titles` (`listTitles`) | Cards, filtered by `kind`, `lang` (chips; a title matches when it has any selected language or is language-unknown), `library`, `genre`; sorted by `added` (newest first), `name` (ICU collation of the text language, sort name first), `year` (newest first) or `rating` (IMDb, best first). Cursor pages, `limit` ≤ 200. |
 | `GET /api/v1/titles/{ti}` (`getTitle`) | The title with text resolved per field (packages/lang text rule), images (image rule), cast (top 20 by order), seasons. |
-| `GET /api/v1/titles/{ti}/seasons/{n}/items` (`listSeasonItems`) | Episodes by number, with TMDB episodes no file holds marked `available: false`. |
+| `GET /api/v1/titles/{ti}/seasons/{n}/items` (`listSeasonItems`) | Episodes by number, with TMDB episodes no file holds marked `available: false`, and `played`: the profile's play states, as in the title screen's `season.played`. Served by video.screens (it knows the profile), with an ETag. |
 | `GET /api/v1/items/{it}/copies` (`listCopies`) | Copies (edition × audio language) with their versions, best first per packages/lang copy rule. A version's `path` and `folder` are null and its streams carry no `sidecar` for a non-admin (C1-8: no file system details on a viewer's screen; the title screen too); playback reads the server's own copy. |
 | `GET /api/v1/versions/{mf}` (`getMediaVersion`) | One version with streams, if its item is visible; `path` and `folder` for admins only. |
 | `GET /api/v1/titles/{ti}/related` (`listRelatedTitles`) | "Mehr wie das" (above). |

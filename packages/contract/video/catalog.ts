@@ -100,6 +100,20 @@ export const Copy = z
   })
   .openapi("Copy");
 
+/** The active profile's play state per episode, on the title screen and with a whole season. */
+export const EpisodesPlayed = z
+  .array(
+    z.object({
+      itemId: cid("it"),
+      watched: z.boolean(),
+      positionMs: z.int().min(0),
+      durationMs: z.int().min(0).nullable(),
+    }),
+  )
+  .openapi({
+    description: "The profile's play state of those episodes it started or watched; the others are unplayed.",
+  });
+
 const ti = z.object({ ti: cid("ti") });
 
 export const listTitles = createRoute({
@@ -137,7 +151,7 @@ export const listSeasonItems = createRoute({
   tags,
   summary: "The episodes of one season, by number, with the ones TMDB knows but no file holds",
   request: { params: ti.extend({ n: z.coerce.number().int().min(0).max(9999) }) },
-  responses: { 200: json(z.object({ items: z.array(Item) }), "The episodes.") },
+  responses: { 200: json(z.object({ items: z.array(Item), played: EpisodesPlayed }), "The episodes.") },
 });
 
 export const listCopies = createRoute({

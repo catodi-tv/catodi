@@ -11056,6 +11056,14 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["Item"][];
+                        /** @description The profile's play state of those episodes it started or watched; the others are unplayed. */
+                        played: {
+                            durationMs: number | null;
+                            /** @example it_vqcpgmb1ewsq2bbd */
+                            itemId: string;
+                            positionMs: number;
+                            watched: boolean;
+                        }[];
                     };
                 };
             };

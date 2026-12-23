@@ -38,7 +38,8 @@ docs/specs/auth.md §10; code in `src/`.
 - **Menu** (`menu.tsx`, board TvHome): the cat and wordmark, Start · Filme · Serien · Meine Liste · Sammlungen
   (`tvtab`: selected cream with an amber underline, focused an amber pill, same padding in every state), then on
   Start and Browse the language toggles (the screen's chips, `?lang=` as before; `Toggle` chips, below) and a hairline, the search icon
-  and the profile avatar, always (one profile too). Fixed on the safe area's top line; on every screen but Start a
+  and the profile avatar, always (one profile too). With six to eight languages the toggles drop their check discs, so
+  search and the avatar stay on screen. Fixed on the safe area's top line; on every screen but Start a
   solid band to 140px lies behind it, and a focused element that would sit under it is scrolled below it. Start,
   Browse, My list, Collections, Person and Settings show it; title pages, search, a collection and the player do
   not. A tab replaces whatever is above Start, so Back from any tab lands on Start.
@@ -139,8 +140,11 @@ Reads only the screen routes (products/video/screens/spec.md), with the session 
   `movies/it/Rocky V (1990)/Rocky V.mkv`; admins only, C1-8); a fixed 200 px label column, 24 px of air above the hint; or a series'
   **Audio** row when it has two languages or one not every episode is in (`seriesLangRow`; every chip in the same
   form, "Italiano: 234 of 234 episodes", C1-12), whose pick plays the episodes in that language (`lang`: the player
-  starts the episode's copy in it as a pick), then its season chips and a row of 16:9 episode cards (progress on next-up, a missing one's picture
-  faded; past 60 episodes it says how many more), then the hint "▼ Besetzung, Teil der Sammlung „…“". One Down
+  starts the episode's copy in it as a pick), then its season tabs (one row that slides like a row of cards, cut at the screen's edges when more follow,
+  back on the season shown whenever focus leaves it) and a row of 16:9 episode cards (progress on next-up, a missing one's picture
+  faded; only the cards within eight of the focused one are mounted; past the screen's 60 episodes the rest is read
+  from `/api/v1/titles/{ti}/seasons/{n}/items` when focus nears the end, and until then it says how many more; it opens on the
+  next episode when that is in the season shown, without taking focus from Play, and Down from the tabs lands there or on the card left last, `rowStart`), then the hint "▼ Besetzung, Teil der Sammlung „…“". One Down
   press below: the second screen over the dimmed backdrop, the title line with "▲ Zurück zum Abspielen", the cast
   (round photo or initials) and the collection's box set (OK opens the collection), the TMDB and IMDb notices. The
   page scrolls so the screen with the focus fills the TV. Play is "Resume at …" with a progress bar when the movie's
@@ -152,8 +156,10 @@ Reads only the screen routes (products/video/screens/spec.md), with the session 
   that say how much the profile watched ("Staffel 2 · 3/10", "Staffel 1 ✓", `seasonTab`). A film's Audio chips are
   `Toggle`s, the one Play opens on (the screen's `defaults`, the remembered language first; `playLang`; a series' episode lines judge "only in" by it too). Language names come from `@catodi/lang/streams` `languageName`
   (Chromium 79 has no `Intl.DisplayNames`). With a resume point "Von vorn" joins Play. Down from the buttons lands on
-  the season shown, and from the first screen's last row on the second screen's first row. An episode without a
+  the languages, else the season shown, Down from the languages and Up from the episodes on the season shown, and from the first screen's last row on the second screen's first row. An episode without a
   still shows the quiet frame, its name once below.
+- **Long names**: a word longer than its line breaks (`overflow-wrap`), and every name has a line limit with an
+  ellipsis, so no text leaves its box or pushes a row off the screen.
 - **Chips** toggle in their order; the last one off turns all on again. The selection is sent as `?lang=` and kept
   until the app closes (the server does not store it).
 - **Cache** (`screens.ts`): the last body and ETag of up to 24 screen paths. A screen paints the kept body at once,
@@ -246,7 +252,8 @@ the control that opened it.
    track switch keeps the stream, an image one gets a new `url` from `POST …/tracks`), Report a problem, Next episode.
    No ±10 s buttons: the remote's left and right seek (owner, 6 Dec). The chapter buttons (with more than one chapter)
    carry their own chapter mark (a bookmark with an arrow, mirrored for back); the skip icon means only the next
-   episode. Quality shows the picture that plays now as a badge, 4K, FHD, HD or SD (`resolutionBadge` in
+   episode. When the buttons are wider than the screen (German, with an intro, chapters and a next episode) they slide
+   like a row of cards. Quality shows the picture that plays now as a badge, 4K, FHD, HD or SD (`resolutionBadge` in
    `@catodi/lang/streams`, from the session's picture size, so it follows a step-down), named in full for screen
    readers ("Quality: Full HD"). Its panel's rows name the classes the same way (owner, 7 Dec): "Auto (FHD)", the
    file's own as "Original (FHD)" only when it plays untouched, the steps 4K, FHD, HD, SD (`playerRes*`; a converted

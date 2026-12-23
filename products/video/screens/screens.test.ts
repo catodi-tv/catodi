@@ -1114,6 +1114,25 @@ test("the title screen carries each shown episode's play state in one query (wat
   expect(await playedOf(k.db.db, "pr_other", [e1.id, e2.id])).toEqual([]);
   expect((await played.title(grown, PR, GF)).season).toBeNull();
   expect(calls).toBe(1);
+  // The whole season (`listSeasonItems`) carries the same marks, in one query too, for the caller's profile only.
+  const served = new OpenAPIHono();
+  let who = PR;
+  mountScreens(served, {
+    screens: played,
+    who: async () => ({ viewer: grown, profileId: who }),
+    share,
+    imageFile: async () => null,
+  });
+  const path = `/api/v1/titles/${FRIENDS}/seasons/1/items`;
+  const res = await served.request(path);
+  const season = (await res.json()) as { items: { id: string }[]; played: unknown[] };
+  expect(season.items.map((i) => i.id)).toEqual(show.season?.items.map((i) => i.id) as string[]);
+  expect(season.played).toEqual(show.season?.played as unknown[]);
+  expect(calls).toBe(2);
+  const tag = res.headers.get("etag") ?? "";
+  expect((await served.request(path, { headers: { "if-none-match": tag } })).status).toBe(304);
+  who = "pr_other";
+  expect(await (await served.request(path)).json()).toMatchObject({ played: [] });
   await k.db.db.delete(playState);
 });
 

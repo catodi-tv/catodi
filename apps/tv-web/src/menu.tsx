@@ -86,7 +86,7 @@ export function Menu(props: {
       <span class="grow" />
       {chips &&
         chips.langs.length > 1 && [
-          <div key="langs" class="tvtabs langs" data-focus-group>
+          <div key="langs" class={chips.langs.length > 5 ? "tvtabs langs many" : "tvtabs langs"} data-focus-group>
             {chips.langs.map((l) => (
               <Toggle
                 key={l}

@@ -3918,103 +3918,6 @@
         ],
         "description": "video.ratings; null: none or under 10 votes."
       },
-      "Item": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^it_[0-9a-hjkmnp-tv-z]{16}$",
-            "example": "it_vqcpgmb1ewsq2bbd"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "movie",
-              "episode",
-              "extra"
-            ]
-          },
-          "titleId": {
-            "type": "string",
-            "pattern": "^ti_[0-9a-hjkmnp-tv-z]{16}$",
-            "example": "ti_vqcpgmb1ewsq2bbd"
-          },
-          "season": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "number": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "description": "Episode number within the season."
-          },
-          "name": {
-            "type": "string"
-          },
-          "overview": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "airDate": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date"
-          },
-          "runtimeMs": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "still": {
-            "$ref": "#/components/schemas/Image"
-          },
-          "langs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
-              "example": "de"
-            }
-          },
-          "joinedTo": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^it_[0-9a-hjkmnp-tv-z]{16}$",
-            "example": "it_vqcpgmb1ewsq2bbd",
-            "description": "Part of a multi-episode file: the episode whose versions also hold this one."
-          },
-          "available": {
-            "type": "boolean",
-            "description": "Has at least one file on disk."
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "titleId",
-          "season",
-          "number",
-          "name",
-          "overview",
-          "airDate",
-          "runtimeMs",
-          "still",
-          "langs",
-          "joinedTo",
-          "available"
-        ]
-      },
       "Copy": {
         "type": "object",
         "properties": {
@@ -4835,6 +4738,103 @@
           "positionMs",
           "durationMs",
           "at"
+        ]
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^it_[0-9a-hjkmnp-tv-z]{16}$",
+            "example": "it_vqcpgmb1ewsq2bbd"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "episode",
+              "extra"
+            ]
+          },
+          "titleId": {
+            "type": "string",
+            "pattern": "^ti_[0-9a-hjkmnp-tv-z]{16}$",
+            "example": "ti_vqcpgmb1ewsq2bbd"
+          },
+          "season": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Episode number within the season."
+          },
+          "name": {
+            "type": "string"
+          },
+          "overview": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "airDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "runtimeMs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "still": {
+            "$ref": "#/components/schemas/Image"
+          },
+          "langs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+              "example": "de"
+            }
+          },
+          "joinedTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^it_[0-9a-hjkmnp-tv-z]{16}$",
+            "example": "it_vqcpgmb1ewsq2bbd",
+            "description": "Part of a multi-episode file: the episode whose versions also hold this one."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Has at least one file on disk."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "titleId",
+          "season",
+          "number",
+          "name",
+          "overview",
+          "airDate",
+          "runtimeMs",
+          "still",
+          "langs",
+          "joinedTo",
+          "available"
         ]
       },
       "List": {
@@ -16036,63 +16036,6 @@
         }
       }
     },
-    "/api/v1/titles/{ti}/seasons/{n}/items": {
-      "get": {
-        "operationId": "listSeasonItems",
-        "tags": [
-          "titles"
-        ],
-        "summary": "The episodes of one season, by number, with the ones TMDB knows but no file holds",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^ti_[0-9a-hjkmnp-tv-z]{16}$",
-              "example": "ti_vqcpgmb1ewsq2bbd"
-            },
-            "required": true,
-            "name": "ti",
-            "in": "path"
-          },
-          {
-            "schema": {
-              "type": [
-                "integer",
-                "null"
-              ],
-              "minimum": 0,
-              "maximum": 9999
-            },
-            "required": false,
-            "name": "n",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The episodes.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Item"
-                      }
-                    }
-                  },
-                  "required": [
-                    "items"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/items/{it}/copies": {
       "get": {
         "operationId": "listCopies",
@@ -18267,6 +18210,98 @@
           },
           "304": {
             "description": "Not modified (If-None-Match matched the ETag)."
+          }
+        }
+      }
+    },
+    "/api/v1/titles/{ti}/seasons/{n}/items": {
+      "get": {
+        "operationId": "listSeasonItems",
+        "tags": [
+          "titles"
+        ],
+        "summary": "The episodes of one season, by number, with the ones TMDB knows but no file holds",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^ti_[0-9a-hjkmnp-tv-z]{16}$",
+              "example": "ti_vqcpgmb1ewsq2bbd"
+            },
+            "required": true,
+            "name": "ti",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 9999
+            },
+            "required": false,
+            "name": "n",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The episodes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Item"
+                      }
+                    },
+                    "played": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "itemId": {
+                            "type": "string",
+                            "pattern": "^it_[0-9a-hjkmnp-tv-z]{16}$",
+                            "example": "it_vqcpgmb1ewsq2bbd"
+                          },
+                          "watched": {
+                            "type": "boolean"
+                          },
+                          "positionMs": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "durationMs": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "itemId",
+                          "watched",
+                          "positionMs",
+                          "durationMs"
+                        ]
+                      },
+                      "description": "The profile's play state of those episodes it started or watched; the others are unplayed."
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "played"
+                  ]
+                }
+              }
+            }
           }
         }
       }

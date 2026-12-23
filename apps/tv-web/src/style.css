@@ -11,6 +11,8 @@ body {
   font-family: var(--font-sans);
   font-size: 26px;
   line-height: 36px;
+  /* A word longer than its line breaks instead of running out of its box. */
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 /* Never a scroll bar on a TV (TV rules); the page still scrolls with focus. It also took 15 px from Search's results. */
@@ -213,6 +215,17 @@ input:focus {
   padding: 72px var(--tv-safe-x);
   margin: -40px calc(-1 * var(--tv-safe-x));
 }
+/* The clip's extra room lies over the rows beside it: the Magic Remote's pointer goes through to them. */
+.cards,
+.tseasons,
+.controls {
+  pointer-events: none;
+}
+.cards > *,
+.tseasons > *,
+.controls > * {
+  pointer-events: auto;
+}
 /* What moves inside the row: ui-tv's focus() slides it to centre the focused card (a transform, retargeted when the
    remote's key repeat sends the next card before it arrived). */
 .track {
@@ -221,6 +234,10 @@ input:focus {
   flex: none;
   align-items: inherit;
   transition: transform 220ms ease-out;
+}
+/* The cards left out of a long row (titleview.tsx Episodes). */
+.track .spacer {
+  flex: none;
 }
 .grid {
   display: flex;
@@ -489,6 +506,12 @@ button.genre:focus {
   font-size: 36px;
   line-height: 44px;
   font-weight: 800;
+  /* Two lines at most, inside the tile. */
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .genre .gc {
   position: relative;
@@ -660,6 +683,11 @@ button.boxset:focus {
   font-size: 24px;
   line-height: 30px;
   font-weight: 700;
+  /* Two lines at most, so a long name never reaches the row below. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .boxset .why {
   font-size: 22px;

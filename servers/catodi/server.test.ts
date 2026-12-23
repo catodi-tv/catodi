@@ -213,6 +213,9 @@ test("tv-web's screens answer other origins and expose the ETag", async () => {
   expect(again.status).toBe(304);
   expect(again.headers.get("access-control-allow-origin")).toBe("*");
   expect(again.headers.get("access-control-expose-headers")).toBe("ETag");
+  // So does a whole season's list (here an unknown title: the refusal carries them as well).
+  const season = await app.request(`/api/v1/titles/ti_${"0".repeat(16)}/seasons/1/items`, { headers });
+  expect(season.headers.get("access-control-expose-headers")).toBe("ETag");
   // The empty search screen's one answer carries the chips too: the screen borrows nothing from Home.
   const empty = await app.request("/api/v1/search/suggestions", { headers });
   expect(empty.status).toBe(200);

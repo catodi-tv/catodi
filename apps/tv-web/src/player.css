@@ -330,9 +330,27 @@
   background: var(--glow);
   transform-origin: left;
 }
+/* A row that slides (style.css `.track`) when its buttons are wider than the screen: German names with the chapters, an
+   intro and a next episode. The padding is room for the ring and the bloom, given back by the margins. */
 .controls {
+  position: relative;
   display: flex;
   align-items: center;
+}
+.osd:not(.pload) .controls {
+  overflow: hidden;
+  padding: 48px var(--tv-safe-x);
+  margin: -48px calc(-1 * var(--tv-safe-x));
+}
+.controls .track {
+  min-width: 100%;
+}
+.player .clamp {
+  /* Two lines at most. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 /* 20px apart: a focused pill grows by 6% to each side (style.css), up to ~9px on the widest; 12px let it cover the
    next one on the C1 (C1-15). */
@@ -461,6 +479,10 @@
   display: flex;
   align-items: flex-start;
   margin: 24px 0;
+}
+.next-row > div:last-child,
+.osd header .grow {
+  min-width: 0;
 }
 .next-row img,
 .next-row .noart {
@@ -691,7 +713,7 @@
 /* TV-2: the season's episodes under the controls (Down), the one playing now marked; it rises in on transform and
    opacity only (principle 7). */
 .osd .prow {
-  margin-top: -48px;
+  margin-top: -96px; /* the controls' bottom margin collapses into it */
   margin-bottom: -40px;
   padding-bottom: 40px;
   animation: prow 180ms var(--ease);

@@ -65,6 +65,11 @@ button.railitem:focus {
 }
 .tvsettings .pr .tvtabs {
   flex: none;
+  flex-wrap: wrap;
+  max-width: 640px;
+}
+.tvsettings .pr .tvtabs button {
+  margin: 6px 0 6px 12px;
 }
 .tvsettings .note {
   margin: 20px 0 0;
@@ -75,7 +80,7 @@ button.railitem:focus {
 }
 .tvsettings .about {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 280px minmax(0, 1fr);
   grid-row-gap: 20px;
   margin: 0;
   font-size: 26px;
@@ -87,7 +92,6 @@ button.railitem:focus {
 .tvsettings .about dd {
   margin: 0;
   color: var(--cream);
-  overflow-wrap: anywhere;
 }
 .tvsettings .signout h2 {
   margin: 0 0 16px;

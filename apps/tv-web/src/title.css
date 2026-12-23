@@ -126,6 +126,11 @@
 }
 .title .request {
   margin: 0 0 16px;
+  /* Two lines at most: a declined request carries the admin's own words. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .title .actions {
   display: flex;
@@ -259,6 +264,18 @@
 }
 .tmore .thead h2 {
   margin: 0 24px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tmore .thead .meta {
+  flex: none;
+}
+.title .hint span {
+  margin-right: var(--tv-safe-x);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tmore .grow {
   flex: 1;
@@ -269,12 +286,11 @@
 }
 /* The film's languages (TvFilm) and the series' season tabs: the menu's tvtab, focusable, the one Play opens
    underlined; a missing language is quiet text in the request colour. */
-.tlangs,
-.tseasons {
+.tlangs {
   display: flex;
   flex-wrap: wrap;
 }
-.tseasons > * + * {
+.tseasons .track > * + * {
   margin-left: 16px;
 }
 .tlang {
@@ -290,8 +306,18 @@
 .tlang.ask {
   color: var(--requested);
 }
+/* The seasons are one row that slides (ui-tv slideRow) and is cut at the screen's edges, which says that more follow.
+   The padding is room for the bloom, given back by the margins (8px stay below). */
 .title .tseasons {
-  margin-bottom: 8px;
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  padding: 56px var(--tv-safe-x);
+  margin: -56px 0 -48px calc(-1 * var(--tv-safe-x));
+}
+/* Neighbouring negative margins collapse: this one gives back the tabs' padding too. */
+.title .tbottom .tseasons + .episodes {
+  margin-top: -104px;
 }
 /* An episode's name is one line with an ellipsis: a long one wrapped and pushed its card up (T13). */
 .title .episodes .card .name {

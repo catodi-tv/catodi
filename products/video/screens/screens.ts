@@ -1,7 +1,7 @@
 // video.screens (spec.md): home, browse and title, composed from the catalogue handle, the profile's watched titles
 // and the person's arrived requests, plus the mount that adds ETags and serves the signed image URLs. index.ts wires
 // it into the module.
-import { playback, screens as routes } from "@catodi/contract";
+import { catalog as catalogRoutes, playback, screens as routes } from "@catodi/contract";
 import { Problem } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
 import * as lang from "@catodi/lang";
@@ -220,7 +220,7 @@ export function titleDefaults(
 
 type EpisodePlayed = NonNullable<TitleScreen["season"]>["played"][number];
 
-/** One query for the episode rows of a title screen (at most SEASON_ITEMS ids). */
+/** One query for a title screen's episode row or a whole season. */
 export async function playedOf(d: Db["db"], profileId: string, itemIds: string[]): Promise<EpisodePlayed[]> {
   if (!itemIds.length) return [];
   return d
@@ -717,6 +717,21 @@ export function createScreens(deps: ScreenDeps) {
 
     removeHistory: (profileId: string, itemId: string) => deps.history?.remove(profileId, itemId) ?? Promise.resolve(),
 
+    /** A whole season with the profile's play states (`listSeasonItems`; here because the catalogue has no profile). */
+    async season(v: Viewer, profileId: string, titleId: string, number: number) {
+      const items = await catalog.seasonItems(v, titleId, number);
+      return {
+        items,
+        played:
+          items.length && deps.played
+            ? await deps.played(
+                profileId,
+                items.map((i) => i.id),
+              )
+            : [],
+      };
+    },
+
     async title(v: Viewer, profileId: string, id: string, asked?: number): Promise<TitleScreen> {
       const t = await catalog.title(v, id);
       if (!t) throw new Problem(catalogErrors.notFound);
@@ -803,6 +818,7 @@ export function mountScreens(
   const { screens, share } = deps;
   const who = (c: { req: { raw: Request } }) => deps.who(c.req.raw);
   app.use("/api/v1/screens/*", etag());
+  app.use("/api/v1/titles/:ti/seasons/:n/items", etag()); // read again on every visit to a long season
   app.openapi(routes.home, async (c) => {
     const w = await who(c);
     return c.json(await screens.home(w.viewer, w.profileId, c.req.valid("query").lang), 200);
@@ -834,6 +850,11 @@ export function mountScreens(
       await screens.title(w.viewer, w.profileId, c.req.valid("param").ti, c.req.valid("query").season),
       200,
     );
+  });
+  app.openapi(catalogRoutes.listSeasonItems, async (c) => {
+    const w = await who(c);
+    const { ti, n } = c.req.valid("param");
+    return c.json(await screens.season(w.viewer, w.profileId, ti, n), 200);
   });
   const player = deps.player;
   if (player)

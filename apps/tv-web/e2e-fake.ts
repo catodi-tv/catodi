@@ -9,7 +9,7 @@ import type { S } from "./src/api.ts";
 
 const dir = import.meta.dir;
 
-// --- the fake library: 12 rows of 20, 150 movies over three browse pages, a series with two seasons -----------
+// --- the fake library: 12 rows of 20, 150 movies over three browse pages, a series with twenty seasons -----------
 // Card 4 carries a long German name (three lines at 72 px) and overview: the TV stage wraps it above the rows.
 export const LONG = 4;
 export const id = (n: number) => `ti_${String(n).padStart(26, "0")}`;
@@ -37,7 +37,7 @@ const EPS: Record<number, S["Episodes"]> = {
 const chips: S["Chips"] = { langs: ["de", "it", "en"], selected: ["de", "it", "en"] };
 export const home: S["HomeScreen"] = {
   chips,
-  rows: ["arrivals", "recent", "because", "collections", "genres"],
+  rows: ["arrivals", "recent", "because", "collections", "genres", "top"],
   because: null,
   hero: [1, 2, 3, LONG].map((n) => ({
     ...card(n),
@@ -141,7 +141,7 @@ const titleScreen = (ti: string, season: number | null): S["TitleScreen"] => {
       : [{ id: "cp_m1", itemId: "it_m1", edition: null, audioLanguage: "de", subtitleLanguages: ["en"], versions: [] }],
     collection: null,
     seasons: series
-      ? [1, 2].map((s) => ({
+      ? Array.from({ length: 20 }, (_, i) => i + 1).map((s) => ({
           id: `se_${s}`,
           number: s,
           name: `Season ${s}`,
@@ -562,6 +562,8 @@ export const server = Bun.serve({
       const it = p.slice(23);
       // Season 2's episodes 2 to 8 play (the 30 s stream) and have a next one, for the still-watching run (W14.3).
       if (/^it_s2e[2-8]$/.test(it)) return screen(req, episodeScreen(Number(it.slice(6))));
+      // Back from the player goes to this item's title page (`playerBack`): the series on season 2.
+      if (it === "it_up21") return screen(req, { ...playerScreen, item: upItem(21, "episode"), resume: null });
       // Any other item (the series' episodes) is one whose start fails: the error screen.
       return screen(
         req,

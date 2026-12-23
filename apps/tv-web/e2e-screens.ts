@@ -218,11 +218,20 @@ async function main() {
   // Next-up: episode 4 of season 2, started (W6.2: the one play button continues it).
   await until("focus on Continue", `document.activeElement.textContent === "Continue S2 · E4"`);
   await shot("2-title");
+  await press("ArrowDown", "lang/de");
   await press("ArrowDown", "season/1");
   await press("ArrowRight", "season/2");
   await ab("press", "Enter");
   await until("season 2's episodes", `document.querySelector(".episodes .name").textContent.includes("season 2")`);
   await press("ArrowDown", "episode/it_s2e1");
+  // Walked to the last tab and left without OK: the row slides back to the season shown.
+  await press("ArrowUp", "season/2");
+  for (let s = 3; s <= 20; s++) await press("ArrowRight", `season/${s}`);
+  await press("ArrowDown", "episode/it_s2e1");
+  await until(
+    "the shown season's tab back on screen",
+    `document.querySelector(".tseasons [aria-pressed=true]").getBoundingClientRect().left >= 0`,
+  );
   await ab("press", "Escape");
   await until(
     "home with focus on the series card",
@@ -532,10 +541,11 @@ async function player() {
   await until("the stream reopened at 720p", `document.querySelector(".player video").src.indexOf("cap=720") > 0`);
   if ((seen.tracks[seen.tracks.length - 1] as { maxHeight?: number }).maxHeight !== 720)
     throw new Error("the cap was not sent");
-  await until("the scrubber focused again", `document.activeElement.getAttribute("data-key") === "scrub"`);
+  // The closed panel gives focus back to its button (TV-N17), and the new stream plays.
+  await until("the Quality button focused again", `document.activeElement.getAttribute("data-key") === "quality"`);
   await until("back at the position", `Math.abs(document.querySelector(".player video").currentTime - ${t0}) < 2.5`);
   await ab("eval", `document.querySelector(".player video").currentTime = 3`); // the 30 s film must not end under the rest
-  await ab("press", "Enter"); // plays again
+  await press("ArrowUp", "scrub");
   await ab("press", "ArrowUp");
   await until("the picture back", `!document.querySelector(".osd")`);
   // TvSeekHint: Left on the hidden bar jumps 10 s at once and says so; the last picture stays (no "Loading…").
@@ -577,7 +587,7 @@ async function player() {
   await ab("press", "Enter");
   await until(
     "the subtitle showing",
-    `(function(v){return v.textTracks.length === 1 && v.textTracks[0].mode === "showing"})(document.querySelector(".player video"))`,
+    `(document.querySelector(".player .cues") || {textContent: ""}).textContent.includes("A long subtitle line")`,
   );
   // T8: while the bar is up the cue box is lifted above it (play.ts `subLift`, a transform through --sub-lift).
   await until(
@@ -696,6 +706,7 @@ async function player() {
   await ab("press", "Enter");
   await until("the title screen", `!!document.querySelector(".title h1")`);
   await Bun.sleep(800);
+  await press("ArrowDown", "lang/de");
   await press("ArrowDown", "season/1");
   await press("ArrowRight", "season/2");
   await ab("press", "Enter");

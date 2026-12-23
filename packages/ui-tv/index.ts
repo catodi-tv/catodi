@@ -135,6 +135,19 @@ export function focus(el: HTMLElement) {
   if (track) slideRow(group, track, el, !!from && groupOf(from) === group);
 }
 
+/** Brings `el` into view in its row of cards while focus is elsewhere (the season shown, the next episode). */
+export function reveal(el: HTMLElement) {
+  const group = groupOf(el) as HTMLElement | null;
+  const track = group && trackOf(group);
+  if (group && track) slideRow(group, track, el, false);
+}
+
+/** The element of `group` that had focus last and is still there. */
+export const lastIn = (group: Element) => {
+  const el = remembered.get(group);
+  return el && group.contains(el) ? el : null;
+};
+
 /** A row of cards' track: the group's first child when it is a `.track`. */
 const trackOf = (group: Element) => {
   const first = group.firstElementChild as HTMLElement | null;

@@ -20,6 +20,8 @@ test("flags flex gap, aspect-ratio, :is(), single-axis transforms; grid gap is f
     ".t: scale property",
   ]);
   expect(c79Problems(".i{inset:0}")).toEqual([".i: inset"]);
+  expect(c79Problems(".w{overflow-wrap:anywhere}")).toEqual([".w: overflow-wrap: anywhere"]);
+  expect(c79Problems(".w{overflow-wrap:break-word}")).toEqual([]);
 });
 
 test("flags :focus-visible, color-mix() and backdrop-filter (no blur on TV)", () => {

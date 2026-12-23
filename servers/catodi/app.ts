@@ -94,6 +94,9 @@ const TV_ROUTES = [
   "/api/v1/remote/*",
 ];
 
+/** What tv-web revalidates: the screens, and a long season's episodes past the title screen's first ones. */
+const TV_ETAG_ROUTES = ["/api/v1/screens/*", "/api/v1/titles/*/seasons/*/items"];
+
 const systemModule = defineModule<App>({
   id: "catodi.system",
   needs: ["core.settings"],
@@ -198,14 +201,15 @@ export async function buildApp(opts: { env: Record<string, string | undefined>; 
   for (const path of [system.health.path, system.hello.path, system.version.path, ...TV_ROUTES])
     app.use(path, cors({ maxAge: 7200 }));
   // tv-web's screens: it keeps the last body per screen and revalidates with If-None-Match, so it must read the ETag.
-  app.use("/api/v1/screens/*", cors({ exposeHeaders: ["ETag"], maxAge: 7200 }), async (c, next) => {
-    await next();
-    // The screens' etag middleware answers a match with a fresh 304 that drops cors' headers; put them back.
-    if (c.res.status === 304) {
-      c.res.headers.set("access-control-allow-origin", "*");
-      c.res.headers.set("access-control-expose-headers", "ETag");
-    }
-  });
+  for (const path of TV_ETAG_ROUTES)
+    app.use(path, cors({ exposeHeaders: ["ETag"], maxAge: 7200 }), async (c, next) => {
+      await next();
+      // The etag middleware answers a match with a fresh 304 that drops cors' headers; put them back.
+      if (c.res.status === 304) {
+        c.res.headers.set("access-control-allow-origin", "*");
+        c.res.headers.set("access-control-expose-headers", "ETag");
+      }
+    });
   // Hono's body validator throws a 400 HTTPException for a body that is not JSON: invalid input, not a server error.
   app.onError((err) =>
     problemResponse(

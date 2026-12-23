@@ -49,6 +49,9 @@
   object-fit: cover;
   background: var(--ink-300);
 }
+.phead > :not(.pposter):not(.avatar):not(button) {
+  min-width: 0;
+}
 .phead .ptitle {
   font-size: 36px;
   line-height: 44px;

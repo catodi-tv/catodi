@@ -2,7 +2,7 @@
 // paint of every client. At most 30 KB gzipped each; composed only from the other modules' handles.
 import { createRoute, z } from "@hono/zod-openapi";
 import { body, cid, json, lang, noContent, time } from "../core/common.ts";
-import { Copy, Item, SeasonSummary, Title } from "./catalog.ts";
+import { Copy, EpisodesPlayed, Item, SeasonSummary, Title } from "./catalog.ts";
 import { Card, Image, langList, sortTitles, TitleKind } from "./common.ts";
 import { NextUp, PlayState } from "./playback.ts";
 
@@ -211,18 +211,7 @@ export const TitleScreen = z
           .int()
           .openapi({ description: "Episodes in the season; above items' length, listSeasonItems has all." }),
         items: z.array(Item).openapi({ description: "The first 60 episodes, overviews cut to 200 characters." }),
-        played: z
-          .array(
-            z.object({
-              itemId: cid("it"),
-              watched: z.boolean(),
-              positionMs: z.int().min(0),
-              durationMs: z.int().min(0).nullable(),
-            }),
-          )
-          .openapi({
-            description: "The profile's play state of those episodes it started or watched; the others are unplayed.",
-          }),
+        played: EpisodesPlayed,
       })
       .nullable()
       .openapi({ description: "Series: the asked season, else the first regular one." }),

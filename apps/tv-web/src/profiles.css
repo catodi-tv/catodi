@@ -79,7 +79,12 @@ button.face:focus {
   font-size: 26px;
   line-height: 32px;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  width: 100%;
+  /* Two lines at most. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .face .meta {
   font-size: 22px;
@@ -135,6 +140,7 @@ button.remember {
   line-height: 52px;
 }
 .pinpad h1 {
+  max-width: 1500px;
   margin: 28px 0 24px;
 }
 .pinpad .dots {

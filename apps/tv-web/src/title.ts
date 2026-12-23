@@ -163,8 +163,16 @@ export function seriesPlay(t: T, next: S["NextUp"] | null, episodes: S["Item"][]
   return first ? { it: first.id, label: t("titleStartEpisode", { code: code(t, first) }) } : null;
 }
 
-/** One episode's play state on the title screen (`season.played`); absent: unplayed. */
+/** One episode's play state (`season.played`, a whole season's `played`); absent: unplayed. */
 export type Played = { watched: boolean; positionMs: number; durationMs: number | null };
+
+/** The `data-key` a season's episode row opens on: the card Back lands on, else the next episode when it is in it. */
+export const rowStart = (landKey: string | undefined, next: S["NextUp"] | null, season: number) =>
+  landKey && landKey.indexOf("episode/") === 0
+    ? landKey
+    : next && next.item.season === season
+      ? `episode/${next.item.id}`
+      : undefined;
 
 /** The resume point an episode card shows and starts from: next-up's, else its own unfinished one; null: none. */
 export function episodeAt(

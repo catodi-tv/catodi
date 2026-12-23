@@ -90,6 +90,9 @@ export const browsePath = (p: { kind: S["TitleKind"]; lang?: string; genre?: str
 export const trendingPath = "/api/v1/screens/new?tab=trending";
 export const titlePath = (ti: string, season?: number) => `/api/v1/screens/title/${ti}${query({ season })}`;
 
+/** Every episode of a season: the title screen carries only the first ones of a long season. */
+export const episodesPath = (ti: string, season: number) => `/api/v1/titles/${ti}/seasons/${season}/items`;
+
 // My list and collections (W4.9) are plain list routes, read through the same cache.
 export const listsPath = "/api/v1/me/lists";
 export const entriesPath = (ls: string) => `/api/v1/me/lists/${ls}/entries?limit=200`;

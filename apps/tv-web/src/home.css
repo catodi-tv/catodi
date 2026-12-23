@@ -330,8 +330,13 @@
 }
 /* The arrivals panel fills its row. */
 .tvhome .arrivals {
+  box-sizing: border-box;
+  max-width: 1728px;
   flex: 1 1 auto;
   flex-wrap: wrap;
+}
+.arrivals .text {
+  min-width: 0;
 }
 .arrivals .name {
   display: block;
@@ -342,12 +347,22 @@
 }
 .arrivals .meta {
   display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* The arrived titles as buttons on their own line under the words. */
 .arrivals .picks {
   flex-basis: 100%;
   display: flex;
   margin-top: 24px;
+}
+/* Three fit the panel, and a longer focused one would grow over its neighbour, which Right then skips. */
+.arrivals .picks button {
+  max-width: 500px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .gpanel .over,
 .gpanel .gn {
@@ -372,7 +387,8 @@
 }
 /* One line of name and one of facts under a card; the stage above shows the full name. */
 .tvhome .card .name,
-.tvhome .card .meta {
+.tvhome .card .meta,
+.tvhome .boxset .name {
   display: block; /* not -webkit-box: its line clamp cuts a long name mid-letter instead of an ellipsis (T11) */
   white-space: nowrap;
   overflow: hidden;
@@ -387,5 +403,9 @@
 .tvhome .gpanel .gn {
   font-size: 56px;
   line-height: 60px;
-  word-break: break-word;
+  /* Three lines fit the row's height; the stage shows the full name. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }

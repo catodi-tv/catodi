@@ -318,10 +318,6 @@ export const catalogModule = defineModule<OpenAPIHono, Catalog>({
     app.openapi(routes.getTitle, async (c) =>
       c.json(found(await started().title(await viewer(c), c.req.valid("param").ti)), 200),
     );
-    app.openapi(routes.listSeasonItems, async (c) => {
-      const { ti, n } = c.req.valid("param");
-      return c.json({ items: await started().seasonItems(await viewer(c), ti, n) }, 200);
-    });
     app.openapi(routes.listCopies, async (c) => {
       const v = await viewer(c);
       const items = await started().copies(v, c.req.valid("param").it);

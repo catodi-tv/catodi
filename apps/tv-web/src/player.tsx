@@ -87,9 +87,9 @@ import {
 import { browserProbe, deviceProfile } from "./profile.ts";
 import { offsets, QualityButton, quality } from "./quality.tsx";
 import { REMOTE_EVENT, report as reportState, steered, type TvCommand } from "./remote.ts";
-import { art, type Screens, titlePath } from "./screens.ts";
-import { left, type Played, playLang } from "./title.ts";
-import { EpisodeCard } from "./titleview.tsx";
+import { art, episodesPath, type Screens, titlePath } from "./screens.ts";
+import { left, playLang } from "./title.ts";
+import { Episodes } from "./titleview.tsx";
 import "./player.css";
 
 type T = (key: Key, vars?: Record<string, string | number>) => string;
@@ -668,7 +668,14 @@ export function Player(props: {
         const sn = body.item.season;
         if (body.item.kind === "episode" && sn !== null)
           props.screens.load<S["TitleScreen"]>(titlePath(body.item.titleId, sn)).then(
-            (ts) => !l.gone && setEps(ts.body),
+            (ts) => {
+              const show = () => !l.gone && setEps(ts.body);
+              const season = ts.body.season;
+              // The row opens on the episode playing: one past the screen's first episodes needs the whole season.
+              if (season && season.total > season.items.length && !season.items.some((x) => x.id === body.item.id))
+                props.screens.load(episodesPath(body.item.titleId, sn)).then(show, show);
+              else show();
+            },
             () => undefined,
           );
       },
@@ -1561,8 +1568,6 @@ export function Player(props: {
       {t(skipKey[marker.kind])}
     </button>
   );
-  const seasonPlayed: Record<string, Played> = {};
-  if (eps && eps.season) for (const x of eps.season.played) seasonPlayed[x.itemId] = x;
   const wall = (ms = 0) => new Date(Date.now() + ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
   return (
@@ -1808,8 +1813,8 @@ export function Player(props: {
         <div class={osd === "peek" && !menu ? "osd peek" : "osd"} onMouseDown={(e) => e.preventDefault()}>
           <header>
             <div class="grow">
-              <p class="tv-title">{title}</p>
-              <p class="tv-caption sand">
+              <p class="tv-title clamp">{title}</p>
+              <p class="tv-caption sand clamp">
                 {playerCaption(t, item, session)}
                 {chapter && chapter.title ? ` · ${chapter.title}` : ""}
               </p>
@@ -1890,76 +1895,74 @@ export function Player(props: {
                 />
               </div>
               <div class="controls" data-focus-group>
-                {skipButton}
-                <button
-                  type="button"
-                  class="round"
-                  data-focusable
-                  aria-label={t(now.paused ? "tvPlay" : "tvPause")}
-                  onClick={toggle}
-                >
-                  <Icon name={now.paused ? "play" : "pause"} />
-                </button>
-                {chapters.length > 1 && (
-                  <button type="button" data-focusable onClick={() => stepChapter(-1)}>
-                    <span class="flip">
+                <div class="track">
+                  {skipButton}
+                  <button
+                    type="button"
+                    class="round"
+                    data-focusable
+                    aria-label={t(now.paused ? "tvPlay" : "tvPause")}
+                    onClick={toggle}
+                  >
+                    <Icon name={now.paused ? "play" : "pause"} />
+                  </button>
+                  {chapters.length > 1 && (
+                    <button type="button" data-focusable onClick={() => stepChapter(-1)}>
+                      <span class="flip">
+                        <Icon name="chapter" />
+                      </span>
+                      {t("tvChapterPrev")}
+                    </button>
+                  )}
+                  {chapters.length > 1 && (
+                    <button type="button" data-focusable onClick={() => stepChapter(1)}>
                       <Icon name="chapter" />
-                    </span>
-                    {t("tvChapterPrev")}
+                      {t("tvChapterNext")}
+                    </button>
+                  )}
+                  <button type="button" data-focusable data-key="audio" onClick={() => setMenu("audio")}>
+                    <Icon name="sound" />
+                    {t("tvAudio")}
                   </button>
-                )}
-                {chapters.length > 1 && (
-                  <button type="button" data-focusable onClick={() => stepChapter(1)}>
-                    <Icon name="chapter" />
-                    {t("tvChapterNext")}
+                  <button type="button" data-focusable data-key="subtitles" onClick={() => setMenu("subtitles")}>
+                    <Icon name="sub" />
+                    {t("tvSubtitles")}
                   </button>
-                )}
-                <button type="button" data-focusable data-key="audio" onClick={() => setMenu("audio")}>
-                  <Icon name="sound" />
-                  {t("tvAudio")}
-                </button>
-                <button type="button" data-focusable data-key="subtitles" onClick={() => setMenu("subtitles")}>
-                  <Icon name="sub" />
-                  {t("tvSubtitles")}
-                </button>
-                <button
-                  type="button"
-                  data-focusable
-                  data-key="quality"
-                  aria-label={t("playerQualityIs", {
-                    quality: badge ? t(`playerResName${badge}`) : t("playerQualityAuto"),
-                  })}
-                  onClick={() => setMenu("quality")}
-                >
-                  <span class="res">{badge ? t(`playerRes${badge}`) : t("playerQualityAuto")}</span>
-                </button>
-                {up && (
-                  <button type="button" data-focusable onClick={() => followOn(up)}>
-                    <Icon name="skip" />
-                    {t(up.item.kind === "episode" ? "tvNextEpisode" : "playerUpNext")}
+                  <button
+                    type="button"
+                    data-focusable
+                    data-key="quality"
+                    aria-label={t("playerQualityIs", {
+                      quality: badge ? t(`playerResName${badge}`) : t("playerQualityAuto"),
+                    })}
+                    onClick={() => setMenu("quality")}
+                  >
+                    <span class="res">{badge ? t(`playerRes${badge}`) : t("playerQualityAuto")}</span>
                   </button>
-                )}
-                <span class="grow" />
-                {reportButton}
+                  {up && (
+                    <button type="button" data-focusable onClick={() => followOn(up)}>
+                      <Icon name="skip" />
+                      {t(up.item.kind === "episode" ? "tvNextEpisode" : "playerUpNext")}
+                    </button>
+                  )}
+                  <span class="grow" />
+                  {reportButton}
+                </div>
               </div>
               {row && eps && eps.season && (
-                <section class="cards episodes prow" data-focus-group aria-label={t("playerEpisodes")}>
-                  <div class="track">
-                    {eps.season.items.map((it) => (
-                      <EpisodeCard
-                        key={it.id}
-                        t={t}
-                        base={base}
-                        it={it}
-                        next={eps.nextUp}
-                        lang={playLang(eps)}
-                        played={seasonPlayed[it.id]}
-                        current={it.id === props.itemId}
-                        onPlay={() => (it.id === props.itemId ? setRow(false) : props.next(it.id, []))}
-                      />
-                    ))}
-                  </div>
-                </section>
+                <Episodes
+                  t={t}
+                  base={base}
+                  screens={props.screens}
+                  screen={eps}
+                  season={eps.season}
+                  lang={playLang(eps)}
+                  start={`episode/${props.itemId}`}
+                  current={props.itemId}
+                  class="prow"
+                  label={t("playerEpisodes")}
+                  onPlay={(it) => (it.id === props.itemId ? setRow(false) : props.next(it.id, []))}
+                />
               )}
             </div>
           )}
@@ -2185,7 +2188,7 @@ function NextCard(p: {
             {next.season !== null && next.number !== null && (
               <p class="tv-caption glow">{t("playerEpisodeShort", { season: next.season, n: next.number })}</p>
             )}
-            <p class="tv-title">{next.name}</p>
+            <p class="tv-title clamp">{next.name}</p>
             {next.runtimeMs ? (
               <p class="tv-caption sand">
                 {t("tvMinutes", { n: Math.round(next.runtimeMs / 60000) })}

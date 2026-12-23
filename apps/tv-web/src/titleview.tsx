@@ -8,16 +8,17 @@
 // "Mehr wie das" and the collection's box set over the dimmed backdrop, "▲ Zurück zum Abspielen" at the top.
 // ES2019 only.
 import type { Key } from "@catodi/i18n";
-import { focus, keyDir, rectOf, toPage, toWindow } from "@catodi/ui-tv";
-import { useEffect, useState } from "preact/hooks";
+import { focus, keyDir, lastIn, rectOf, reveal, toPage, toWindow } from "@catodi/ui-tv";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { call, type S } from "./api.ts";
+import { gridWindow, recentre } from "./grid.ts";
 import { Icon } from "./icons.tsx";
 import { Card, type Ctx, Failed, Landing, Skeleton, useScreen, type View } from "./library.tsx";
 import { Toggle } from "./menu.tsx";
 import { clock } from "./play.ts";
 import { QualityButton } from "./quality.tsx";
 import { requestLine, requestsPath, subjectOf } from "./requests.ts";
-import { art, titlePath, watchlistPath } from "./screens.ts";
+import { art, episodesPath, type Screens, titlePath, watchlistPath } from "./screens.ts";
 import "./title.css";
 import {
   boxLines,
@@ -33,6 +34,7 @@ import {
   type Played,
   playLang,
   progress,
+  rowStart,
   seasonTab,
   seriesKind,
   seriesLangRow,
@@ -74,24 +76,29 @@ const showScreen = (e: FocusEvent) => {
 };
 
 /**
- * Down where spatial focus would guess wrong, now that the poster moves the buttons right: from the buttons to the
- * season shown (not the tab that happens to sit under the button), and from the first screen's last row to the second
- * screen's first row (not a card of a lower row; it skipped the cast).
+ * Up and Down where spatial focus would guess wrong, now that the poster moves the buttons right: from the buttons, the
+ * languages' last line and the episodes to the season shown (not the tab that happens to sit nearest), and from the
+ * first screen's last row to the second screen's first row (not a card of a lower row; it skipped the cast). Down from
+ * the seasons lands on the episode the row opens on, or on the one left there.
  */
-const downKey = (e: KeyboardEvent) => {
-  if (keyDir(e.keyCode) !== "down") return;
+const rowKey = (e: KeyboardEvent) => {
+  const dir = keyDir(e.keyCode);
   const at = document.activeElement as HTMLElement;
   const page = e.currentTarget as HTMLElement;
+  const shown = ".tseasons [aria-pressed=true]";
   let to: HTMLElement | null = null;
-  if (at.closest(".title .actions"))
-    to = page.querySelector(".tseasons [aria-pressed=true], .tlangs [aria-pressed=true]");
-  else if (at.closest(".title")) {
+  if (dir === "up" && at.closest(".episodes")) to = page.querySelector(shown);
+  else if (dir === "down" && at.closest(".tseasons")) {
+    const row = page.querySelector(".episodes");
+    to = row && (lastIn(row) || row.querySelector("[data-opens]"));
+  } else if (dir === "down" && at.closest(".title .actions"))
+    to = page.querySelector(`${shown}, .tlangs [aria-pressed=true]`);
+  else if (dir === "down" && at.closest(".title")) {
     const from = rectOf(at);
-    const below = [].some.call(
-      page.querySelectorAll(".title [data-focusable]"),
-      (el: HTMLElement) => rectOf(el).top >= from.bottom - 1,
-    );
-    if (!below) to = page.querySelector(".tmore [data-focusable]");
+    const below = (all: string) =>
+      [].some.call(page.querySelectorAll(all), (el: HTMLElement) => rectOf(el).top >= from.bottom - 1);
+    if (at.closest(".tlangs") && !below(".tlangs [data-focusable]")) to = page.querySelector(shown);
+    if (!to && !below(".title [data-focusable]")) to = page.querySelector(".tmore [data-focusable]");
   }
   if (!to) return;
   e.preventDefault();
@@ -164,8 +171,6 @@ export function Title(props: {
   if (!screen) return <Skeleton t={t} kind="page" />;
   const { title, season, collection } = screen;
   const episodes = season ? season.items : [];
-  const played: Record<string, Played> = {};
-  if (season) for (const x of season.played) played[x.itemId] = x;
   // The screen carries the resume point and the next episode: the play button and the bar paint with the page.
   const state = first ? screen.playState : null;
   const next = screen.nextUp;
@@ -198,8 +203,8 @@ export function Title(props: {
     .filter(Boolean)
     .join(" · ");
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the remote's Down between the page's rows, not a control
-    <div class="tpage" onKeyDown={downKey}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: the remote's Up and Down between the page's rows, not a control
+    <div class="tpage" onKeyDown={rowKey}>
       <div class={kind === "series" ? "title series" : backdrop ? "title" : "title quiet"} onFocusIn={showScreen}>
         <Landing ready landKey={props.landKey} />
         {backdrop && <img class="backdrop" src={backdrop} alt="" />}
@@ -366,51 +371,31 @@ export function Title(props: {
             </div>
           )}
           {screen.seasons.length > 0 && (
-            <div class="tseasons" data-focus-group>
-              {screen.seasons.map((se) => {
-                const on = !!season && season.number === se.number;
-                return (
-                  <button
-                    type="button"
-                    key={se.id}
-                    data-focusable
-                    data-key={`season/${se.number}`}
-                    data-primary={(on && !ep) || undefined}
-                    aria-pressed={on}
-                    class={on ? "tvtab on" : "tvtab"}
-                    onClick={() => props.season(se.number)}
-                  >
-                    {seasonTab(t, se)}
-                  </button>
-                );
-              })}
-            </div>
+            <Seasons
+              t={t}
+              seasons={screen.seasons}
+              shown={season ? season.number : null}
+              primary={!ep}
+              pick={props.season}
+            />
           )}
           {season && (
-            <div class="cards episodes" data-focus-group>
-              <div class="track">
-                {episodes.map((it) => (
-                  <EpisodeCard
-                    key={it.id}
-                    t={t}
-                    base={ctx.base}
-                    it={it}
-                    next={next}
-                    lang={lang}
-                    played={played[it.id]}
-                    onPlay={() => ctx.open({ at: "player", it: it.id, ...epLang })}
-                  />
-                ))}
-                {season.total > season.items.length && (
-                  <p class="more">{t("tvMoreEpisodes", { n: season.total - season.items.length })}</p>
-                )}
-              </div>
-            </div>
+            <Episodes
+              key={`${title.id}/${season.number}`}
+              t={t}
+              base={ctx.base}
+              screens={ctx.screens}
+              screen={screen}
+              season={season}
+              lang={lang}
+              start={rowStart(props.landKey, next, season.number)}
+              onPlay={(it) => ctx.open({ at: "player", it: it.id, ...epLang })}
+            />
           )}
           {hint && (
             <p class="hint">
               <Icon name="down" />
-              {hint}
+              <span>{hint}</span>
             </p>
           )}
         </section>
@@ -474,6 +459,154 @@ export function Title(props: {
         </div>
       )}
     </div>
+  );
+}
+
+/** The season tabs: one row that slides like a row of cards, on the season shown while focus is elsewhere. */
+function Seasons(p: {
+  t: Ctx["t"];
+  seasons: S["TitleScreen"]["seasons"];
+  shown: number | null;
+  /** Nothing plays: the page lands on the season shown. */
+  primary: boolean;
+  pick: (n: number) => void;
+}) {
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = row.current as HTMLElement;
+    const on = el.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (on && !el.contains(document.activeElement)) reveal(on);
+  }, [p.shown, p.seasons.length]);
+  return (
+    <div
+      class="tseasons"
+      data-focus-group
+      ref={row}
+      onFocusOut={(e) => {
+        // Focus walked along the tabs and left without a pick: the row shows the season on the page again.
+        const el = e.currentTarget;
+        const on = el.querySelector<HTMLElement>("[aria-pressed=true]");
+        if (on && e.relatedTarget && !el.contains(e.relatedTarget as Node)) reveal(on);
+      }}
+    >
+      <div class="track">
+        {p.seasons.map((se) => {
+          const on = p.shown === se.number;
+          return (
+            <button
+              type="button"
+              key={se.id}
+              data-focusable
+              data-key={`season/${se.number}`}
+              data-primary={(on && p.primary) || undefined}
+              aria-pressed={on}
+              class={on ? "tvtab on" : "tvtab"}
+              onClick={() => p.pick(se.number)}
+            >
+              {seasonTab(p.t, se)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Episode cards mounted on each side of the focused one: four show at a time, the rest is for a held key. */
+const CARDS_AROUND = 8;
+/** The rest of a long season is asked for when focus is this close to the end of what is here. */
+const REST_AHEAD = 12;
+/** An episode card's width and right margin (style.css `.card.wide`). */
+const EPISODE_PITCH = 400 + 32;
+
+/**
+ * A season's episode track, on the title page and under the player's bar: only the cards around the focused one are
+ * in the DOM (grid.ts, as Browse does), so a season of hundreds costs the same per key. The screen carries the first
+ * episodes; the rest comes when focus nears their end, or at once when `start` is not among them.
+ */
+export function Episodes(p: {
+  t: Ctx["t"];
+  base: string;
+  screens: Screens;
+  screen: S["TitleScreen"];
+  season: NonNullable<S["TitleScreen"]["season"]>;
+  lang: string | null;
+  /** The `data-key` of the card the row opens on; none or another control's: the first. */
+  start?: string;
+  /** The episode playing now (the player's row). */
+  current?: string;
+  class?: string;
+  label?: string;
+  onPlay: (it: S["Item"]) => void;
+}) {
+  const { season } = p;
+  const path = episodesPath(p.screen.title.id, season.number);
+  const [, redraw] = useState(0);
+  const [centre, setCentre] = useState(-1);
+  const loading = useRef(false);
+  const row = useRef<HTMLElement>(null);
+  const long = season.total > season.items.length;
+  const all = long ? p.screens.peek<{ items: S["Item"][]; played: typeof season.played }>(path) : undefined;
+  const items = all ? all.items : season.items;
+  const short = season.total > items.length;
+  const rest = () => {
+    if (loading.current) return;
+    loading.current = true;
+    p.screens.load(path).then(
+      (r) => {
+        loading.current = false;
+        if (r.changed) redraw((n) => n + 1);
+      },
+      () => {
+        loading.current = false; // asked again on the next focus
+      },
+    );
+  };
+  const from = items.findIndex((it) => `episode/${it.id}` === p.start);
+  const far = long && from < 0 && !!p.start && p.start.indexOf("episode/") === 0;
+  // Kept from an earlier visit, or the title screen answered anew: the marks may have changed.
+  useEffect(() => {
+    if (far || all) rest();
+  }, [far, p.screen]);
+  const opens = Math.max(0, from);
+  // Until focus enters it, the row stands on the episode it opens on.
+  useLayoutEffect(() => {
+    const el = row.current as HTMLElement;
+    const card = el.querySelector<HTMLElement>("[data-opens]");
+    if (centre < 0 && card && !el.contains(document.activeElement)) reveal(card);
+  }, [opens]);
+  const at = centre >= 0 ? centre : opens;
+  const win = gridWindow(items.length, at, 1, CARDS_AROUND);
+  const spacer = (n: number) => n > 0 && <span class="spacer" style={{ width: `${n * EPISODE_PITCH}px` }} />;
+  const played: Record<string, Played> = {};
+  for (const x of (all || season).played) played[x.itemId] = x;
+  return (
+    <section class={`cards episodes ${p.class || ""}`} data-focus-group aria-label={p.label} ref={row}>
+      <div class="track">
+        {spacer(win.above)}
+        {items.slice(win.from, win.to).map((it, j) => (
+          <EpisodeCard
+            key={it.id}
+            t={p.t}
+            base={p.base}
+            it={it}
+            next={p.screen.nextUp}
+            lang={p.lang}
+            played={played[it.id]}
+            current={it.id === p.current}
+            opens={win.from + j === opens}
+            onFocus={() => {
+              const i = win.from + j;
+              if (short && i >= items.length - REST_AHEAD) rest();
+              setCentre(recentre(at, i, 1));
+            }}
+            onPlay={() => p.onPlay(it)}
+          />
+        ))}
+        {spacer(win.below)}
+        {short && <p class="more">{p.t("tvMoreEpisodes", { n: season.total - items.length })}</p>}
+      </div>
+    </section>
   );
 }
 
@@ -552,7 +685,7 @@ function RequestStatus({ ctx, subject }: { ctx: Ctx; subject: string | null }) {
 }
 
 /** An episode's 16:9 card: the title page's episode track and the player's episode row (TV-2). */
-export function EpisodeCard(p: {
+function EpisodeCard(p: {
   t: (key: Key, vars?: Record<string, string | number>) => string;
   base: string;
   it: S["Item"];
@@ -561,6 +694,9 @@ export function EpisodeCard(p: {
   played?: Played;
   /** The episode playing now (the player's row): marked, and where the row's focus lands. */
   current?: boolean;
+  /** The card the row opens on (rowKey). */
+  opens: boolean;
+  onFocus: () => void;
   onPlay: () => void;
 }) {
   const { t, it } = p;
@@ -574,9 +710,11 @@ export function EpisodeCard(p: {
       data-focusable
       data-key={`episode/${it.id}`}
       data-current={p.current || undefined}
+      data-opens={p.opens || undefined}
       class={it.available ? "card wide" : "card wide missing"}
       aria-label={[name, line].filter(Boolean).join(", ")}
       aria-current={p.current || undefined}
+      onFocus={p.onFocus}
       onClick={() => it.available && p.onPlay()}
     >
       <span class="art">
