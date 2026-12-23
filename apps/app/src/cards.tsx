@@ -207,6 +207,6 @@ export const Pills = ({ children, label }: { children: ReactNode; label?: string
 
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: space[4] },
-  pills: { flexDirection: "row", flexWrap: "wrap", flexShrink: 1, gap: space[2] },
+  pills: { flexDirection: "row", flexWrap: "wrap", flexShrink: 1, gap: isTV ? space[4] : space[2] },
   chipsSkeleton: { height: isTV ? size.tvButton : 36, width: 240, maxWidth: "100%", borderRadius: radius.pill },
 });

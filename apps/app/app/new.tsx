@@ -53,6 +53,7 @@ export default function New() {
               key={x.tab}
               label={t(x.label)}
               on={x.tab === tab}
+              focus={x.tab === tab}
               onPress={() => {
                 setTab(x.tab);
                 router.setParams({ tab: x.tab }); // a reload or Back keeps the tab
@@ -73,7 +74,7 @@ export default function New() {
             ) : null}
           </View>
           {may && wishes.length ? (
-            <View style={[styles.side, wide && { width: 340 }]}>
+            <View style={[styles.side, wide && { width: isTV ? 480 : 340 }]}>
               <View style={styles.sideHead}>
                 <Text role="heading" aria-level={2} style={type.t3}>
                   {t("requestsMine")}
@@ -96,7 +97,7 @@ export default function New() {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  column: { width: "100%", maxWidth: 1600, alignSelf: "center", gap: space[5] },
+  column: { width: "100%", maxWidth: isTV ? 1920 : 1600, alignSelf: "center", gap: space[5] },
   head: { gap: space[1] },
   bigTitle: { fontSize: 40, lineHeight: 44 },
   columns: { gap: space[6] },

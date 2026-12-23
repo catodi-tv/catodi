@@ -1,5 +1,5 @@
 // The primitives (docs/design/catodi/system, components/Button and friends): Focusable, Button, Screen, Page,
-// Section, Row, Notice, Tabs and Empty.
+// Section, Row, Notice and Empty.
 import {
   type ComponentRef,
   createContext,
@@ -66,6 +66,8 @@ if (isTV && !isWeb) {
  * popover placed from window dp opened at half its place, ATV-22). The same length elsewhere.
  */
 export const onStage = (n: number) => n / stageScale;
+/** The other way: a stage length as window dp, for what takes measured places (`MenuAt`). */
+export const offStage = (n: number) => n * stageScale;
 
 /** The app's root on the TV stage: laid out at the stage's size, drawn at the window's. Elsewhere just the children. */
 export function Stage({ children }: { children: ReactNode }) {
@@ -166,6 +168,37 @@ export const webEase = (
     : {}
 ) as ViewStyle;
 
+/** TV: the remote is on this button, so it is amber: the one that OK presses, and nothing else is. */
+export const tvLit = (s: PressState) => isTV && !!s.focused;
+
+/**
+ * Puts the remote's focus on `ref` while `on` turns true. TV (APP-11): on a cold start with a saved session the screen
+ * takes hasTVPreferredFocus's focus and loses it again at once (emulator log: focus, blur), leaving nothing focused, so
+ * it is asked for once the frame is on screen.
+ */
+export function useTvFocus(
+  ref: { current: ComponentRef<typeof View> | null },
+  on: boolean,
+  /** Set by the view's `onFocus`: Android drops the command while a long list is still being built, so ask again. */
+  got?: { current: boolean },
+) {
+  useEffect(() => {
+    if (!isTV || isWeb || !on) return;
+    // react-native-tvos' command (`focus()` is a no-op unless React Native's imperative-focus flag is on).
+    const ask = () => (ref.current as unknown as { requestTVFocus?: () => void } | null)?.requestTVFocus?.();
+    const frame = requestAnimationFrame(ask);
+    let left = got ? 20 : 0;
+    const again = setInterval(() => {
+      if (got?.current || left-- <= 0) clearInterval(again);
+      else ask();
+    }, 100);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearInterval(again);
+    };
+  }, [on, ref, got]);
+}
+
 /**
  * Everything pressable. States are colour only (README "Interaction states"): callers mix their label colour into
  * the fill on hover and press (`stateFill`), and nothing changes size, padding, border or transform, so a click at
@@ -189,7 +222,10 @@ export function Focusable({
   children?: ReactNode | ((s: PressState) => ReactNode);
 }) {
   const preview = useContext(PreviewState);
-  const inert = (s: PressState): PressState => (disabled ? { ...s, hovered: false, pressed: false } : s);
+  // TV: while its menu is open the remote is in there (a window of its own, so this view never hears it left).
+  const away = isTV && !!rest["aria-expanded"];
+  const inert = (s: PressState): PressState =>
+    disabled ? { ...s, hovered: false, pressed: false } : away ? { ...s, focused: false } : s;
   // Android takes the focus off a disabled view and gives it to the page's first button: a button that turns disabled
   // under the remote (a request being sent) only stops acting until the focus moves on.
   const holds = useRef(false);
@@ -214,10 +250,14 @@ export function Focusable({
       aria-disabled={(disabled && !held) || undefined}
       style={(raw: PressState) => {
         const s = inert(raw);
+        const own = typeof style === "function" ? style(s) : style;
+        const focus = isTV && s.focused && !focusInside;
         return [
           webEase,
-          typeof style === "function" ? style(s) : style,
-          isTV && s.focused && !focusInside && { boxShadow: shadow.tvFocus, transform: [{ scale }] },
+          own,
+          focus && { transform: [{ scale }] },
+          // An amber fill is the focus already; the ring round it only left a hairline between the two.
+          focus && StyleSheet.flatten(own)?.backgroundColor !== color.amber && { boxShadow: shadow.tvFocus },
           disabled && { opacity: opacity.disabled },
         ];
       }}
@@ -319,19 +359,20 @@ export function Button({
     },
     [],
   );
-  // TV (APP-11): on a cold start with a saved session the screen takes hasTVPreferredFocus's focus and loses it again
-  // at once (emulator log: focus, blur), leaving nothing focused. Ask again once the frame is on screen.
-  useEffect(() => {
-    if (!isTV || isWeb || !autoFocus) return;
-    // react-native-tvos' command (`focus()` is a no-op unless React Native's imperative-focus flag is on).
-    const frame = requestAnimationFrame(() =>
-      (box.current as unknown as { requestTVFocus?: () => void } | null)?.requestTVFocus?.(),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [autoFocus]);
-  const amber = (s: PressState) => variant === "primary" || (isTV && !!s.focused);
+  useTvFocus(box, autoFocus);
+  // TV: amber is the button the remote is on, nothing else (the LG and Samsung app's rule): two amber buttons side by
+  // side did not show which one OK presses.
+  const amber = (s: PressState) => (isTV ? tvLit(s) : variant === "primary");
+  // TV: a toggle that is on is cream, as every chosen thing there.
+  const chosen = isTV && pressed;
   const ink = (s: PressState) =>
-    amber(s) ? color.onAmber : danger ? color.danger : variant === "ghost" && !pressed ? color.sand : color.cream;
+    amber(s) || chosen
+      ? color.onAmber
+      : danger
+        ? color.danger
+        : variant === "ghost" && !pressed
+          ? color.sand
+          : color.cream;
   const fill = (s: PressState) =>
     amber(s)
       ? s.pressed
@@ -339,7 +380,11 @@ export function Button({
         : s.hovered && !isTV
           ? color.amberHot
           : color.amber
-      : stateFill(pressed ? color.ink3 : fills[variant], ink(s), s);
+      : stateFill(
+          chosen ? color.cream : pressed ? color.ink3 : isTV && variant === "primary" ? color.glass : fills[variant],
+          ink(s),
+          s,
+        );
   const h = isTV ? size.tvButton : large ? size.button : size.touch;
   const text = [type.button, large && !isTV && { fontSize: 17 }, styles.center];
   return (
@@ -363,7 +408,7 @@ export function Button({
         iconOnly ? { width: h, paddingHorizontal: 0 } : { paddingHorizontal: isTV ? 40 : large ? 28 : 20 },
         variant === "outline" && styles.outline,
         { backgroundColor: fill(s) },
-        glow && { boxShadow: shadow.heroGlow },
+        glow && !isTV && { boxShadow: shadow.heroGlow },
       ]}
     >
       {(s: PressState) => (
@@ -421,7 +466,7 @@ export { gutter };
 /** The padding of a row that starts with Back (the top bar with Back, the player's head): Back lands on `backPlace`. */
 export const backRow = (width: number): ViewStyle => {
   const at = backPlace(width, isTV);
-  return { paddingLeft: at.left, paddingTop: at.top, paddingBottom: isTV ? 0 : at.top };
+  return { paddingLeft: at.left, paddingTop: at.top, paddingBottom: isTV ? space[4] : at.top };
 };
 
 /**
@@ -526,44 +571,13 @@ export function Row({
 /** A line of text that screen readers announce when it changes: errors (`danger`) and confirmations. */
 export function Notice({ text, danger = false }: { text: string | null; danger?: boolean }) {
   return (
-    <Text accessibilityLiveRegion="polite" aria-live="polite" style={[type.body, danger && { color: color.danger }]}>
+    <Text
+      accessibilityLiveRegion="polite"
+      aria-live="polite"
+      style={[type.body, danger && { color: color.danger }, !text && styles.silent]}
+    >
       {text ?? ""}
     </Text>
-  );
-}
-
-/** A row of navigation pills; the current one is cream (selected is never amber). */
-export function Tabs({
-  label,
-  items,
-}: {
-  label: string;
-  items: readonly { label: string; current: boolean; onPress: () => void }[];
-}) {
-  return (
-    <View role="navigation" aria-label={label} style={styles.tabs}>
-      {items.map((i) => (
-        <Focusable
-          key={i.label}
-          accessibilityRole="link"
-          aria-current={i.current ? "page" : undefined}
-          aria-label={i.label}
-          onPress={i.onPress}
-          style={(s: PressState) => [
-            styles.tab,
-            {
-              backgroundColor: stateFill(
-                i.current ? color.cream : "transparent",
-                i.current ? color.ink0 : color.sand,
-                s,
-              ),
-            },
-          ]}
-        >
-          <Text style={[type.button, styles.center, { color: i.current ? color.ink0 : color.sand }]}>{i.label}</Text>
-        </Focusable>
-      ))}
-    </View>
   );
 }
 
@@ -629,13 +643,8 @@ const styles = StyleSheet.create({
     backgroundColor: color.ink2,
   },
   rowText: { flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 160, gap: 2 },
-  tabs: { flexDirection: "row", flexWrap: "wrap", gap: space[1] },
-  tab: {
-    minHeight: isTV ? size.tvButton : size.touch,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    justifyContent: "center",
-  },
+  /** An empty live region: there for screen readers, taking no line and no gap. */
+  silent: { position: "absolute" },
   empty: { alignItems: "center", gap: space[3], paddingVertical: space[6] },
   center: { textAlign: "center" },
   outline: { boxShadow: `inset 0 0 0 1.5px ${color.line}` },

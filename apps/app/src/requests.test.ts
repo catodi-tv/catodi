@@ -6,6 +6,7 @@ import {
   canManage,
   canRequest,
   episodeList,
+  episodeParts,
   newTabs,
   type Request,
   requestAtOnce,
@@ -52,6 +53,17 @@ const target = (
   scopes: Target["scopes"] = kind === "series" ? ["seasons"] : [],
   quality4k = false,
 ) => ({ id, name: id, kind, language, enabled, scopes, quality4k, config: null }) as Target;
+
+test("episodeParts cuts a long season in fifties", () => {
+  expect(episodeParts(50)).toEqual([{ from: 1, to: 50 }]);
+  expect(episodeParts(120).at(-1)).toEqual({ from: 101, to: 120 });
+  expect(episodeParts(0)).toEqual([]);
+});
+
+test("episodeList joins runs, whatever order they were picked in", () => {
+  const s2 = [4, 1, 2, 3, 9].map((episode) => ({ season: 2, episode }));
+  expect(episodeList([...s2, { season: 1, episode: 30 }])).toBe("S1E30, S2E1–E4, S2E9");
+});
 
 test("episodeList names single episodes", () => {
   expect(

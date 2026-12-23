@@ -24,6 +24,7 @@ import {
   radius,
   Skeleton,
   space,
+  titleType,
   type,
 } from "@catodi/ui-core";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -226,7 +227,7 @@ function DeskHead({ p, play, busy, share }: { p: Person; play?: () => void; busy
       <Photo p={p} size={220} />
       <View style={[styles.grow, styles.col16, { maxWidth: 760, paddingTop: space[6] }]}>
         {over ? <Text style={[type.overline, { color: color.sand }]}>{over}</Text> : null}
-        <Text role="heading" aria-level={1} style={type.display}>
+        <Text role="heading" aria-level={1} style={titleType(p.name, false)}>
           {p.name}
         </Text>
         {facts ? <Text style={[type.body, { color: color.sand }]}>{facts}</Text> : null}
@@ -273,7 +274,7 @@ function InLibrary({ p, phone }: { p: Person; phone: boolean }) {
   const shown = ofKind(p.inLibrary, kind);
   const gap = phone ? space[3] : space[5];
   // The grid fills the column like Browse's (VAPP-11: fixed posters left an empty band at 1440).
-  const w = gridCard(measured || width - 2 * gutter(width), phone ? 100 : GRID_MIN, gap).card;
+  const w = gridCard(measured || width - 2 * gutter(width, isTV), phone ? 100 : GRID_MIN, gap).card;
   const chips = bothKinds(p.inLibrary) ? (
     <Chips label={t("personShow")}>
       {(["all", "movie", "series"] as const).map((k) => (
@@ -334,7 +335,7 @@ function NotInLibrary({ p, phone }: { p: Person; phone: boolean }) {
   const [open, setOpen] = useState<Schemas["PersonOtherCredit"] | null>(null);
   const [measured, setMeasured] = useState(0);
   if (!p.notInLibrary.length) return null;
-  const w = gridCard(measured || width - 2 * gutter(width), GRID_MIN, space[5]).card;
+  const w = gridCard(measured || width - 2 * gutter(width, isTV), GRID_MIN, space[5]).card;
   const shown = all ? p.notInLibrary : p.notInLibrary.slice(0, OTHER_FIRST);
   const line = (c: Schemas["PersonOtherCredit"]) => [creditMeta(c, t), roleLine(c, t)].filter(Boolean).join(" · ");
   const wish = (c: Schemas["PersonOtherCredit"]) => (

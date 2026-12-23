@@ -1273,3 +1273,14 @@ test("Back from the player: the title page in its place unless that page opened 
   expect(titleBack("home", true, "ti_a", null)).toBeNull(); // a guest has no title page
   expect(titleBack("home", false, undefined, null)).toBeNull();
 });
+
+test("the skip button and the next episode's card take OK over the bare picture only", () => {
+  const press = (eventType: string, up: boolean, offer: "skip" | "next" | null) =>
+    tvKey({ eventType, eventKeyAction: 1 }, up, false, false, offer);
+  expect(press("select", false, null)).toBe("toggle");
+  expect(press("select", false, "skip")).toBeNull();
+  expect(press("right", false, "skip")).toBe("fwd");
+  expect(press("select", false, "next")).toBeNull();
+  expect(press("right", false, "next")).toBeNull(); // between the card's two buttons
+  expect(press("down", false, "next")).toBe("show");
+});

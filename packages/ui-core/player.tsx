@@ -5,7 +5,7 @@ import { Image, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { Icon } from "./icon.tsx";
 import type { IconName } from "./icons.ts";
 import { color, shadow, stateFill } from "./palette.ts";
-import { Button, Focusable, finePointer, glass, type PressState, TIP_DELAY } from "./parts.tsx";
+import { Button, Focusable, finePointer, glass, type PressState, TIP_DELAY, tvLit } from "./parts.tsx";
 import {
   centreOn,
   chapterAt,
@@ -104,9 +104,14 @@ export function Stepper({
       onPressIn={() => hold(dir)}
       onPressOut={stop}
       hasTVPreferredFocus={focus && dir === (value <= -max ? 1 : -1)}
-      style={(s: PressState) => [styles.stepBtn, { backgroundColor: stateFill(color.ink3, color.cream, s) }]}
+      style={(s: PressState) => [
+        styles.stepBtn,
+        { backgroundColor: tvLit(s) ? color.amber : stateFill(color.ink3, color.cream, s) },
+      ]}
     >
-      <Text style={[styles.stepSign]}>{dir < 0 ? "−" : "+"}</Text>
+      {(s: PressState) => (
+        <Text style={[styles.stepSign, tvLit(s) && { color: color.onAmber }]}>{dir < 0 ? "−" : "+"}</Text>
+      )}
     </Focusable>
   );
   const zero = value === 0;
@@ -462,25 +467,34 @@ export function BarButton({
         styles.barBtn,
         // A word ("Auto") is wider than a glyph: the round button becomes a pill around it.
         text ? styles.barBtnText : null,
-        { backgroundColor: stateFill(color.glass, color.cream, s) },
+        { backgroundColor: tvLit(s) ? color.amber : stateFill(color.glass, color.cream, s) },
       ]}
     >
-      {text ? (
-        <Text style={[styles.res, isTV && styles.resTv]}>{text}</Text>
-      ) : (
-        <SeekGlyph icon={icon} badge={badge} size={isTV ? 30 : badge ? 24 : 20} />
+      {(s: PressState) => (
+        <>
+          {text ? (
+            <Text style={[styles.res, isTV && styles.resTv, tvLit(s) && styles.resLit]}>{text}</Text>
+          ) : (
+            <SeekGlyph
+              icon={icon}
+              badge={badge}
+              size={isTV ? 30 : badge ? 24 : 20}
+              tint={tvLit(s) ? color.onAmber : undefined}
+            />
+          )}
+          {on ? (
+            <View
+              pointerEvents="none"
+              aria-hidden
+              style={[styles.barTip, below ? styles.barTipBelow : null, end ? { right: 0 } : { left: 0 }]}
+            >
+              <Text numberOfLines={1} style={styles.barTipText}>
+                {label}
+              </Text>
+            </View>
+          ) : null}
+        </>
       )}
-      {on ? (
-        <View
-          pointerEvents="none"
-          aria-hidden
-          style={[styles.barTip, below ? styles.barTipBelow : null, end ? { right: 0 } : { left: 0 }]}
-        >
-          <Text numberOfLines={1} style={styles.barTipText}>
-            {label}
-          </Text>
-        </View>
-      ) : null}
     </Focusable>
   );
 }
@@ -589,6 +603,7 @@ const styles = StyleSheet.create({
     borderColor: color.cream,
     borderRadius: 4,
   },
+  resLit: { color: color.onAmber, borderColor: color.onAmber },
   resTv: { fontSize: 16, lineHeight: 20, paddingHorizontal: 5, borderWidth: 2, borderRadius: 6 },
   badgeText: { fontFamily: mono, fontSize: 9, lineHeight: 11, fontWeight: "700", color: color.cream, marginTop: 2 },
   barTip: {
@@ -650,7 +665,7 @@ const styles = StyleSheet.create({
     padding: isTV ? 96 : space[6],
   },
   errorBox: { maxWidth: isTV ? 960 : 560, alignItems: "center", gap: space[4] },
-  errorActions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space[3] },
+  errorActions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space[isTV ? 6 : 3] },
   center: { textAlign: "center" },
   details: { alignSelf: "stretch", gap: space[2] },
   foldHead: {

@@ -330,7 +330,6 @@ export const es: Strings = {
   rowMore: "Más para ver",
   heroOpen: "Ver detalles",
   homeEmptyChips: "Nada en los idiomas elegidos. Activa otro idioma arriba.",
-  homeMore: "Más",
   adminLibraries: "Bibliotecas",
   browseGenre: "Género",
   browseAllGenres: "Todos los géneros",

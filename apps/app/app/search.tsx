@@ -13,8 +13,10 @@ import {
   Icon,
   isTV,
   isWeb,
+  maxContent,
   Page,
   radius,
+  size,
   space,
   type,
   useMountFocus,
@@ -84,7 +86,7 @@ export default function Search() {
   };
 
   return (
-    <Page title={t("navSearch")} maxWidth={1600}>
+    <Page title={t("navSearch")} maxWidth={maxContent}>
       {/* The field is the pill, so the keyboard focus ring (public/index.html) follows its shape; icon and clear sit on it. */}
       {/* TV: a focus guide, so Down from the bar's search lands on the field, not on a chip under it (ATV-19). */}
       <SearchBox autoFocus={isTV} style={styles.box}>
@@ -192,8 +194,13 @@ const styles = StyleSheet.create({
     fontFamily: font(400),
     fontSize: isTV ? 26 : 15,
   },
-  inputDesk: { minHeight: 60, paddingLeft: 62, fontSize: 20 },
-  ring: { position: "absolute", inset: 0, borderRadius: radius.pill, boxShadow: `inset 0 0 0 2px ${color.amber}` },
+  inputDesk: { minHeight: isTV ? size.tvButton : 60, paddingLeft: isTV ? 72 : 62, fontSize: isTV ? 26 : 20 },
+  ring: {
+    position: "absolute",
+    inset: 0,
+    borderRadius: radius.pill,
+    boxShadow: `inset 0 0 0 ${isTV ? 4 : 2}px ${color.amber}`,
+  },
   icon: { position: "absolute", left: space[4] },
   clear: { position: "absolute", right: space[1] },
   bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space[4] },

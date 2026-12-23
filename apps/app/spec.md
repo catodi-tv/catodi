@@ -70,7 +70,9 @@ open screens poll every 30 s.
   search; on Neu und bald (Home's "Gerade beliebt" too) and the person page the button always opens the sheet, so
   what the title is shows before a real download (owner, 13 Dec 2026); anything with a choice opens the
   **request sheet** (a Dialog: poster, year, TMDB overview; the language, the profile's first; a series' scope: every
-  season, one season or single episodes where the target takes them; HD or 4K where asked; then Request). A row of
+  season, one season or single episodes where the target takes them; HD or 4K where asked; then Request, which
+  stays in reach under the scrolling part). Seasons are one scrolling row of tabs, and a season of more than 50
+  episodes shows its chips in parts of 50 (`episodeParts`). A row of
   Neu und bald and a card of "Nicht in der Mediathek" open the same sheet (details only without the request right),
   or the title page when the library has it. Neu und bald keeps its tab in the URL (`?tab=`).
 - **Request again** (always possible for what the library has): "More" (phone: the foot) on a title page and an
@@ -81,7 +83,7 @@ open screens poll every 30 s.
 - **`/requests`**: find a film or series outside the library (TMDB through the server), request it, and my requests
   with status and phase ("Downloading · 40 %", "Declined: reason"); pending ones can be cancelled.
 - **`/requests/queue`** (managers): pending to approve or decline with a reason, failed to retry or cancel, what is on
-  its way. The managers' badge ("Requests · 2 waiting") is on home's buttons and the queue tab.
+  its way. The managers' badge ("Requests · 2 waiting") is on the top bar, the profile menu and the queue tab.
 - **Arrivals**: one Home panel with my requests that turned available in the last 14 days (the home route's `arrivals`).
 - **Admin → Requests**: the targets with health, API key set or not, the webhook address and a test; the API key is
   typed on `/admin/requests/targets/{tg}/secret` only. Adding and changing targets is MCP (`request_targets_manage`).
@@ -270,11 +272,17 @@ server applies the quirks and decides.
   error."; a closed Details fold-out with the code, the lines, the mode and the session id, and "Copy details" where
   the browser has a clipboard. An admin stop shows its sentence and Back only.
 
+### Season tabs
+
+ui-core's `Tabs` (title page, the player's episode panel, the request sheet) are one row that scrolls sideways however
+many seasons there are: it opens with the shown season in view and fades out at an end where more follow; with a mouse
+arrows page it; on Android TV the remote's focus scrolls it.
+
 ### Episodes in the player (PG-9) and the long-pause rewind (TV-3)
 
 An episode's control bar has an Episodes button (`src/player-episodes.tsx`, not for a guest): a panel (the phone's
-bottom sheet) with the season tabs and the title page's `EpisodeRow`s (watched state, progress, the one playing
-marked "Playing now"); a tap plays another episode in place (`router.replace`, from its resume point), the one
+bottom sheet) with the season tabs and the title page's `EpisodeRow`s, every episode of the season (watched state,
+progress, the one playing marked "Playing now", where the list opens); a tap plays another episode in place (`router.replace`, from its resume point), the one
 playing closes the panel. A resume after a pause of a minute or more steps back 5 s (10 min or more: 10 s), in the
 streaming and the offline player alike (`resumeRewind` in `@catodi/client/playback`; no setting); a jump made while
 paused is where it goes on.
@@ -383,6 +391,13 @@ start Android does not restore. Catodi Music does the same with the same plugin.
   panel. `/requests` has two columns, each a focus guide, so Left and Right change the column at any height. A button
   that turns disabled under the remote (a request being sent) keeps the focus (`Focusable`). The scrubber gives its
   focus back when the controls hide, so the arrows between the buttons never seek.
+- **One colour for the remote (23 Dec 2026):** an amber fill is the button OK presses, on TV nothing else is amber-filled
+  (`tvLit`); cards and list rows take an amber ring. Cream is what is chosen now: the tab shown, a season, an option.
+  A main button at rest is glass, brighter than the ones beside it. No text is smaller than 22px (ui-core `type`),
+  pages use the whole width between the safe edges (`maxContent`), and a page opens with the remote on the shown
+  item (settings menu, "New and soon" chip, the profile in use).
+- **Skip and next episode take the remote:** Skip intro or credits and the next-episode card get the focus when they
+  appear over the bare picture, so one OK is enough; with the controls open the focus stays where it is.
 - **Home (APP-16):** the hero runs edge to edge on the 1920 stage, and the top bar turns glass as soon as the page
   moves (a D-pad step down leaves the hero's title under it).
 - **Back (phones, tablets and TVs):** Back follows the history: player → title → search hits (kept in `?q=`) → …;

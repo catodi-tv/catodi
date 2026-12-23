@@ -14,21 +14,25 @@ import {
   duration,
   Empty,
   gutter,
+  isTV,
   isWeb,
   MenuPopover,
   Notice,
+  offStage,
   PhoneHeader,
   radius,
   routePath,
   Screen,
   seatStack,
   shadow,
+  size,
   space,
   stackNow,
   TabBar,
   Toast,
   TopBar,
   tabGo,
+  tvSafe,
   type,
 } from "@catodi/ui-core";
 import { type Href, router, useIsFocused, usePathname } from "expo-router";
@@ -98,6 +102,20 @@ export function Gone({ title, body }: { title: string; body?: string }) {
 }
 
 /**
+ * TV: for `RowFocus`. Scrolls (`to`, from the offset `y`) until the row that took the focus is whole on screen: out from
+ * under the floating bar, and its words above the bottom safe edge (native scrolling only shows the focused view).
+ */
+export function useRowReveal(y: { current: number }, to: (y: number) => void) {
+  const bar = useTopBarHeight();
+  const { height: screen } = useWindowDimensions();
+  return (top: number, height: number) => {
+    const under = Math.min(top - bar, top + height - (screen - tvSafe.y));
+    const by = top < bar ? top - bar : Math.max(0, under);
+    if (by) to(Math.max(0, y.current + by));
+  };
+}
+
+/**
  * For a screen with its own ScrollView: spread the result on it, so the top bar turns glass once the hero's bottom
  * (`heroBottom`, in the scroll content) passes under it, or after 24px without a hero (README build default 2). On
  * focus it reports its last position again, so coming back to a scrolled screen shows the right bar.
@@ -124,7 +142,7 @@ export function useBarScroll(heroBottom?: number) {
  */
 export function useTopBarHeight() {
   const heights = useContext(BarNow);
-  return Math.max(frameTop("top", false, useSafeAreaInsets().top, heights), heights.drawn);
+  return Math.max(frameTop("top", false, useSafeAreaInsets().top, heights, isTV), heights.drawn);
 }
 
 /** Screens with a hero ask their frame (`PageFrame`) to drop the bar's space (the boards' backdrop runs under the bar). */
@@ -202,7 +220,7 @@ export function PageFrame({
   const setOverlay = useCallback((on: boolean) => setOverlays((n) => Math.max(0, n + (on ? 1 : -1))), []);
   const path = routePath(route.name, route.params);
   const bar = me || status === "loading" ? barFor(path, width) : null;
-  const top = frameTop(bar, overlays > 0, insets.top, useContext(BarNow));
+  const top = frameTop(bar, overlays > 0, insets.top, useContext(BarNow), isTV);
   const chrome = useContext(PhoneChrome);
   const tabs = bar === "tabs";
   const own = tabs && chrome.owner === "page";
@@ -228,7 +246,7 @@ export function PageFrame({
   );
   const shellReport = useContext(BarScroll);
   const [glassy, setGlassy] = useState(false);
-  const barHeight = insets.top + barSpace(bar);
+  const barHeight = insets.top + barSpace(bar, isTV);
   // A tabs page keeps its own glass for its copy and tells the shell too, so a hand-over never flips the glass.
   const ownReport = useCallback(
     (y: number, heroBottom?: number) => {
@@ -381,7 +399,7 @@ export function Shell({ children }: { children: ReactNode }) {
   // While the session loads, a library page keeps its bar's place, so the page does not move down when it lands
   // (a signed-out visitor is sent to sign-in anyway).
   const bar = me || status === "loading" ? barFor(path, width) : null;
-  const barHeight = insets.top + barSpace(bar);
+  const barHeight = insets.top + barSpace(bar, isTV);
   const owner = phoneChrome(me || status === "loading" ? barFor(move.from, width) : null, bar, move.moving);
   const report = useCallback(
     (y: number, heroBottom?: number) => setGlassy(barGlass(y, barHeight, heroBottom)),
@@ -435,7 +453,9 @@ export function Shell({ children }: { children: ReactNode }) {
     onPress: () => goTab(order, "/"),
   });
   const phone = {
-    header: () => <PhoneHeader home={home(libraryTabs)} end={<BarEnd open={() => setMenu((m) => !m)} phone />} />,
+    header: () => (
+      <PhoneHeader home={home(libraryTabs)} end={<BarEnd open={() => setMenu((m) => !m)} opened={menu} phone />} />
+    ),
     tabBar: (at: string) => <TabBar label={t("libraryNav")} items={tabsAt(at)} bottomInset={insets.bottom} />,
     owner,
     landed,
@@ -464,7 +484,7 @@ export function Shell({ children }: { children: ReactNode }) {
         end={
           <>
             {chips ? <ChipBar chips={chips} onChange={chipStore.set} /> : null}
-            <BarEnd open={() => setMenu(!menu)} phone={false} slim={bar === "back"} />
+            <BarEnd open={() => setMenu(!menu)} opened={menu} phone={false} slim={bar === "back"} />
           </>
         }
       />
@@ -515,7 +535,10 @@ export function Shell({ children }: { children: ReactNode }) {
                   </View>
                 ) : null}
                 {menu && bar ? (
-                  <ProfileMenu close={() => setMenu(false)} top={insets.top + (bar === "tabs" ? 56 : 88)} />
+                  <ProfileMenu
+                    close={() => setMenu(false)}
+                    top={insets.top + barSpace(bar, isTV) + (isTV ? space[2] : 0)}
+                  />
                 ) : null}
               </View>
             </BarCover.Provider>
@@ -544,9 +567,21 @@ export const goBack = backOr("/");
  * The bar's right end: search (desktop), Wünsche with the managers' count, the profile avatar. `slim` (the title
  * pages' Back bar, DeskFilm): search and the avatar only.
  */
-function BarEnd({ open, phone, slim = false }: { open: () => void; phone: boolean; slim?: boolean }) {
+function BarEnd({
+  open,
+  opened,
+  phone,
+  slim = false,
+}: {
+  open: () => void;
+  /** The profile menu is open. */
+  opened: boolean;
+  phone: boolean;
+  slim?: boolean;
+}) {
   const { me } = useSession();
   const { width } = useWindowDimensions();
+  const path = usePathname();
   const manage = canManage(me);
   const counts = useRequestCounts(manage && !slim);
   const targets = useTargets(canRequest(me) && !slim);
@@ -563,6 +598,7 @@ function BarEnd({ open, phone, slim = false }: { open: () => void; phone: boolea
           icon="search"
           iconOnly
           variant="glass"
+          pressed={(isTV && path === "/search") || undefined}
           onPress={() => router.navigate("/search")}
         />
       )}
@@ -573,6 +609,7 @@ function BarEnd({ open, phone, slim = false }: { open: () => void; phone: boolea
             icon={icon ? "wish" : undefined}
             iconOnly={icon}
             variant="glass"
+            pressed={(isTV && path.startsWith("/requests")) || undefined}
             onPress={() => router.navigate("/requests")}
           />
           {n > 0 ? (
@@ -582,7 +619,7 @@ function BarEnd({ open, phone, slim = false }: { open: () => void; phone: boolea
           ) : null}
         </View>
       ) : null}
-      <Avatar name={me.person.name} label={t("profileMenu", { name: me.person.name })} onPress={open} />
+      <Avatar name={me.person.name} label={t("profileMenu", { name: me.person.name })} open={opened} onPress={open} />
     </>
   );
 }
@@ -595,20 +632,24 @@ function ProfileMenu({ close, top }: { close: () => void; top: number }) {
   const { me, signOut } = useSession();
   const { width } = useWindowDimensions();
   const go = (href: Href) => () => router.push(href);
+  const n = useRequestCounts(canManage(me)).data?.pending ?? 0;
+  const targets = useTargets(canRequest(me));
+  const wishes = { label: n > 0 ? t("requestsBadge", { n }) : t("requestsTitle"), icon: "wish" as const };
   return (
     <MenuPopover
       label={t("profileMenu", { name: me?.person.name ?? "" })}
-      at={{ x: width - space[4], y: top, from: "button" }}
+      at={{ x: offStage(width - (isTV ? tvSafe.x : space[4])), y: offStage(top), from: "button" }}
       onClose={close}
       sections={[
         {
           items: [
+            ...(showRequests(me, targets.data?.items) ? [{ ...wishes, onPress: go("/requests") }] : []),
             { label: t("profilesTitle"), icon: "user", onPress: go("/profiles") },
             { label: t("approveTvTitle"), icon: "tv", onPress: go("/approve-tv") },
-            { label: t("dlList"), icon: "down", onPress: go("/downloads") },
+            { label: t("dlList"), icon: "download", onPress: go("/downloads") },
             { label: t("settingsTitle"), icon: "gear", onPress: go("/settings") },
             ...(me?.role === "admin" ? [{ label: t("adminTitle"), icon: "lock" as const, onPress: go("/admin") }] : []),
-            { label: t("signOut"), icon: "back", onPress: signOut },
+            { label: t("signOut"), icon: "close", onPress: signOut },
           ],
         },
       ]}
@@ -657,7 +698,7 @@ export function Failed({ of }: { of: Loadable }) {
   }, [auto]);
   const text = error ? t(errorKey(error)) : null;
   return (
-    <View style={styles.failed}>
+    <View style={text ? styles.failed : styles.silent}>
       <Notice text={text} danger />
       {text && auto ? <Text style={[type.meta, { color: color.sand }]}>{t("retryingSoon")}</Text> : null}
       {text && retry ? (
@@ -791,6 +832,7 @@ export function LinkNotice() {
 
 const styles = StyleSheet.create({
   failed: { gap: space[2] },
+  silent: { position: "absolute" },
   failedRow: { flexDirection: "row" },
   linkNotice: {
     position: "absolute",

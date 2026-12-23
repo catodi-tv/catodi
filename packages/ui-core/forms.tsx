@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { Icon } from "./icon.tsx";
 import { color, stateFill } from "./palette.ts";
-import { Focusable, type PressState } from "./parts.tsx";
+import { Focusable, type PressState, tvLit } from "./parts.tsx";
 import { font, isTV, isWeb, radius, size, space, type } from "./tokens.ts";
 
 /**
@@ -221,11 +221,15 @@ export function Choice<T extends string | number | null>({
               style={(s: PressState) => [
                 styles.segItem,
                 o.missing && !on && styles.missing,
-                { backgroundColor: stateFill(on ? color.cream : "transparent", ink, s) },
+                { backgroundColor: tvLit(s) ? color.amber : stateFill(on ? color.cream : "transparent", ink, s) },
               ]}
             >
-              {o.missing ? <Icon name="plus" size={16} tint={ink} /> : null}
-              <Text style={[type.button, styles.center, { color: ink }]}>{o.label}</Text>
+              {(s: PressState) => (
+                <>
+                  {o.missing ? <Icon name="plus" size={16} tint={tvLit(s) ? color.onAmber : ink} /> : null}
+                  <Text style={[type.button, styles.center, { color: tvLit(s) ? color.onAmber : ink }]}>{o.label}</Text>
+                </>
+              )}
             </Focusable>
           );
         })}
@@ -283,7 +287,7 @@ export function Switch({ label, value, onChange }: { label: string; value: boole
       onPress={() => onChange(!value)}
       style={(s: PressState) => [styles.switchHit, { backgroundColor: stateFill("transparent", color.cream, s) }]}
     >
-      <View style={[styles.switch, value && { backgroundColor: color.amber }]}>
+      <View style={[styles.switch, value && { backgroundColor: isTV ? color.cream : color.amber }]}>
         <View style={[styles.knob, value && { backgroundColor: color.onAmber, transform: [{ translateX: 20 }] }]} />
       </View>
     </Focusable>
@@ -303,7 +307,7 @@ const styles = StyleSheet.create({
     fontFamily: font(400),
     fontSize: isTV ? 26 : 15,
   },
-  inputFocus: { boxShadow: `inset 0 0 0 2px ${color.amber}` },
+  inputFocus: { boxShadow: `inset 0 0 0 ${isTV ? 4 : 2}px ${color.amber}` },
   inputFrame: { justifyContent: "center" },
   inputTv: {
     padding: 0,
@@ -319,13 +323,13 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     maxWidth: "100%",
     padding: space[1],
-    gap: space[1],
-    borderRadius: 26,
+    gap: isTV ? space[4] : space[1],
+    borderRadius: isTV ? 46 : 26,
     backgroundColor: color.ink2,
   },
   segItem: {
     minHeight: isTV ? size.tvButton : 40,
-    paddingHorizontal: space[4],
+    paddingHorizontal: isTV ? 28 : space[4],
     flexDirection: "row",
     gap: 6,
     alignItems: "center",
@@ -354,7 +358,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  boxOn: { backgroundColor: color.amber, borderColor: color.amber },
+  boxOn: isTV
+    ? { backgroundColor: color.cream, borderColor: color.cream }
+    : { backgroundColor: color.amber, borderColor: color.amber },
   checkText: { flex: 1, gap: 2 },
   switchHit: {
     alignSelf: "center",

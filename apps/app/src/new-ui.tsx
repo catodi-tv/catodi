@@ -2,9 +2,21 @@
 // it when the library has it, wish it when it does not (or only its language), show the state of a wish.
 // Kids and people who may not request see no wish buttons (and the server sends kids no TMDB entries at all).
 import type { Schemas } from "@catodi/client";
-import { Button, ContentRow, color, Picture, PosterCard, space, type } from "@catodi/ui-core";
+import {
+  Button,
+  ContentRow,
+  color,
+  Focusable,
+  isTV,
+  Picture,
+  PosterCard,
+  type PressState,
+  radius,
+  space,
+  type,
+} from "@catodi/ui-core";
 import { useState } from "react";
-import { Pressable, type StyleProp, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { type StyleProp, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { api, call } from "./api";
 import { entryAction, type NewEntry, shortDate } from "./discover";
 import { art, openTitle } from "./home-ui";
@@ -123,12 +135,13 @@ export function NewRow({ e, tab, first }: { e: NewEntry; tab: Schemas["NewTab"];
         : null;
   return (
     <View style={[styles.row, !first && styles.hair, phone && styles.rowPhone]}>
-      <Pressable
+      <Focusable
+        focusInside
         role="link"
         aria-label={e.name}
         disabled={!e.titleId && !e.subject}
         onPress={() => (e.titleId ? openTitle(e.titleId) : setSheet(true))}
-        style={styles.open}
+        style={(s: PressState) => [styles.open, isTV && s.focused && styles.openTv]}
       >
         <View style={styles.poster}>
           <Picture uri={e.poster ? art(e.poster) : e.posterUrl} ratio={2 / 3} small title={e.name} />
@@ -142,7 +155,7 @@ export function NewRow({ e, tab, first }: { e: NewEntry; tab: Schemas["NewTab"];
           </Text>
           {status ? <Status {...status} /> : null}
         </View>
-      </Pressable>
+      </Focusable>
       <View style={[styles.end, phone && styles.endPhone]}>
         <EntryAction e={e} />
       </View>
@@ -207,8 +220,17 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   rowPhone: { flexWrap: "wrap" },
   endPhone: { width: "100%", alignItems: "flex-start" },
-  open: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space[4], cursor: "pointer" },
-  poster: { width: 48 },
+  open: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[4],
+    cursor: "pointer",
+    ...(isTV ? { padding: space[3], borderRadius: radius.md } : {}),
+  },
+  openTv: { backgroundColor: color.ink3, boxShadow: `inset 0 0 0 4px ${color.amber}` },
+  poster: { width: isTV ? 64 : 48 },
   text: { flex: 1, minWidth: 0, gap: 2 },
   end: { flexShrink: 0, alignItems: "flex-end" },
   pills: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] },

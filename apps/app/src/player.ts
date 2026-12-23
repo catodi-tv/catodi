@@ -660,11 +660,20 @@ export type TvEvent = { eventType: string; eventKeyAction?: number | string | nu
 /**
  * One act per press, on its release; a held OK, up or down acts like a short one once it is let go. `ownPlayPause`:
  * the Apple TV, where no media session takes the remote's Play/Pause (expo-video registers none), so it toggles here,
- * controls up or not.
+ * controls up or not. `offer`: over the bare picture the skip button or the next episode's card has the focus, so OK is
+ * theirs.
  */
-export function tvKey(e: TvEvent, controlsUp: boolean, ownPlayPause = false, onScrubber = false): TvAct {
+export function tvKey(
+  e: TvEvent,
+  controlsUp: boolean,
+  ownPlayPause = false,
+  onScrubber = false,
+  offer: "skip" | "next" | null = null,
+): TvAct {
   const held = /^long(Left|Right)$/.exec(e.eventType);
   const seeks = !controlsUp || onScrubber;
+  const offered = controlsUp ? null : offer;
+  if (offered === "next" && /(?:Left|Right)$/i.test(e.eventType)) return null; // moves between the card's buttons
   if (held && Number(e.eventKeyAction) === 0) return seeks ? (held[1] === "Left" ? "hold-back" : "hold-fwd") : null;
   if (e.eventKeyAction != null && Number(e.eventKeyAction) !== 1) return null;
   // The player ends a running hold with it, and ignores it without one.
@@ -674,7 +683,7 @@ export function tvKey(e: TvEvent, controlsUp: boolean, ownPlayPause = false, onS
   // A held key (`longUp`) and, on the Apple TV, a swipe on the Siri Remote's touch surface (`swipeUp`, no key action)
   // count as the key itself: the first-generation remote has no arrow keys, only that surface.
   const key = e.eventType.replace(/^(?:long|swipe)(.)/, (_, c: string) => c.toLowerCase());
-  if (key === "select") return "toggle";
+  if (key === "select") return offered ? null : "toggle";
   if (key === "left") return "back";
   if (key === "right") return "fwd";
   // On the scrubber up and down move the focus (native); hidden, they bring the controls up.

@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   thumb: { width: isTV ? 80 : 48 },
   // minWidth: a wide end (the inline Remove confirmation) wraps below instead of squeezing the name (AND-19).
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 160, gap: 2 },
-  end: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
+  end: { flexDirection: "row", flexWrap: "wrap", gap: space[2], flexShrink: 1, maxWidth: "100%" },
 });
 
 /**

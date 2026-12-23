@@ -73,7 +73,7 @@ export default function Lists() {
           styles.column,
           {
             // The content is 1344 wide like Page's (collections, requests): the gutter sits outside it.
-            maxWidth: 1344 + 2 * gutter(width, isTV),
+            maxWidth: isTV ? 1920 : 1344 + 2 * gutter(width),
             paddingHorizontal: gutter(width, isTV),
             paddingTop: phone ? space[4] : 40,
             paddingBottom: space[16],

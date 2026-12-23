@@ -16,6 +16,7 @@ import {
   gutter,
   Icon,
   type IconName,
+  isTV,
   isWeb,
   Notice,
   Picture,
@@ -28,10 +29,11 @@ import {
   space,
   stateFill,
   type,
+  useReveal,
 } from "@catodi/ui-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Href, router } from "expo-router";
-import { type ReactNode, useState } from "react";
+import { type ComponentRef, type ReactNode, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { api, call, errorKey, serverBase } from "./api.ts";
 import { useTitleMenu } from "./cardmenu.tsx";
@@ -164,10 +166,12 @@ export function CastRow({ people }: { people: readonly CastPerson[] }) {
   const { width } = useWindowDimensions();
   const [all, setAll] = useState(false);
   const gap = width < 768 ? space[3] : space[5];
-  const fits = castFits(width - 2 * gutter(width), castWidth(width), gap);
+  const fits = castFits(width - 2 * gutter(width, isTV), castWidth(width), gap);
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const reveal = useReveal(box);
   if (!people.length) return null;
   return (
-    <View style={styles.cast} aria-label={t("titleCast")}>
+    <View ref={box} onFocus={reveal} style={styles.cast} aria-label={t("titleCast")}>
       <View style={styles.rowhead}>
         <Text role="heading" aria-level={2} style={width < 768 ? type.t3 : type.section}>
           {t("titleCast")}
@@ -176,7 +180,7 @@ export function CastRow({ people }: { people: readonly CastPerson[] }) {
           <Button label={t("castAll", { n: people.length })} variant="ghost" onPress={() => setAll(true)} />
         ) : null}
       </View>
-      <View style={[styles.castGrid, { gap, paddingRight: gutter(width) }]}>
+      <View style={[styles.castGrid, { gap, paddingRight: gutter(width, isTV) }]}>
         {(all ? people : people.slice(0, fits)).map((c) => (
           <CastCard
             key={c.id}
@@ -450,6 +454,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 2,
     paddingHorizontal: space[2],
+    paddingVertical: space[2],
     borderRadius: radius.pill,
   },
   tileText: { ...type.label, fontSize: 13, lineHeight: 16, textAlign: "center" },

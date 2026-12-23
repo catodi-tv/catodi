@@ -333,6 +333,18 @@ export const rowEdges = (x: number, view: number, content: number) => ({
 export const sameEdges = (a: { start: boolean; end: boolean }, b: { start: boolean; end: boolean }) =>
   a.start === b.start && a.end === b.end;
 
+/** Where a tab row scrolls to show a tab in its middle; null: the tab already shows, clear of the faded ends. */
+export function tabScroll(
+  tab: { x: number; w: number },
+  pos: { x: number; view: number; content: number },
+  fade: number,
+): number | null {
+  const most = Math.max(0, pos.content - pos.view);
+  const left = tab.x >= pos.x + (pos.x > 1 ? fade : 0);
+  const right = tab.x + tab.w <= pos.x + pos.view - (pos.x < most - 1 ? fade : 0);
+  return left && right ? null : Math.min(most, Math.max(0, tab.x - (pos.view - tab.w) / 2));
+}
+
 /**
  * How much of a virtualised list is mounted (FlatList): the first render holds `initial` items, then `window`
  * viewports' worth (half before, half after). A TV row keeps one screen of cards each side: enough for a held D-pad

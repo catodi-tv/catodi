@@ -67,17 +67,20 @@ import {
   shadow,
   sheetFoot,
   signedMs,
+  size,
   space,
   stateFill,
   type TrickTile,
+  tvLit,
   tvSafe,
   type,
+  useTvFocus,
   Veil,
 } from "@catodi/ui-core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { requireOptionalNativeModule } from "expo";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
   Image,
@@ -1550,6 +1553,10 @@ export function Playing(p: {
   // A seek with the controls hidden brings them up with the scrubber focused, where the arrows keep seeking (ATV-7).
   const upRef = useRef(false);
   const scrubFocused = useRef(false);
+  // The button over the bare picture that has the focus (tvKey `offer`), and when OK took it: the same press reaches
+  // the remote's events too, after the button is gone, and would pause.
+  const offer = useRef<"skip" | "next" | null>(null);
+  const offerTaken = useRef(0);
   const [scrubFirst, setScrubFirst] = useState(false);
   useEffect(() => {
     if (!shown) setScrubFirst(false);
@@ -1559,7 +1566,13 @@ export function Playing(p: {
   useEffect(() => () => clearInterval(arrowHold.current?.timer), []);
   const tvEvents: (h: (e: TvEvent) => void) => void = isTV ? useTVEventHandler : () => {};
   tvEvents((e) => {
-    const act = tvKey(e, upRef.current, Platform.OS === "ios", scrubFocused.current);
+    const act = tvKey(
+      e,
+      upRef.current,
+      Platform.OS === "ios",
+      scrubFocused.current,
+      Date.now() - offerTaken.current < 500 ? "skip" : offer.current,
+    );
     if (act && !upRef.current) setScrubFirst(act !== "toggle" && act !== "show");
     if (act && act !== "back" && act !== "fwd" && row.pending !== null) flushRow(); // another key: the row's seek first
     if (act === "toggle") toggle();
@@ -1692,6 +1705,7 @@ export function Playing(p: {
     !(pipOn && Platform.OS === "android") &&
     (shown || (!playing && !clearStill) || !!panel);
   upRef.current = up;
+  offer.current = broken || panel || still !== null ? null : cardOn ? "next" : marker ? "skip" : null;
   // "Starting…", "Preparing the stream…", a stall's "Loading…": one big button's height below the centre Play/Pause
   // (AND-5). With a phone's controls up that button sits in their middle row, not the screen's centre, so the line
   // goes there with it; otherwise it sits under the picture's centre.
@@ -1964,9 +1978,20 @@ export function Playing(p: {
       disabled={!playButtonState(phase).focusable}
       aria-disabled={!playButtonState(phase).pressable || undefined}
       hasTVPreferredFocus={!scrubFirst}
-      style={[styles.play, big ? styles.playBig : null, phase === "starting" && { opacity: opacity.disabled }]}
+      style={(s: PressState) => [
+        styles.play,
+        big ? styles.playBig : null,
+        phase === "starting" && { opacity: opacity.disabled },
+        isTV && { backgroundColor: tvLit(s) ? color.amber : color.glass },
+      ]}
     >
-      <Icon name={playing ? "pause" : "play"} size={big ? 34 : isTV ? 36 : 24} tint={color.ink0} />
+      {(s: PressState) => (
+        <Icon
+          name={playing ? "pause" : "play"}
+          size={big ? 34 : isTV ? 36 : 24}
+          tint={isTV && !tvLit(s) ? color.cream : color.ink0}
+        />
+      )}
     </Focusable>
   );
   // ±10 s with the number on the arrow (V11); the arrow keys move the same 10 s.
@@ -2187,7 +2212,7 @@ export function Playing(p: {
       {/* Android TV: the picture holds the focus while the controls hide, or the remote's keys reach nothing (no TV
           events without a focused view) and the D-pad wakes a screen under the player. OK and the arrows: tvKey. */}
       {isTV && !up && !broken && still === null ? (
-        <View focusable hasTVPreferredFocus accessible={false} style={StyleSheet.absoluteFill} />
+        <View focusable hasTVPreferredFocus={!offer.current} accessible={false} style={StyleSheet.absoluteFill} />
       ) : null}
 
       {up ? (
@@ -2457,21 +2482,33 @@ export function Playing(p: {
             label={t(skipKey[marker.kind])}
             icon="skip"
             variant="glass"
-            onPress={() => seek(marker.endMs)}
+            autoFocus={isTV && !up}
+            onPress={() => {
+              offerTaken.current = Date.now();
+              seek(marker.endMs);
+            }}
             testID="skip"
           />
         </View>
       ) : null}
 
-      {/* After the controls, so it sits on top of them (TvPlayer's next-episode card). */}
+      {/* Above the controls while they show, so it covers none of their buttons. */}
       {cardOn && p.next && !broken && !panel && still === null ? (
         <NextCard
           up={up && !compact}
+          foot={tall ? insets.bottom + space[4] : null}
+          focus={isTV && !up}
           next={p.next}
           count={count}
           delay={delayS}
-          onNext={goNext}
-          onCancel={() => setNextCancelled(true)}
+          onNext={() => {
+            offerTaken.current = Date.now();
+            goNext();
+          }}
+          onCancel={() => {
+            offerTaken.current = Date.now();
+            setNextCancelled(true);
+          }}
         />
       ) : null}
 
@@ -2802,6 +2839,10 @@ function Sheet({ title, children, onClose }: { title: string; children: React.Re
 /** The next-episode card: its still, season and episode, name, length and language, and the countdown line. */
 function NextCard(p: {
   up: boolean;
+  /** An upright phone: its place from the bottom, under the controls (they sit right below the picture). */
+  foot: number | null;
+  /** TV: over the bare picture the play button takes the remote's focus. */
+  focus: boolean;
   next: Item;
   /** Seconds left of the countdown, null when autoplay is off. */
   count: number | null;
@@ -2810,13 +2851,24 @@ function NextCard(p: {
   onCancel: () => void;
 }) {
   const n = p.next;
+  const ink = (s: PressState) => (isTV && !s.focused ? color.cream : color.ink0);
+  const play = useRef<ComponentRef<typeof View>>(null);
+  useTvFocus(play, p.focus);
   const still = n.still ? artUrl(n.still.url, serverBase()) : null;
   // A title from the queue (APP-4) is no episode: "Als Nächstes" and "Abspielen".
   const label = n.kind === "episode" ? t("playerNext") : t("playerUpNext");
   // The button fills as the countdown runs (DeskPlayerEnd).
   const done = p.count !== null && p.delay ? Math.min(1, Math.max(0, 1 - p.count / p.delay)) : 0;
   return (
-    <View role="dialog" aria-label={label} style={[styles.next, p.up && !isTV ? styles.nextUp : null]}>
+    <View
+      role="dialog"
+      aria-label={label}
+      style={[
+        styles.next,
+        p.up ? styles.nextUp : null,
+        p.foot === null ? null : [styles.nextPhone, { bottom: p.foot }],
+      ]}
+    >
       <View style={styles.nextRow}>
         <View style={styles.nextArt}>
           <Picture uri={still} ratio={16 / 9} title={n.name} small />
@@ -2832,7 +2884,7 @@ function NextCard(p: {
               .filter(Boolean)
               .join(" · ")}
           </Text>
-          <Text numberOfLines={1} style={isTV ? type.tvTitle : type.t3}>
+          <Text numberOfLines={isTV ? 2 : 1} style={isTV ? type.tvTitle : type.t3}>
             {n.name}
           </Text>
           {n.runtimeMs ? <Text style={type.meta}>{t("minutes", { n: Math.round(n.runtimeMs / 60_000) })}</Text> : null}
@@ -2841,19 +2893,28 @@ function NextCard(p: {
       <View style={styles.nextActions}>
         <Focusable
           accessibilityRole="button"
+          ref={play}
           autoFocus
+          hasTVPreferredFocus={p.focus}
           onPress={p.onNext}
-          style={(s: PressState) => [styles.nextPlay, { backgroundColor: stateFill(color.amber, color.cream, s) }]}
+          style={(s: PressState) => [
+            styles.nextPlay,
+            { backgroundColor: isTV && !s.focused ? color.glass : stateFill(color.amber, color.cream, s) },
+          ]}
         >
-          <View aria-hidden pointerEvents="none" style={[styles.nextFill, { width: `${done * 100}%` }]} />
-          <Icon name="play" tint={color.ink0} />
-          <Text style={[type.button, { color: color.ink0 }]}>
-            {p.count === null
-              ? n.kind === "episode"
-                ? t("playerNext")
-                : t("play")
-              : t("playerPlayIn", { n: p.count })}
-          </Text>
+          {(s: PressState) => (
+            <>
+              <View aria-hidden pointerEvents="none" style={[styles.nextFill, { width: `${done * 100}%` }]} />
+              <Icon name="play" tint={ink(s)} />
+              <Text style={[type.button, { color: ink(s) }]}>
+                {p.count === null
+                  ? n.kind === "episode"
+                    ? t("playerNext")
+                    : t("play")
+                  : t("playerPlayIn", { n: p.count })}
+              </Text>
+            </>
+          )}
         </Focusable>
         <Button label={t("playerWatchCredits")} onPress={p.onCancel} variant="glass" />
       </View>
@@ -2900,7 +2961,7 @@ const styles = StyleSheet.create({
   veilBottom: { bottom: 0, height: isTV ? 960 : 640, transform: [{ rotate: "180deg" }] },
   // Top-aligned, so Back sits on its place however tall the title lines are.
   head: { flexDirection: "row", alignItems: "flex-start", gap: space[4] },
-  headText: { minHeight: 44, justifyContent: "center" },
+  headText: { minHeight: isTV ? size.tvButton : 44, justifyContent: "center" },
   middleRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 28 },
   headClock: { alignItems: "flex-end" },
   headTime: { fontWeight: "700", color: color.cream },
@@ -2909,7 +2970,7 @@ const styles = StyleSheet.create({
   foot: { gap: space[3] },
   footCompact: { gap: space[2] },
   times: { flexDirection: "row", justifyContent: "space-between" },
-  bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] },
+  bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: isTV ? space[4] : space[2] },
   clock: { marginLeft: space[2], fontVariant: ["tabular-nums"] },
   play: {
     width: isTV ? 96 : 52,
@@ -3010,16 +3071,18 @@ const styles = StyleSheet.create({
     width: isTV ? 720 : 400,
     maxWidth: "92%",
     gap: isTV ? space[6] : space[4],
-    padding: space[4],
+    padding: isTV ? space[6] : space[4],
     borderRadius: radius.lg,
     backgroundColor: "rgba(11,9,8,0.88)",
   },
-  nextUp: { bottom: 156 },
+  nextUp: { bottom: isTV ? 260 : 156 },
+  nextPhone: { left: space[4], right: space[4], width: "auto", maxWidth: "100%" },
   nextRow: { flexDirection: "row", gap: isTV ? space[6] : space[4], alignItems: "flex-start" },
   nextArt: { width: isTV ? 320 : 140 },
-  nextActions: { flexDirection: "row", gap: space[3] },
+  nextActions: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? space[6] : space[3] },
   nextPlay: {
-    flex: 1,
+    flexGrow: 1,
+    paddingHorizontal: space[4],
     minHeight: 48,
     flexDirection: "row",
     alignItems: "center",

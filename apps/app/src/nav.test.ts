@@ -92,6 +92,8 @@ test("a page frame's top depends only on its own route's bar (no 16 px jump from
   // The same Back page under a 47 px safe area, whatever bar the shell showed before.
   expect(frameTop(barFor("/title/t1", 1280), false, 47)).toBe(47 + 72);
   expect(frameTop(barFor("/", 1280), false, 47)).toBe(47 + 88);
+  // TV: known before the bar is measured, so the page never starts under it.
+  expect(frameTop(barFor("/browse/movie", 1920), false, 0, {}, true)).toBe(146);
   expect(frameTop("tabs", false, 47)).toBe(47 + 56);
   // A hero under the bar, or no bar: from the very top.
   expect(frameTop("top", true, 47)).toBe(0);

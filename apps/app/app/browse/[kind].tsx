@@ -16,8 +16,10 @@ import {
   MenuPopover,
   type PressState,
   radius,
+  size,
   space,
   stateFill,
+  tvLit,
   type,
 } from "@catodi/ui-core";
 import { router, useLocalSearchParams } from "expo-router";
@@ -36,7 +38,7 @@ import { Failed, Gone } from "../../src/ui";
 const SORTS: readonly Sort[] = ["added", "name", "year", "rating"];
 
 /** The page's widest column. */
-const MAX = 1600;
+const MAX = isTV ? 1920 : 1600;
 
 export default function Browse() {
   const params = useLocalSearchParams<{
@@ -242,11 +244,20 @@ function Select(props: {
         onPress={() =>
           box.current?.measureInWindow((x, y, w, h) => props.onOpen({ x: x + w, y: y + h + space[1], from: "button" }))
         }
-        style={(s: PressState) => [styles.select, { backgroundColor: stateFill(color.ink2, color.cream, s) }]}
+        style={(s: PressState) => [
+          styles.select,
+          { backgroundColor: tvLit(s) ? color.amber : stateFill(color.ink2, color.cream, s) },
+        ]}
       >
-        {props.showLabel ? <Text style={[type.label, { color: color.dust }]}>{props.label}</Text> : null}
-        <Text style={type.label}>{props.value}</Text>
-        <Icon name="down" size={16} tint={color.sand} />
+        {(s: PressState) => (
+          <>
+            {props.showLabel ? (
+              <Text style={[type.label, { color: tvLit(s) ? color.onAmber : color.dust }]}>{props.label}</Text>
+            ) : null}
+            <Text style={[type.label, tvLit(s) && { color: color.onAmber }]}>{props.value}</Text>
+            <Icon name="down" size={isTV ? 28 : 16} tint={tvLit(s) ? color.onAmber : color.sand} />
+          </>
+        )}
       </Focusable>
     </View>
   );
@@ -265,10 +276,10 @@ const styles = StyleSheet.create({
   },
   headText: { gap: space[1], flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 200 },
   bigTitle: { fontSize: 40, lineHeight: 44 },
-  selects: { flexDirection: "row", flexWrap: "wrap", gap: space[3], maxWidth: "100%" },
+  selects: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? space[6] : space[3], maxWidth: "100%" },
   select: {
-    minHeight: 44,
-    paddingHorizontal: 14,
+    minHeight: isTV ? size.tvButton : 44,
+    paddingHorizontal: isTV ? 32 : 14,
     flexDirection: "row",
     alignItems: "center",
     gap: space[2],

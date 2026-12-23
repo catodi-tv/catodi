@@ -2,9 +2,10 @@
 // bundle.css `secthead`, `daymark`, `arrivals`, `genre`, `gpanel`, `rank`, `boxset`, `cast`): every kind of row has
 // its own shape. Screens pass words and pictures; colours come from here. Hover is the 2px sand outline, TV focus
 // the scale with the bloom; nothing else moves.
+import { type ComponentRef, useRef } from "react";
 import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Text as SvgText } from "react-native-svg";
-import { hoverOutline, Picture, PosterCard, type PosterCardProps, web } from "./content.tsx";
+import { ART_FOOT, hoverOutline, Picture, PosterCard, type PosterCardProps, useReveal, web } from "./content.tsx";
 import { Icon } from "./icon.tsx";
 import { linkPress } from "./link.ts";
 import { color, genreColor, shadow, stateFill } from "./palette.ts";
@@ -183,8 +184,14 @@ export function GenrePanel({
   onPress: () => void;
 }) {
   const { width } = useWindowDimensions();
+  const box = useRef<ComponentRef<typeof View>>(null);
+  // The words under the posters beside it reach this much lower.
+  const reveal = useReveal(box, 72);
   return (
     <Focusable
+      ref={box}
+      // It stands beside its row, so it tells the page its own place.
+      onFocus={reveal}
       accessibilityRole="link"
       aria-label={`${name}, ${detail}, ${more}`}
       {...web({ href })}
@@ -349,6 +356,9 @@ export function BoxSet({
   );
 }
 
+/** Lets a double name break after its hyphen (Android broke inside the word). */
+export const hyphens = (name: string) => name.replace(/-/g, "-\u200b");
+
 /** The initials of a name: first and last word ("Alba Ferri" → "AF"). */
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -396,8 +406,14 @@ export function CastCard({
           <Text style={[styles.initials, { fontSize: isTV ? 40 : w < 120 ? 22 : 28 }]}>{initials(name)}</Text>
         )}
       </View>
-      <Text style={[isTV ? type.tvLabel : styles.ctitle, lit && underline]}>{name}</Text>
-      {character ? <Text style={isTV ? [type.tvCaption, { color: color.sand }] : type.meta}>{character}</Text> : null}
+      <Text style={[isTV ? type.tvLabel : styles.ctitle, lit && underline]} numberOfLines={isTV ? 2 : undefined}>
+        {hyphens(name)}
+      </Text>
+      {character ? (
+        <Text style={type.meta} numberOfLines={isTV ? 2 : undefined}>
+          {character}
+        </Text>
+      ) : null}
     </>
   );
   const label = character ? `${name}, ${character}` : name;
@@ -435,7 +451,7 @@ const styles = StyleSheet.create({
   },
   dayText: { ...type.overline, color: color.dust },
   dayVertical: { writingMode: "vertical-rl", transform: [{ rotate: "180deg" }] } as never,
-  dayRotated: { width: 140, height: 16, marginVertical: 62, transform: [{ rotate: "-90deg" }], textAlign: "center" },
+  dayRotated: { width: 240, height: 28, marginVertical: 106, transform: [{ rotate: "-90deg" }], textAlign: "center" },
   dayLine: { flex: 1, width: 1, backgroundColor: color.line },
   arrivals: {
     flexDirection: "row",
@@ -499,12 +515,18 @@ const styles = StyleSheet.create({
   rankN: { fontFamily: type.t1.fontFamily, color: "transparent", textAlignVertical: "bottom", zIndex: 0 },
   rankStroke: { WebkitTextStroke: `2px ${color.line}`, display: "flex", alignItems: "flex-end" } as never,
   rankCard: { zIndex: 1 },
-  boxset: { gap: 10, flexShrink: 0 },
-  fan: { borderRadius: radius.md, backgroundColor: color.ink1, overflow: "hidden" },
+  boxset: { gap: isTV ? space[1] : 10, flexShrink: 0 },
+  fan: { ...ART_FOOT, borderRadius: radius.md, backgroundColor: color.ink1, overflow: "hidden" },
   fanArt: { position: "absolute", borderRadius: radius.md, boxShadow: "0 10px 30px rgba(0,0,0,0.55)" },
   ctitle: { ...type.label, lineHeight: 20 },
-  cast: { gap: space[2], flexShrink: 0 },
+  // TV: room under the words when native scrolling brings the card in (content.tsx `cardLink`).
+  cast: {
+    gap: isTV ? space[1] : space[2],
+    flexShrink: 0,
+    ...(isTV ? { paddingBottom: space[6], marginBottom: -space[6] } : {}),
+  },
   ph: {
+    ...ART_FOOT,
     width: "100%",
     aspectRatio: 1,
     borderRadius: 9999,

@@ -8,13 +8,18 @@ import {
   color,
   Focusable,
   Icon,
+  isTV,
   type MenuAt,
   Modal,
+  onStage,
   type PressState,
   radius,
   sheetFoot,
+  size,
   space,
   stateFill,
+  tvLit,
+  tvSafe,
   type,
 } from "@catodi/ui-core";
 import { type ComponentRef, type ReactNode, useRef } from "react";
@@ -34,7 +39,7 @@ import {
 } from "./discover";
 import { t } from "./i18n";
 
-const PANEL = 380;
+const PANEL = isTV ? 760 : 380;
 
 /** The words of every filter value, shared by the panel's chips and the chips under the heading. */
 export const filterWords = {
@@ -68,12 +73,20 @@ export function FilterButton({
         }
         style={(s: PressState) => [
           styles.pill,
-          { backgroundColor: stateFill(n ? color.cream : color.ink2, n ? color.ink0 : color.cream, s) },
+          {
+            backgroundColor: tvLit(s)
+              ? color.amber
+              : stateFill(n ? color.cream : color.ink2, n ? color.ink0 : color.cream, s),
+          },
         ]}
       >
-        <Icon name="filter" size={16} tint={n ? color.ink0 : color.sand} />
-        <Text style={[type.label, { color: n ? color.ink0 : color.cream }]}>{t("browseFilter")}</Text>
-        {n ? <Text style={[type.label, { color: color.ink0, fontWeight: "700" }]}>{n}</Text> : null}
+        {(s: PressState) => (
+          <>
+            <Icon name="filter" size={isTV ? 28 : 16} tint={n || tvLit(s) ? color.ink0 : color.sand} />
+            <Text style={[type.label, { color: n || tvLit(s) ? color.ink0 : color.cream }]}>{t("browseFilter")}</Text>
+            {n ? <Text style={[type.label, { color: color.ink0, fontWeight: "700" }]}>{n}</Text> : null}
+          </>
+        )}
       </Focusable>
     </View>
   );
@@ -91,10 +104,13 @@ export function ActiveFilters({ filters, set }: { filters: Filters; set: (f: Fil
           role="button"
           aria-label={t("filterRemove", { label: c.label })}
           onPress={() => set(c.clear)}
-          style={(s: PressState) => [styles.activeChip, { backgroundColor: stateFill(color.cream, color.amberHot, s) }]}
+          style={(s: PressState) => [
+            styles.activeChip,
+            { backgroundColor: tvLit(s) ? color.amber : stateFill(color.cream, color.amberHot, s) },
+          ]}
         >
           <Text style={[type.label, { color: color.ink0 }]}>{c.label}</Text>
-          <Icon name="close" size={14} tint={color.ink0} />
+          <Icon name="close" size={isTV ? 24 : 14} tint={color.ink0} />
         </Focusable>
       ))}
     </View>
@@ -130,12 +146,19 @@ export function FilterPanel({
   const insets = useSafeAreaInsets();
   if (!at) return null;
   const sheet = win.width < 768;
-  const left = Math.max(space[4], Math.min(at.x - PANEL, win.width - PANEL - space[4]));
+  const top = onStage(at.y);
+  const left = Math.max(space[4], Math.min(onStage(at.x) - PANEL, win.width - PANEL - space[4]));
   return (
     // react-native-web's Modal is the dialog (role, aria-modal, focus trap, Escape); it takes the name (V12: no
     // second, nested dialog inside it).
     <Modal transparent visible onRequestClose={onClose} animationType="none" aria-label={t("browseFilter")}>
-      <View style={sheet ? [styles.sheet, sheetFoot(insets.bottom)] : [styles.pop, { left, top: at.y, width: PANEL }]}>
+      <View
+        style={
+          sheet
+            ? [styles.sheet, sheetFoot(insets.bottom)]
+            : [styles.pop, { left, top, width: PANEL, maxHeight: win.height - top - (isTV ? tvSafe.y : space[4]) }]
+        }
+      >
         <ScrollView contentContainerStyle={styles.body}>
           <View style={styles.head}>
             <Text role="heading" aria-level={2} style={type.t3}>
@@ -215,8 +238,8 @@ export function FilterPanel({
 
 const styles = StyleSheet.create({
   pill: {
-    minHeight: 44,
-    paddingHorizontal: 14,
+    minHeight: isTV ? size.tvButton : 44,
+    paddingHorizontal: isTV ? 32 : 14,
     flexDirection: "row",
     alignItems: "center",
     gap: space[2],
@@ -224,10 +247,10 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: color.line,
   },
-  active: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
+  active: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? space[4] : space[2] },
   activeChip: {
-    minHeight: 32,
-    paddingHorizontal: 12,
+    minHeight: isTV ? 64 : 32,
+    paddingHorizontal: isTV ? 24 : 12,
     flexDirection: "row",
     alignItems: "center",
     gap: space[2],
@@ -236,7 +259,6 @@ const styles = StyleSheet.create({
   pop: {
     position: "absolute",
     zIndex: 2,
-    maxHeight: "80%",
     borderRadius: radius.lg,
     backgroundColor: color.ink2,
     borderWidth: 1,

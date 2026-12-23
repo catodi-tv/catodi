@@ -1,4 +1,4 @@
-// Content parts of the design system: Picture, PosterCard (incl. pending, with its menu), ContentRow, Veil,
+// Content parts of the design system: Picture, PosterCard (incl. pending, with its menu), ContentRow, Tabs, Veil,
 // Backdrop, Hero with its dots, EpisodeRow and Skeleton. Each follows its components/<Name>/README.md and README
 // "Desktop interactions". Sizes by window width: phone < 768, desktop from 1024, TV on the Android TV build.
 import {
@@ -36,8 +36,8 @@ import { Badge, type MenuAt, type MenuItem, MenuPopover } from "./controls.tsx";
 import { Icon } from "./icon.tsx";
 import { linkPress } from "./link.ts";
 import { color, shadow, stateFill } from "./palette.ts";
-import { Button, Focusable, finePointer, onStage, type PressState } from "./parts.tsx";
-import { heroLogoSize, heroStep, listWindow, rowEdges, sameEdges, swipeDir } from "./rules.ts";
+import { Button, Focusable, finePointer, onStage, type PressState, tvLit, useTvFocus } from "./parts.tsx";
+import { heroLogoSize, heroStep, listWindow, rowEdges, sameEdges, swipeDir, tabScroll } from "./rules.ts";
 import {
   decorative,
   focusScale,
@@ -48,7 +48,9 @@ import {
   isWeb,
   noInvert,
   radius,
+  size,
   space,
+  tvSafe,
   type,
 } from "./tokens.ts";
 
@@ -414,7 +416,7 @@ const CARD_TEXT = isTV ? [30, 28] : [20, 18];
 export function CardSkeleton({ width, wide = false }: { width: number; wide?: boolean }) {
   return (
     <View style={[styles.card, { width }]}>
-      <Skeleton style={{ width, aspectRatio: wide ? 16 / 9 : 2 / 3 }} />
+      <Skeleton style={{ width, aspectRatio: wide ? 16 / 9 : 2 / 3, ...ART_FOOT }} />
       <Skeleton style={{ height: CARD_TEXT[0] as number, width: "72%", borderRadius: radius.xs }} />
       <Skeleton style={{ height: CARD_TEXT[1] as number, width: "44%", borderRadius: radius.xs }} />
     </View>
@@ -446,8 +448,8 @@ const trackGap = (w: number) => (isTV ? space[8] : w < 768 ? space[3] : space[5]
  * Keyboard in a row (web): ONE Tab stop per row (roving tabindex over the cards' links), ← / → move within it, Tab
  * leaves it. `root` is the row's element; the remembered card is the one focused last.
  */
-function useRoving(root: RefObject<ViewRef | null>) {
-  const current = useRef(0);
+function useRoving(root: RefObject<ViewRef | null>, start = 0) {
+  const current = useRef(Math.max(0, start));
   const links = () => [
     ...((root.current as unknown as HTMLElement | null)?.querySelectorAll<HTMLElement>("[data-card]") ?? []),
   ];
@@ -487,10 +489,18 @@ function useRoving(root: RefObject<ViewRef | null>) {
 export const Edge = createContext<number | null>(null);
 
 /**
- * TV: told a row's top on the stage (head included) whenever one of its cards takes the focus, so the page can scroll
+ * TV: told a row's top (head included) and height on the stage whenever one of its cards takes the focus, so the page can scroll
  * it out from under a floating bar (Home, ATV-4). Null: native focus scrolling alone.
  */
-export const RowFocus = createContext<((top: number) => void) | null>(null);
+export const RowFocus = createContext<((top: number, height: number) => void) | null>(null);
+
+/** TV: an `onFocus` that tells the page (`RowFocus`) where the view `box` lies, with `below` px of words beside it. */
+export function useReveal(box: RefObject<ViewRef | null>, below = 0) {
+  const reveal = useContext(RowFocus);
+  return reveal
+    ? () => box.current?.measureInWindow((_x, top, _w, h) => reveal(onStage(top), onStage(h) + below))
+    : undefined;
+}
 
 /**
  * ContentRow: a titled row of cards that scrolls sideways (the row, never the page) and snaps to cards. From 1024
@@ -526,26 +536,15 @@ export function ContentRow({
 }) {
   const { width } = useWindowDimensions();
   const edge = useContext(Edge);
-  const reveal = useContext(RowFocus);
   const wrap = useRef<ViewRef>(null);
+  const reveal = useReveal(wrap);
   const inset = bleed ? (edge ?? gutter(width, isTV)) : 0;
   const scroller = useRef<ComponentRef<typeof ScrollView> | FlatList<ReactNode> | null>(null);
   const root = useRef<ViewRef>(null);
-  // The position lives in a ref; state changes only when the row reaches or leaves an end (rules.ts rowEdges), and
-  // only where the arrows show: a state update per scroll event re-rendered the row every frame.
-  const pos = useRef({ x: 0, view: 0, content: 0 });
-  const [edges, setEdges] = useState({ start: true, end: true });
-  const shown = useRef(edges);
   const { near, events } = useNear();
   const roving = useRoving(root);
   const desk = !isTV && width >= 1024;
-  const moved = (next: Partial<typeof pos.current>) => {
-    const p = Object.assign(pos.current, next);
-    const e = rowEdges(p.x, p.view, p.content);
-    if (!desk || sameEdges(e, shown.current)) return;
-    shown.current = e;
-    setEdges(e);
-  };
+  const { pos, edges, watch } = useSideways(desk);
   const page = (dir: 1 | -1) => {
     const x = Math.max(0, pos.current.x + dir * pos.current.view);
     const s = scroller.current;
@@ -557,13 +556,7 @@ export function ContentRow({
   const track = {
     horizontal: true,
     showsHorizontalScrollIndicator: false,
-    onScroll: (e: { nativeEvent: ScrollMetrics }) => {
-      const n = e.nativeEvent;
-      moved({ x: n.contentOffset.x, view: n.layoutMeasurement.width, content: n.contentSize.width });
-    },
-    onLayout: (e: { nativeEvent: { layout: { width: number } } }) => moved({ view: e.nativeEvent.layout.width }),
-    onContentSizeChange: (content: number) => moved({ content }),
-    scrollEventThrottle: 64,
+    ...watch,
     snapToAlignment: "start" as const,
     decelerationRate: width < 768 ? ("fast" as const) : ("normal" as const),
     style: [
@@ -578,10 +571,10 @@ export function ContentRow({
       style={styles.rowWrap}
       {...(head ? {} : { role: "region" as const, "aria-label": title })}
       // The focus event bubbles up from the card.
-      onFocus={reveal ? () => wrap.current?.measureInWindow((_x, top) => reveal(onStage(top))) : undefined}
+      onFocus={reveal}
     >
       {head ? (
-        <View style={[styles.rowhead, { paddingRight: isTV ? 0 : (edge ?? gutter(width)) }]}>
+        <View style={[styles.rowhead, { paddingRight: isTV ? tvSafe.x : (edge ?? gutter(width)) }]}>
           <Text role="heading" aria-level={level} style={[type.section, width < 768 && { fontSize: 20 }]}>
             {title}
           </Text>
@@ -640,6 +633,177 @@ export function ContentRow({
     </View>
   );
 }
+
+/**
+ * Where a sideways scroller stands. The position lives in a ref; state changes only when the row reaches or leaves an
+ * end (rules.ts rowEdges), and only while `on` (where the ends show): a state update per scroll event re-rendered the
+ * row every frame. Spread `watch` on the scroller.
+ */
+function useSideways(on: boolean) {
+  const pos = useRef({ x: 0, view: 0, content: 0 });
+  const [edges, setEdges] = useState({ start: true, end: true });
+  const shown = useRef(edges);
+  const moved = (next: Partial<typeof pos.current>) => {
+    const p = Object.assign(pos.current, next);
+    const e = rowEdges(p.x, p.view, p.content);
+    if (!on || sameEdges(e, shown.current)) return;
+    shown.current = e;
+    setEdges(e);
+  };
+  const watch = {
+    onScroll: (e: { nativeEvent: ScrollMetrics }) => {
+      const n = e.nativeEvent;
+      moved({ x: n.contentOffset.x, view: n.layoutMeasurement.width, content: n.contentSize.width });
+    },
+    onLayout: (e: { nativeEvent: { layout: { width: number } } }) => moved({ view: e.nativeEvent.layout.width }),
+    onContentSizeChange: (content: number) => moved({ content }),
+    scrollEventThrottle: 64,
+  };
+  return { pos, edges, watch };
+}
+
+/** How far a tab row fades out where more tabs follow. */
+const FADE = isTV ? 96 : 40;
+
+/**
+ * A row of navigation pills; the current one is cream (selected is never amber). One line that scrolls sideways
+ * however many there are (30 seasons), opens with the current one in view and fades out where more follow; with a
+ * mouse, `arrows` (their labels) page it, as in ContentRow. One Tab stop, ← / → inside.
+ */
+export function Tabs({
+  label,
+  items,
+  arrows,
+  ground = color.ink0,
+}: {
+  label: string;
+  items: readonly { label: string; current: boolean; onPress: () => void }[];
+  arrows?: { back: string; next: string };
+  /** What the row lies on: the fade's colour. */
+  ground?: string;
+}) {
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const root = useRef<ViewRef>(null);
+  const [shown, setShown] = useState<ViewRef | null>(null);
+  const current = items.findIndex((i) => i.current);
+  const { pos, edges, watch } = useSideways(true);
+  const roving = useRoving(root, current);
+  const spots = useRef<{ x: number; w: number }[]>([]);
+  const opened = useRef(false);
+  const show = () => {
+    const spot = spots.current[current];
+    if (!spot || !pos.current.view || !pos.current.content) return;
+    const x = tabScroll(spot, pos.current, FADE);
+    if (x !== null) scroller.current?.scrollTo({ x, animated: opened.current });
+    opened.current = true;
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new current tab moves the row; layouts call it too
+  useEffect(show, [current]);
+  const page = (dir: 1 | -1) =>
+    scroller.current?.scrollTo({ x: Math.max(0, pos.current.x + dir * (pos.current.view - 2 * FADE)), animated: true });
+  const fade = { start: edges.start ? 0 : FADE, end: edges.end ? 0 : FADE };
+  const more = (side: "left" | "right", hidden: boolean) =>
+    hidden ? null : (
+      <>
+        {/* Android fades the tabs themselves (fadingEdgeLength) and keeps the focused one clear of it. */}
+        {Platform.OS === "android" ? null : (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.tabFade,
+              {
+                [side]: -TRACK_PAD,
+                backgroundImage: `linear-gradient(to ${side}, ${ground}00, ${ground})`,
+              } as ViewStyle,
+            ]}
+          />
+        )}
+        {arrows && finePointer() ? (
+          <View style={[styles.arrow, { [side]: 0 }]}>
+            <Button
+              label={side === "left" ? arrows.back : arrows.next}
+              icon={side === "left" ? "back" : "next"}
+              iconOnly
+              onPress={() => page(side === "left" ? -1 : 1)}
+            />
+          </View>
+        ) : null}
+      </>
+    );
+  return (
+    <Track
+      ref={root}
+      role="navigation"
+      aria-label={label}
+      style={styles.tabs}
+      {...roving}
+      // TV: the remote enters the row on the current tab, and the row slides back to it once the remote has left.
+      {...(isTV && !isWeb ? { destinations: shown ? [shown] : [], onFocusLeave: show } : {})}
+    >
+      <ScrollView
+        ref={scroller}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        {...watch}
+        onLayout={(e) => {
+          watch.onLayout(e);
+          show();
+        }}
+        onContentSizeChange={(w) => {
+          watch.onContentSizeChange(w);
+          show();
+        }}
+        fadingEdgeLength={fade}
+        style={[styles.tabScroller, isWeb && ({ scrollPaddingInline: FADE } as ViewStyle)]}
+        contentContainerStyle={styles.tabTrack}
+      >
+        {items.map((i, n) => (
+          <Focusable
+            key={i.label}
+            ref={i.current ? setShown : undefined}
+            accessibilityRole="link"
+            aria-current={i.current ? "page" : undefined}
+            aria-label={i.label}
+            {...web({ dataSet: { card: "" } })}
+            onPress={i.onPress}
+            onLayout={(e) => {
+              spots.current[n] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width };
+              if (i.current) show();
+            }}
+            style={(s: PressState) => [
+              styles.tab,
+              {
+                backgroundColor: tvLit(s)
+                  ? color.amber
+                  : stateFill(i.current ? color.cream : "transparent", i.current ? color.ink0 : color.sand, s),
+              },
+            ]}
+          >
+            {(s: PressState) => (
+              <Text
+                style={[
+                  type.button,
+                  styles.center,
+                  { color: tvLit(s) ? color.onAmber : i.current ? color.ink0 : color.sand },
+                ]}
+              >
+                {i.label}
+              </Text>
+            )}
+          </Focusable>
+        ))}
+      </ScrollView>
+      {more("left", edges.start)}
+      {more("right", edges.end)}
+    </Track>
+  );
+}
+
+/** Between a card's lines. */
+const CARD_GAP = isTV ? space[1] : space[2];
+/** TV: under a card's art, so its ring and scale stay clear of the title. */
+export const ART_FOOT: ViewStyle = isTV ? { marginBottom: 20 } : {};
 
 /** Around a row's cards: a focused TV poster (360 high, scaled 1.08, 4px ring) reaches 19px past its place. */
 const TRACK_PAD = isTV ? 20 : space[2];
@@ -853,6 +1017,12 @@ export type HeroDotsProps = {
  * itself (D20). With `dots.onChange`: on desktop ← / → arrows over the edges while the hero is hovered or has
  * focus (hidden at the start and end), clickable dots and the ← / → keys inside it; on touch a swipe.
  */
+/** A title's display size; a very long one is set smaller, so Play stays on the first screen. */
+export const titleType = (name: string, phone: boolean) => {
+  const full = isTV ? type.tvHero : phone ? type.displaySm : type.display;
+  return !phone && name.length > 60 ? { ...full, fontSize: 48, lineHeight: 52 } : full;
+};
+
 /** The hero's heading: the name in type, or the title's logo when it has one (the name when the logo does not load). */
 function HeroTitle({
   title,
@@ -883,7 +1053,7 @@ function HeroTitle({
     );
   }
   return (
-    <Text role="heading" aria-level={level} style={isTV ? type.tvHero : phone ? type.displaySm : type.display}>
+    <Text role="heading" aria-level={level} style={titleType(title, phone)}>
       {title}
     </Text>
   );
@@ -1061,10 +1231,20 @@ export function EpisodeRow({
   const phone = width < 768;
   const { near, events } = useNear();
   const m = useCardMenu(isTV ? undefined : menu);
+  const box = useRef<ViewRef>(null);
+  const reveal = useReveal(box);
+  const got = useRef(false);
+  useTvFocus(box, focus, got);
   return (
     <View {...events} {...m.events}>
       <Focusable
-        scale={focusScale.row}
+        ref={box}
+        onFocus={() => {
+          got.current = true;
+          reveal?.();
+        }}
+        // TV: the ring lies inside the row; outside, the screen's edge cut it.
+        focusInside
         accessibilityRole={missing ? undefined : "button"}
         aria-label={[kicker, title, meta].filter(Boolean).join(", ")}
         onPress={missing ? undefined : onPress}
@@ -1075,10 +1255,11 @@ export function EpisodeRow({
           styles.ep,
           menu && !isTV && finePointer() && styles.epMenu,
           { backgroundColor: stateFill(next ? color.glowFill : "transparent", color.cream, s) },
+          isTV && s.focused && { boxShadow: `inset 0 0 0 4px ${color.amber}` },
           isTV && s.focused && !next && { backgroundColor: color.ink2 },
         ]}
       >
-        <View style={[{ width: isTV ? 320 : phone ? 128 : 200 }, missing && { opacity: 0.4 }]}>
+        <View style={{ width: isTV ? 320 : phone ? 128 : 200 }}>
           <Picture uri={still} ratio={16 / 9} small>
             {progress ? <Progress value={progress} /> : null}
             {/* A click plays the episode (VAPP-37): the pointer near the row shows the play mark on its still. */}
@@ -1148,6 +1329,18 @@ export function Skeleton({ style, delay = 300 }: { style: ViewStyle; delay?: num
 }
 
 const styles = StyleSheet.create({
+  tabs: { flexShrink: 1, maxWidth: "100%" },
+  // The scroller clips: room for the focus ring, taken back by the margins (as `scroller`).
+  tabScroller: { flexGrow: 0, margin: -TRACK_PAD },
+  // TV: focused pills are scaled up, so they need room between them.
+  tabTrack: { gap: isTV ? space[4] : space[1], padding: TRACK_PAD },
+  tab: {
+    minHeight: isTV ? size.tvButton : size.touch,
+    paddingHorizontal: isTV ? 32 : 14,
+    borderRadius: radius.pill,
+    justifyContent: "center",
+  },
+  tabFade: { position: "absolute", top: 0, bottom: 0, width: FADE + TRACK_PAD },
   cardBadge: { position: "absolute", left: 8, top: 8 },
   badges: { position: "absolute", top: 6, left: 6, flexDirection: "row", gap: 4 },
   badge: {
@@ -1161,7 +1354,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   art: { width: "100%", overflow: "hidden", backgroundColor: color.ink1, justifyContent: "flex-end" },
-  missingArt: { padding: space[3], paddingBottom: space[6] },
+  // Margins: the web draws a clamped text's next line into its padding.
+  missingArt: { margin: space[3], marginBottom: space[6] },
   pending: {
     backgroundColor: "transparent",
     borderWidth: 1.5,
@@ -1190,9 +1384,14 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(11,9,8,0.72)",
   },
   progFill: { height: "100%", borderRadius: 2, backgroundColor: color.amber },
-  card: { gap: space[2], flexShrink: 0, ...(isWeb ? ({ scrollSnapAlign: "start" } as ViewStyle) : {}) },
-  cardLink: { gap: space[2], borderRadius: radius.md },
-  artFrame: { borderRadius: radius.md },
+  card: { gap: CARD_GAP, flexShrink: 0, ...(isWeb ? ({ scrollSnapAlign: "start" } as ViewStyle) : {}) },
+  // TV: native scrolling keeps the focused view on screen, so 24px of it lie below the words, off the screen's edge.
+  cardLink: {
+    gap: CARD_GAP,
+    borderRadius: radius.md,
+    ...(isTV ? { paddingBottom: space[6], marginBottom: -space[6] } : {}),
+  },
+  artFrame: { borderRadius: radius.md, backgroundColor: color.ink1, ...ART_FOOT },
   ctitle: { ...type.label, lineHeight: 20 },
   cmeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
   why: { ...type.caption, color: color.dust },
@@ -1243,7 +1442,7 @@ const styles = StyleSheet.create({
   hero: { width: "100%", justifyContent: "flex-end", overflow: "hidden" },
   heroText: { gap: space[3], paddingBottom: space[12] },
   facts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: space[3], marginTop: space[2] },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? space[6] : space[3], marginTop: space[2] },
   dots: { flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[5] },
   // 44px targets around the small bars; the negative margin keeps the bars where the plain dots sit.
   dotsHit: { gap: 0, marginTop: space[5] - 20, marginBottom: -20, marginLeft: -16 },

@@ -10,11 +10,14 @@ import {
   Check,
   color,
   Focusable,
+  focusScale,
   hoverOutline,
+  hyphens,
   isTV,
   Notice,
   type PressState,
   radius,
+  shadow,
   space,
   type,
   useMountFocus,
@@ -88,8 +91,9 @@ export default function Profiles() {
       .join(" · ");
 
   if (auto) return <View style={styles.blank} />;
-  const tile = phone ? 112 : 152;
+  const tile = phone ? 112 : isTV ? 200 : 152;
   const marked = d?.mine?.id ?? me?.profile?.id;
+  const first = d?.items.some((p) => p.id === marked) ? marked : d?.items[0]?.id;
   return (
     <Frame
       width={1000}
@@ -127,11 +131,13 @@ export default function Profiles() {
           {(d?.items ?? []).map((p, i) => (
             <Focusable
               key={p.id}
+              focusInside
+              hasTVPreferredFocus={p.id === first}
               accessibilityRole="button"
               aria-label={[p.name, meta(p)].filter(Boolean).join(", ")}
               onPress={() => (p.hasPin ? ask(p) : select(p))}
               disabled={act.busy}
-              style={[styles.tile, { width: tile + 16 }]}
+              style={[styles.tile, { width: tile + (isTV ? 88 : 16) }]}
             >
               {(s: PressState) => (
                 <>
@@ -141,13 +147,16 @@ export default function Profiles() {
                       { width: tile, height: tile, borderRadius: tile / 3.8, backgroundColor: avatarColor(i) },
                       p.id === marked && styles.ring,
                       s.hovered && p.id !== marked && hoverOutline,
+                      isTV && s.focused && styles.faceTv,
                     ]}
                   >
                     <Text style={[styles.initial, { fontSize: phone ? 44 : 56 }]}>
                       {p.name.trim().charAt(0).toUpperCase() || "?"}
                     </Text>
                   </View>
-                  <Text style={[type.t3, styles.text, s.hovered && styles.underline]}>{p.name}</Text>
+                  <Text style={[type.t3, styles.text, s.hovered && styles.underline]} numberOfLines={2}>
+                    {hyphens(p.name)}
+                  </Text>
                   {meta(p) ? <Text style={[type.caption, styles.text, { color: color.sand }]}>{meta(p)}</Text> : null}
                 </>
               )}
@@ -238,13 +247,15 @@ const styles = StyleSheet.create({
   center: { alignItems: "center", gap: space[12] },
   display: { ...type.display, fontSize: 48, lineHeight: 52, textAlign: "center" },
   tiles: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
-  tile: { alignItems: "center", gap: 14 },
+  tile: { alignItems: "center", gap: isTV ? 24 : 14 },
   face: { alignItems: "center", justifyContent: "center" },
-  ring: { boxShadow: `0 0 0 3px ${color.ink0}, 0 0 0 6px ${color.amber}` },
+  // TV: amber is where the remote is, so the profile in use has a cream ring there.
+  ring: { boxShadow: `0 0 0 3px ${color.ink0}, 0 0 0 6px ${isTV ? color.cream : color.amber}` },
+  faceTv: { transform: [{ scale: focusScale.card }], boxShadow: shadow.tvFocus },
   initial: { fontFamily: type.t1.fontFamily, color: color.onAvatar },
   text: { textAlign: "center" },
   underline: { textDecorationLine: "underline" },
-  remember: { maxWidth: 520, alignSelf: "center" },
+  remember: { width: "100%", maxWidth: isTV ? 800 : 520, alignSelf: "center" },
   card: { backgroundColor: color.ink2, borderRadius: radius.lg, padding: space[6], gap: space[4] },
   dialog: { position: "absolute", right: 72, bottom: 72, width: 340 },
   sheet: { position: "absolute", left: space[4], right: space[4], bottom: space[4] },

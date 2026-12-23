@@ -56,7 +56,7 @@ export default function Requests() {
   const mineFocus = isTV && items.some((r) => r.status === "pending" || (r.status === "available" && r.titleId));
 
   return (
-    <Page title={t("requestsTitle")} maxWidth={1344}>
+    <Page title={t("requestsTitle")} maxWidth={isTV ? 1728 : 1344}>
       {/* The heading first, the switch under it (the design; VAPP-21). */}
       <RequestTabs />
       {!allowed ? (
@@ -168,5 +168,5 @@ const styles = StyleSheet.create({
   thumb: { width: 44 },
   // minWidth: native wraps by it, not by flexBasis; without it two buttons squeeze the name to a letter per line.
   liText: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 140, gap: 2 },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: space[2], maxWidth: "100%" },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? space[4] : space[2], maxWidth: "100%" },
 });

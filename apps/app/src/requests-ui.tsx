@@ -20,7 +20,7 @@ import {
 } from "@catodi/ui-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, usePathname } from "expo-router";
-import { type ReactNode, useState } from "react";
+import { type ComponentRef, type ReactNode, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ApiError, api, call, errorKey } from "./api.ts";
 import { Pills } from "./cards.tsx";
@@ -35,6 +35,7 @@ import {
   canManage,
   canRequest,
   episodeList,
+  episodeParts,
   POLL_MS,
   type Request,
   requestAtOnce,
@@ -154,7 +155,7 @@ export function RequestTabs() {
   if (items.length < 2) return null; // one tab is no switch
   return (
     <View style={styles.seg}>
-      <Tabs label={t("requestsTitle")} items={items} />
+      <Tabs label={t("requestsTitle")} items={items} ground={color.ink2} />
     </View>
   );
 }
@@ -405,6 +406,7 @@ export function RequestSheet({
     queryFn: () => call(api().GET("/api/v1/requests/find", { params: { query: { subject } } })),
     staleTime: 60_000,
   });
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const f = find.data;
   const all = targets.data?.items ?? [];
   const langs = only ?? [...new Set(requestLangs(all, kind))];
@@ -418,6 +420,10 @@ export function RequestSheet({
   const [eps, setEps] = useState<{ season: number; episode: number }[]>([]);
   const [quality, setQuality] = useState<"hd" | "4k">("hd");
   const current = seasons.find((x) => x.number === season) ?? seasons.find((x) => x.number > 0) ?? seasons[0];
+  const parts = episodeParts(current?.episodes ?? 0);
+  const [part, setPart] = useState(0);
+  const shown = parts[part] ?? { from: 1, to: 0 };
+  const row = { arrows: { back: t("rowBack"), next: t("rowNext") }, ground: color.ink2 };
   const scopes: SheetScope[] =
     kind === "series"
       ? [
@@ -455,8 +461,13 @@ export function RequestSheet({
   };
   const seasonName = (n: number) => (n === 0 ? t("requestEpisodesSpecials") : t("requestSeasonN", { n }));
   return (
-    <Dialog label={t("requestDetails", { name: f?.name ?? "" })} onClose={onClose} onEnter={send} width={560}>
-      <ScrollView contentContainerStyle={styles.sheet}>
+    <Dialog
+      label={t("requestDetails", { name: f?.name ?? "" })}
+      onClose={onClose}
+      onEnter={send}
+      width={isTV ? 760 : 560}
+    >
+      <ScrollView ref={scroller} contentContainerStyle={styles.sheet}>
         <Failed of={find} />
         {f ? (
           <View style={styles.head}>
@@ -499,19 +510,38 @@ export function RequestSheet({
               />
             ) : null}
             {scoped !== "all" && seasons.length > 1 && current ? (
-              <Choice
+              <Tabs
                 label={t("requestEpisodesSeason")}
-                options={seasons.map((x) => ({ value: x.number, label: seasonName(x.number) }))}
-                value={current.number}
-                onChange={setSeason}
+                items={seasons.map((x) => ({
+                  label: seasonName(x.number),
+                  current: x.number === current.number,
+                  onPress: () => {
+                    setSeason(x.number);
+                    setPart(0);
+                  },
+                }))}
+                {...row}
               />
             ) : null}
             {scoped === "episodes" && current ? (
-              <Chips label={t("requestEpisodesNone")}>
-                {Array.from({ length: current.episodes }, (_, i) => i + 1).map((n) => (
-                  <Chip key={n} label={t("requestEpisodeChip", { n })} on={on(n)} onPress={() => toggle(n)} />
-                ))}
-              </Chips>
+              <>
+                {parts.length > 1 ? (
+                  <Tabs
+                    label={t("requestEpisodesOpen")}
+                    items={parts.map((x, i) => ({
+                      label: `${x.from}–${x.to}`,
+                      current: i === part,
+                      onPress: () => setPart(i),
+                    }))}
+                    {...row}
+                  />
+                ) : null}
+                <Chips label={t("requestEpisodesNone")}>
+                  {Array.from({ length: shown.to - shown.from + 1 }, (_, i) => shown.from + i).map((n) => (
+                    <Chip key={n} label={t("requestEpisodeChip", { n })} on={on(n)} onPress={() => toggle(n)} />
+                  ))}
+                </Chips>
+              </>
             ) : null}
             {fit?.quality === "choose" ? (
               <Choice
@@ -529,8 +559,14 @@ export function RequestSheet({
           </>
         ) : null}
         {create.error instanceof ApiError && create.error.code === "request.already-available" ? (
-          <RequestAgain subject={subject} kind={kind} lang={language} />
+          // It comes under everything else, maybe out of view.
+          <View onLayout={() => scroller.current?.scrollToEnd()}>
+            <RequestAgain subject={subject} kind={kind} lang={language} />
+          </View>
         ) : null}
+      </ScrollView>
+      {/* Outside the scroller: however long the text or the season, Request and its answer stay in reach. */}
+      <View style={styles.foot}>
         {create.data || create.error ? (
           <Notice
             text={
@@ -555,7 +591,7 @@ export function RequestSheet({
           ) : null}
           <Button label={create.isSuccess ? t("close") : t("cancel")} variant="ghost" onPress={onClose} />
         </Pills>
-      </ScrollView>
+      </View>
     </Dialog>
   );
 }
@@ -564,7 +600,8 @@ export function RequestSheet({
 const name = isTV ? type.tvLabel : type.t3;
 
 const styles = StyleSheet.create({
-  sheet: { gap: space[4], padding: space[6] },
+  sheet: { gap: space[4], padding: space[6], paddingBottom: space[4] },
+  foot: { gap: space[3], paddingHorizontal: space[6], paddingBottom: space[6], paddingTop: space[2] },
   head: { flexDirection: "row", gap: space[4], alignItems: "flex-start" },
   sheetPoster: { width: 88 },
   again: { gap: space[3] },

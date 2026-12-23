@@ -80,8 +80,25 @@ export function newTabs(wish: readonly string[] | undefined, want: NewTab) {
 }
 
 type Ep = { season: number; episode: number };
-/** "S1E3, S1E4, S2E1" for a request's single episodes. */
-export const episodeList = (eps: readonly Ep[]) => eps.map((e) => `S${e.season}E${e.episode}`).join(", ");
+/** "S1E3, S1E5–E9, S2E1" for a request's single episodes, in order; three and more in a row as one range. */
+export function episodeList(eps: readonly Ep[]): string {
+  const runs: { season: number; from: number; to: number }[] = [];
+  for (const e of [...eps].sort((a, b) => a.season - b.season || a.episode - b.episode)) {
+    const last = runs.at(-1);
+    if (last && last.season === e.season && last.to === e.episode - 1) last.to = e.episode;
+    else runs.push({ season: e.season, from: e.episode, to: e.episode });
+  }
+  return runs
+    .flatMap((r) => {
+      const one = `S${r.season}E${r.from}`;
+      return r.to === r.from ? one : r.to === r.from + 1 ? [one, `S${r.season}E${r.to}`] : `${one}–E${r.to}`;
+    })
+    .join(", ");
+}
+
+/** A long season's episodes in parts of 50, so the request sheet never holds hundreds of chips at once. */
+export const episodeParts = (n: number) =>
+  Array.from({ length: Math.ceil(n / 50) }, (_, i) => ({ from: i * 50 + 1, to: Math.min(n, (i + 1) * 50) }));
 
 /**
  * The languages a request of this kind can name; null stands for "any" (the profile's language decides). `have`

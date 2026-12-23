@@ -72,7 +72,7 @@ export const opacity = { disabled: 0.4, scanline: 0.18 } as const;
  * Content max width on desktop, and the page gutter by window width (phone `space-4`, desktop `space-12`); with
  * `tv`, the TV safe area's `tvSafe.x`.
  */
-export const maxContent = 1600;
+export const maxContent = isTV ? 1920 - 2 * tvSafe.x : 1600;
 export const gutter = (width: number, tv = false) =>
   tv ? tvSafe.x : width < 768 ? space[4] : width < 1024 ? space[6] : space[12];
 
@@ -123,8 +123,16 @@ const tv = (phone: TextStyle, tvRole: TextStyle): TextStyle => (isTV ? { ...phon
 
 export const type = {
   ...roles,
-  /** Body text reads 26px on the Android TV build. */
+  /** Read from the sofa: every phone role takes its TV size, so nothing on the Android TV build is below 22px. */
   body: tv(roles.body, roles.tvBody),
+  bodyLg: tv(roles.bodyLg, roles.tvBody),
+  t1: tv(roles.t1, roles.tvTitle),
+  t2: tv(roles.t2, { fontSize: 28, lineHeight: 34 }),
+  t3: tv(roles.t3, roles.tvLabel),
+  label: tv(roles.label, roles.tvLabel),
+  caption: tv(roles.caption, roles.tvCaption),
+  overline: tv(roles.overline, { fontSize: 22, lineHeight: 28 }),
+  mono: tv(roles.mono, { fontSize: 22, lineHeight: 28 }),
   /** Short names the screens use for design roles: page title (t1), section (t2), meta line, button label. */
   pageTitle: tv(roles.t1, roles.tvTitle),
   section: tv(roles.t2, roles.tvTitle),

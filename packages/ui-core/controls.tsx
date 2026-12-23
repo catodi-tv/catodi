@@ -127,18 +127,21 @@ export function Avatar({
   index = 0,
   small = false,
   label,
+  open,
   onPress,
 }: {
   name: string;
   index?: number;
   small?: boolean;
   label?: string;
+  /** Its menu is open. */
+  open?: boolean;
   onPress?: () => void;
 }) {
-  const d = isTV ? 64 : small ? 32 : 40;
+  const d = isTV ? size.tvButton : small ? 32 : 40;
   const face = (
     <View style={[styles.avatar, { width: d, height: d, borderRadius: d / 2, backgroundColor: avatarColor(index) }]}>
-      <Text style={[type.label, { color: color.onAvatar, fontSize: small ? 14 : isTV ? 26 : 15 }]}>
+      <Text style={[type.label, { color: color.onAvatar, fontSize: small ? 14 : isTV ? 32 : 15 }]}>
         {name.trim().charAt(0).toUpperCase() || "?"}
       </Text>
     </View>
@@ -147,6 +150,7 @@ export function Avatar({
     <Focusable
       accessibilityRole="button"
       aria-label={label ?? name}
+      aria-expanded={open}
       onPress={onPress}
       style={(s: PressState) => [styles.avatarHit, { backgroundColor: stateFill("transparent", color.cream, s) }]}
     >
@@ -287,7 +291,9 @@ function MenuRow({ it, focus }: { it: MenuItem; focus: boolean }) {
       ]}
     >
       {radio ? (
-        <View style={styles.ck}>{it.selected ? <Icon name="check" tint={color.amber} /> : null}</View>
+        <View style={styles.ck}>
+          {it.selected ? <Icon name="check" tint={isTV ? color.cream : color.amber} /> : null}
+        </View>
       ) : it.icon ? (
         <Icon name={it.icon} tint={it.danger ? color.danger : color.sand} />
       ) : null}
@@ -323,7 +329,7 @@ export type MenuAt = {
   w?: number;
 };
 
-const MENU_WIDTH = 300;
+const MENU_WIDTH = isTV ? 420 : 300;
 
 /**
  * A Menu that floats over the page (a portal, so a row's clipping never cuts it): opened on click, never on hover;
@@ -593,7 +599,7 @@ const styles = StyleSheet.create({
   },
   chipMark: { borderRadius: radius.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   chipText: { ...type.label, fontSize: 14, lineHeight: 18 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? 20 : space[2] },
   langs: { flexDirection: "row", gap: space[1], alignItems: "center" },
   lang: {
     height: isTV ? 32 : 22,
@@ -654,7 +660,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dialogSheetPlace: { justifyContent: "flex-end" },
-  dialog: { borderRadius: radius.lg, overflow: "hidden", boxShadow: shadow.float },
+  // A longer dialog scrolls (its ScrollView shrinks) instead of running off the screen at both ends.
+  dialog: { maxHeight: "92%", borderRadius: radius.lg, overflow: "hidden", boxShadow: shadow.float },
   dialogSheet: { width: "100%", borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   // `bottom` comes from sheetFoot (above the navigation bar).
   sheet: { position: "absolute", left: space[2], right: space[2], zIndex: 1 },
@@ -710,5 +717,5 @@ const styles = StyleSheet.create({
     marginTop: space[2],
   },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: color.dust },
-  radioOn: { borderWidth: 6, borderColor: color.amber },
+  radioOn: { borderWidth: 6, borderColor: isTV ? color.cream : color.amber },
 });

@@ -6,9 +6,9 @@ import { Badge } from "./controls.tsx";
 import { Glyph, Icon, Wordmark } from "./icon.tsx";
 import type { IconName } from "./icons.ts";
 import { color, stateFill } from "./palette.ts";
-import { Button, backRow, Focusable, glass, type PressState } from "./parts.tsx";
+import { Button, backRow, Focusable, glass, type PressState, tvLit } from "./parts.tsx";
 import { backPlace } from "./rules.ts";
-import { duration, easing, gutter, isTV, isWeb, navTab, radius, size, space, type } from "./tokens.ts";
+import { duration, easing, gutter, isTV, isWeb, navTab, radius, size, space, tvSafe, type } from "./tokens.ts";
 
 /**
  * Back, at the one place every page and the player share (README build default 7, `backPlace`): a glass button,
@@ -107,10 +107,11 @@ export function TopBar({
               style={(s: PressState) => [
                 styles.tab,
                 {
-                  // On TV a focused tab turns amber like every TV button (Button, `tvtab:focus` in tv-web).
-                  backgroundColor:
-                    isTV && s.focused
-                      ? color.amber
+                  // TV: amber is the tab the remote is on, cream the page shown (as in Tabs and Choice).
+                  backgroundColor: tvLit(s)
+                    ? color.amber
+                    : isTV && t.current
+                      ? color.cream
                       : stateFill(t.current ? color.glass : "transparent", t.current ? color.cream : color.sand, s),
                 },
               ]}
@@ -119,7 +120,7 @@ export function TopBar({
                 <Text
                   style={[
                     tab.text,
-                    { color: isTV && s.focused ? color.onAmber : t.current ? color.cream : color.sand },
+                    { color: tvLit(s) || (isTV && t.current) ? color.onAmber : t.current ? color.cream : color.sand },
                   ]}
                 >
                   {t.label}
@@ -193,9 +194,12 @@ export function SideNav({
   back: { label: string; onPress: () => void };
   sections: readonly { title?: string; items: readonly NavItem[] }[];
 }) {
+  // TV: cream is the page shown, as in the top bar.
+  const ink = (t: NavItem) => (t.current ? (isTV ? color.onAmber : color.cream) : color.sand);
   const link = (t: NavItem) => (
     <Focusable
       key={t.label}
+      hasTVPreferredFocus={t.current}
       accessibilityRole="link"
       aria-current={t.current ? "page" : undefined}
       aria-label={t.badge ? `${t.label}, ${t.badge}` : t.label}
@@ -203,11 +207,11 @@ export function SideNav({
       scale={1.03}
       style={(s: PressState) => [
         styles.sideLink,
-        { backgroundColor: stateFill(t.current ? color.ink3 : "transparent", t.current ? color.cream : color.sand, s) },
+        { backgroundColor: stateFill(t.current ? (isTV ? color.cream : color.ink3) : "transparent", ink(t), s) },
       ]}
     >
-      {t.icon ? <Icon name={t.icon} tint={t.current ? color.cream : color.sand} /> : null}
-      <Text style={[type.label, styles.grow, { color: t.current ? color.cream : color.sand }]}>{t.label}</Text>
+      {t.icon ? <Icon name={t.icon} tint={ink(t)} /> : null}
+      <Text style={[type.label, styles.grow, { color: ink(t) }]}>{t.label}</Text>
       {t.badge ? <Badge label={t.badge} kind="count" /> : null}
     </Focusable>
   );
@@ -248,7 +252,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignContent: "center",
     flexWrap: "wrap",
-    paddingVertical: space[2],
+    paddingTop: isTV ? tvSafe.y : space[2],
+    paddingBottom: space[2],
   },
   topnavBack: { minHeight: 72 },
   banner: {
@@ -289,16 +294,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   tabbarText: { ...type.caption, fontWeight: "700", lineHeight: 16, textAlign: "center" },
-  side: { width: 248, flexGrow: 0, backgroundColor: color.ink1 },
-  sideInner: { paddingVertical: 28, paddingHorizontal: space[4] },
+  side: { width: isTV ? 480 : 248, flexGrow: 0, backgroundColor: color.ink1 },
+  // TV: the words start at the safe edge (the link's own padding is 12).
+  sideInner: isTV
+    ? { paddingVertical: tvSafe.y, paddingLeft: tvSafe.x - space[3], paddingRight: space[4] }
+    : { paddingVertical: 28, paddingHorizontal: space[4] },
   sideLink: {
-    minHeight: size.touch,
+    minHeight: isTV ? 72 : size.touch,
     paddingHorizontal: space[3],
     flexDirection: "row",
     alignItems: "center",
     gap: space[3],
     borderRadius: radius.sm,
   },
-  sideTitle: { paddingHorizontal: space[3], paddingTop: 18, paddingBottom: space[1] },
+  sideTitle: { paddingHorizontal: space[3], paddingTop: 18, paddingBottom: isTV ? space[3] : space[1] },
   sect: { paddingTop: 18, paddingHorizontal: space[3], paddingBottom: 6, color: color.dust },
 });

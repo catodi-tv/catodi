@@ -142,7 +142,7 @@ export function Spotlight({ pick }: { pick: Pick }) {
     <View
       role="region"
       aria-label={t("homeTonight")}
-      style={[styles.spot, phone ? styles.spotPhone : null, { marginRight: gutter(width) }]}
+      style={[styles.spot, phone ? styles.spotPhone : null, { marginRight: gutter(width, isTV) }]}
     >
       {pick.backdrop ? <HeroImage uri={art(pick.backdrop) ?? ""} style={styles.art} /> : null}
       {/* As ui-core's Backdrop: the picture stops 1px short, the veil reaches 2px past (clipped), so no lit last row. */}
@@ -218,5 +218,5 @@ const styles = StyleSheet.create({
   spotText: { paddingHorizontal: space[12], paddingVertical: 40, maxWidth: 620, gap: space[3] },
   spotTextPhone: { padding: space[5], maxWidth: undefined },
   facts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: space[3], marginTop: space[1] },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? space[6] : space[3], marginTop: space[1] },
 });

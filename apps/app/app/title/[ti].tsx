@@ -29,10 +29,12 @@ import {
   maxContent,
   Notice,
   Picture,
+  RowFocus,
   radius,
   Skeleton,
   space,
   Tabs,
+  titleType,
   tvSafe,
   type,
 } from "@catodi/ui-core";
@@ -88,7 +90,7 @@ import {
   StickyBar,
 } from "../../src/titleparts";
 import { toast } from "../../src/toast";
-import { Failed, Gone, goBack, useBarCover, useBarOverHero, useBarScroll } from "../../src/ui";
+import { Failed, Gone, goBack, useBarCover, useBarOverHero, useBarScroll, useRowReveal } from "../../src/ui";
 import { deviceProfile } from "../play/[it]";
 
 type Item = Schemas["Item"];
@@ -214,12 +216,15 @@ export default function Title() {
   // see-through bar); once the hero's bottom, and with it the play button, passed under the bar, desktop and tablet
   // show the sticky title bar in its place.
   const bar = useBarScroll(m.top);
+  const y = useRef(0);
+  const reveal = useRowReveal(y, (to) => scroller.current?.scrollTo({ y: to, animated: true }));
   const [stuck, setStuck] = useState(false);
   const sticky = !m.phone && !isTV;
   // The Quality pick: no class above what this device decodes (an A10 iPad: 1080).
   const ceiling = useMemo(() => decodeCeiling(deviceProfile().video), []);
   const onScroll = (e: { nativeEvent: { contentOffset: { y: number } } }) => {
     bar.onScroll(e);
+    y.current = e.nativeEvent.contentOffset.y;
     setStuck(barGlass(e.nativeEvent.contentOffset.y, insets.top + 72, m.backdropH));
   };
   rescroll.current = () => {
@@ -314,9 +319,7 @@ export default function Title() {
     againProblems(targets.data?.items ?? [], title.kind, copyLang, episodes).length > 0;
   const episodes: Item[] = all && rest.data ? rest.data.items : (shown?.items ?? []);
   const next = s.nextUp;
-  // ponytail: the play state covers the screen's first 60 episodes; "Alle anzeigen"'s rest shows none until
-  // listSeasonItems carries it too.
-  const played = new Map((shown?.played ?? []).map((p) => [p.itemId, p]));
+  const played = new Map(((all && rest.data?.played) || shown?.played || []).map((p) => [p.itemId, p]));
   const kidsOk = me?.profile?.kidsMaxAge == null;
   const shareable = movie && kidsOk && !me?.locked && s.copies.length > 0;
   const backdrop = title.backdrop ? artUrl(title.backdrop.url, serverBase()) : null;
@@ -581,7 +584,7 @@ export default function Title() {
   const original = originalNameOf(title);
   const head = (
     <View style={phone ? styles.col8 : styles.col10}>
-      <Text role="heading" aria-level={1} style={isTV ? type.tvHero : phone ? type.displaySm : type.display}>
+      <Text role="heading" aria-level={1} style={titleType(name, phone)}>
         {name}
       </Text>
       {original ? (
@@ -591,7 +594,11 @@ export default function Title() {
         <Text style={[type.bodyLg, styles.tagline, { color: color.sand }]}>{title.tagline}</Text>
       ) : null}
       <View style={styles.facts}>
-        {title.certification ? <Badge label={ageLabel(title.certification, t)} /> : null}
+        {title.certification ? (
+          <View>
+            <Badge label={ageLabel(title.certification, t)} />
+          </View>
+        ) : null}
         <Text style={[phone ? type.caption : type.body, { color: color.sand }]}>{facts.join(" · ")}</Text>
       </View>
     </View>
@@ -604,7 +611,7 @@ export default function Title() {
         isTV ? type.body : type.bodyLg,
         phone && styles.phoneOverview,
         !movie && !phone && { color: color.sand },
-        { maxWidth: 720 },
+        { maxWidth: isTV ? 1040 : 720 },
       ]}
     >
       {title.overview}
@@ -667,7 +674,7 @@ export default function Title() {
         </>
       ) : null}
       {/* The file Play opens below the media root (as the TV's title page); admins only, C1-8. */}
-      {playFile?.path ? (
+      {playFile?.path && !isTV ? (
         <Text selectable style={[type.caption, { color: color.dust }]}>
           {[playFile.folder, playFile.path].filter(Boolean).join("/")}
         </Text>
@@ -708,12 +715,14 @@ export default function Title() {
   const shownSummary = s.seasons.find((x) => x.number === shown?.number);
   const emptyNote = shownSummary ? seasonEmptyNote(shownSummary, Date.now(), lang(), t) : null;
   const tabs = shownSeasons(s.seasons, shown?.number, Date.now(), lang(), t);
+  const shownTab = tabs.find((x) => x.number === shown?.number);
   const seasonList =
     !movie && tabs.length ? (
       <View style={[styles.grow, styles.episodes]} aria-label={t("titleSeasons")}>
         <View style={styles.seasonHead}>
           <Tabs
             label={t("titleSeasons")}
+            arrows={{ back: t("rowBack"), next: t("rowNext") }}
             items={tabs.map((x) => ({
               label: seasonLabel(x, t),
               current: x.number === shown?.number,
@@ -724,7 +733,15 @@ export default function Title() {
             }))}
           />
           {shown && shown.total > 1 ? (
-            <Text style={[type.body, { color: color.sand }]}>{t("titleEpisodeCount", { n: shown.total })}</Text>
+            <Text style={[type.body, { color: color.sand }]}>
+              {[
+                // TV: the remote may be on another season; this says which one the list shows.
+                isTV && tabs.length > 1 && shownTab ? seasonLabel(shownTab, t) : null,
+                t("titleEpisodeCount", { n: shown.total }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
           ) : null}
         </View>
         {shown && shown.total === 0 ? (
@@ -900,53 +917,55 @@ export default function Title() {
   }
 
   return (
-    <ScrollView
-      ref={scroller}
-      style={styles.page}
-      contentContainerStyle={{ paddingBottom: space[8] }}
-      onScroll={onScroll}
-      scrollEventThrottle={bar.scrollEventThrottle}
-    >
-      {sticky && stuck ? (
-        <Cover>
-          <StickyBar ti={ti} onList={s.onList} name={name} line={stickyLine} poster={poster} play={stickyPlay} />
-        </Cover>
-      ) : null}
-      <View role="main">
-        <View style={[styles.backdrop, { height: m.backdropH }]}>
-          <Backdrop uri={backdrop} phone={phone} title />
-        </View>
-        {phone ? (
-          <View style={[styles.bar, phoneBar(width, insets.top)]}>
-            <Button label={t("back")} icon="back" iconOnly variant="glass" onPress={goBack} />
-            <View style={styles.icons}>{icons}</View>
-          </View>
+    <RowFocus.Provider value={isTV ? reveal : null}>
+      <ScrollView
+        ref={scroller}
+        style={styles.page}
+        contentContainerStyle={{ paddingBottom: space[8] }}
+        onScroll={onScroll}
+        scrollEventThrottle={bar.scrollEventThrottle}
+      >
+        {sticky && stuck ? (
+          <Cover>
+            <StickyBar ti={ti} onList={s.onList} name={name} line={stickyLine} poster={poster} play={stickyPlay} />
+          </Cover>
         ) : null}
-        {/* One column at most maxContent wide, centred: the body no longer stops short of the header's edge (V8). */}
-        <View style={{ width: "100%", maxWidth: maxContent + 2 * pad, alignSelf: "center" }}>
-          <View style={{ paddingTop: m.top, paddingHorizontal: pad }}>{body}</View>
-          <View style={{ marginTop: phone ? space[8] : movie ? 72 : 64 }}>{below}</View>
-          <View style={[styles.col16, { paddingHorizontal: pad, marginTop: phone ? space[8] : space[12] }]}>
-            {phone ? (
-              <View style={styles.col8}>
-                {addTo ? (
-                  <Button label={t("addToTitle")} icon="plus" variant="outline" onPress={() => toggle("add")} />
-                ) : null}
-                <Button label={t("contentReport")} icon="flag" variant="ghost" onPress={() => toggle("report")} />
-                {againOk(false) ? (
-                  <Button label={t("requestAgain")} icon="wish" variant="ghost" onPress={() => toggle("again")} />
-                ) : null}
-                {panels}
-              </View>
-            ) : null}
-            <Text style={[type.caption, { color: color.dust }]}>
-              {[t("tmdbNotice"), title.imdbRating ? t("imdbNotice") : null].filter(Boolean).join(" ")}
-            </Text>
+        <View role="main">
+          <View style={[styles.backdrop, { height: m.backdropH }]}>
+            <Backdrop uri={backdrop} phone={phone} title />
+          </View>
+          {phone ? (
+            <View style={[styles.bar, phoneBar(width, insets.top)]}>
+              <Button label={t("back")} icon="back" iconOnly variant="glass" onPress={goBack} />
+              <View style={styles.icons}>{icons}</View>
+            </View>
+          ) : null}
+          {/* One column at most maxContent wide, centred: the body no longer stops short of the header's edge (V8). */}
+          <View style={{ width: "100%", maxWidth: maxContent + 2 * pad, alignSelf: "center" }}>
+            <View style={{ paddingTop: m.top, paddingHorizontal: pad }}>{body}</View>
+            <View style={{ marginTop: phone ? space[8] : movie ? 72 : 64 }}>{below}</View>
+            <View style={[styles.col16, { paddingHorizontal: pad, marginTop: phone ? space[8] : space[12] }]}>
+              {phone ? (
+                <View style={styles.col8}>
+                  {addTo ? (
+                    <Button label={t("addToTitle")} icon="plus" variant="outline" onPress={() => toggle("add")} />
+                  ) : null}
+                  <Button label={t("contentReport")} icon="flag" variant="ghost" onPress={() => toggle("report")} />
+                  {againOk(false) ? (
+                    <Button label={t("requestAgain")} icon="wish" variant="ghost" onPress={() => toggle("again")} />
+                  ) : null}
+                  {panels}
+                </View>
+              ) : null}
+              <Text style={[type.caption, { color: color.dust }]}>
+                {[t("tmdbNotice"), title.imdbRating ? t("imdbNotice") : null].filter(Boolean).join(" ")}
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
-      <MenuPopover label={t("titleMore")} sections={[{ items: more }]} at={menuAt} onClose={() => setMenuAt(null)} />
-    </ScrollView>
+        <MenuPopover label={t("titleMore")} sections={[{ items: more }]} at={menuAt} onClose={() => setMenuAt(null)} />
+      </ScrollView>
+    </RowFocus.Provider>
   );
 }
 
@@ -966,15 +985,15 @@ const styles = StyleSheet.create({
   phoneOverview: { fontSize: 16, lineHeight: 24 },
   poster: { borderRadius: radius.md, boxShadow: "0 24px 60px rgba(0,0,0,0.6)", flexShrink: 0 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: space[3] },
-  actionsTv: { gap: space[2] },
+  actionsTv: { gap: space[4] },
   tiles: { flexDirection: "row", gap: space[2] },
   progress: { flexDirection: "row", alignItems: "center", gap: space[3], maxWidth: 420 },
   panel: { gap: space[3], padding: space[4], borderRadius: radius.lg, backgroundColor: color.ink1 },
   languages: { gap: space[3] },
-  subs: { flexDirection: "row", flexWrap: "wrap", gap: space[1] },
+  subs: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? space[3] : space[1] },
   sub: {
-    height: isTV ? 32 : 24,
-    paddingHorizontal: isTV ? 12 : space[2],
+    height: isTV ? 48 : 24,
+    paddingHorizontal: isTV ? 20 : space[2],
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: color.line,

@@ -97,8 +97,12 @@ export const landedMove = (m: Move, at?: string): Move =>
 /** A path's place among the tabs `hrefs` (-1: none), for ui-core's `tabGo`: Lists also owns collections and lists. */
 export const tabIndex = (path: string, hrefs: readonly string[]) => hrefs.findIndex((h) => tabCurrent(path, h));
 
-/** The height a bar takes under the safe area: the phone header 56, the Back bar 72, the top bar 88. */
-export const barSpace = (bar: Bar) => (bar === "tabs" ? 56 : bar === "back" ? 72 : bar === "top" ? 88 : 0);
+/**
+ * The height a bar takes under the safe area: the phone header 56, the Back bar 72, the top bar 88. TV: an 84 button
+ * 54 from the screen's edge and the bar's foot (nav.tsx `topnav`, `backRow`).
+ */
+export const barSpace = (bar: Bar, tv = false) =>
+  !bar ? 0 : tv ? (bar === "back" ? 154 : 146) : bar === "tabs" ? 56 : bar === "back" ? 72 : 88;
 
 /** The floating bar's measured height (safe area included) per kind of bar, each kind measured while it showed. */
 export type BarHeights = Partial<Record<NonNullable<Bar>, number>>;
@@ -108,8 +112,8 @@ export type BarHeights = Partial<Record<NonNullable<Bar>, number>>;
  * when it is taller (a top bar wrapped to two rows). Each kind keeps its own height: another kind's never counts (the
  * previous route's bar jumped the page by 16 px), and a kind seen before needs no new measure (no 88 → wrapped jump).
  */
-export const frameTop = (bar: Bar, overlaid: boolean, insetTop: number, heights: BarHeights = {}) =>
-  overlaid || !bar ? 0 : Math.max(insetTop + barSpace(bar), heights[bar] ?? 0);
+export const frameTop = (bar: Bar, overlaid: boolean, insetTop: number, heights: BarHeights = {}, tv = false) =>
+  overlaid || !bar ? 0 : Math.max(insetTop + barSpace(bar, tv), heights[bar] ?? 0);
 
 /** "Neu und bald" sits after the four library tabs in the desktop top bar; a phone's tab bar has no room for it (Home links to it). */
 export const newTab = { key: "navNew", href: "/new", icon: "film" } as const satisfies {

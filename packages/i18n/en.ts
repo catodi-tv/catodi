@@ -325,7 +325,6 @@ export const en = {
   rowMore: "More to watch",
   heroOpen: "Show details",
   homeEmptyChips: "Nothing in the languages you picked. Turn on another language above.",
-  homeMore: "More",
   adminLibraries: "Libraries",
   browseGenre: "Genre",
   browseAllGenres: "All genres",

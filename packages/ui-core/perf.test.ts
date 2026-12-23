@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { listWindow, rowEdges, sameEdges } from "./rules.ts";
+import { listWindow, rowEdges, sameEdges, tabScroll } from "./rules.ts";
 
 const content = readFileSync(join(import.meta.dir, "content.tsx"), "utf8");
 
@@ -26,6 +26,17 @@ test("a swipe along a row changes the edges twice (leaving the start, reaching t
   }
   // leaves the start, reaches the end
   expect(changes).toBe(2);
+});
+
+test("tabScroll centres a tab out of view or under a fade, stays put for one that shows, never past an end", () => {
+  const row = { x: 0, view: 400, content: 3000 };
+  expect(tabScroll({ x: 100, w: 100 }, row, 40)).toBe(null);
+  expect(tabScroll({ x: 280, w: 100 }, row, 40)).toBe(130); // 380 is under the right fade
+  expect(tabScroll({ x: 2000, w: 100 }, row, 40)).toBe(1850);
+  expect(tabScroll({ x: 2900, w: 100 }, row, 40)).toBe(2600);
+  expect(tabScroll({ x: 2900, w: 100 }, { ...row, x: 2600 }, 40)).toBe(null); // at the end nothing fades
+  expect(tabScroll({ x: 0, w: 100 }, { ...row, x: 300 }, 40)).toBe(0);
+  expect(tabScroll({ x: 200, w: 100 }, { x: 0, view: 400, content: 300 }, 40)).toBe(null); // the row fits
 });
 
 test("listWindow mounts far fewer than a full row of 20 and keeps a TV's focus targets attached", () => {

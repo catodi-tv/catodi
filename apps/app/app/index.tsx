@@ -2,7 +2,7 @@
 // bar turns glass once the hero has scrolled under it), the language chips, then the home route's sections, every
 // kind of row in its own shape: Für dich (Continue watching as 16:9 cards from the screen's `continue`, the arrivals
 // as ONE panel), Neu in der Mediathek (posters split by day marks), Für heute Abend (the spotlight), Entdecken (genre tiles in their fixed colours, the top 10 with outlined ranks, one or two genres in depth
-// with their panel), Sammlungen (one row of box sets) and Mehr (the ways on). No Filme or Serien rows: the tabs are
+// with their panel) and Sammlungen (one row of box sets). No Filme or Serien rows: the tabs are
 // one click away. A phone has no "Für dich" head (the hero names the screen). The cat when the library is empty.
 // Each title shows once, as the server sends it (it fills the slots in order); nothing here dedupes or reorders.
 // The hero never moves by itself (D20): swipe on a phone, dots, arrows on hover and ←/→ on desktop.
@@ -12,7 +12,6 @@ import {
   BoxSet,
   Button,
   ContentRow,
-  color,
   DayMark,
   Edge,
   Empty,
@@ -31,6 +30,7 @@ import {
   Skeleton,
   SkeletonRow,
   space,
+  tvSafe,
   type,
   wideWidth,
 } from "@catodi/ui-core";
@@ -56,11 +56,9 @@ import { t } from "../src/i18n";
 import { chipStore } from "../src/library";
 import { TrendingRow } from "../src/new-ui";
 import { placeRow, usePlace } from "../src/place-ui";
-import { canManage, canRequest, showRequests } from "../src/requests";
-import { useRequestCounts, useTargets } from "../src/requests-ui";
 import { useHome } from "../src/screens";
 import { useSession } from "../src/session";
-import { Failed, useBarChips, useBarOverHero, useBarScroll, useTopBarHeight } from "../src/ui";
+import { Failed, useBarChips, useBarOverHero, useBarScroll, useRowReveal } from "../src/ui";
 
 type HomeScreen = Schemas["HomeScreen"];
 /** On a phone the rows rise into the hero's faded end, and the chips take the empty band under the dots. */
@@ -186,7 +184,6 @@ export default function Home() {
 function useTvHome() {
   const list = useRef<FlatList<SectionItem>>(null);
   const y = useRef(0);
-  const bar = useTopBarHeight();
   const [focusKey, setFocusKey] = useState(0);
   useFocusEffect(
     useCallback(() => {
@@ -200,9 +197,7 @@ function useTvHome() {
       return () => sub.remove();
     }, []),
   );
-  const reveal = (top: number) => {
-    if (top < bar) list.current?.scrollToOffset({ offset: Math.max(0, y.current - (bar - top)), animated: true });
-  };
+  const reveal = useRowReveal(y, (offset) => list.current?.scrollToOffset({ offset, animated: true }));
   return { list, y, focusKey, reveal };
 }
 
@@ -238,9 +233,6 @@ function useSections(home: HomeScreen | undefined): { items: SectionItem[]; gap:
   const { me } = useSession();
   const { width } = useWindowDimensions();
   const { menu, upNext: upNextMenu, sheet } = useTitleMenu();
-  const manage = canManage(me);
-  const counts = useRequestCounts(manage);
-  const targets = useTargets(canRequest(me));
   const phone = width < 768;
   const gap = phone ? 40 : space[16];
   if (!home) return { items: [], gap, sheet };
@@ -250,7 +242,6 @@ function useSections(home: HomeScreen | undefined): { items: SectionItem[]; gap:
   const go = (href: Href) => router.push(href);
   const card = (c: Schemas["Card"]) => <TitleCard key={c.id} card={c} width={poster} menu={menu(c)} />;
   const arrived = home.arrivals;
-  const pending = counts.data?.pending ?? 0;
   const upNext = home.continue;
   /** The rows a profile arranges, each in its own block (SettingsHome); the screen lists the ones that are on. */
   const blocks: Record<HomeScreen["rows"][number], ReactNode> = {
@@ -431,23 +422,6 @@ function useSections(home: HomeScreen | undefined): { items: SectionItem[]; gap:
       </Section>
     ) : null,
   );
-  add(
-    "more",
-    isTV ? null : (
-      <View role="navigation" aria-label={t("homeMore")} style={[styles.more, { paddingRight: pad }]}>
-        {showRequests(me, targets.data?.items) ? (
-          <Button
-            label={pending > 0 ? t("requestsBadge", { n: pending }) : t("requestsTitle")}
-            variant="outline"
-            onPress={() => go("/requests")}
-          />
-        ) : null}
-        <Button label={t("approveTvTitle")} variant="outline" onPress={() => go("/approve-tv")} />
-        <Button label={t("profilesTitle")} variant="outline" onPress={() => go("/profiles")} />
-        <Button label={t("settingsTitle")} variant="outline" onPress={() => go("/settings")} />
-      </View>
-    ),
-  );
   return { items, gap, sheet };
 }
 
@@ -455,8 +429,7 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   // The panel spans the posters' art: the track's 8px inset above, the name and meta lines below.
-  panelRow: { flexDirection: "row", gap: space[5] },
-  panelBox: { flexDirection: "row", paddingTop: space[2], paddingBottom: 62 },
+  panelRow: { flexDirection: "row", gap: isTV ? space[8] : space[5] },
+  panelBox: { flexDirection: "row", paddingTop: space[2], paddingBottom: isTV ? 78 : 62 },
   panelPhone: { gap: space[3] },
-  more: { flexDirection: "row", flexWrap: "wrap", gap: space[3] },
 });

@@ -54,7 +54,12 @@ export function MoreMenu(p: {
       role="menuitem"
       aria-label={[r.label, r.sub].filter(Boolean).join(", ")}
       onPress={r.onPress}
-      style={(s: PressState) => [styles.row, { backgroundColor: stateFill("transparent", color.cream, s) }]}
+      focusInside
+      style={(s: PressState) => [
+        styles.row,
+        { backgroundColor: stateFill("transparent", color.cream, s) },
+        isTV && s.focused && styles.rowTv,
+      ]}
     >
       {r.icon ? <Icon name={r.icon} tint={color.sand} /> : null}
       <View style={styles.grow}>
@@ -154,8 +159,9 @@ const styles = StyleSheet.create({
   chips: { paddingHorizontal: 4 },
   note: { paddingHorizontal: 14, paddingTop: space[1], paddingBottom: space[2] },
   hair: { height: 1, marginVertical: 4, marginHorizontal: 14, backgroundColor: color.line },
+  rowTv: { backgroundColor: color.ink3, boxShadow: `inset 0 0 0 4px ${color.amber}` },
   row: {
-    minHeight: 48,
+    minHeight: isTV ? 72 : 48,
     paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",

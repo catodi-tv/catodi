@@ -332,7 +332,6 @@ export const it: Strings = {
   rowMore: "Altro da guardare",
   heroOpen: "Mostra dettagli",
   homeEmptyChips: "Niente nelle lingue scelte. Attiva un'altra lingua qui sopra.",
-  homeMore: "Altro",
   adminLibraries: "Librerie",
   browseGenre: "Genere",
   browseAllGenres: "Tutti i generi",

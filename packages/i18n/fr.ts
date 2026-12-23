@@ -334,7 +334,6 @@ export const fr: Strings = {
   rowMore: "À voir aussi",
   heroOpen: "Voir les détails",
   homeEmptyChips: "Rien dans les langues choisies. Activez une autre langue ci-dessus.",
-  homeMore: "Plus",
   adminLibraries: "Médiathèques",
   browseGenre: "Genre",
   browseAllGenres: "Tous les genres",
