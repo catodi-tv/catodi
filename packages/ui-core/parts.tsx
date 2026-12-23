@@ -200,6 +200,8 @@ export function Focusable({
       {...rest}
       {...forced}
       {...(held ? { onPress: undefined, onLongPress: undefined } : {})}
+      // Android TV reads `autoFocus` as a focus guide: the button passed the focus on and the remote never reached it.
+      {...(isTV && !isWeb ? { autoFocus: undefined } : {})}
       onFocus={(e) => {
         holds.current = true;
         rest.onFocus?.(e);
