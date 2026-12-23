@@ -9,6 +9,7 @@ import {
   color,
   Dialog,
   Field,
+  isTV,
   Notice,
   Picture,
   RequestStatus,
@@ -197,7 +198,7 @@ export function RequestRow({ r, who = false, end }: { r: Request; who?: boolean;
         <Picture uri={r.posterUrl} ratio={2 / 3} small />
       </View>
       <View style={styles.text}>
-        <Text style={type.t3}>{r.year ? `${r.name} (${r.year})` : r.name}</Text>
+        <Text style={name}>{r.year ? `${r.name} (${r.year})` : r.name}</Text>
         <Text style={type.meta}>
           {[scopeText(r), r.quality === "4k" ? "4K" : null, who ? kind : null].filter(Boolean).join(" · ")}
         </Text>
@@ -463,7 +464,7 @@ export function RequestSheet({
               <Picture uri={f.posterUrl} ratio={2 / 3} small />
             </View>
             <View style={styles.text}>
-              <Text role="heading" aria-level={2} style={type.t3}>
+              <Text role="heading" aria-level={2} style={name}>
                 {f.year ? `${f.name} (${f.year})` : f.name}
               </Text>
               <Text style={type.meta}>{t(kind === "movie" ? "requestKindMovie" : "requestKindSeries")}</Text>
@@ -545,6 +546,8 @@ export function RequestSheet({
             <Button
               label={scoped === "episodes" ? t("requestEpisodesSend", { n: eps.length }) : t("requestButton")}
               primary
+              // TV: it comes after Cancel (the details load first), which had the focus: OK twice closed the sheet.
+              autoFocus={isTV}
               disabled={create.isPending || create.isSuccess || (scoped === "episodes" && !eps.length)}
               onPress={send}
               testID="request-confirm"
@@ -556,6 +559,9 @@ export function RequestSheet({
     </Dialog>
   );
 }
+
+/** A title's name beside its poster; the phone's size was smaller than the line under it on a TV. */
+const name = isTV ? type.tvLabel : type.t3;
 
 const styles = StyleSheet.create({
   sheet: { gap: space[4], padding: space[6] },
