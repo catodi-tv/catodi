@@ -13,7 +13,7 @@
     },
     "apps/app": {
       "name": "@catodi/app",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "dependencies": {
         "@catodi/account": "workspace:*",
         "@catodi/account-ui": "workspace:*",
@@ -55,7 +55,7 @@
     },
     "apps/music": {
       "name": "@catodi/music-app",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "dependencies": {
         "@catodi/account": "workspace:*",
         "@catodi/account-ui": "workspace:*",
@@ -99,7 +99,7 @@
     },
     "apps/tv-web": {
       "name": "@catodi/tv-web",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "dependencies": {
         "@catodi/account": "workspace:*",
         "@catodi/client": "workspace:*",
@@ -525,7 +525,7 @@
     },
     "servers/catodi": {
       "name": "@catodi/server",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "dependencies": {
         "@catodi/access": "workspace:*",
         "@catodi/audit": "workspace:*",
@@ -558,7 +558,7 @@
     },
     "servers/music": {
       "name": "@catodi/music-server",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "dependencies": {
         "@catodi/access": "workspace:*",
         "@catodi/audit": "workspace:*",
