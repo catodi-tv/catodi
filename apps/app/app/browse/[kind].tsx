@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: space[6],
   },
-  headText: { gap: space[1], flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0 },
+  headText: { gap: space[1], flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 200 },
   bigTitle: { fontSize: 40, lineHeight: 44 },
   selects: { flexDirection: "row", flexWrap: "wrap", gap: space[3], maxWidth: "100%" },
   select: {

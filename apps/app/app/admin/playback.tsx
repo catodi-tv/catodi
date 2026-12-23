@@ -163,6 +163,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: color.ink2,
   },
-  text: { flexGrow: 1, flexShrink: 1, flexBasis: 260, gap: space[1] },
+  text: { flexGrow: 1, flexShrink: 1, flexBasis: 260, minWidth: 200, gap: space[1] },
   progress: { height: 14, marginHorizontal: -10 },
 });

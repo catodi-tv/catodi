@@ -348,6 +348,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: color.ink2,
   },
-  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: 2 },
+  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 160, gap: 2 },
   buttons: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[3] },
 });

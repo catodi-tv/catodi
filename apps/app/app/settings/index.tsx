@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: color.ink2,
   },
-  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: 2 },
+  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 180, gap: 2 },
   block: { gap: space[5] },
   group: { gap: space[1] },
   rowEnd: { flexDirection: "row", alignItems: "center", gap: space[2] },

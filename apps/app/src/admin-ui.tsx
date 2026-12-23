@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: "row", backgroundColor: color.ink0 },
   column: { width: "100%", maxWidth: 1100, gap: space[8] },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: space[4] },
-  headText: { flexGrow: 1, flexShrink: 1, flexBasis: 280, gap: space[1] },
+  headText: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 200, gap: space[1] },
   narrowNav: {
     flexDirection: "row",
     flexWrap: "wrap",

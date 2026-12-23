@@ -203,9 +203,14 @@ export function Scrubber({
   const [, setSheets] = useState(0);
   const keyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const left = useRef(0);
+  // Android sends no blur when the focused bar goes with the controls, so its going away says so: else the player's
+  // arrows went on seeking while they moved between the buttons (TV feedback, 23 Dec 2026).
+  const focusChange = useRef(onFocusChange);
+  focusChange.current = onFocusChange;
   useEffect(
     () => () => {
       if (keyTimer.current) clearTimeout(keyTimer.current);
+      focusChange.current?.(false);
     },
     [],
   );

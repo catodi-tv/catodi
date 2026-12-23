@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.glowFill,
     boxShadow: `inset 0 0 0 1.5px ${color.amber}`,
   },
-  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 200, gap: 2 },
+  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 200, gap: 2 },
   person: { flexDirection: "row", alignItems: "center", gap: space[3] },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: space[3] },
 });

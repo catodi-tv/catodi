@@ -190,13 +190,26 @@ export function Focusable({
 }) {
   const preview = useContext(PreviewState);
   const inert = (s: PressState): PressState => (disabled ? { ...s, hovered: false, pressed: false } : s);
+  // Android takes the focus off a disabled view and gives it to the page's first button: a button that turns disabled
+  // under the remote (a request being sent) only stops acting until the focus moves on.
+  const holds = useRef(false);
+  const held = isTV && !isWeb && !!disabled && holds.current;
   const forced = preview ? { testOnly_hovered: true, testOnly_pressed: preview === "press" } : {};
   return (
     <Pressable
       {...rest}
       {...forced}
-      disabled={disabled}
-      aria-disabled={disabled || undefined}
+      {...(held ? { onPress: undefined, onLongPress: undefined } : {})}
+      onFocus={(e) => {
+        holds.current = true;
+        rest.onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        holds.current = false;
+        rest.onBlur?.(e);
+      }}
+      disabled={disabled && !held}
+      aria-disabled={(disabled && !held) || undefined}
       style={(raw: PressState) => {
         const s = inert(raw);
         return [
@@ -613,7 +626,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: color.ink2,
   },
-  rowText: { flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: 2 },
+  rowText: { flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 160, gap: 2 },
   tabs: { flexDirection: "row", flexWrap: "wrap", gap: space[1] },
   tab: {
     minHeight: isTV ? size.tvButton : size.touch,

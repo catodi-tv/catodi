@@ -2,11 +2,11 @@
 // the server) and request it where a target exists, then follow each request's status and phase. Pending ones can be
 // withdrawn, available ones opened. From 1024 the finder and the list sit side by side, below that one under the other.
 // Back from a title opened here puts the scroll position back (src/place-ui.ts).
-import { Button, color, Empty, Field, Notice, Page, Picture, radius, space, type } from "@catodi/ui-core";
+import { Button, color, Empty, Field, isTV, isWeb, Notice, Page, Picture, radius, space, type } from "@catodi/ui-core";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, TVFocusGuideView, useWindowDimensions, View } from "react-native";
 import { api, call } from "../../src/api";
 import { t } from "../../src/i18n";
 import { usePlace } from "../../src/place-ui";
@@ -23,6 +23,9 @@ import {
 import { queryError } from "../../src/screens";
 import { useSession } from "../../src/session";
 import { Failed } from "../../src/ui";
+
+/** TV: a column takes left and right at any height and gives the focus to the button it had last (plugins/row-focus). */
+const Column = (isTV && !isWeb ? TVFocusGuideView : View) as typeof TVFocusGuideView;
 
 const openTitle = (ti: string) => router.push({ pathname: "/title/[ti]", params: { ti } });
 
@@ -49,6 +52,8 @@ export default function Requests() {
   const place = usePlace(!!mine.data);
   const items = mine.data?.items ?? [];
   const hits = found.data?.items ?? [];
+  // A guide without a button inside would hold the focus for nothing.
+  const mineFocus = isTV && items.some((r) => r.status === "pending" || (r.status === "available" && r.titleId));
 
   return (
     <Page title={t("requestsTitle")} maxWidth={1344}>
@@ -58,7 +63,7 @@ export default function Requests() {
         <Notice text={t("request.not-allowed")} />
       ) : (
         <View ref={place} style={[styles.columns, wide && styles.wide]}>
-          <View style={wide ? styles.finder : null}>
+          <Column autoFocus={isTV} style={wide ? styles.finder : null}>
             <Overline title={t("requestsFind")}>
               <Field label={t("requestsFindLabel")} value={text} onChangeText={setText} inputMode="search" />
               <Failed of={found} />
@@ -71,7 +76,9 @@ export default function Requests() {
                         <Picture uri={x.posterUrl} ratio={2 / 3} small />
                       </View>
                       <View style={styles.liText}>
-                        <Text style={type.label}>{x.year ? `${x.name} (${x.year})` : x.name}</Text>
+                        <Text style={isTV ? type.tvLabel : type.label}>
+                          {x.year ? `${x.name} (${x.year})` : x.name}
+                        </Text>
                         <Text style={type.meta}>
                           {[
                             t(x.kind === "movie" ? "requestKindMovie" : "requestKindSeries"),
@@ -103,8 +110,8 @@ export default function Requests() {
                 </View>
               ) : null}
             </Overline>
-          </View>
-          <View style={styles.grow}>
+          </Column>
+          <Column autoFocus={mineFocus} style={styles.grow}>
             <Overline title={t("requestsMine")}>
               <Failed of={mine} />
               <Notice text={cancel.error ? queryError(cancel) : null} danger />
@@ -134,7 +141,7 @@ export default function Requests() {
                 />
               ))}
             </Overline>
-          </View>
+          </Column>
         </View>
       )}
     </Page>
@@ -143,8 +150,9 @@ export default function Requests() {
 
 const styles = StyleSheet.create({
   columns: { gap: space[8] },
-  wide: { flexDirection: "row", alignItems: "flex-start", gap: space[12] },
-  finder: { width: 520 },
+  wide: { flexDirection: "row", alignItems: isTV ? "stretch" : "flex-start", gap: space[12] },
+  // TV buttons are larger: two of them fit side by side here, so down goes from title to title.
+  finder: { width: isTV ? 640 : 520 },
   grow: { flex: 1, minWidth: 0 },
   group: { borderRadius: radius.md, backgroundColor: color.ink2, overflow: "hidden" },
   li: {
@@ -158,6 +166,7 @@ const styles = StyleSheet.create({
   },
   hair: { boxShadow: `inset 0 1px 0 ${color.line}` },
   thumb: { width: 44 },
-  liText: { flexGrow: 1, flexShrink: 1, flexBasis: 140, gap: 2 },
+  // minWidth: native wraps by it, not by flexBasis; without it two buttons squeeze the name to a letter per line.
+  liText: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 140, gap: 2 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: space[2], maxWidth: "100%" },
 });

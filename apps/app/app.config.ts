@@ -64,6 +64,7 @@ const config: ExpoConfig = {
     "./plugins/camera-optional", // the scanner is optional: a TV without a camera still installs the app
     "./plugins/page-speed", // Android page slides at ui-core's duration.page, twice the system's speed
     "./plugins/last-page", // AND-12: only a start Android restores after it ended the app reopens the last page
+    "./plugins/row-focus", // Android TV: left and right never jump to another row
     [
       "expo-camera",
       {

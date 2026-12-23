@@ -580,6 +580,6 @@ const styles = StyleSheet.create({
     backgroundColor: color.ink2,
   },
   poster: { width: 64, alignSelf: "flex-start" },
-  text: { flexGrow: 1, flexShrink: 1, flexBasis: 200, gap: 6 },
+  text: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 200, gap: 6 },
   end: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2], maxWidth: "100%" },
 });

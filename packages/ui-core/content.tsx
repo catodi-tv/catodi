@@ -569,7 +569,7 @@ export function ContentRow({
     style: [
       styles.scroller,
       isWeb && (styles.snap as ViewStyle),
-      isWeb && ({ scrollPaddingLeft: space[2] + inset } as ViewStyle),
+      isWeb && ({ scrollPaddingLeft: TRACK_PAD + inset } as ViewStyle),
     ],
   };
   return (
@@ -608,7 +608,7 @@ export function ContentRow({
           <ScrollView
             ref={scroller as RefObject<ComponentRef<typeof ScrollView> | null>}
             {...track}
-            contentContainerStyle={[styles.track, { gap: trackGap(width), paddingLeft: space[2] + inset }]}
+            contentContainerStyle={[styles.track, { gap: trackGap(width), paddingLeft: TRACK_PAD + inset }]}
           >
             {children}
           </ScrollView>
@@ -623,7 +623,7 @@ export function ContentRow({
             keyExtractor={cardKey}
             renderItem={cardItem}
             ItemSeparatorComponent={gapOf(trackGap(width))}
-            contentContainerStyle={[styles.track, { paddingLeft: space[2] + inset }]}
+            contentContainerStyle={[styles.track, { paddingLeft: TRACK_PAD + inset }]}
           />
         )}
         {desk && near && !atStart ? (
@@ -640,6 +640,9 @@ export function ContentRow({
     </View>
   );
 }
+
+/** Around a row's cards: a focused TV poster (360 high, scaled 1.08, 4px ring) reaches 19px past its place. */
+const TRACK_PAD = isTV ? 20 : space[2];
 
 /** A row's track: a focus guide on TV (ContentRow), a plain View elsewhere (react-native-web has no guide). */
 const Track = (isTV && !isWeb ? TVFocusGuideView : View) as typeof View;
@@ -1219,8 +1222,9 @@ const styles = StyleSheet.create({
   rowWrap: { gap: space[4] },
   rowhead: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 14 },
   grow: { flexGrow: 1, flexShrink: 1 },
-  // The track starts 8px inside the scroller, so the first card's hover outline is not clipped.
-  scroller: { marginLeft: -space[2] },
+  // The track starts inside the scroller, which clips: room for the first card's hover outline or the TV's focus. The
+  // margins take it back, so a row keeps its 8px above and below.
+  scroller: { marginLeft: -TRACK_PAD, marginVertical: space[2] - TRACK_PAD },
   // The ramp and the wide frame's lit ground as view backgrounds (one draw each), not an SVG per card (ar-perf).
   epsRamp: {
     backgroundImage: "linear-gradient(to top, rgba(11,9,8,0.94) 0%, rgba(11,9,8,0.94) 45%, rgba(11,9,8,0) 100%)",
@@ -1230,8 +1234,8 @@ const styles = StyleSheet.create({
     backgroundImage: `radial-gradient(ellipse 70% 90% at 20% 50%, ${color.ink3} 0%, ${color.ink2} 100%)`,
   } as ViewStyle,
   snap: { scrollSnapType: "x mandatory" } as never,
-  track: { paddingVertical: space[2], paddingLeft: space[2], paddingRight: space[4] },
-  skelTrack: { flexDirection: "row", overflow: "hidden", marginLeft: -space[2] },
+  track: { paddingVertical: TRACK_PAD, paddingLeft: TRACK_PAD, paddingRight: space[4] },
+  skelTrack: { flexDirection: "row", overflow: "hidden", marginLeft: -TRACK_PAD, marginVertical: space[2] - TRACK_PAD },
   arrow: { position: "absolute", top: 0, bottom: 0, justifyContent: "center" },
   backdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" },
   backdropImage: { position: "absolute", top: 0, left: 0, right: 0, bottom: 1 },

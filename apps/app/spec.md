@@ -378,6 +378,11 @@ start Android does not restore. Catodi Music does the same with the same plugin.
   window. tvOS and a TV at 160 dpi are already 1920 wide: no scale.
 - **Focus (APP-11):** a Button with `autoFocus` (Home: the hero's Play) asks for the focus again once its frame is on
   screen, so a cold start with a saved session lands on it too; Up from the hero reaches the top bar.
+- **Focus stays in the row (Android TV, 23 Dec 2026):** Left and Right do nothing where nothing sits straight across
+  (`plugins/row-focus.js`): Android's own search took the nearest view of another row, e.g. the logo from a genre
+  panel. `/requests` has two columns, each a focus guide, so Left and Right change the column at any height. A button
+  that turns disabled under the remote (a request being sent) keeps the focus (`Focusable`). The scrubber gives its
+  focus back when the controls hide, so the arrows between the buttons never seek.
 - **Home (APP-16):** the hero runs edge to edge on the 1920 stage, and the top bar turns glass as soon as the page
   moves (a D-pad step down leaves the hero's title under it).
 - **Back (phones, tablets and TVs):** Back follows the history: player → title → search hits (kept in `?q=`) → …;

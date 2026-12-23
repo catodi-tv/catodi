@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
   stack: { flexDirection: "row", paddingRight: 10 },
   mini: { marginRight: -10, borderRadius: radius.sm, boxShadow: `0 0 0 3px ${color.ink2}` },
   miniPhone: { marginRight: -8 },
-  arrivalsText: { flexGrow: 1, flexShrink: 1, flexBasis: 200, gap: 2 },
+  arrivalsText: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 200, gap: 2 },
   genre: {
     borderRadius: radius.md,
     overflow: "hidden",
