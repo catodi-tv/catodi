@@ -159,6 +159,9 @@ export type Catalog = {
   relanguage(itemIds: string[]): Promise<void>;
   /** Queues a metadata refresh of a title (job `catalog.refresh`); returns the job ID. */
   refresh(titleId: string): Promise<string>;
+  /** Queues one refresh for each series of the library with an episode that arrived after its last refresh and has no
+   *  name or still yet. */
+  refreshLate(libraryId: string): Promise<void>;
   /** The TMDB client, null without `CATODI_TMDB_TOKEN`; video.match searches with it. */
   tmdb: Tmdb | null;
   /** TMDB's image host, for admin-only candidate posters. */

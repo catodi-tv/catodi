@@ -1,5 +1,6 @@
 // The `video.place` job (spec.md): places a library's unplaced files, searches its name-only titles again, then
-// recomputes the languages and visibility of every title in the library (missing files and new probes included).
+// recomputes the languages and visibility of every title in the library (missing files and new probes included) and
+// queues a refresh of the series whose new episodes have no details.
 import { type Files, mediaFile } from "@catodi/files";
 import { type Logger, Problem } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
@@ -67,6 +68,7 @@ export function createPlacer(deps: {
       // ponytail: relanguages every item of the library's titles each run (one versions query); fine for a household,
       // narrow it to changed files if a library ever holds hundreds of thousands of files.
       await catalog.relanguage([...new Set([...touched, ...(await itemsIn(libraryId))])]);
+      await catalog.refreshLate(libraryId);
       if (failed.size) throw lastError instanceof Problem ? lastError : new Error(`${failed.size} files not placed`);
       return { placed, rematched, failed: 0 };
     },

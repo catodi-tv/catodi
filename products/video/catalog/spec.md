@@ -48,7 +48,11 @@ files (`media_file`, `media_stream`), reached through the `Files` handle.
 - **Rate**: a token bucket of 40 requests per second (TMDB's documented soft limit is ~50); a 429 waits its
   `Retry-After`. A failed call retries the job (core/jobs backoff); the title keeps its old data.
 - **Refresh**: job `catalog.refresh` (payload `{ titleId }`, dedupe key the title, two at once). New matched titles
-  are refreshed at once. Job `catalog.daily` queues refreshes for titles in `/3/movie/changes` and `/3/tv/changes`
+  are refreshed at once. A series whose files arrive later is refreshed again: each `video.place` run ends with
+  `refreshLate(library)`, which queues one refresh per series that has an episode file newer (`item.addedAt`) than
+  the start of its last refresh (`title.refreshedAt`) and without a name or a still. So many new seasons are one job, a
+  file placed during a refresh is caught by the next run (after each probe batch and hourly scan), and an episode or
+  show TMDB does not have is asked for once per arrival. Job `catalog.daily` queues refreshes for titles in `/3/movie/changes` and `/3/tv/changes`
   since yesterday and for a 14th of the titles older than 14 days (so each comes round every 14 days), fetches the
   genre names (`/3/genre/{movie,tv}/list` per language), then removes orphans. Before all that it recomputes the
   libraries of titles that name a library that is gone (a removal whose `video.place` never ran). Locked fields and `matchLocked`
@@ -156,7 +160,7 @@ order), `titleIds` (every title a browse or smart-list query matches, in order; 
 `imageFile`, `signImagesWith`, `countEpisodesWith` (video.screens hands over video.state's `episodeCounts` at
 start; from then every card read gives its series cards `eps`, the episode band, for the viewer's `profileId`, in one
 grouped query per read; absent in tests that do not register it). Write side for video.match and video.scan:
-`place(tx, placement)`, `relanguage(items)`, `refresh(ti)`, `setMatch(tx, ti, tmdb, lock = true)` (`lock: false` for the automatic re-match), `editText(tx, ti, edit)`, and
+`place(tx, placement)`, `relanguage(items)`, `refresh(ti)`, `refreshLate(lb)`, `setMatch(tx, ti, tmdb, lock = true)` (`lock: false` for the automatic re-match), `editText(tx, ti, edit)`, and
 the `tmdb` client. A titles's TMDB match is the `external_id` row `tmdb` = `movie:<n>` or `tv:<n>` (episodes: the
 bare number); `place` looks it up before minting, so a title keeps its ID across matches.
 
@@ -183,6 +187,8 @@ keyset cursors past ~20k titles); the cursor is an offset.
 
 ## Tests
 
+`late.test.ts`: seasons that arrive after the last refresh (one job per title, no repeat without TMDB data, a season
+placed during a refresh).
 `people.test.ts`: crew in enrich, the person route (details, bio language, roles, request subjects, the 14-day
 cache and a failed refetch, visibility and kids), people search and the related order with its reasons.
 `catalog.test.ts`, `../match/match.test.ts` (wiring in `testkit.ts`) against `tools/fake-tmdb` (written from the

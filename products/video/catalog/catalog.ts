@@ -13,7 +13,7 @@ import type { Db } from "@catodi/kernel/db";
 import type { Events, Tx } from "@catodi/kernel/events";
 import * as lang from "@catodi/lang";
 import type { Profiles } from "@catodi/profiles";
-import { and, asc, eq, inArray, isNotNull, isNull, like, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, like, lt, notExists, or, sql } from "drizzle-orm";
 import { rating } from "../ratings/schema.ts";
 import { moveItemState, moveTitleState, withState } from "../state/move.ts";
 import type {
@@ -421,7 +421,6 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
         genreIds: filmGenres(x.genres.map((g) => g.id)),
         ratings: f.ratings,
         popularity: x.popularity,
-        refreshedAt: at(),
       })
       .where(eq(title.id, t.id));
     await tx.delete(externalId).where(and(eq(externalId.owner, t.id), inArray(externalId.source, ["imdb", "tvdb"])));
@@ -632,6 +631,9 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
     const [t] = await d.select().from(title).where(eq(title.id, titleId));
     const ref = t && (await tmdbOf(titleId));
     if (!t || !ref || !tmdb) return "skipped";
+    // The start, not the end: a file placed while this runs counts as later than it (`refreshLate`).
+    const refreshedAt = at();
+    const refreshed = (q: Tx | Db["db"]) => q.update(title).set({ refreshedAt }).where(eq(title.id, t.id));
     const langs = await fetchLanguages(t.originalLanguage);
     if (ref.kind === "movie") {
       const m = await tmdb.movie(ref.id, langs);
@@ -642,11 +644,16 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
         : null;
       await d.transaction(async (tx) => {
         await writeMovie(tx, t, m, uniq([...langs, lang.baseCode(m.original_language) ?? "en"]), parts);
+        await refreshed(tx);
         await events.emit(tx, { type: "title.updated", subject: t.id, audience: "everyone" });
       });
     } else {
       const s = await tmdb.tv(ref.id, langs);
-      if (!s) return "skipped";
+      if (!s) {
+        // TMDB dropped the show: its late episodes are not asked for with every scan. A first refresh stays due.
+        if (t.refreshedAt) await refreshed(d);
+        return "skipped";
+      }
       const all = uniq([...langs, lang.baseCode(s.original_language) ?? "en"]);
       const withFiles = await d
         .selectDistinct({ n: season.number })
@@ -665,10 +672,42 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
       }
       await d.transaction(async (tx) => {
         await writeShow(tx, t, s, seasons, all);
+        await refreshed(tx);
         await events.emit(tx, { type: "title.updated", subject: t.id, audience: "everyone" });
       });
     }
     return "refreshed";
+  }
+
+  async function refreshLate(libraryId: string) {
+    if (!tmdb) return;
+    const late = await d
+      .selectDistinct({ id: title.id })
+      .from(title)
+      .innerJoin(item, eq(item.titleId, title.id))
+      .where(
+        and(
+          sql`${title.libraries} ? ${libraryId}`,
+          eq(item.kind, "episode"),
+          isNull(item.virtual),
+          gt(item.addedAt, title.refreshedAt),
+          or(
+            notExists(
+              d
+                .select()
+                .from(textI18n)
+                .where(and(eq(textI18n.owner, item.id), isNotNull(textI18n.name))),
+            ),
+            notExists(
+              d
+                .select()
+                .from(image)
+                .where(and(eq(image.owner, item.id), eq(image.kind, "still"))),
+            ),
+          ),
+        ),
+      );
+    for (const t of late) await jobs.enqueue(REFRESH, { titleId: t.id }, { dedupeKey: t.id });
   }
 
   /** Daily: TMDB's changes, titles older than 14 days (a 14th of them a day), genres, then orphans. */
@@ -1503,6 +1542,8 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
       if (!t) throw new Problem(catalogErrors.notFound);
       return d.transaction((tx) => enqueueRefresh(tx, titleId));
     },
+
+    refreshLate,
 
     async placeEpisode(tx, file, titleId, s, number) {
       const se = await seasonRow(tx, titleId, s);
