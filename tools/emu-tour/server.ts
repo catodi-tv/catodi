@@ -11,16 +11,33 @@
 //                                                      and 20 subtitle languages, one without a poster, a series to
 //                                                      request (30 seasons, one of 500 episodes), a long profile, a
 //                                                      long list and an empty one (some seconds more).
+//   EMU_DISCOVER=<host>                                also a request service that takes films and series, 40 invented
+//                                                      titles around today with their IMDb ratings (fake-tmdb/lists.ts):
+//                                                      Discover's rows, filters and request buttons fill. <host>
+//                                                      is this machine as the app sees it, for the posters
+//                                                      (10.0.2.2 in the emulator, 127.0.0.1 in a browser here)
 //   DEMO_LIBRARY=<dir>                                 the public-domain demo library instead (demo/fetch.ts, usually
 //                                                      .local/demo-library): real TMDB with .local/secrets/tmdb, but
 //                                                      only the library's own images (demo/tmdb.ts)
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 import { start } from "../../apps/app/e2e/serve.ts";
+import { createFakeService } from "../../protocols/request/fake.ts";
+import { serveCrp } from "../../protocols/request/http.ts";
 import { budgetLibrary } from "../e2e/tv-budget.ts";
 import { createArt } from "../fake-tmdb/art.ts";
-import { createFakeTmdb, FAKE_TMDB_TOKEN, type FakeMovie, type FakeShow, MOVIES, SHOWS } from "../fake-tmdb/index.ts";
+import {
+  createFakeTmdb,
+  FAKE_TMDB_TOKEN,
+  type FakeMovie,
+  type FakeShow,
+  inventedTitles,
+  MOVIES,
+  ratingsFile,
+  SHOWS,
+} from "../fake-tmdb/index.ts";
 import { fixtureArgs } from "../fixtures/generate.ts";
 import { FILMS, SERIES } from "./demo/sources.ts";
 import { demoFetch } from "./demo/tmdb.ts";
@@ -42,12 +59,20 @@ const fx = (path: string, seconds: number, audio = ["eng"], subs = [] as string[
 const extra = Number(process.env.EMU_TITLES) || 0;
 const lib = budgetLibrary(extra, Math.ceil(extra / 10));
 const extremes = process.env.EMU_EXTREME ? extremeTitles() : null;
+const invented = process.env.EMU_DISCOVER
+  ? inventedTitles(new Date().toISOString().slice(0, 10))
+  : { movies: [], shows: [] };
 const tmdb = createFakeTmdb({
-  movies: [...MOVIES, ...lib.movies, ...(extremes?.movies ?? [])],
-  shows: [...SHOWS, ...lib.shows, ...(extremes?.shows ?? [])],
+  movies: [...MOVIES, ...lib.movies, ...(extremes?.movies ?? []), ...invented.movies],
+  shows: [...SHOWS, ...lib.shows, ...(extremes?.shows ?? []), ...invented.shows],
 });
 const art = createArt(ffmpeg);
 const realFetch = globalThis.fetch;
+// The app loads posters of titles beyond the library straight from TMDB's image host: here a port of this process.
+const tmdbBase = process.env.EMU_DISCOVER
+  ? `http://${process.env.EMU_DISCOVER}:${Bun.serve({ port: 0, fetch: (req) => art.handle(req) }).port}`
+  : "";
+if (tmdbBase) process.env.CATODI_TMDB_BASE = tmdbBase;
 const demo = process.env.DEMO_LIBRARY ? resolve(process.env.DEMO_LIBRARY) : null;
 if (demo) {
   globalThis.fetch = demoFetch(demo, realFetch);
@@ -56,8 +81,12 @@ if (demo) {
   globalThis.fetch = Object.assign((input: string | URL | Request, init?: RequestInit) => {
     const req = input instanceof Request ? input : new Request(String(input), init);
     const host = new URL(req.url).hostname;
-    if (host === "image.tmdb.org") return Promise.resolve(art.handle(req));
-    return host === "api.themoviedb.org" ? tmdb.handle(req) : realFetch(req);
+    if (host === "image.tmdb.org" || (tmdbBase && req.url.startsWith(`${tmdbBase}/t/p/`)))
+      return Promise.resolve(art.handle(req));
+    if (host === "datasets.imdbws.com") return Promise.resolve(new Response(gzipSync(ratingsFile(invented))));
+    return host === "api.themoviedb.org" || (tmdbBase && req.url.startsWith(tmdbBase))
+      ? tmdb.handle(req)
+      : realFetch(req);
   }, realFetch) as typeof fetch;
 if (!demo) process.env.CATODI_TMDB_TOKEN = FAKE_TMDB_TOKEN;
 
@@ -155,6 +184,25 @@ for (const end = Date.now() + 180_000 + (extra + added * 60) * 3000; ; await Bun
     continue;
   }
   if (Date.now() > end) throw new Error("the scans did not finish");
+}
+if (process.env.EMU_DISCOVER && !demo) {
+  const key = "emu-tour-requests-not-a-secret";
+  const catalogue = Object.fromEntries([
+    ...invented.movies.map((m) => [`tmdb:movie:${m.id}`, { name: m.title, year: Number(m.date.slice(0, 4)) }]),
+    ...invented.shows.map((s) => [`tmdb:tv:${s.id}`, { name: s.name, year: Number(s.date.slice(0, 4)), seasons: [1] }]),
+  ]);
+  const { service } = createFakeService({ kinds: ["movie", "series"], catalogue });
+  const crp = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: serveCrp({ token: key, service }) });
+  for (const kind of ["movie", "series"]) {
+    const url = `http://127.0.0.1:${crp.port}`;
+    const target = await json("POST", "/api/v1/request-targets", { name: kind, kind, language: null, url }, token);
+    const stored = await fetch(`${server.url}/api/v1/request-targets/${target.id}/secret`, {
+      method: "PUT",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ value: key }),
+    });
+    if (!stored.ok) throw new Error(`no request target for ${kind}: ${await stored.text()}`);
+  }
 }
 // With generated titles, eight resume points too, so Home has its Continue watching row (as tv-budget.ts does).
 if (extra) {

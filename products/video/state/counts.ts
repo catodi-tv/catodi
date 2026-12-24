@@ -65,3 +65,18 @@ export async function episodeCounts(
   }
   return out;
 }
+
+/**
+ * Series whose newest episode file arrived after the profile last played any of its episodes ("Neue Folgen").
+ * Episodes TMDB knew before their file came count from the file (the catalogue moves `addedAt` then).
+ */
+export async function seriesWithNewEpisodes(d: Db["db"], profileId: string): Promise<Set<string>> {
+  const rows = await d
+    .select({ id: item.titleId })
+    .from(item)
+    .leftJoin(playState, and(eq(playState.itemId, item.id), eq(playState.profileId, profileId)))
+    .where(and(eq(item.kind, "episode"), isNull(item.virtual)))
+    .groupBy(item.titleId)
+    .having(sql`max(${playState.updatedAt}) is not null and max(${item.addedAt}) > max(${playState.updatedAt})`);
+  return new Set(rows.map((r) => r.id));
+}

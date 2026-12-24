@@ -57,3 +57,15 @@ export const appLanguage = {
  */
 export const clockTime = (ms: number, lang: string) =>
   new Date(ms).toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit" });
+
+/**
+ * A day in words, as an expected date reads: "March 3", "3. März"; with the year when it is over half a year away.
+ * Takes a date or a timestamp and reads its UTC day.
+ */
+export const longDay = (iso: string, lang: string, now = Date.now()) =>
+  new Date(iso).toLocaleDateString(lang, {
+    day: "numeric",
+    month: "long",
+    year: Math.abs(Date.parse(iso) - now) < 183 * 86_400_000 ? undefined : "numeric",
+    timeZone: "UTC",
+  });

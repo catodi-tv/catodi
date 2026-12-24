@@ -5,10 +5,10 @@ import type { Db } from "@catodi/kernel/db";
 import * as lang from "@catodi/lang";
 import type { RequestCatalog } from "@catodi/requests";
 import { and, eq, inArray, like, sql } from "drizzle-orm";
-import { type Catalog, externalId, item, season, tmdbValue } from "../catalog/index.ts";
+import { type Catalog, dayCache, externalId, item, season, tmdbValue } from "../catalog/index.ts";
 import type { TmdbHit } from "../catalog/tmdb.ts";
+import { filmWaits } from "../discover/dates.ts";
 
-const DAY_MS = 24 * 3600_000;
 const TMDB = /^tmdb:(movie|tv):(\d+)$/;
 const yearOf = (d?: string | null) => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
 const fold = (s: string) =>
@@ -43,8 +43,7 @@ export function createRequestCatalog(deps: {
   const now = deps.now ?? Date.now;
   const today = () => new Date(now()).toISOString().slice(0, 10);
   const poster = (p?: string | null) => (p ? `${catalog.imageBase}/w342${p}` : null);
-  // ponytail: one in-memory cache per process, a day per entry; plenty for a household's request screens.
-  const cache = new Map<string, { at: number; value: Awaited<ReturnType<RequestCatalog["describe"]>> }>();
+  const described = dayCache<Awaited<ReturnType<RequestCatalog["describe"]>>>(1000, now);
 
   async function titleOf(subject: string): Promise<string | null> {
     const m = TMDB.exec(subject);
@@ -80,6 +79,7 @@ export function createRequestCatalog(deps: {
         posterUrl: poster(x.images?.posters[0]?.file_path),
         seasons: [],
         alt: x.external_ids?.imdb_id ? [`imdb:${x.external_ids.imdb_id.toLowerCase()}`] : [],
+        waiting: filmWaits(x, lang.ratingCountry(l), today()),
       };
     }
     const x = await tmdb.tv(id, [l]);
@@ -96,12 +96,14 @@ export function createRequestCatalog(deps: {
         aired: eps.filter((e) => e.air_date && e.air_date <= today()).length,
       });
     }
+    const started = (x.first_air_date && x.first_air_date <= today()) || seasons.some((s) => s.aired > 0);
     return {
       name: t?.name || x.name,
       year: yearOf(x.first_air_date),
       overview: t?.overview || x.overview || null,
       posterUrl: poster(x.images?.posters[0]?.file_path),
       seasons,
+      waiting: started ? null : { expected: x.first_air_date || null },
       alt: [
         ...(x.external_ids?.tvdb_id ? [`tvdb:series:${x.external_ids.tvdb_id}`] : []),
         ...(x.external_ids?.imdb_id ? [`imdb:${x.external_ids.imdb_id.toLowerCase()}`] : []),
@@ -138,14 +140,7 @@ export function createRequestCatalog(deps: {
       );
     },
 
-    async describe(subject, l) {
-      const key = `${subject}|${l}`;
-      const hit = cache.get(key);
-      if (hit && hit.at > now() - DAY_MS) return hit.value;
-      const value = await describeNow(subject, l);
-      cache.set(key, { at: now(), value });
-      return value;
-    },
+    describe: (subject, l) => described(`${subject}|${l}`, () => describeNow(subject, l)),
 
     async have(subject, libraries, since) {
       const titleId = await titleOf(subject);

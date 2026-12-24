@@ -14,10 +14,10 @@ import { watchedTitles } from "../smartlists/smartlists.ts";
 import { episodeCounts } from "../state/counts.ts";
 import { stateModule } from "../state/index.ts";
 import { createHistory } from "./history.ts";
-import { lastWatchedTitles, releaseDates, titleOfSubject } from "./lookups.ts";
+import { lastWatchedTitles, releaseDates } from "./lookups.ts";
 import { createHomeRows } from "./rows.ts";
 import * as schema from "./schema.ts";
-import { createScreens, deviceClass, mountScreens, playedOf, seriesWithNewEpisodes } from "./screens.ts";
+import { createScreens, deviceClass, mountScreens, playedOf } from "./screens.ts";
 
 export {
   chipFilter,
@@ -28,7 +28,6 @@ export {
   rotate,
   type ScreenDeps,
   type Screens,
-  seriesWithNewEpisodes,
   titleDefaults,
   type Who,
 } from "./screens.ts";
@@ -67,12 +66,9 @@ export const screensModule = defineModule<OpenAPIHono>({
         playState: state.get,
         played: (profileId, itemIds) => playedOf(db.db, profileId, itemIds),
         onList: (viewer, profileId, titleId) => lists.onWatchlist({ viewer, profileId }, titleId),
-        newEpisodes: (profileId) => seriesWithNewEpisodes(db.db, profileId),
         episodes,
         lastWatched: (profileId, limit) => lastWatchedTitles(db.db, profileId, limit),
         released: (today) => releaseDates(db.db, today),
-        titleOf: (subject) => titleOfSubject(db.db, subject),
-        wishKinds: requests.wishKinds,
         rows: createHomeRows(db.db),
         history: createHistory(db.db),
         remembered: state.remembered,

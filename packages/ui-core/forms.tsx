@@ -118,6 +118,7 @@ export function Field({
   label,
   hint,
   error,
+  onFocus,
   autoFocus,
   ...input
 }: {
@@ -139,7 +140,7 @@ export function Field({
   | "autoFocus"
   | "maxLength"
   | "placeholder"
->) {
+> & { onFocus?: () => void }) {
   const id = useId();
   const [focused, setFocused] = useState(false);
   // TV: a field focused on open shows its ring, not the keyboard; OK brings the keyboard, as on a field the D-pad
@@ -157,7 +158,7 @@ export function Field({
       autoCorrect={false}
       placeholderTextColor={color.sand}
       {...(isTV ? { showSoftInputOnFocus: keyboard } : {})}
-      onFocus={() => (setFocused(true), setKeyboard(true))}
+      onFocus={() => (setFocused(true), setKeyboard(true), onFocus?.())}
       onBlur={() => setFocused(false)}
       style={isTV ? styles.inputTv : box}
     />

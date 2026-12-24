@@ -3,7 +3,7 @@
 Catodi's own modules on top of core (architecture §2, §4). `index.ts` exports `VIDEO_MODULES`; `servers/catodi`
 appends them to its module list. M2 (library) brought five modules, M3 adds playback, state and reports (wave 3 contract: W3.1), M4 lists,
 collections, smart lists, ratings, health, content reports and the guest player (wave 4 contract: W4.1), and
-offline downloads (wave 5 contract: W5.1); discover follows later.
+offline downloads (wave 5 contract: W5.1).
 
 | Module | Folder | Builder | Owns | Does |
 |---|---|---|---|---|
@@ -18,7 +18,8 @@ offline downloads (wave 5 contract: W5.1); discover follows later.
 | `video.lists` | `lists/` | W4.6 | `list`, `list_entry` | My list (titles and not-yet-there subjects), playlists |
 | `video.collections` | `collections/` | W4.6 | manual rows in `collection`, `collection_entry` | TMDB and manual collections |
 | `video.smartlists` | `smartlists/` | W4.6 | none (smart rows live in `list`) | saved filters read as cards |
-| `video.ratings` | `ratings/` | W4.7 | `rating` | IMDb ratings from the daily dataset |
+| `video.ratings` | `ratings/` | W4.7 | `rating` | IMDb ratings from the daily dataset, also of well-known titles the library lacks |
+| `video.discover` | `discover/` | | `discover_ref` | films and series beyond the library: rows, the filtered list, the details page |
 | `video.health` | `health/` | W4.8 | none | library health counts and issues; core.files' trash routes |
 | `video.content-reports` | `reports-content/` | W4.8 | `content_report` | content problems people report, the admin inbox |
 | `video.guest` | `guest/` | W4.5 | none | the guest player's calls over core.share links |

@@ -7,10 +7,10 @@ import type { Db } from "@catodi/kernel/db";
 import * as lang from "@catodi/lang";
 import type { Share } from "@catodi/share";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { etag } from "hono/etag";
 import type { z } from "zod";
-import { type Card, type Catalog, type Chips, catalogErrors, item, seenCopy, type Viewer } from "../catalog/index.ts";
+import { type Card, type Catalog, type Chips, catalogErrors, seenCopy, type Viewer } from "../catalog/index.ts";
 import type { EpisodeCounts } from "../state/counts.ts";
 import { playState } from "../state/schema.ts";
 import type { Played } from "./history.ts";
@@ -22,8 +22,6 @@ export type HomeScreen = z.infer<typeof routes.HomeScreen>;
 type Hero = z.infer<typeof routes.Hero>;
 type NextUp = z.infer<typeof playback.NextUp>;
 export type BrowseScreen = z.infer<typeof routes.BrowseScreen>;
-export type NewScreen = z.infer<typeof routes.NewScreen>;
-export type NewEntry = z.infer<typeof routes.NewEntry>;
 export type HistoryEntry = z.infer<typeof routes.HistoryEntry>;
 export type TitleScreen = z.infer<typeof routes.TitleScreen>;
 type BoxSet = z.infer<typeof routes.BoxSet>;
@@ -64,7 +62,6 @@ export const SHOW_RATING_OFFSET = 0.35;
 export const PANELS = 2;
 /** "Weil du … geschaut hast" picks one of the profile's last titles watched, a different one each day. */
 export const BECAUSE_FROM = 5;
-export const NEW_ENTRIES = 30;
 export const HISTORY_PAGE = 50;
 /** The panels rotate daily through this many of the biggest genres. */
 export const PANEL_POOL = 8;
@@ -151,8 +148,6 @@ type Reads = Pick<
   | "genres"
   | "collections"
   | "coverage"
-  | "tmdb"
-  | "imageBase"
 > &
   Partial<Pick<Catalog, "shared">>;
 
@@ -164,18 +159,12 @@ export type ScreenDeps = {
   arrived: (personId: string, since: Date) => Promise<string[]>;
   /** Continue watching, newest first (video.state `nextUp`); absent: none. */
   nextUp?: (v: Viewer, profileId: string, limit: number, titleId?: string) => Promise<NextUp[]>;
-  /** Series with episodes added since the profile last watched one (`seriesWithNewEpisodes`); absent: none. */
-  newEpisodes?: (profileId: string) => Promise<Set<string>>;
   /** Episode counts per series and season (video.state `episodeCounts`); absent: every season shows 0 watched. */
   episodes?: (profileId: string | null, titleIds: string[]) => Promise<Map<string, EpisodeCounts>>;
   /** The date each title counts by for the top 10, by today (YYYY-MM-DD; lookups `releaseDates`); absent: all time. */
   released?: (today: string) => Promise<Map<string, string>>;
   /** The titles the profile watched last, newest first (`lastWatched`); absent: none. */
   lastWatched?: (profileId: string, limit: number) => Promise<string[]>;
-  /** The title a TMDB subject (`tmdb:movie:603`) is in the library as; absent: none is. */
-  titleOf?: (subject: string) => Promise<string | null>;
-  /** The kinds an enabled request target takes (core/requests `wishKinds`); absent: every kind. */
-  wishKinds?: () => Promise<ReadonlySet<string>>;
   /** The profile's Home rows (`createHomeRows`); absent: the defaults, nothing saved. */
   rows?: {
     get: (profileId: string) => Promise<HomeRow[]>;
@@ -234,26 +223,10 @@ export async function playedOf(d: Db["db"], profileId: string, itemIds: string[]
     .where(and(eq(playState.profileId, profileId), inArray(playState.itemId, itemIds)));
 }
 
-/**
- * Series whose newest episode file arrived after the profile last played any of its episodes ("Neue Folgen").
- * Episodes TMDB knew before their file came count from the file (the catalogue moves `addedAt` then).
- */
-export async function seriesWithNewEpisodes(d: Db["db"], profileId: string): Promise<Set<string>> {
-  const rows = await d
-    .select({ id: item.titleId })
-    .from(item)
-    .leftJoin(playState, and(eq(playState.itemId, item.id), eq(playState.profileId, profileId)))
-    .where(and(eq(item.kind, "episode"), isNull(item.virtual)))
-    .groupBy(item.titleId)
-    .having(sql`max(${playState.updatedAt}) is not null and max(${item.addedAt}) > max(${playState.updatedAt})`);
-  return new Set(rows.map((r) => r.id));
-}
-
 export function createScreens(deps: ScreenDeps) {
   const { catalog, watched } = deps;
   const now = deps.now ?? Date.now;
   const nextUp = deps.nextUp ?? (async () => []);
-  const newEpisodes = deps.newEpisodes ?? (async () => new Set<string>());
   const lastWatched = deps.lastWatched ?? (async () => []);
   const rows = deps.rows ?? { get: async () => DEFAULT_ROWS, put: async (_: string, r: HomeRow[]) => r };
 
@@ -263,94 +236,6 @@ export function createScreens(deps: ScreenDeps) {
    * ponytail: titles added during the day join the day's set tomorrow.
    */
   let day: { date: string; pick: Promise<{ mode: TopMode; ids: Set<string> }> } | null = null;
-  /** A tab's entries; the TMDB tabs list only titles of the kinds in `wish` (owner: no list of titles nobody can get). */
-  async function newItems(
-    v: Viewer,
-    profileId: string,
-    tab: z.infer<typeof routes.NewTab>,
-    wish: readonly string[],
-  ): Promise<Omit<NewScreen, "wish">> {
-    const entryOf = (c: Card, extra: Partial<NewEntry> = {}): NewEntry => ({
-      kind: c.kind,
-      name: c.name,
-      year: c.year,
-      poster: c.poster,
-      posterUrl: null,
-      subject: null,
-      titleId: c.id,
-      date: null,
-      missingLang: null,
-      newEpisodes: 0,
-      ...extra,
-    });
-    if (tab === "episodes") {
-      const ids = [...(await newEpisodes(profileId))];
-      const cards = await catalog.cardsOf(v, ids);
-      return { tab, items: cards.slice(0, NEW_ENTRIES).map((c) => entryOf(c, { newEpisodes: c.eps?.new ?? 0 })) };
-    }
-    if (tab === "added") {
-      const cards = await catalog.recent(v, v.chips, NEW_ENTRIES);
-      return { tab, items: cards.map((c) => entryOf(c, { date: c.addedAt.slice(0, 10) })) };
-    }
-    // The TMDB tabs offer wishes: a kids profile and a server without TMDB get none.
-    const tmdb = catalog.tmdb;
-    if (!tmdb || v.kidsMaxAge !== null) return { tab, items: [] };
-    // Titles the library lacks show only where a wish can go (owner): cinema and upcoming are films.
-    const wants = (k: "movie" | "series") => wish.includes(k);
-    if (!wants("movie") && (tab !== "trending" || !wants("series"))) return { tab, items: [] };
-    const l = v.textLangs[0] ?? "en";
-    const day = new Date(now()).toISOString().slice(0, 10);
-    const hits =
-      tab === "cinema"
-        ? (await tmdb.list("movie/now_playing", l, v.country)).map((h) => ({ h, k: "movie" as const }))
-        : tab === "upcoming"
-          ? (await tmdb.list("movie/upcoming", l, v.country))
-              .filter((h) => (h.release_date ?? "") >= day)
-              .map((h) => ({ h, k: "movie" as const }))
-          : (
-              await Promise.all([
-                tmdb.list("trending/movie/week", l).then((r) => r.map((h) => ({ h, k: "movie" as const }))),
-                tmdb.list("trending/tv/week", l).then((r) => r.map((h) => ({ h, k: "series" as const }))),
-              ])
-            )
-              .flat()
-              .filter((x) => wants(x.k))
-              .toSorted((a, b) => (b.h.popularity ?? 0) - (a.h.popularity ?? 0));
-    const wanted = hits
-      .slice(0, NEW_ENTRIES)
-      .map(({ h, k }) => ({ h, k, subject: `tmdb:${k === "movie" ? "movie" : "tv"}:${h.id}` }));
-    const ids = await Promise.all(wanted.map((x) => deps.titleOf?.(x.subject) ?? null));
-    const cards = new Map(
-      (
-        await catalog.cardsOf(
-          v,
-          ids.flatMap((id) => id ?? []),
-        )
-      ).map((c) => [c.id, c]),
-    );
-    return {
-      tab,
-      items: wanted.map(({ h, k, subject }, i): NewEntry => {
-        const own = cards.get(ids[i] ?? "");
-        // In the library, but with no copy in the viewer's first language: offer that wish, not "Wünschen".
-        const first = v.audioLangs[0];
-        const missing = own && first && !own.langs.includes(first) && own.moreLangs === 0 ? first : null;
-        return {
-          kind: k,
-          name: own?.name ?? h.title ?? h.name ?? h.original_title ?? h.original_name ?? "",
-          year: own?.year ?? (Number((h.release_date ?? h.first_air_date ?? "").slice(0, 4)) || null),
-          poster: own?.poster ?? null,
-          posterUrl: h.poster_path && catalog.imageBase ? `${catalog.imageBase}/w342${h.poster_path}` : null,
-          subject,
-          titleId: ids[i] ?? null,
-          date: tab === "trending" ? null : (h.release_date ?? null),
-          missingLang: missing,
-          newEpisodes: 0,
-        };
-      }),
-    };
-  }
-
   function topOfDay(date: string) {
     if (day?.date === date) return day.pick;
     const pick = (async () => {
@@ -683,13 +568,6 @@ export function createScreens(deps: ScreenDeps) {
     homeRows: (profileId: string) => rows.get(profileId),
     putHomeRows: (profileId: string, list: HomeRow[]) => rows.put(profileId, list),
 
-    /** "Neu und bald": the library's own tabs and TMDB's lists, each entry saying what to do with it, and the kinds a request target takes. */
-    async newTab(v: Viewer, profileId: string, tab: z.infer<typeof routes.NewTab>): Promise<NewScreen> {
-      const kinds = await deps.wishKinds?.();
-      const wish = (["movie", "series"] as const).filter((k) => !kinds || kinds.has(k));
-      return { ...(await newItems(v, profileId, tab, wish)), wish };
-    },
-
     async history(v: Viewer, profileId: string, cursor?: string) {
       const offset = Math.max(0, Number(cursor) || 0);
       const played = (await deps.history?.list(profileId, offset, HISTORY_PAGE + 1)) ?? [];
@@ -831,10 +709,6 @@ export function mountScreens(
   app.openapi(routes.putHomeRows, async (c) => {
     const w = await who(c);
     return c.json({ rows: await screens.putHomeRows(w.profileId, c.req.valid("json").rows) }, 200);
-  });
-  app.openapi(routes.newScreen, async (c) => {
-    const w = await who(c);
-    return c.json(await screens.newTab(w.viewer, w.profileId, c.req.valid("query").tab), 200);
   });
   app.openapi(routes.history, async (c) => {
     const w = await who(c);

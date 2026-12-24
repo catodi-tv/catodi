@@ -20,7 +20,7 @@ const slice = (rows: string[]) => {
   const noise = Array.from({ length: 300 }, (_, i) => `tt9${String(i).padStart(6, "0")}\t6.${i % 10}\t${100 + i}`);
   return gzipSync(["tconst\taverageRating\tnumVotes", ...noise.slice(0, 150), ...rows, ...noise.slice(150)].join("\n"));
 };
-let file = slice(["tt0068646\t9.2\t2100000", "tt0133093\t8.7\t2000000"]);
+let file = slice(["tt0068646\t9.2\t2100000", "tt0133093\t8.7\t2000000", "tt0111161\t9.3\t999"]);
 let mode: "ok" | "fail" = "ok";
 const lastModified = new Date("2026-11-24T08:00:00Z");
 const asked: (string | null)[] = [];
@@ -59,11 +59,27 @@ test("the rating shows on the title, the title screen and the cards", async () =
   expect(cards.map((c) => c.imdbRating)).toEqual([9.2, 8.7]);
 });
 
+test("the first import after the upgrade reads the same file again and keeps well-known titles beyond the catalogue", async () => {
+  // Only the catalogue's rows, newer than the file: as an import before Discover left them.
+  file = slice(["tt0068646\t9.2\t2100000", "tt0133093\t8.7\t2000000", "tt0111161\t9.3\t1000"]);
+  expect(await r.importNow()).toEqual({ state: "imported", kept: 3, removed: 0 });
+  expect(asked.at(-1)).toBeNull();
+  expect(await rows()).toContain("tt0111161:9.3:1000");
+});
+
 test("an unchanged file (304) changes nothing", async () => {
   clock += 86_400_000;
   expect(await r.importNow()).toEqual({ state: "unchanged", kept: 0, removed: 0 });
   expect(asked.at(-1)).toBe(new Date("2026-11-24T10:00:00Z").toUTCString());
-  expect(await rows()).toEqual(["tt0068646:9.2:2100000", "tt0133093:8.7:2000000"]);
+  expect(await rows()).toEqual(["tt0068646:9.2:2100000", "tt0111161:9.3:1000", "tt0133093:8.7:2000000"]);
+});
+
+test("a download that breaks off changes nothing, so the next one is whole", async () => {
+  const cut = file.subarray(0, file.length - 40);
+  const broken = createRatings({ db: k.db, now: () => clock, fetch: (async () => new Response(cut)) as never });
+  const before = await k.db.db.select().from(rating);
+  await expect(broken.importNow()).rejects.toThrow("ratings.download-failed");
+  expect(await k.db.db.select().from(rating)).toEqual(before);
 });
 
 test("a failed download keeps the old rows and fails", async () => {
@@ -71,7 +87,7 @@ test("a failed download keeps the old rows and fails", async () => {
   await expect(r.importNow()).rejects.toThrow("ratings.download-failed");
   const broken = createRatings({ db: k.db, url: "http://127.0.0.1:1/x", now: () => clock });
   await expect(broken.importNow()).rejects.toThrow("ratings.download-failed");
-  expect(await rows()).toHaveLength(2);
+  expect(await rows()).toHaveLength(3);
   mode = "ok";
 });
 
@@ -93,14 +109,15 @@ test("fewer than 10 votes is null, and rows that left the file go", async () => 
   expect(await rows()).toEqual([]);
 });
 
-// Opt-in: the real 8 MB file from IMDb, filtered to the two known titles.
+// Opt-in: the real 9 MB file from IMDb.
 test.skipIf(process.env.CATODI_REAL_IMDB !== "1")(
   "the real dataset (CATODI_REAL_IMDB=1)",
   async () => {
     await k.db.db.delete(rating);
     const real = createRatings({ db: k.db });
     const res = await real.importNow();
-    expect(res).toMatchObject({ state: "imported", kept: 2 });
+    expect(res.kept).toBeGreaterThan(100_000);
+    expect(res.kept).toBeLessThan(200_000);
     const [gf] = await k.catalog.cardsOf(viewer, [GF]);
     expect(gf?.imdbRating).toBeGreaterThan(8);
   },

@@ -32,7 +32,7 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
-import { Badge, type MenuAt, type MenuItem, MenuPopover } from "./controls.tsx";
+import { Badge, type BadgeKind, type MenuAt, type MenuItem, MenuPopover } from "./controls.tsx";
 import { Icon } from "./icon.tsx";
 import { linkPress } from "./link.ts";
 import { color, shadow, stateFill } from "./palette.ts";
@@ -274,6 +274,8 @@ export type PosterCardProps = {
   missing?: boolean;
   /** A small badge in the art's top left corner ("Gesehen" on a collection's film). */
   badge?: string;
+  /** Its colour: blue for "Requested". */
+  badgeKind?: BadgeKind;
   wide?: boolean;
   /**
    * A wide card whose `image` is the poster, not a backdrop (the server's art fallback): drawn standing inside the
@@ -308,6 +310,7 @@ export function PosterCard({
   badges,
   missing = false,
   badge,
+  badgeKind,
   wide = false,
   nobd = false,
   width,
@@ -355,7 +358,7 @@ export function PosterCard({
             {band ? <EpsBand band={band} narrow={width < 150} /> : null}
             {badge ? (
               <View style={styles.cardBadge}>
-                <Badge label={badge} />
+                <Badge label={badge} kind={badgeKind} />
               </View>
             ) : null}
             {progress ? <Progress value={progress} /> : null}
@@ -574,8 +577,18 @@ export function ContentRow({
       onFocus={reveal}
     >
       {head ? (
-        <View style={[styles.rowhead, { paddingRight: isTV ? tvSafe.x : (edge ?? gutter(width)) }]}>
-          <Text role="heading" aria-level={level} style={[type.section, width < 768 && { fontSize: 20 }]}>
+        <View
+          style={[
+            styles.rowhead,
+            !caption && { flexWrap: "nowrap" },
+            { paddingRight: isTV ? tvSafe.x : (edge ?? gutter(width)) },
+          ]}
+        >
+          <Text
+            role="heading"
+            aria-level={level}
+            style={[type.section, styles.shrink, width < 768 && { fontSize: 20 }]}
+          >
             {title}
           </Text>
           {caption ? (
@@ -675,17 +688,21 @@ export function Tabs({
   items,
   arrows,
   ground = color.ink0,
+  focus = false,
 }: {
   label: string;
   items: readonly { label: string; current: boolean; onPress: () => void }[];
   arrows?: { back: string; next: string };
   /** What the row lies on: the fade's colour. */
   ground?: string;
+  /** TV: the page opens with the remote on the current one. */
+  focus?: boolean;
 }) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const root = useRef<ViewRef>(null);
   const [shown, setShown] = useState<ViewRef | null>(null);
   const current = items.findIndex((i) => i.current);
+  const first = useRef(current);
   const { pos, edges, watch } = useSideways(true);
   const roving = useRoving(root, current);
   const spots = useRef<{ x: number; w: number }[]>([]);
@@ -762,6 +779,7 @@ export function Tabs({
           <Focusable
             key={i.label}
             ref={i.current ? setShown : undefined}
+            hasTVPreferredFocus={focus && n === first.current}
             accessibilityRole="link"
             aria-current={i.current ? "page" : undefined}
             aria-label={i.label}
@@ -1421,6 +1439,7 @@ const styles = StyleSheet.create({
   rowWrap: { gap: space[4] },
   rowhead: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 14 },
   grow: { flexGrow: 1, flexShrink: 1 },
+  shrink: { flexShrink: 1 },
   // The track starts inside the scroller, which clips: room for the first card's hover outline or the TV's focus. The
   // margins take it back, so a row keeps its 8px above and below.
   scroller: { marginLeft: -TRACK_PAD, marginVertical: space[2] - TRACK_PAD },

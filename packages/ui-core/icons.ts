@@ -269,6 +269,14 @@ export const icons = {
       ["circle", { cx: 12, cy: 12, r: 2 }],
     ],
   },
+  // Discover's tab.
+  compass: {
+    stroke: 2,
+    shapes: [
+      ["circle", { cx: 12, cy: 12, r: 9 }],
+      ["path", { d: "M15.5 8.5l-2 5-5 2 2-5z" }],
+    ],
+  },
 } satisfies Record<string, { stroke?: number; cut?: string; shapes: Shape[] }>;
 
 export type IconName = keyof typeof icons;

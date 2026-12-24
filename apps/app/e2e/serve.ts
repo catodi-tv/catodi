@@ -45,6 +45,7 @@ export async function start(opts: { dist?: string; media?: string; worker?: bool
         CATODI_MEDIA: media,
         CATODI_CACHE: join(data, "cache"),
         CATODI_TMDB_TOKEN: process.env.CATODI_TMDB_TOKEN,
+        CATODI_TMDB_BASE: process.env.CATODI_TMDB_BASE,
         DATABASE_URL: `${DB}?search_path=${schema}`,
       },
       log: createLogger("warn", (l: string) => {

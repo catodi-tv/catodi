@@ -1,6 +1,6 @@
-// The browse filters (board DeskFilters): the Filter button, its panel at the button (a sheet below 768) with
-// Gesehen, Jahrzehnt, IMDb and Bild, and the removable chips of what is on. Every change applies at once; the
-// button at the foot only closes the panel and says how many titles it shows.
+// The filters of Browse and Discover (board DeskFilters): the Filter button, the panel at the button (a sheet below
+// 768), the removable chips of what is on, and the select pills. Here too: Browse's own panel with Gesehen, Jahrzehnt,
+// IMDb and Bild. Every change applies at once; the button at the foot only closes the panel.
 import {
   Button,
   Chip,
@@ -22,11 +22,10 @@ import {
   tvSafe,
   type,
 } from "@catodi/ui-core";
-import { type ComponentRef, type ReactNode, useRef } from "react";
+import { type ComponentRef, createContext, type ReactNode, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  activeChips,
   DECADES,
   type Decade,
   type Filters,
@@ -50,17 +49,8 @@ export const filterWords = {
 };
 
 /** The Filter pill: "Filter" and, when some are on, how many groups. */
-export function FilterButton({
-  filters,
-  open,
-  onOpen,
-}: {
-  filters: Filters;
-  open: boolean;
-  onOpen: (at: MenuAt) => void;
-}) {
+export function FilterButton({ n, open, onOpen }: { n: number; open: boolean; onOpen: (at: MenuAt) => void }) {
   const box = useRef<ComponentRef<typeof View>>(null);
-  const n = filterCount(filters);
   return (
     <View ref={box}>
       <Focusable
@@ -93,8 +83,13 @@ export function FilterButton({
 }
 
 /** What is on, one chip each, under the heading; a tap on a chip lets go of that one value. */
-export function ActiveFilters({ filters, set }: { filters: Filters; set: (f: Filters) => void }) {
-  const chips = activeChips(filters, filterWords);
+export function ActiveFilters<F>({
+  chips,
+  set,
+}: {
+  chips: readonly { key: string; label: string; clear: F }[];
+  set: (f: F) => void;
+}) {
   if (!chips.length) return null;
   return (
     <View style={styles.active}>
@@ -117,7 +112,7 @@ export function ActiveFilters({ filters, set }: { filters: Filters; set: (f: Fil
   );
 }
 
-function Group({ label, children }: { label: string; children: ReactNode }) {
+export function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View style={styles.group}>
       <Text style={type.label}>{label}</Text>
@@ -126,7 +121,106 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** The panel: at the button on a desktop, a bottom sheet on a phone. `matches` is what the filters leave. */
+/** A select pill (bundle.css `.select`): "Order  Newest added ▾"; it opens a floating menu of radios under itself. */
+export function Select(props: {
+  label: string;
+  value: string;
+  showLabel: boolean;
+  open: boolean;
+  onOpen: (at: MenuAt) => void;
+}) {
+  const box = useRef<ComponentRef<typeof View>>(null);
+  return (
+    <View ref={box}>
+      <Focusable
+        role="button"
+        aria-label={`${props.label}: ${props.value}`}
+        aria-haspopup="menu"
+        aria-expanded={props.open}
+        onPress={() =>
+          box.current?.measureInWindow((x, y, w, h) => props.onOpen({ x: x + w, y: y + h + space[1], from: "button" }))
+        }
+        style={(s: PressState) => [
+          styles.pill,
+          { backgroundColor: tvLit(s) ? color.amber : stateFill(color.ink2, color.cream, s) },
+        ]}
+      >
+        {(s: PressState) => (
+          <>
+            {props.showLabel ? (
+              <Text style={[type.label, { color: tvLit(s) ? color.onAmber : color.dust }]}>{props.label}</Text>
+            ) : null}
+            <Text style={[type.label, tvLit(s) && { color: color.onAmber }]}>{props.value}</Text>
+            <Icon name="down" size={isTV ? 28 : 16} tint={tvLit(s) ? color.onAmber : color.sand} />
+          </>
+        )}
+      </Focusable>
+    </View>
+  );
+}
+
+/** Scrolls the panel to an offset of its content: a search field moves to the top, so what it finds shows under it. */
+export const PanelScroll = createContext<(y: number) => void>(() => {});
+
+/** The panel's frame: at the button on a desktop, a bottom sheet on a phone; `foot` stays in sight under the groups. */
+export function FilterSheet({
+  at,
+  onClose,
+  foot,
+  children,
+}: {
+  at: MenuAt;
+  onClose: () => void;
+  foot: ReactNode;
+  children: ReactNode;
+}) {
+  const win = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const sheet = win.width < 768;
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const top = onStage(at.y);
+  const left = Math.max(space[4], Math.min(onStage(at.x) - PANEL, win.width - PANEL - space[4]));
+  return (
+    // react-native-web's Modal is the dialog (role, aria-modal, focus trap, Escape); it takes the name (V12: no
+    // second, nested dialog inside it).
+    <Modal transparent visible onRequestClose={onClose} animationType="none" aria-label={t("browseFilter")}>
+      <View
+        style={
+          sheet
+            ? [styles.sheet, sheetFoot(insets.bottom)]
+            : [styles.pop, { left, top, width: PANEL, maxHeight: win.height - top - (isTV ? tvSafe.y : space[4]) }]
+        }
+      >
+        <View style={styles.head}>
+          <Text role="heading" aria-level={2} style={type.t3}>
+            {t("browseFilter")}
+          </Text>
+          <Button label={t("sheetClose")} icon="close" iconOnly variant="ghost" onPress={onClose} />
+        </View>
+        <ScrollView
+          ref={scroller}
+          contentContainerStyle={styles.body}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          <PanelScroll.Provider value={(y) => scroller.current?.scrollTo({ y, animated: true })}>
+            {children}
+          </PanelScroll.Provider>
+        </ScrollView>
+        <View style={styles.foot}>{foot}</View>
+      </View>
+      <Pressable
+        accessible={false}
+        focusable={false}
+        tabIndex={-1}
+        onPress={onClose}
+        style={[StyleSheet.absoluteFill, sheet && { backgroundColor: color.veil }]}
+      />
+    </Modal>
+  );
+}
+
+/** Browse's panel. `matches` is what the filters leave. */
 export function FilterPanel({
   at,
   filters,
@@ -142,97 +236,72 @@ export function FilterPanel({
   matches: number | undefined;
   onClose: () => void;
 }) {
-  const win = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   if (!at) return null;
-  const sheet = win.width < 768;
-  const top = onStage(at.y);
-  const left = Math.max(space[4], Math.min(onStage(at.x) - PANEL, win.width - PANEL - space[4]));
   return (
-    // react-native-web's Modal is the dialog (role, aria-modal, focus trap, Escape); it takes the name (V12: no
-    // second, nested dialog inside it).
-    <Modal transparent visible onRequestClose={onClose} animationType="none" aria-label={t("browseFilter")}>
-      <View
-        style={
-          sheet
-            ? [styles.sheet, sheetFoot(insets.bottom)]
-            : [styles.pop, { left, top, width: PANEL, maxHeight: win.height - top - (isTV ? tvSafe.y : space[4]) }]
-        }
-      >
-        <ScrollView contentContainerStyle={styles.body}>
-          <View style={styles.head}>
-            <Text role="heading" aria-level={2} style={type.t3}>
-              {t("browseFilter")}
-            </Text>
-            <Button label={t("sheetClose")} icon="close" iconOnly variant="ghost" onPress={onClose} />
-          </View>
-          <Group label={t("filterSeen")}>
-            {([undefined, "unwatched", "watched"] as const).map((s) => (
-              <Chip
-                key={s ?? "all"}
-                label={s ? filterWords.seen(s) : t("filterSeenAll")}
-                on={filters.seen === s}
-                onPress={() => set({ ...filters, seen: s })}
-              />
-            ))}
-          </Group>
-          <Group label={t("filterDecade")}>
-            {DECADES.map((d) => (
-              <Chip
-                key={d}
-                label={filterWords.decade(d)}
-                on={filters.decades.includes(d)}
-                onPress={() => set({ ...filters, decades: toggle(filters.decades, d, DECADES) })}
-              />
-            ))}
-          </Group>
-          <Group label={t("filterRating")}>
-            {([undefined, ...RATINGS] as const).map((n) => (
-              <Chip
-                key={n ?? "all"}
-                label={n ? t("filterRatingValue", { n }) : t("filterSeenAll")}
-                on={filters.rating === n}
-                onPress={() => set({ ...filters, rating: n })}
-              />
-            ))}
-          </Group>
-          <Group label={t("filterPicture")}>
-            {PICTURES.map((p) => (
-              <Chip
-                key={p}
-                label={filterWords.picture(p)}
-                on={filters.pictures.includes(p)}
-                onPress={() => set({ ...filters, pictures: toggle(filters.pictures, p, PICTURES) })}
-              />
-            ))}
-          </Group>
-          <View style={styles.foot}>
-            <Button
-              label={
-                matches === undefined
-                  ? t("browseFilter")
-                  : t(kind === "series" ? "filterApplyShows" : "filterApplyMovies", { n: matches })
-              }
-              primary
-              onPress={onClose}
-            />
-            <Button
-              label={t("filterReset")}
-              variant="ghost"
-              onPress={() => set(NO_FILTERS)}
-              disabled={!filterCount(filters)}
-            />
-          </View>
-        </ScrollView>
-      </View>
-      <Pressable
-        accessible={false}
-        focusable={false}
-        tabIndex={-1}
-        onPress={onClose}
-        style={[StyleSheet.absoluteFill, sheet && { backgroundColor: color.veil }]}
-      />
-    </Modal>
+    <FilterSheet
+      at={at}
+      onClose={onClose}
+      foot={
+        <>
+          <Button
+            label={
+              matches === undefined
+                ? t("browseFilter")
+                : t(kind === "series" ? "filterApplyShows" : "filterApplyMovies", { n: matches })
+            }
+            primary
+            onPress={onClose}
+          />
+          <Button
+            label={t("filterReset")}
+            variant="ghost"
+            onPress={() => set(NO_FILTERS)}
+            disabled={!filterCount(filters)}
+          />
+        </>
+      }
+    >
+      <Group label={t("filterSeen")}>
+        {([undefined, "unwatched", "watched"] as const).map((s) => (
+          <Chip
+            key={s ?? "all"}
+            label={s ? filterWords.seen(s) : t("filterSeenAll")}
+            on={filters.seen === s}
+            onPress={() => set({ ...filters, seen: s })}
+          />
+        ))}
+      </Group>
+      <Group label={t("filterDecade")}>
+        {DECADES.map((d) => (
+          <Chip
+            key={d}
+            label={filterWords.decade(d)}
+            on={filters.decades.includes(d)}
+            onPress={() => set({ ...filters, decades: toggle(filters.decades, d, DECADES) })}
+          />
+        ))}
+      </Group>
+      <Group label={t("filterRating")}>
+        {([undefined, ...RATINGS] as const).map((n) => (
+          <Chip
+            key={n ?? "all"}
+            label={n ? t("filterRatingValue", { n }) : t("filterSeenAll")}
+            on={filters.rating === n}
+            onPress={() => set({ ...filters, rating: n })}
+          />
+        ))}
+      </Group>
+      <Group label={t("filterPicture")}>
+        {PICTURES.map((p) => (
+          <Chip
+            key={p}
+            label={filterWords.picture(p)}
+            on={filters.pictures.includes(p)}
+            onPress={() => set({ ...filters, pictures: toggle(filters.pictures, p, PICTURES) })}
+          />
+        ))}
+      </Group>
+    </FilterSheet>
   );
 }
 
@@ -276,8 +345,24 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.lg,
     backgroundColor: color.ink2,
   },
-  body: { padding: space[5], gap: space[5] },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  body: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[5], gap: space[5] },
+  head: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: space[5],
+    paddingTop: space[4],
+    paddingBottom: space[1],
+  },
   group: { gap: space[2] },
-  foot: { flexDirection: "row", alignItems: "center", gap: space[3] },
+  foot: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space[3],
+    paddingHorizontal: space[5],
+    paddingVertical: space[4],
+    borderTopWidth: 1,
+    borderColor: color.line,
+  },
 });

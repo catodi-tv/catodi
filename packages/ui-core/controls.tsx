@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMountFocus } from "./forms.tsx";
 import { Icon } from "./icon.tsx";
 import type { IconName } from "./icons.ts";
+import { linkPress } from "./link.ts";
 import { chipLook, color, shadow, stateFill } from "./palette.ts";
 import { Focusable, finePointer, glass, Modal, onStage, type PressState } from "./parts.tsx";
 import { FILTER_FROM, filterSections, menuFocusRow, menuPlace, sheetFoot } from "./rules.ts";
@@ -16,38 +17,52 @@ import { font, isTV, isWeb, radius, size, space, type } from "./tokens.ts";
  * outline and an empty ring. Never amber; the disc is there in both states, so nothing moves. Focus (`Focusable`'s
  * ring, TV scale) comes on top and keeps the on/off look (`chipLook`).
  */
-/** `focus`: takes the remote's focus when it appears (TV). */
+/**
+ * `focus`: takes the remote's focus when it appears (TV). Without `on` the chip is a link (a genre on a details page):
+ * the off look without the ring, a real link with `href`.
+ */
 export function Chip({
   label,
-  on,
+  on: state,
   onPress,
   focus,
+  href,
 }: {
   label: string;
-  on: boolean;
+  on?: boolean;
   onPress: () => void;
   focus?: boolean;
+  href?: string;
 }) {
+  const on = !!state;
+  const link = state === undefined;
   const look = chipLook(on, {});
   const disc = isTV ? 30 : 20;
   return (
     <Focusable
       hasTVPreferredFocus={focus}
-      role="button"
-      aria-pressed={on}
+      role={link ? "link" : "button"}
+      aria-pressed={state}
       aria-label={label}
-      onPress={onPress}
-      style={(s: PressState) => [styles.chip, { backgroundColor: chipLook(on, s).fill, borderColor: look.border }]}
+      {...(isWeb && href ? ({ href } as object) : {})}
+      onPress={linkPress(href, onPress)}
+      style={(s: PressState) => [
+        styles.chip,
+        link && styles.chipLink,
+        { backgroundColor: chipLook(on, s).fill, borderColor: look.border },
+      ]}
     >
-      <View
-        style={[
-          styles.chipMark,
-          { width: disc, height: disc, backgroundColor: look.mark, borderColor: look.ring },
-          on && { borderWidth: 0 },
-        ]}
-      >
-        {on ? <Icon name="check" size={isTV ? 26 : 18} tint={color.cream} /> : null}
-      </View>
+      {link ? null : (
+        <View
+          style={[
+            styles.chipMark,
+            { width: disc, height: disc, backgroundColor: look.mark, borderColor: look.ring },
+            on && { borderWidth: 0 },
+          ]}
+        >
+          {on ? <Icon name="check" size={isTV ? 26 : 18} tint={color.cream} /> : null}
+        </View>
+      )}
       <Text style={[isTV ? type.tvLabel : styles.chipText, { color: look.ink }]}>{label}</Text>
     </Focusable>
   );
@@ -597,6 +612,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: isTV ? 12 : 6,
   },
+  chipLink: { paddingLeft: isTV ? 32 : 14 },
   chipMark: { borderRadius: radius.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   chipText: { ...type.label, fontSize: 14, lineHeight: 18 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? 20 : space[2] },

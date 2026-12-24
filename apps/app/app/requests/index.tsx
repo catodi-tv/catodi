@@ -2,13 +2,31 @@
 // the server) and request it where a target exists, then follow each request's status and phase. Pending ones can be
 // withdrawn, available ones opened. From 1024 the finder and the list sit side by side, below that one under the other.
 // Back from a title opened here puts the scroll position back (src/place-ui.ts).
-import { Button, color, Empty, Field, isTV, isWeb, Notice, Page, Picture, radius, space, type } from "@catodi/ui-core";
+import {
+  Button,
+  color,
+  Empty,
+  Field,
+  Focusable,
+  isTV,
+  isWeb,
+  linkPress,
+  Notice,
+  Page,
+  Picture,
+  type PressState,
+  radius,
+  space,
+  stateFill,
+  type,
+} from "@catodi/ui-core";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TVFocusGuideView, useWindowDimensions, View } from "react-native";
 import { api, call } from "../../src/api";
 import { t } from "../../src/i18n";
+import { discoverHref, openDiscover } from "../../src/open-subject";
 import { usePlace } from "../../src/place-ui";
 import { useScope } from "../../src/query";
 import { canRequest } from "../../src/requests";
@@ -72,22 +90,35 @@ export default function Requests() {
                 <View style={styles.group}>
                   {hits.map((x, i) => (
                     <View key={x.subject} style={[styles.li, i > 0 && styles.hair]}>
-                      <View style={styles.thumb}>
-                        <Picture uri={x.posterUrl} ratio={2 / 3} small />
-                      </View>
-                      <View style={styles.liText}>
-                        <Text style={isTV ? type.tvLabel : type.label}>
-                          {x.year ? `${x.name} (${x.year})` : x.name}
-                        </Text>
-                        <Text style={type.meta}>
-                          {[
-                            t(x.kind === "movie" ? "requestKindMovie" : "requestKindSeries"),
-                            x.titleId ? t("requestInLibrary") : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </Text>
-                      </View>
+                      <Focusable
+                        focusInside
+                        role="link"
+                        aria-label={x.year ? `${x.name} (${x.year})` : x.name}
+                        {...(isWeb ? ({ href: discoverHref(x) } as object) : {})}
+                        onPress={linkPress(discoverHref(x), () => openDiscover(x))}
+                        style={(s: PressState) => [
+                          styles.open,
+                          { backgroundColor: stateFill("transparent", color.cream, s) },
+                          isTV && s.focused && styles.openTv,
+                        ]}
+                      >
+                        <View style={styles.thumb}>
+                          <Picture uri={x.posterUrl} ratio={2 / 3} small />
+                        </View>
+                        <View style={styles.liText}>
+                          <Text style={isTV ? type.tvLabel : type.label}>
+                            {x.year ? `${x.name} (${x.year})` : x.name}
+                          </Text>
+                          <Text style={type.meta}>
+                            {[
+                              t(x.kind === "movie" ? "requestKindMovie" : "requestKindSeries"),
+                              x.titleId ? t("requestInLibrary") : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </Text>
+                        </View>
+                      </Focusable>
                       <View style={styles.actions}>
                         {x.titleId ? (
                           <Button
@@ -165,6 +196,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
   },
   hair: { boxShadow: `inset 0 1px 0 ${color.line}` },
+  // minWidth as liText's, plus the poster: on a phone the buttons wrap under it.
+  open: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 196,
+    minWidth: 196,
+    borderRadius: radius.sm,
+  },
+  openTv: { boxShadow: `inset 0 0 0 4px ${color.amber}` },
   thumb: { width: 44 },
   // minWidth: native wraps by it, not by flexBasis; without it two buttons squeeze the name to a letter per line.
   liText: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 140, gap: 2 },

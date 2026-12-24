@@ -96,7 +96,7 @@ Reads only the screen routes (products/video/screens/spec.md), with the session 
   adds "Mark as watched" for that item and "Remove from Continue watching", as the app's card menu), then the rows the
   profile switched on in its order (`home.rows`, SettingsHome): the arrivals panel (each arrived title a button), Neu
   in der Mediathek (day marks), Weil du … geschaut hast (`because`), genre tiles, Sammlungen (box sets) and Gerade
-  beliebt (trending, read from `/api/v1/screens/new?tab=trending` only when the row is on; a title the library lacks
+  beliebt (trending, read from `/api/v1/screens/discover` only when the row is on; a title the library lacks
   only shows, its stage says to request it in the app; the server lists only the kinds an enabled request target
   takes, so the row is gone without one). The day's picks (the hero elsewhere) are a row of their own
   ("Highlights") just ahead of Neu in der Mediathek (after Continue watching when that row is off); Für heute Abend

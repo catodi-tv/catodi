@@ -94,7 +94,7 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
   language and `scopes` only (what the service takes, e.g. `episodes`; the app offers single episodes
   only there; `findRequestable` says the same). No enabled target of a kind: clients show no request button for
   that kind (architecture §11). A kids profile and a person without the `request` flag get an empty list.
-- **Wish lists:** `wishKinds` (handle) gives the kinds an enabled target takes, whoever asks (kinds only, no target details); video.screens lists only titles of those kinds on its TMDB tabs.
+- **Wish lists:** `wishKinds` (handle) gives the kinds an enabled target takes, whoever asks (kinds only, no target details); video.discover lists only titles of those kinds.
 - **Admin page (both apps, Admin → Requests; packages/account-ui `request-targets.tsx`):** everything above works by
   hand, without an agent, and names no download app. The list shows each target's kind, language, address, on/off,
   token, health and active requests. The add form takes name, kind (the app's: films and series, or albums, tracks
@@ -207,6 +207,13 @@ the library never matches is not rescanned every run; `gone` → `fail` with `re
 the last phase and marks the target's health. `approved` requests older than 5 minutes are sent again. Then the
 availability check (§6) for every active request.
 
+**Waiting** is the catalogue's word (`expectedPhase`), for the requester's language and so their country: a target
+counts from its own dates (Radarr names the cinema date when it knows no other) or, when it may grab before the
+release, finds nothing. So for `waiting` and `not-found` the host asks `describe` again (a day's cache): not out yet →
+`waiting` until `expected` (null: no date known; a series keeps the target's next episode when that is ahead); out →
+the target's own date while it is ahead, else none. The catalogue is down → the last wait stands. A request sent for
+something not out yet is `waiting` at once, before the first poll.
+
 Phases are display only (CRP §4): a request stays `processing` through them. `request.phase-changed` is emitted
 when the phase kind changes or `pct` crosses a step of 10.
 
@@ -261,8 +268,9 @@ Core may not import a product, so the product registers what requests need from 
 
 - `search(q, kind, lang)` → `Requestable[]` (TMDB search through `video.catalog`), or `null` when the catalogue could
   not be asked.
-- `describe(subject, lang)` → `{ name, year, overview, posterUrl, seasons: [{ number, episodes, aired }], alt }`
-  or null (TMDB, cached a day).
+- `describe(subject, lang)` → `{ name, year, overview, posterUrl, seasons: [{ number, episodes, aired }], alt, waiting? }`
+  or null (TMDB, cached a day). `waiting: { expected }`: not to be had at home yet, and from which day (null: not
+  known); find passes it on, so the sheet says it before sending. A series that has not started can be asked for whole.
 - `have(subject, libraries, since?)` (`since`: only files that arrived or were written since count) → `{ titleId, languages: [{ lang, items, of, seasons: [{ number, items, episodes? }] }] }` (`episodes`: the numbers present) from
   `item_language` and `title_language`, inside those libraries (null: all).
 

@@ -3,6 +3,7 @@ import type { Module } from "@catodi/kernel";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { catalogModule } from "./catalog/index.ts";
 import { collectionsModule } from "./collections/index.ts";
+import { discoverModule } from "./discover/index.ts";
 import { downloadsModule } from "./downloads/index.ts";
 import { guestModule } from "./guest/index.ts";
 import { healthModule } from "./health/index.ts";
@@ -21,6 +22,7 @@ import { stateModule } from "./state/index.ts";
 
 export { type Catalog, catalogModule, type Viewer } from "./catalog/index.ts";
 export { type Collections, collectionsModule } from "./collections/index.ts";
+export { discoverModule } from "./discover/index.ts";
 export { type Downloads, downloadsModule } from "./downloads/index.ts";
 export { type Guest, guestModule } from "./guest/index.ts";
 export { type Health, healthModule } from "./health/index.ts";
@@ -47,6 +49,7 @@ export const VIDEO_MODULES: Module<OpenAPIHono>[] = [
   listsModule,
   collectionsModule,
   screensModule,
+  discoverModule,
   reportsModule,
   playbackModule,
   ratingsModule,

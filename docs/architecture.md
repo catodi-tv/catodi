@@ -307,7 +307,7 @@ erDiagram
 | Schema | Tables |
 |---|---|
 | core | `person`, `identity(kind, issuer, subject, verified_email)`, `passkey`, `session`, `device`, `device_code`, `invite`, `profile`, `role_grant`, `agent_token` (also OAuth grants), `oauth_client`, `totp`, `setting`, `activity`, `job`, `job_attempt`, `worker`, `event`, `share_link`, `library`, `library_path`, `media_file`, `media_stream`, `id_key`, `request`, `request_target`, `duplicate_decision` |
-| video | `title`, `season`, `item`, `derived_file`, `external_id`, `text_i18n`, `alias`, `image`, `genre`, `credit`, `person_v`, `collection`, `collection_entry`, `item_language`, `title_language`, `play_state`, `play_event`, `list`, `list_entry`, `track_memory`, `marker`, `report`, `rating`, `content_report`, `download`, `download_file` |
+| video | `title`, `season`, `item`, `derived_file`, `external_id`, `text_i18n`, `alias`, `image`, `genre`, `credit`, `person_v`, `collection`, `collection_entry`, `item_language`, `title_language`, `play_state`, `play_event`, `list`, `list_entry`, `track_memory`, `marker`, `report`, `rating`, `discover_ref`, `content_report`, `download`, `download_file` |
 
 Notes:
 
@@ -442,6 +442,7 @@ for the calling profile, carry ETags, are at most 30 KB gzipped, and are compose
 GET /api/v1/screens/home            hero[5], arrivals, recent, genres, top[10], genrePanels[2], collections (box sets)
 GET /api/v1/screens/browse?kind=movie&cursor=…
 GET /api/v1/screens/title/{ti}      text, art, cast, copies, seasons, box set, next up, request state
+GET /api/v1/screens/discover        rows of new, at home, this season, trending, in cinemas, to come (TMDB)
 GET /api/v1/screens/player/{it}     tracks with resolved defaults, markers, next item
 ```
 

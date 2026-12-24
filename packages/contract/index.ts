@@ -17,6 +17,7 @@ export * as share from "./core/share.ts";
 export * as system from "./core/system.ts";
 export * as catalog from "./video/catalog.ts";
 export * as videoCommon from "./video/common.ts";
+export * as discover from "./video/discover.ts";
 export * as downloads from "./video/downloads.ts";
 export * as guest from "./video/guest.ts";
 export * as health from "./video/health.ts";

@@ -7,28 +7,31 @@ import { OPEN } from "./route.ts";
 
 export type Bar = "top" | "back" | "tabs" | null;
 
-const LIBRARY = ["/", "/browse", "/lists", "/collections", "/search", "/new", "/requests", "/downloads"];
+const LIBRARY = ["/", "/browse", "/lists", "/collections", "/search", "/discover", "/requests", "/downloads"];
 const under = (path: string, base: string) =>
   base === "/" ? path === "/" : path === base || path.startsWith(`${base}/`);
 
 /** Pages one step below a library page: from 768 their top bar has Back instead of the brand and tabs. */
 const NESTED = ["/title", "/person", "/collections", "/downloads"];
+/** One list, and the details of a title the library lacks: a step below the page of the same first word. */
+const oneDown = (path: string) => path.startsWith("/lists/") || path.startsWith("/discover/");
 
 /**
- * The bar of a page: from 768 the top bar over the library pages, and over title and person pages, collections, a list and
- * downloads the same bar with Back in place of the brand and tabs (DeskFilm: never tabs and Back together); below 768
- * the tab bar over the library pages and Settings (title pages, collections, a list, the player, admin, sign-in and
+ * The bar of a page: from 768 the top bar over the library pages, and over title, details and person pages,
+ * collections, a list and downloads the same bar with Back in place of the brand and tabs (DeskFilm: never tabs and
+ * Back together); below 768 the tab bar over the library pages and Settings (title pages, collections, a list, the player, admin, sign-in and
  * setup have none).
  */
 export function barFor(path: string, width: number): Bar {
   // The offline player is full-screen, as the online one (/play), but lives under /downloads to stay reachable offline.
   if (path === "/downloads/play") return null;
   if (width >= 768) {
-    if (NESTED.some((b) => under(path, b)) || path.startsWith("/lists/")) return "back";
+    if (NESTED.some((b) => under(path, b)) || oneDown(path)) return "back";
     return LIBRARY.some((b) => under(path, b)) ? "top" : null;
   }
-  // Collections and a list are one step down like title pages: no bar, Back 16px under the safe area (build default 7).
-  if (under(path, "/collections") || path.startsWith("/lists/")) return null;
+  // Collections, a list and a discovery's details are one step down like title pages: no bar, Back 16px under the safe
+  // area (build default 7).
+  if (under(path, "/collections") || oneDown(path)) return null;
   return [...LIBRARY, "/settings"].some((b) => under(path, b)) ? "tabs" : null;
 }
 
@@ -54,7 +57,7 @@ export const webTab = (from: string, to: string): "push" | "replace" =>
  * Home entry under it (src/home-boot.ts), so Back goes Home instead of leaving: a library tab other than Home.
  */
 export const homeUnder = (path: string, fresh: boolean) =>
-  fresh && path !== "/" && [...libraryTabs, newTab].some((t) => t.href === path);
+  fresh && path !== "/" && [...libraryTabs, listsTab].some((t) => t.href === path);
 
 /**
  * Play started past the title page (Home's Continue and hero, a list's Play): the title page goes under the player,
@@ -115,23 +118,26 @@ export type BarHeights = Partial<Record<NonNullable<Bar>, number>>;
 export const frameTop = (bar: Bar, overlaid: boolean, insetTop: number, heights: BarHeights = {}, tv = false) =>
   overlaid || !bar ? 0 : Math.max(insetTop + barSpace(bar, tv), heights[bar] ?? 0);
 
-/** "Neu und bald" sits after the four library tabs in the desktop top bar; a phone's tab bar has no room for it (Home links to it). */
-export const newTab = { key: "navNew", href: "/new", icon: "film" } as const satisfies {
+export type Tab = {
   key: Key;
-  href: string;
+  href: "/" | "/browse/movie" | "/browse/series" | "/lists" | "/discover" | "/search";
   icon: IconName;
 };
 
-export type Tab = { key: Key; href: "/" | "/browse/movie" | "/browse/series" | "/lists" | "/search"; icon: IconName };
+/** Lists has no room in a phone's tab bar: it sits in the profile menu there (ui.tsx `ProfileMenu`). */
+export const listsTab: Tab = { key: "navLists", href: "/lists", icon: "list" };
 
-/** Start · Filme · Serien · Listen · Suchen; the top bar shows the first four and search as an icon. */
+/** The phone's tab bar: Home · Movies · Shows · Discover · Search. */
 export const libraryTabs: readonly Tab[] = [
   { key: "navHome", href: "/", icon: "home" },
   { key: "navMovies", href: "/browse/movie", icon: "film" },
   { key: "navShows", href: "/browse/series", icon: "tv" },
-  { key: "navLists", href: "/lists", icon: "list" },
+  { key: "navDiscover", href: "/discover", icon: "compass" },
   { key: "navSearch", href: "/search", icon: "search" },
 ];
+
+/** The top bar from 768 and on a TV: Home · Movies · Shows · Lists · Discover; search is an icon at its end. */
+export const topTabs: readonly Tab[] = [...libraryTabs.slice(0, 3), listsTab, ...libraryTabs.slice(3, 4)];
 
 /** Whether a tab is the current page: Lists also covers collections. */
 export const tabCurrent = (path: string, href: string) =>

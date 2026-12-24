@@ -38,6 +38,7 @@ import { t } from "../../src/i18n";
 import { artUrl } from "../../src/library";
 import { SmartForm } from "../../src/listparts";
 import { entryPoster, listCaption, stripPosters, tileLists } from "../../src/lists";
+import { openDiscover } from "../../src/open-subject";
 import { placeRow, usePlace } from "../../src/place-ui";
 import { Failed } from "../../src/ui";
 
@@ -175,7 +176,7 @@ function MyList({ list, menu }: { list: List; menu: Menu }) {
                 image={art(entryPoster(e))}
                 pending={e.wanted ? t("listWanted") : undefined}
                 width={w}
-                onPress={() => openList(list.id)}
+                onPress={() => (e.wanted ? openDiscover({ titleId: null, subject: e.ref }) : openList(list.id))}
               />
             ),
           )

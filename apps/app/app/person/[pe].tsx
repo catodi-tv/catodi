@@ -38,6 +38,7 @@ import { gridCard } from "../../src/home";
 import { useHeld } from "../../src/hooks";
 import { t } from "../../src/i18n";
 import { artUrl } from "../../src/library";
+import { discoverHref, openDiscover } from "../../src/open-subject";
 import {
   BIO_FOLD,
   bothKinds,
@@ -52,7 +53,7 @@ import {
 } from "../../src/person";
 import { useScope } from "../../src/query";
 import { usePageKeys } from "../../src/quick-ui";
-import { RequestButtons, RequestSheet } from "../../src/requests-ui";
+import { RequestButtons } from "../../src/requests-ui";
 import { toast } from "../../src/toast";
 import { Failed, Gone, goBack, useBarScroll } from "../../src/ui";
 
@@ -331,8 +332,6 @@ function InLibrary({ p, phone }: { p: Person; phone: boolean }) {
 function NotInLibrary({ p, phone }: { p: Person; phone: boolean }) {
   const { width } = useWindowDimensions();
   const [all, setAll] = useState(false);
-  // A card opens the request sheet: what the title is before anything is requested.
-  const [open, setOpen] = useState<Schemas["PersonOtherCredit"] | null>(null);
   const [measured, setMeasured] = useState(0);
   if (!p.notInLibrary.length) return null;
   const w = gridCard(measured || width - 2 * gutter(width, isTV), GRID_MIN, space[5]).card;
@@ -341,7 +340,8 @@ function NotInLibrary({ p, phone }: { p: Person; phone: boolean }) {
   const wish = (c: Schemas["PersonOtherCredit"]) => (
     <RequestButtons subject={c.subject} kind={c.kind} what={c.name} sheet />
   );
-  const sheet = open ? <RequestSheet subject={open.subject} kind={open.kind} onClose={() => setOpen(null)} /> : null;
+  // A card opens the title's details.
+  const details = (c: Schemas["PersonOtherCredit"]) => ({ titleId: null, subject: c.subject });
   const more =
     p.notInLibrary.length > shown.length ? (
       <View style={styles.start}>
@@ -356,11 +356,16 @@ function NotInLibrary({ p, phone }: { p: Person; phone: boolean }) {
         </Text>
         <View style={styles.group}>
           {shown.map((c) => (
-            <Row key={c.subject} title={c.name} detail={line(c)} end={wish(c)} onPress={() => setOpen(c)} />
+            <Row
+              key={c.subject}
+              title={c.name}
+              detail={line(c)}
+              end={wish(c)}
+              onPress={() => openDiscover(details(c))}
+            />
           ))}
         </View>
         {more}
-        {sheet}
       </View>
     );
   return (
@@ -382,14 +387,14 @@ function NotInLibrary({ p, phone }: { p: Person; phone: boolean }) {
               image={c.poster ? artUrl(c.poster.url, serverBase()) : null}
               meta={line(c)}
               width={w}
-              onPress={() => setOpen(c)}
+              href={discoverHref(details(c))}
+              onPress={() => openDiscover(details(c))}
             />
             {wish(c)}
           </View>
         ))}
       </View>
       {more}
-      {sheet}
     </View>
   );
 }

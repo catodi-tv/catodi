@@ -82,6 +82,10 @@ files (`media_file`, `media_stream`), reached through the `Files` handle.
 - **In the library**: the person's `credit` rows plus TMDB's combined credits that match a title the catalogue has
   (by `external_id` tmdb), cards the viewer may see, newest first, each with the character, jobs and episode count.
   "Alle abspielen" plays them in this order. A person with no title the viewer may see is `404 catalog.not-found`.
+- **Without a library title** (`tmdb-<n>`, TMDB's person number): the same page from TMDB alone, kept in memory for a
+  day (`dayCache`, ≤ 200), nothing stored. When the viewer sees a title of that person it is the library's page (`id`
+  stays as asked). `404` for a number TMDB does not know and on a kids profile, `502 catalog.tmdb-unavailable` when
+  TMDB is down. `peopleOf` gives the `pe_…` of TMDB numbers, only for people credited in a title the viewer sees.
 - **Not in the library**: TMDB's credits no title of the household holds, without appearances as themselves
   (cast as "Self", "Himself", "Guest": talk shows, documentaries), guest roles (cast in a series for at most two
   episodes) last, otherwise best known (TMDB popularity) first, ≤ 50,
@@ -105,11 +109,10 @@ shared genre's name in the viewer's language). Suggestions outside the library c
 A title whose versions are all missing (`title.available = false`, within core/files' 30-day grace; extras do not
 count, only the film or an episode) is hidden from browsing until a file comes back; its rows, IDs, watch state, lists and ratings stay and return with the file.
 `cards`, `titleIds`, `recent`, `genres`, `chips`, `cardsOf`, `collections`, people search, a person's page and
-Related leave it out (`cardsOf` and `collections` in SQL); so do every Home row, browse, the New screen's library
-tabs, search, lists, smart lists and box sets built on them. `TitleQuery.missing` keeps such titles for write checks
+Related leave it out (`cardsOf` and `collections` in SQL); so do every Home row, browse, Discover's own rows, search, lists, smart lists and box sets built on them. `TitleQuery.missing` keeps such titles for write checks
 (adding one to a list or collection), and `cardsOf(…, { missing: true })` for the admin's Identify list. Unchanged: `title` and `seasonItems` by ID (the title page with its missing
-note), `items` (share links, remote, watch state), the TMDB tabs' "in the library" (a hidden title still counts: it
-is coming back, so it is never offered as a wish), admin health, identify and duplicates.
+note), `items` (share links, remote, watch state), Discover's "in the library" (a title still counts while missing: it
+is coming back), admin health, identify and duplicates.
 
 Within an available series an episode whose files are all missing (a non-virtual item with no present version)
 drops out of `seasonItems`, and a season with such episodes and none present drops out of `title().seasons`. TMDB's
@@ -145,7 +148,7 @@ the packages/lang text rule (text languages, original language, en).
 | `GET /api/v1/items/{it}/copies` (`listCopies`) | Copies (edition × audio language) with their versions, best first per packages/lang copy rule. A version's `path` and `folder` are null and its streams carry no `sidecar` for a non-admin (C1-8: no file system details on a viewer's screen; the title screen too); playback reads the server's own copy. |
 | `GET /api/v1/versions/{mf}` (`getMediaVersion`) | One version with streams, if its item is visible; `path` and `folder` for admins only. |
 | `GET /api/v1/titles/{ti}/related` (`listRelatedTitles`) | "Mehr wie das" (above). |
-| `GET /api/v1/people/{pe}` (`getPerson`) | A person (above). |
+| `GET /api/v1/people/{pe}` (`getPerson`) | A person (above): `pe_…` or `tmdb-<n>`. |
 | `GET /api/v1/people?q=` (`searchPeople`) | People by name, ≤ 20. |
 
 MCP tools (scope `read`, as the token's owner sees the library): `people` (`search`, `get`) and `related_titles`.

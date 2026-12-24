@@ -53,13 +53,12 @@ import { t } from "./i18n.ts";
 import { artUrl } from "./library.ts";
 import { Sheet } from "./listparts.tsx";
 import { useScope } from "./query.tsx";
-import { useSession } from "./session.tsx";
 import { boxSetText, type castAndCrew, castFits, downloadTile, relatedWhy, setOnList } from "./title.ts";
 import { toast } from "./toast.ts";
 import { goBack } from "./ui.tsx";
 
 /** A card of the cast row: an actor with the part, or the crew with the job (`castAndCrew`). */
-export type CastPerson = ReturnType<typeof castAndCrew>[number];
+export type CastPerson = ReturnType<typeof castAndCrew<{ url: string } | null>>[number];
 
 type Problem = Schemas["ContentProblem"];
 

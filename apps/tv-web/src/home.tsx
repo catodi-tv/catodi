@@ -27,7 +27,7 @@ import {
 } from "./home.ts";
 import "./home.css";
 import { Card, type Ctx, Failed, Landing, Skeleton, useScreen } from "./library.tsx";
-import { art, homePath, titlePath, trendingPath } from "./screens.ts";
+import { art, discoverPath, homePath, titlePath } from "./screens.ts";
 
 /** How often home asks for news while it is shown (spec: the C1 polls with its ETag; no SSE on TVs). */
 const POLL_MS = 60_000;
@@ -57,7 +57,7 @@ function homeRows(
   ctx: Ctx,
   home: S["HomeScreen"],
   upNext: S["ContinueCard"][],
-  trending: S["NewEntry"][],
+  trending: S["DiscoverCard"][],
   setStage: (s: Stage) => void,
 ): HomeRow[] {
   const { t } = ctx;
@@ -203,7 +203,7 @@ function homeRows(
                 <div class="cards" data-focus-group>
                   <div class="track">
                     {cut(trending).map((e) => (
-                      <TrendCard key={e.subject || e.name} ctx={ctx} e={e} setStage={setStage} />
+                      <TrendCard key={e.subject} ctx={ctx} e={e} setStage={setStage} />
                     ))}
                   </div>
                 </div>
@@ -365,14 +365,17 @@ export function Home({ ctx, landKey, nonce }: { ctx: Ctx; landKey?: string; nonc
   // that only moves the stage re-renders the stage, not 120 cards.
   const [full, setFull] = useState(false);
   const home = s.body;
-  // Trending (a profile row, off by default) comes from the new screen, as in the app; asked only when it is on.
-  const [trending, setTrending] = useState<S["NewEntry"][]>([]);
+  // Trending (a profile row, off by default) is a row of Discover, as in the app; asked only when it is on.
+  const [trending, setTrending] = useState<S["DiscoverCard"][]>([]);
   const wantsTrending = !!home && home.rows.indexOf("trending") >= 0;
   useEffect(() => {
     if (!wantsTrending) return setTrending([]);
     let live = true;
-    ctx.screens.load<S["NewScreen"]>(trendingPath).then(
-      (r) => live && setTrending(r.body.items),
+    ctx.screens.load<S["DiscoverScreen"]>(discoverPath).then(
+      (r) => {
+        const row = r.body.rows.filter((x) => x.key === "trending")[0];
+        if (live) setTrending(row ? row.items : []);
+      },
       () => undefined, // no row then
     );
     return () => {
@@ -591,7 +594,7 @@ function UpCard(props: { ctx: Ctx; n: S["ContinueCard"]; primary: boolean; onFoc
  * A trending entry (the app's TrendingRow): one in the library opens its title (OK, ▶︎ and the options as any card);
  * one it lacks only shows, and its stage says to ask for it in the app (requests happen there).
  */
-function TrendCard({ ctx, e, setStage }: { ctx: Ctx; e: S["NewEntry"]; setStage: (s: Stage) => void }) {
+function TrendCard({ ctx, e, setStage }: { ctx: Ctx; e: S["DiscoverCard"]; setStage: (s: Stage) => void }) {
   const { t } = ctx;
   const ti = e.titleId;
   const src = e.poster ? art(ctx.base, e.poster) : e.posterUrl;
@@ -601,7 +604,7 @@ function TrendCard({ ctx, e, setStage }: { ctx: Ctx; e: S["NewEntry"]; setStage:
       type="button"
       class="card"
       data-focusable
-      data-key={`trend/${e.subject || e.name}`}
+      data-key={`trend/${e.subject}`}
       data-ti={ti || undefined}
       aria-label={[e.name, meta].filter(Boolean).join(", ")}
       onFocus={() =>

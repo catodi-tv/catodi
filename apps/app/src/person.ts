@@ -37,7 +37,9 @@ export function factsLine(p: Person, t: Tr): string {
   const here = p.inLibrary.length;
   // TMDB's count is missing until the details are fetched; the library's own titles are the floor.
   const n = Math.max(p.credits, here + p.notInLibrary.length);
-  return [lifeLine(p, t), n > here ? t("personCredits", { n, here }) : null].filter(Boolean).join(" · ");
+  return [lifeLine(p, t), n > here ? t(here ? "personCredits" : "personCreditsOnly", { n, here }) : null]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 const SELF = /^(self|himself|herself|themselves)\b/i;

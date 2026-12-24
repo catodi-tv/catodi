@@ -191,6 +191,10 @@ export const RequestFind = z
     seasons: z
       .array(z.object({ number: z.int().min(0), episodes: z.int().min(0) }))
       .openapi({ description: "Series: every season TMDB lists. Movies: empty." }),
+    waiting: z.object({ expected: z.iso.date().nullable() }).nullable().openapi({
+      description:
+        "Not out at home yet (a series: not started): a request waits until `expected`, in the caller's country (null: no date known). null: out.",
+    }),
     titleId: z
       .union([cid("ti"), z.string().max(40)])
       .nullable()

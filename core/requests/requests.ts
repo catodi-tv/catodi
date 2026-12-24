@@ -70,6 +70,8 @@ export type RequestCatalog = {
     seasons: { number: number; episodes: number; aired: number }[];
     /** Other IDs for the same thing (TVDB, IMDb), at most four. */
     alt: string[];
+    /** Not to be had at home yet: the day it is expected (YYYY-MM-DD; null: no date known). null: it is out; absent: not known. */
+    waiting?: { expected: string | null } | null;
   } | null>;
   /**
    * What the library has, per language, inside these libraries (null: all). `since`: only files that arrived or were
@@ -242,6 +244,30 @@ export function phaseMoved(before: Phase | null, after: Phase): boolean {
   if (before.kind === "downloading" && after.kind === "downloading")
     return Math.floor(before.pct / 10) !== Math.floor(after.pct / 10);
   return false;
+}
+
+const waitingFor = (day: string | null): Phase => ({
+  kind: "waiting",
+  releaseAt: day && `${day}T00:00:00.000Z`,
+});
+
+/**
+ * The phase as the requester reads it (spec §5): when a wait ends is the catalogue's word. A download app counts from
+ * its own dates (Radarr names the cinema date when it has no other) or finds nothing for a film still in cinemas.
+ */
+export function expectedPhase(
+  phase: Phase,
+  kind: Kind,
+  waiting: { expected: string | null } | null | undefined,
+  now: number,
+): Phase {
+  if (phase.kind !== "waiting" && phase.kind !== "not-found") return phase;
+  const own = phase.kind === "waiting" ? phase.releaseAt : null;
+  const ahead = own && Date.parse(own) > now ? own : null;
+  if (!waiting) return phase.kind === "waiting" ? { kind: "waiting", releaseAt: ahead } : phase;
+  // A series' date at the target is its next episode's.
+  if (kind === "series" && ahead) return { kind: "waiting", releaseAt: ahead };
+  return waitingFor(waiting.expected);
 }
 
 export function createRequests(deps: {
@@ -768,10 +794,12 @@ export function createRequests(deps: {
   const libs = (t: Pick<TargetRow, "libraries"> | null) => (t?.libraries.length ? t.libraries : null);
   const langHave = (h: Have, lang: string | null) => (lang ? h.languages.filter((l) => l.lang === lang) : h.languages); // null: any language counts
 
-  /** Series: the aired, non-special seasons (or those asked) that miss an aired episode in the language. */
+  /** Series: the aired, non-special seasons (or those asked) that miss an aired episode in the language; before it starts, all. */
   function missingSeasons(d: Described, h: Have, lang: string | null, asked: number[] | null): number[] {
     const have = langHave(h, lang);
     const items = (n: number) => Math.max(0, ...have.map((l) => l.seasons.find((s) => s.number === n)?.items ?? 0));
+    // A series that has not started: all of it is to come, none of it is there.
+    if (!asked && d.waiting) return d.seasons.filter((s) => s.number > 0).map((s) => s.number);
     return d.seasons
       .filter((s) => (asked ? asked.includes(s.number) : s.number > 0))
       .filter((s) => s.aired > 0 && items(s.number) < s.aired)
@@ -827,6 +855,12 @@ export function createRequests(deps: {
     ...(r.releases === "new" ? { releases: r.releases } : {}),
   });
 
+  /** Whether the catalogue says it is not out yet, in the requester's language (their country's dates). */
+  async function waitingOf(r: RequestRow) {
+    const [p] = await db.db.select({ language: person.language }).from(person).where(eq(person.id, r.personId));
+    return (await needCatalog().describe(r.subject, p?.language ?? "en"))?.waiting;
+  }
+
   // --- Sending ------------------------------------------------------------------------------------------------
 
   /** Submit (CRP §3; `not-found` there is `request.not-at-target`); `send` on success, `fail` with the code otherwise. */
@@ -859,10 +893,11 @@ export function createRequests(deps: {
         ...(r.quality === "4k" ? { quality: "4k" } : {}),
       });
       const { externalRef } = await call(t, "submit", input, SubmitResult);
+      const waiting = await waitingOf(r).catch(() => null);
       const sent = await step("send", {
         externalRef,
         sentAt: at(),
-        phase: null,
+        phase: waiting ? waitingFor(waiting.expected) : null,
         detailCode: null,
         detailMessage: null,
       });
@@ -1009,12 +1044,25 @@ export function createRequests(deps: {
       if (!t || !r.externalRef) continue;
       try {
         const s = await call(t, "status", { externalRef: r.externalRef, scope: scopeOf(r) }, StatusResult);
+        // The catalogue is down: the last wait stands.
+        const phase =
+          s.phase.kind === "waiting" || s.phase.kind === "not-found"
+            ? await waitingOf(r).then(
+                (w) => expectedPhase(s.phase, r.kind, w, now()),
+                () =>
+                  r.phase?.kind === "waiting"
+                    ? withoutFlag(r.phase)
+                    : s.phase.kind === "waiting"
+                      ? waitingFor(null)
+                      : s.phase,
+              )
+            : s.phase;
         await db.db.transaction(async (tx) => {
           await tx
             .update(request)
-            .set({ phase: { ...s.phase, ...(s.complete ? { complete: true as const } : {}) }, polledAt: at() })
+            .set({ phase: { ...phase, ...(s.complete ? { complete: true as const } : {}) }, polledAt: at() })
             .where(eq(request.id, r.id));
-          if (phaseMoved(r.phase, s.phase)) await tell(tx, r, "request.phase-changed", { phase: s.phase });
+          if (phaseMoved(r.phase, phase)) await tell(tx, r, "request.phase-changed", { phase });
         });
         if (s.complete && !r.phase?.complete && !t.hookConnectedAt && !scanned.has(t.id)) {
           scanned.add(t.id);
@@ -1159,6 +1207,7 @@ export function createRequests(deps: {
       overview: d.overview,
       posterUrl: d.posterUrl,
       seasons: d.seasons.map((s) => ({ number: s.number, episodes: s.episodes })),
+      waiting: d.waiting ?? null,
       titleId: all.titleId,
       languages: all.languages.map((l) => ({ lang: l.lang, items: l.items, of: l.of })),
       targets: fits,

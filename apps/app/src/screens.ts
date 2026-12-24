@@ -1,9 +1,8 @@
 // The viewer queries: the screen routes (video.screens) and search, keyed by server, person and profile (query.tsx)
 // plus their parameters. Admin pages use plain queries keyed under "admin".
-import type { Schemas } from "@catodi/client";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call, errorKey } from "./api.ts";
-import { type Filters, filterQuery, type HomeRow } from "./discover.ts";
+import { type Explore, exploreQuery, type Filters, filterQuery, type HomeRow } from "./discover.ts";
 import { useHeld } from "./hooks.ts";
 import { t } from "./i18n.ts";
 import { useChipParam } from "./library.ts";
@@ -50,6 +49,15 @@ export function useTitleScreen(ti: string, season: number | undefined) {
   return { ...q, data: useHeld(q.data) };
 }
 
+/** The details page of a title the library may lack. */
+export function useSubjectScreen(subject: string) {
+  const scope = useScope();
+  return useQuery({
+    queryKey: [...scope, "screen", "subject", subject],
+    queryFn: () => call(api().GET("/api/v1/screens/subject", { params: { query: { subject } } })),
+  });
+}
+
 /** Every episode of a long season (the title screen carries the first 60). */
 export function useSeasonItems(ti: string, n: number, enabled: boolean) {
   const scope = useScope();
@@ -85,16 +93,47 @@ export function useSuggestions(chipLang: string | undefined) {
   });
 }
 
-export type NewTab = Schemas["NewTab"];
+/** Discover's rows, and the kinds that can be explored. */
+export function useDiscover() {
+  const scope = useScope();
+  const q = useQuery({
+    queryKey: [...scope, "screen", "discover"],
+    queryFn: () => call(api().GET("/api/v1/screens/discover")),
+    placeholderData: (prev) => prev,
+  });
+  return { ...q, data: useHeld(q.data) };
+}
 
-/** One tab of "Neu und bald". */
-export function useNewTab(tab: NewTab, enabled = true) {
+/** Discover's filtered list; null: none asked. Not under "screen": a library change would load every page again. */
+export function useExplore(f: Explore | null) {
+  const scope = useScope();
+  const query = f && exploreQuery(f);
+  const q = useInfiniteQuery({
+    queryKey: [...scope, "discover", query],
+    queryFn: ({ pageParam }) =>
+      call(
+        api().GET("/api/v1/discover", {
+          params: { query: { ...exploreQuery(f as Explore), cursor: pageParam || undefined } },
+        }),
+      ),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    placeholderData: (prev) => prev,
+    staleTime: 5 * 60_000,
+    ...(f ? {} : { enabled: false }),
+  });
+  return { ...q, data: useHeld(q.data) };
+}
+
+/** Tags by name for the filter panel. */
+export function useTags(q: string) {
   const scope = useScope();
   return useQuery({
-    queryKey: [...scope, "screen", "new", tab],
-    queryFn: () => call(api().GET("/api/v1/screens/new", { params: { query: { tab } } })),
-    enabled,
+    queryKey: [...scope, "discover-tags", q],
+    queryFn: () => call(api().GET("/api/v1/discover/tags", { params: { query: { q } } })),
+    staleTime: 60 * 60_000,
     placeholderData: (prev) => prev,
+    ...(q ? {} : { enabled: false }),
   });
 }
 

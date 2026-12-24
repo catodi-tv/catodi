@@ -16,6 +16,7 @@ import {
   settingsSections,
   tabCurrent,
   tabIndex,
+  topTabs,
   webTab,
 } from "./nav.ts";
 
@@ -33,16 +34,17 @@ test("title and nested library pages: the Back bar on desktop; Settings: tab bar
   expect(barFor("/title/ti_1", 390)).toBeNull();
   expect(barFor("/person/pe_1", 1440)).toBe("back");
   expect(barFor("/person/pe_1", 390)).toBeNull();
-  for (const p of ["/collections", "/collections/co_1", "/lists/ls_1", "/downloads"])
+  for (const p of ["/collections", "/collections/co_1", "/lists/ls_1", "/discover/tmdb-movie-603", "/downloads"])
     expect(barFor(p, 1440), p).toBe("back");
   // One step down on a phone, like title pages: no bar, so Back sits at the shared place (build default 7).
-  for (const p of ["/collections", "/collections/co_1", "/lists/ls_1"]) expect(barFor(p, 390), p).toBeNull();
+  for (const p of ["/collections", "/collections/co_1", "/lists/ls_1", "/discover/tmdb-movie-603"])
+    expect(barFor(p, 390), p).toBeNull();
   expect(barFor("/downloads", 390)).toBe("tabs");
   // The offline player is full-screen like /play: no bar at any width (landscape phone drew both bars around it).
   for (const w of [390, 900, 1440]) expect(barFor("/downloads/play", w), String(w)).toBeNull();
-  // Neu und bald is a library page: the top bar from 768, the tab bar below.
-  expect(barFor("/new", 1440)).toBe("top");
-  expect(barFor("/new", 390)).toBe("tabs");
+  // Discover is a library page: the top bar from 768, the tab bar below.
+  expect(barFor("/discover", 1440)).toBe("top");
+  expect(barFor("/discover", 390)).toBe("tabs");
   expect(barFor("/settings", 390)).toBe("tabs");
   expect(barFor("/settings", 1440)).toBeNull();
 });
@@ -120,6 +122,8 @@ test("a page's frame reads the same bar from its own route as the shell from the
     ["browse/[kind]", { kind: "movie" }, "/browse/movie"],
     ["browse/[kind]", { kind: "series" }, "/browse/series"],
     ["lists/index", undefined, "/lists"],
+    ["discover/index", { type: "movie" }, "/discover"],
+    ["discover/[subject]", { subject: "tmdb-movie-603" }, "/discover/tmdb-movie-603"],
     ["lists/[ls]", { ls: "ls_1" }, "/lists/ls_1"],
     ["search", undefined, "/search"],
     ["title/[ti]", { ti: "ti_1" }, "/title/ti_1"],
@@ -156,18 +160,31 @@ test("a move ends on its incoming page's transitionEnd or the timer, never on a 
   expect(landedMove(still, "/title/ti_1")).toBe(still);
 });
 
-test("a path's place among the tabs: Lists owns collections and lists, Neu its own", () => {
-  const hrefs = [...libraryTabs.map((x) => x.href), "/new"];
+test("Discover is in the phone's bar and Lists in the top bar only; both have Discover last before search", () => {
+  expect(libraryTabs.map((x) => x.href)).toEqual(["/", "/browse/movie", "/browse/series", "/discover", "/search"]);
+  expect(topTabs.map((x) => x.href)).toEqual(["/", "/browse/movie", "/browse/series", "/lists", "/discover"]);
+  // Lists opened from a phone's profile menu lights no tab.
+  expect(
+    tabIndex(
+      "/lists",
+      libraryTabs.map((x) => x.href),
+    ),
+  ).toBe(-1);
+});
+
+test("a path's place among the tabs: Lists owns collections and lists, Discover its details pages", () => {
+  const hrefs = topTabs.map((x) => x.href);
   expect(tabIndex("/", hrefs)).toBe(0);
   expect(tabIndex("/browse/series", hrefs)).toBe(2);
   expect(tabIndex("/collections/co_1", hrefs)).toBe(3);
   expect(tabIndex("/lists/li_1", hrefs)).toBe(3);
-  expect(tabIndex("/new", hrefs)).toBe(5);
+  expect(tabIndex("/discover", hrefs)).toBe(4);
+  expect(tabIndex("/discover/tmdb-movie-603", hrefs)).toBe(4);
   expect(tabIndex("/title/ti_1", hrefs)).toBe(-1);
-  // The stack decides with it (ui-core tabGo): a list's Lists press goes back to Lists, Home from a pushed Neu too.
+  // The stack decides with it (ui-core tabGo): a list's Lists press goes back to Lists, Home from a pushed Discover too.
   const tabOf = (p: string) => tabIndex(p, hrefs);
   expect(tabGo(["/lists", "/lists/li_1"], "/lists", tabOf)).toBe("back");
-  expect(tabGo(["/", "/new"], "/", tabOf)).toBe("back");
+  expect(tabGo(["/", "/discover"], "/", tabOf)).toBe("back");
   expect(tabGo(["/lists"], "/browse/series", tabOf)).toBe("pop");
 });
 
@@ -176,7 +193,7 @@ test("Android's Back or the TV remote's Menu goes Home from any page with nothin
     "/browse/movie",
     "/lists",
     "/search",
-    "/new",
+    "/discover",
     "/downloads",
     "/title/ti_1",
     "/person/pe_1",
@@ -205,7 +222,8 @@ test("the web's tab switch pushes only when leaving or entering Home; a directly
   expect(webTab("/browse/movie", "/search")).toBe("replace");
   expect(webTab("/search", "/library")).toBe("replace");
   expect(homeUnder("/browse/movie", true)).toBe(true);
-  expect(homeUnder("/new", true)).toBe(true);
+  expect(homeUnder("/discover", true)).toBe(true);
+  expect(homeUnder("/lists", true)).toBe(true);
   expect(homeUnder("/browse/movie", false)).toBe(false); // a reload keeps the router's own entries
   expect(homeUnder("/", true)).toBe(false);
   expect(homeUnder("/title/ti_1", true)).toBe(false);

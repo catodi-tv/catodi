@@ -130,7 +130,7 @@ export const plans: Record<string, Plan> = {
   DeskBrowse: { who: "anna", path: "/browse/movie" },
   // The Filter panel open with unwatched, two decades and 4K on (W14.5).
   DeskFilters: { who: "anna", path: "/browse/movie", step: "filters" },
-  DeskNew: { who: "anna", path: "/new" },
+  DeskNew: { who: "anna", path: "/discover" },
   SettingsHome: { who: "anna", path: "/settings/home" },
   PhoneBrowse: { who: "anna", path: "/browse/movie" },
   DeskFilm: { who: "anna", path: "/title/:film" },

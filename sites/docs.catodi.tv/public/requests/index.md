@@ -1,6 +1,6 @@
 # Requests (Radarr, Sonarr, Tidarr)
 
-People ask for a film, a series or an album in the app, and your own Radarr, Sonarr or Tidarr fetches it. Without a request service nobody sees a request button.
+People ask for a film, a series or an album in the app, and your own Radarr, Sonarr or Tidarr fetches it. With a request service, Discover also shows films and series your library lacks: out now, in cinemas, coming soon, with filters and a page for each. Without one there is no request button, and Discover shows only what is new in your library.
 
 ## How it works
 

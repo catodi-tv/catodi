@@ -6,7 +6,7 @@
 import type { Schemas } from "@catodi/client";
 import { Button, color, Empty, Field, Notice, Page, radius, Section, Skeleton, space, type } from "@catodi/ui-core";
 import { useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { api, call, serverBase } from "../../src/api";
@@ -18,6 +18,7 @@ import { t } from "../../src/i18n";
 import { artUrl } from "../../src/library";
 import { SmartForm, ThumbRow, usePageBack } from "../../src/listparts";
 import { entryPoster, listCaption } from "../../src/lists";
+import { openDiscover } from "../../src/open-subject";
 import { usePlace } from "../../src/place-ui";
 import { useScope } from "../../src/query";
 import { useListEntries } from "../../src/screens";
@@ -116,11 +117,11 @@ export default function List() {
                         icon="play"
                         onPress={() => e.item && playOver(e.item.item)}
                       />
-                    ) : l.titleId ? (
+                    ) : l.titleId || e.wanted ? (
                       <Button
                         label={t("open")}
                         name={`${t("open")}, ${l.name}`}
-                        onPress={() => router.push({ pathname: "/title/[ti]", params: { ti: l.titleId ?? "" } })}
+                        onPress={() => openDiscover({ titleId: l.titleId, subject: e.ref })}
                       />
                     ) : null}
                     {up ? (

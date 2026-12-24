@@ -86,8 +86,8 @@ export function query(params: Record<string, string | number | undefined>): stri
 export const homePath = (lang?: string) => `/api/v1/screens/home${query({ lang })}`;
 export const browsePath = (p: { kind: S["TitleKind"]; lang?: string; genre?: string; cursor?: string }) =>
   `/api/v1/screens/browse${query(p)}`;
-/** "Gerade beliebt" (Home's trending row): the new screen's trending tab. */
-export const trendingPath = "/api/v1/screens/new?tab=trending";
+/** Discover's rows; Home's "Gerade beliebt" is its row `trending`. */
+export const discoverPath = "/api/v1/screens/discover";
 export const titlePath = (ti: string, season?: number) => `/api/v1/screens/title/${ti}${query({ season })}`;
 
 /** Every episode of a season: the title screen carries only the first ones of a long season. */

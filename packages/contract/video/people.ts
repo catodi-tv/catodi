@@ -40,7 +40,7 @@ export const PersonSummary = z
 
 export const Person = z
   .object({
-    id: cid("pe"),
+    id: z.string().openapi({ description: "pe_… or tmdb-<number>, as asked for." }),
     name: z.string(),
     photo: Image.nullable(),
     department: z
@@ -81,7 +81,14 @@ export const getPerson = createRoute({
   operationId: "getPerson",
   tags,
   summary: "A person: photo, bio, their titles in the library and the ones it does not have (to request)",
-  request: { params: z.object({ pe: cid("pe") }) },
+  request: {
+    params: z.object({
+      pe: z
+        .string()
+        .regex(/^(pe_[0-9a-z]+|tmdb-\d{1,9})$/)
+        .openapi({ description: "pe_… or, for someone without a title in the library, tmdb-<TMDB's person number>." }),
+    }),
+  },
   responses: { 200: json(Person, "The person; TMDB details are cached and fetched again after 14 days.") },
 });
 

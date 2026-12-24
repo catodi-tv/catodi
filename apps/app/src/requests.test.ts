@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { longDay } from "@catodi/i18n";
 import type { Me } from "./api.ts";
 import {
   againProblems,
@@ -7,7 +8,7 @@ import {
   canRequest,
   episodeList,
   episodeParts,
-  newTabs,
+  mayCancel,
   type Request,
   requestAtOnce,
   requestLangs,
@@ -16,11 +17,13 @@ import {
   sheetLang,
   showRequests,
   statusText,
+  subjectFrom,
   subjectOf,
+  subjectPath,
+  subjectRequests,
   type Target,
   targetFor,
   wishLangs,
-  wishShown,
 } from "./requests.ts";
 
 const t = (key: string, vars: Record<string, string | number> = {}) =>
@@ -43,6 +46,8 @@ test("subjectOf names a title by its TMDB key", () => {
   expect(subjectOf("movie", 603)).toBe("tmdb:movie:603");
   expect(subjectOf("series", 1399)).toBe("tmdb:tv:1399");
   expect(subjectOf("movie", null)).toBeNull();
+  expect(subjectPath("tmdb:movie:603")).toBe("tmdb-movie-603");
+  expect(subjectFrom("tmdb-tv-1399")).toBe("tmdb:tv:1399");
 });
 
 const target = (
@@ -145,14 +150,14 @@ test("statusText shows the phase while processing, else the status with its reas
   );
   expect(
     statusText(req({ status: "processing", phase: { kind: "waiting", releaseAt: "2027-02-01T00:00:00Z" } }), t),
-  ).toBe("phaseWaitingUntil(2027-02-01)");
+  ).toBe(`phaseWaitingUntil(${longDay("2027-02-01", "en")})`);
   expect(statusText(req({ status: "processing", phase: { kind: "searching" } }), t)).toBe("phaseSearching");
   expect(statusText(req({ status: "processing", phase: null }), t)).toBe("requestProcessing");
   expect(statusText(req({ status: "declined", reason: "We have it on disc" }), t)).toBe(
     "requestDeclined: We have it on disc",
   );
   expect(statusText(req({ status: "failed", detail: { code: "request.target-unreachable", message: null } }), t)).toBe(
-    "requestFailed",
+    "requestFailed: request.target-unreachable",
   );
 });
 
@@ -200,26 +205,6 @@ test("request again: broken wherever a target takes it, 4K only with a 4K profil
   expect(againProblems([target("tg_off", "movie", null, false, [], true)], "movie", null)).toEqual([]);
 });
 
-test("wishShown: lists to wish from show only where an enabled target takes the kind, for everyone", () => {
-  expect(wishShown(["series"], ["movie"])).toBe(false);
-  expect(wishShown(["series"], ["movie", "series"])).toBe(true);
-  expect(wishShown([], ["movie", "series"])).toBe(false);
-  expect(wishShown(["movie"], ["movie"])).toBe(true);
-  expect(wishShown(undefined, ["movie"])).toBe(false); // unknown while loading: hidden, never a flash
-});
-
-test("newTabs: wish tabs only once wish is known and fits; a hidden tab falls back to the first", () => {
-  const names = (w: string[] | undefined, want: Parameters<typeof newTabs>[1]) => {
-    const r = newTabs(w, want);
-    return [r.tabs.map((x) => x.tab).join(","), r.tab];
-  };
-  expect(names(undefined, "added")).toEqual(["episodes,added", "added"]);
-  expect(names(undefined, "trending")).toEqual(["episodes,added", "episodes"]);
-  expect(names([], "trending")).toEqual(["episodes,added", "episodes"]);
-  expect(names(["series"], "cinema")).toEqual(["episodes,added,trending", "episodes"]);
-  expect(names(["movie"], "trending")).toEqual(["episodes,added,trending,cinema,upcoming", "trending"]);
-});
-
 test("showRequests: managers always; a requester only once an enabled target is known", () => {
   const tg = (enabled: boolean) => [{ enabled } as Target];
   expect(showRequests(me("admin", false), undefined)).toBe(true);
@@ -240,7 +225,10 @@ test("a request sends at once only for a film in one language without a 4K quest
   expect(requestAtOnce(ts, "movie", ["en"])).toBe(false);
   expect(requestAtOnce(ts, "movie", ["de", "en"])).toBe(false);
   expect(requestAtOnce(ts, "series", ["de"])).toBe(false);
-  // New and soon and the person page always open the sheet, a one-language film too.
+  // A series of one season leaves nothing to choose, unless the target takes single episodes.
+  expect(requestAtOnce(ts, "series", ["de"], false, 1)).toBe(true);
+  expect(requestAtOnce(ts, "series", ["de"], false, 2)).toBe(false);
+  // The person page always opens the sheet, a one-language film too.
   expect(requestAtOnce(ts, "movie", ["de"], true)).toBe(false);
 });
 
@@ -261,4 +249,30 @@ test("the sheet starts on the profile's language (find's first target) and sends
     episodes: [{ season: 2, episode: 3 }],
     quality: "4k",
   });
+});
+
+test("subjectRequests: what is under way, else what failed last, and the languages still open", () => {
+  const tgs = ["de", "it"].map((language, i) => ({ id: `tg_${i}`, enabled: true, kind: "movie", language }) as Target);
+  const at = (mine: Request[]) => {
+    const { shown, langs } = subjectRequests(tgs, "movie", "tmdb:movie:603", mine);
+    return [shown.map((r) => r.id), [...langs].sort()];
+  };
+  expect(at([])).toEqual([[], ["de", "it"]]);
+  expect(at([req({ subject: "tmdb:movie:604" })])).toEqual([[], ["de", "it"]]);
+  expect(at([req({})])).toEqual([["rq_1"], ["de"]]);
+  // Some seasons only: the language can be asked for again.
+  expect(at([req({ scope: { ...req({}).scope, seasons: [1] } })])).toEqual([["rq_1"], ["de", "it"]]);
+  const failed = req({ id: "rq_2", status: "failed" });
+  // The failed one is sent again, not asked for anew (request.already-requested).
+  expect(at([failed])).toEqual([["rq_2"], ["de"]]);
+  expect(at([failed, req({})])).toEqual([["rq_1"], ["de"]]);
+  // A newer cancelled one hides an old failure.
+  expect(at([req({ status: "cancelled" }), failed])).toEqual([[], ["de", "it"]]);
+});
+
+test("mayCancel: anyone while it waits, managers while it is under way or failed", () => {
+  expect(mayCancel({ status: "pending" }, me("viewer", true))).toBe(true);
+  expect(mayCancel({ status: "processing" }, me("viewer", true))).toBe(false);
+  expect(mayCancel({ status: "processing" }, me("manager", true))).toBe(true);
+  expect(mayCancel({ status: "available" }, me("admin", true))).toBe(false);
 });

@@ -50,11 +50,11 @@ import {
 } from "react-native";
 import { useTitleMenu } from "../src/cardmenu";
 import { ChipBar, cardFace, cardLabel, TitleCard } from "../src/cards";
+import { TrendingRow } from "../src/discover-ui";
 import { arrivalsText, boxLines, dayGroups, genreHref, homeEmpty, panelHref } from "../src/home";
 import { art, ContinueCard, HomeHero, homeHero, openTitle as open, Spotlight } from "../src/home-ui";
 import { t } from "../src/i18n";
 import { chipStore } from "../src/library";
-import { TrendingRow } from "../src/new-ui";
 import { placeRow, usePlace } from "../src/place-ui";
 import { useHome } from "../src/screens";
 import { useSession } from "../src/session";
@@ -270,7 +270,7 @@ function useSections(home: HomeScreen | undefined): { items: SectionItem[]; gap:
             title={t("rowRecent")}
             arrows={arrows}
             level={3}
-            more={{ label: t("homeSeeAll"), onPress: () => go("/new") }}
+            more={{ label: t("homeSeeAll"), onPress: () => go("/discover") }}
           >
             {dayGroups(home.recent, Date.now()).flatMap((g) => [
               <DayMark key={g.key} label={t(g.key)} />,

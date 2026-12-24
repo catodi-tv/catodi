@@ -6,29 +6,22 @@ import {
   Button,
   color,
   Empty,
-  Focusable,
   gutter,
-  Icon,
   isTV,
   isWeb,
   listWindow,
   type MenuAt,
   MenuPopover,
-  type PressState,
-  radius,
-  size,
   space,
-  stateFill,
-  tvLit,
   type,
 } from "@catodi/ui-core";
 import { router, useLocalSearchParams } from "expo-router";
-import { type ComponentRef, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlatList, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useTitleMenu } from "../../src/cardmenu";
 import { CardGrid, ChipBar, GridRow, useGridRows } from "../../src/cards";
-import { type Filters, filterLine, filterQuery, filtersFrom } from "../../src/discover";
-import { ActiveFilters, FilterButton, FilterPanel, filterWords } from "../../src/filter-ui";
+import { activeChips, type Filters, filterCount, filterLine, filterQuery, filtersFrom } from "../../src/discover";
+import { ActiveFilters, FilterButton, FilterPanel, filterWords, Select } from "../../src/filter-ui";
 import { lang, t } from "../../src/i18n";
 import { chipStore } from "../../src/library";
 import { cardAt, usePlace } from "../../src/place-ui";
@@ -121,7 +114,7 @@ export default function Browse() {
         </View>
         <View style={styles.selects}>
           <FilterButton
-            filters={filters}
+            n={filterCount(filters)}
             open={open?.which === "filter"}
             onOpen={(at) => setOpen({ which: "filter", at })}
           />
@@ -144,7 +137,7 @@ export default function Browse() {
           ) : null}
         </View>
       </View>
-      <ActiveFilters filters={filters} set={setFilters} />
+      <ActiveFilters chips={activeChips(filters, filterWords)} set={setFilters} />
       <FilterPanel
         at={open?.which === "filter" ? open.at : null}
         filters={filters}
@@ -225,44 +218,6 @@ export default function Browse() {
 // pages (the order shifted while paging) would give two rows one key.
 const rowKey = (_row: unknown, index: number) => String(index);
 
-/** A select pill (bundle.css `.select`): "Order  Newest added ▾"; it opens a floating menu of radios under itself. */
-function Select(props: {
-  label: string;
-  value: string;
-  showLabel: boolean;
-  open: boolean;
-  onOpen: (at: MenuAt) => void;
-}) {
-  const box = useRef<ComponentRef<typeof View>>(null);
-  return (
-    <View ref={box}>
-      <Focusable
-        role="button"
-        aria-label={`${props.label}: ${props.value}`}
-        aria-haspopup="menu"
-        aria-expanded={props.open}
-        onPress={() =>
-          box.current?.measureInWindow((x, y, w, h) => props.onOpen({ x: x + w, y: y + h + space[1], from: "button" }))
-        }
-        style={(s: PressState) => [
-          styles.select,
-          { backgroundColor: tvLit(s) ? color.amber : stateFill(color.ink2, color.cream, s) },
-        ]}
-      >
-        {(s: PressState) => (
-          <>
-            {props.showLabel ? (
-              <Text style={[type.label, { color: tvLit(s) ? color.onAmber : color.dust }]}>{props.label}</Text>
-            ) : null}
-            <Text style={[type.label, tvLit(s) && { color: color.onAmber }]}>{props.value}</Text>
-            <Icon name="down" size={isTV ? 28 : 16} tint={tvLit(s) ? color.onAmber : color.sand} />
-          </>
-        )}
-      </Focusable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1 },
   column: { width: "100%", maxWidth: MAX, alignSelf: "center" },
@@ -277,14 +232,4 @@ const styles = StyleSheet.create({
   headText: { gap: space[1], flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 200 },
   bigTitle: { fontSize: 40, lineHeight: 44 },
   selects: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? space[6] : space[3], maxWidth: "100%" },
-  select: {
-    minHeight: isTV ? size.tvButton : 44,
-    paddingHorizontal: isTV ? 32 : 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space[2],
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    borderColor: color.line,
-  },
 });

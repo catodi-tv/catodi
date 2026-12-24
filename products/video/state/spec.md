@@ -124,6 +124,10 @@ rule). The card's band leaves the specials (season 0) out; the title screen show
 grouped query for any number of titles. No profile (a guest): watched and new are 0. Counts ignore library
 restrictions (ponytail: filter by version library if a household with split libraries needs it).
 
+`seriesWithNewEpisodes(db, profileId)` finds the series of "Neue Folgen" (Discover's row `episodes`): their newest
+episode file arrived after the profile last played any of their episodes. An episode TMDB knew before its file counts
+from the file (the catalogue moves its `addedAt` when the file comes).
+
 ## Markers
 
 `markers(versionId)` asks `video.markers` (W6.11: intro and credits from audio fingerprints, `markers/spec.md`).

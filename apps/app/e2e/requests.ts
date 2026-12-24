@@ -213,10 +213,10 @@ try {
   await see("bruno", en.requestsFind.toUpperCase()); // an overline (W6.5): shown in capitals
   await ab("bruno", "find", "role", "searchbox", "fill", "Godfather", "--name", en.requestsFindLabel);
   await see("bruno", "The Godfather (1972)");
-  // The button comes with the targets, a moment after the hit; "--exact": not "Cancel request".
+  // The button comes with the targets, a moment after the hit; its name carries the title.
   await until(
     () =>
-      ab("bruno", "find", "role", "button", "click", "--name", en.requestButton, "--exact").then(
+      ab("bruno", "find", "role", "button", "click", "--name", `${en.requestButton}, The Godfather`).then(
         () => true,
         () => false,
       ),

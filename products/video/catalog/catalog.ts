@@ -99,8 +99,51 @@ export const latin = (s: string) =>
   /\p{Script=Latin}/u.test(s) && !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(s);
 export const tmdbValue = (kind: "movie" | "tv", id: number) => `${kind}:${id}`;
 
+/**
+ * A title's text for a viewer (spec.md "Names"). The name is never empty: a manual name or the first of the
+ * viewer's text languages with one, then the original title, then the file name; the other fields as packages/lang
+ * picks them.
+ */
+export const titleText = (
+  rows: lang.TextRow[] = [],
+  v: Pick<Viewer, "textLangs">,
+  t: Pick<TitleRow, "originalName" | "originalLanguage">,
+  names: { file?: string; latin?: string } = {},
+) => {
+  const all = lang.pickText(rows, v.textLangs, t.originalLanguage);
+  const own = lang.pickText(
+    rows.filter((r) => r.locked.includes("name") || v.textLangs.includes(r.lang)),
+    v.textLangs,
+    null,
+  );
+  if (own.name) return { ...all, name: own.name, sortName: own.sortName ?? own.name, lang: own.lang };
+  const original = blank(t.originalName);
+  // A Japanese-only name for a viewer who reads none of it: the English or romanised title instead.
+  const latinName = (r: lang.TextRow) => (blank(r.name) && latin(r.name ?? "") ? blank(r.name) : null);
+  const readable =
+    original && !latin(original) && !v.textLangs.includes(t.originalLanguage ?? "")
+      ? (rows.filter((r) => r.lang === "en").flatMap((r) => latinName(r) ?? [])[0] ??
+        names.latin ??
+        rows.flatMap((r) => latinName(r) ?? [])[0])
+      : undefined;
+  if (readable) return { ...all, name: readable, sortName: readable, lang: null };
+  const name = original ?? blank(names.file) ?? rows.find((r) => blank(r.name))?.name ?? "";
+  return { ...all, name, sortName: name, lang: original ? t.originalLanguage : null };
+};
+
+/** The first certification per country, theatrical releases first (TMDB release type 3). */
+export const movieRatings = (m: Pick<TmdbMovie, "release_dates">) =>
+  Object.fromEntries(
+    (m.release_dates?.results ?? []).flatMap((r) => {
+      const c = r.release_dates
+        .toSorted((a, b) => (a.type === 3 ? 0 : 1) - (b.type === 3 ? 0 : 1))
+        .find((x) => x.certification.trim());
+      return c ? [[r.iso_3166_1, c.certification.trim()]] : [];
+    }),
+  );
+
 /** Directors and writers from the credits, then a show's creators, in TMDB's order. */
-const crewOf = (x: TmdbMovie | TmdbShow) => [
+export const crewOf = (x: TmdbMovie | TmdbShow) => [
   ...(x.credits?.crew ?? []).flatMap((c) => {
     const role = CREW_JOBS[c.job];
     return role ? [{ ...c, role }] : [];
@@ -435,7 +478,10 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
       const r = tr.find((y) => y.iso_639_1 === l);
       const main = l === "en" && !r;
       await upsertText(tx, t.id, l, {
-        name: blank(r ? (r.data.title ?? r.data.name) : main ? f.name : null),
+        // TMDB leaves the name out of the original language's translation.
+        name:
+          blank(r ? (r.data.title ?? r.data.name) : main ? f.name : null) ??
+          (l === lang.baseCode(x.original_language) ? blank(f.original) : null),
         overview: blank(r ? r.data.overview : main ? x.overview : null),
         tagline: blank(r ? r.data.tagline : main ? x.tagline : null),
       });
@@ -493,17 +539,6 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
         .onConflictDoNothing();
     }
   }
-
-  /** The first certification per country, theatrical releases first (TMDB release type 3). */
-  const movieRatings = (m: TmdbMovie) =>
-    Object.fromEntries(
-      (m.release_dates?.results ?? []).flatMap((r) => {
-        const c = r.release_dates
-          .toSorted((a, b) => (a.type === 3 ? 0 : 1) - (b.type === 3 ? 0 : 1))
-          .find((x) => x.certification.trim());
-        return c ? [[r.iso_3166_1, c.certification.trim()]] : [];
-      }),
-    );
 
   async function writeMovie(tx: Tx, t: TitleRow, m: TmdbMovie, langs: string[], parts: TmdbCollection | null = null) {
     await writeCommon(tx, t, m, langs, {
@@ -846,38 +881,6 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
   }
 
   /**
-   * A title's text for a viewer (spec.md "Names"). The name is never empty: a manual name or the first of the
-   * viewer's text languages with one, then the original title, then the file name; the other fields as packages/lang
-   * picks them.
-   */
-  const titleText = (
-    rows: lang.TextRow[] = [],
-    v: Viewer,
-    t: TitleRow,
-    names: { file?: string; latin?: string } = {},
-  ) => {
-    const all = lang.pickText(rows, v.textLangs, t.originalLanguage);
-    const own = lang.pickText(
-      rows.filter((r) => r.locked.includes("name") || v.textLangs.includes(r.lang)),
-      v.textLangs,
-      null,
-    );
-    if (own.name) return { ...all, name: own.name, sortName: own.sortName ?? own.name, lang: own.lang };
-    const original = blank(t.originalName);
-    // A Japanese-only name for a viewer who reads none of it: the English or romanised title instead.
-    const latinName = (r: lang.TextRow) => (blank(r.name) && latin(r.name ?? "") ? blank(r.name) : null);
-    const readable =
-      original && !latin(original) && !v.textLangs.includes(t.originalLanguage ?? "")
-        ? (rows.filter((r) => r.lang === "en").flatMap((r) => latinName(r) ?? [])[0] ??
-          names.latin ??
-          rows.flatMap((r) => latinName(r) ?? [])[0])
-        : undefined;
-    if (readable) return { ...all, name: readable, sortName: readable, lang: null };
-    const name = original ?? blank(names.file) ?? rows.find((r) => blank(r.name))?.name ?? "";
-    return { ...all, name, sortName: name, lang: original ? t.originalLanguage : null };
-  };
-
-  /**
    * The images of these owners `pickImage` may choose: of each kind (only `kinds` when given) and language, the best
    * ranked one. A card reads one poster per language instead of every poster, backdrop and logo TMDB gave.
    */
@@ -1185,6 +1188,7 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
       return (owner) => img(owner, "profile", v, null);
     },
     poster: (v, path) => imageOut(path ? { path, width: 1000, height: 1500 } : null, "poster", v),
+    photo: (v, path) => imageOut(path ? { path, width: 1000, height: 1500 } : null, "profile", v),
     setPhoto: async (pe, path) => {
       if (path) await d.transaction((tx) => setImages(tx, pe, "profile", oneImage(path, 1000, 1500)));
     },
@@ -1198,6 +1202,7 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
     tmdb,
     imageBase,
     person: people.person,
+    peopleOf: people.seen,
     people: people.search,
     related: people.related,
 

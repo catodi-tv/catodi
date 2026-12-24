@@ -18,11 +18,11 @@ import { alias, collectionEntry, item, textI18n, title } from "../catalog/schema
 import { videoKit } from "../catalog/testkit.ts";
 import { rating } from "../ratings/schema.ts";
 import { watchedTitles } from "../smartlists/smartlists.ts";
-import { episodeCounts } from "../state/counts.ts";
+import { episodeCounts, seriesWithNewEpisodes } from "../state/counts.ts";
 import { playEvent, playState } from "../state/schema.ts";
 import type { NextUp } from "../state/state.ts";
 import { createHistory } from "./history.ts";
-import { lastWatchedTitles, titleOfSubject } from "./lookups.ts";
+import { lastWatchedTitles } from "./lookups.ts";
 import { createHomeRows, DEFAULT_ROWS, mergeRows } from "./rows.ts";
 import { homeRows } from "./schema.ts";
 import {
@@ -47,7 +47,6 @@ import {
   SEASON_ITEMS,
   SHORTLIST,
   SHOW_RATING_OFFSET,
-  seriesWithNewEpisodes,
   TOP,
   titleDefaults,
 } from "./screens.ts";
@@ -806,7 +805,6 @@ const screens = createScreens({
   catalog: k.catalog,
   watched: (p) => watchedTitles(k.db.db, p),
   arrived: async () => arrived,
-  newEpisodes: (p) => seriesWithNewEpisodes(k.db.db, p),
   now: () => today,
 });
 const grown = await k.catalog.viewer(me);
@@ -1290,7 +1288,7 @@ test("the episode band per state: not started, started, new, all watched, one ep
   await k.db.db.delete(playState);
 });
 
-// --- discovery (W14.5): quality badges and filters, Home rows, "Weil du …", "Neu und bald", history ---------------
+// --- discovery (W14.5): quality badges and filters, Home rows, "Weil du …", history ---------------
 
 const itemOf = async (titleId: string) =>
   (await k.db.db.select({ id: item.id }).from(item).where(eq(item.titleId, titleId)))[0]?.id ?? "";
@@ -1516,55 +1514,6 @@ test("lastWatchedTitles and the history: newest first, one entry per item, remov
   expect((await withHistory.history(grown, "pr_01kav9ft00b9d5mpjtb9d5mpjx")).items).toEqual([]);
   await k.db.db.delete(playEvent);
   await k.db.db.delete(playState);
-});
-
-test("Neu und bald: the library's tabs, TMDB's lists with what to do with each, nothing for kids", async () => {
-  const wired = createScreens({
-    catalog: k.catalog,
-    watched: (p) => watchedTitles(k.db.db, p),
-    arrived: async () => [],
-    newEpisodes: (p) => seriesWithNewEpisodes(k.db.db, p),
-    titleOf: (subject) => titleOfSubject(k.db.db, subject),
-    now: () => today,
-  });
-  const added = await wired.newTab(grown, PR, "added");
-  expect(added.items.length).toBeGreaterThan(0);
-  expect(added.items.every((x) => x.titleId && x.poster !== undefined && x.subject === null)).toBe(true);
-  expect(routes.NewScreen.parse(added)).toBeTruthy();
-  const trending = await wired.newTab(grown, PR, "trending");
-  expect(routes.NewScreen.parse(trending)).toBeTruthy();
-  const inLibrary = trending.items.find((x) => x.subject === "tmdb:movie:238");
-  // The Godfather is in the library: play it, never wish it; the others carry a poster URL and a subject.
-  expect(inLibrary?.titleId).toBe(GF);
-  const missing = trending.items.find((x) => !x.titleId);
-  expect(missing?.subject).toMatch(/^tmdb:(movie|tv):\d+$/);
-  expect(trending.items.length).toBeLessThanOrEqual(30);
-  // Upcoming has only films that are not out yet; cinema and trending work without a date.
-  const upcoming = await wired.newTab(grown, PR, "upcoming");
-  expect(upcoming.items.every((x) => (x.date ?? "") >= "2026-11-24")).toBe(true);
-  // Without a request target, no list of titles to wish for, whoever looks (the request right plays no part here).
-  const kinds = new Set<string>();
-  const gated = createScreens({
-    catalog: k.catalog,
-    watched: (p) => watchedTitles(k.db.db, p),
-    arrived: async () => [],
-    titleOf: (subject) => titleOfSubject(k.db.db, subject),
-    wishKinds: async () => kinds,
-    now: () => today,
-  });
-  for (const tab of ["trending", "cinema", "upcoming"] as const)
-    expect(await gated.newTab(grown, PR, tab)).toEqual({ tab, items: [], wish: [] });
-  expect((await gated.newTab(grown, PR, "added")).items.length).toBeGreaterThan(0);
-  // A movie target: cinema is back, trending keeps only its films.
-  kinds.add("movie");
-  const films = await gated.newTab(grown, PR, "trending");
-  expect(films.wish).toEqual(["movie"]);
-  expect(films.items.length).toBeGreaterThan(0);
-  expect(films.items.every((x) => x.kind === "movie")).toBe(true);
-  expect((await gated.newTab(grown, PR, "cinema")).items.length).toBeGreaterThan(0);
-  // A kids profile sees no wishes at all.
-  for (const tab of ["trending", "cinema", "upcoming"] as const)
-    expect((await wired.newTab({ ...grown, kidsMaxAge: 12 }, PR, tab)).items).toEqual([]);
 });
 
 test("the discovery routes: Home rows read, saved and validated, history, and a browse with filters", async () => {

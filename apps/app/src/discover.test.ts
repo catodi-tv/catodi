@@ -4,18 +4,33 @@ import {
   activeChips,
   DECADES,
   DEFAULT_HOME_ROWS,
-  entryAction,
+  type DiscoverCard,
+  discoverMeta,
+  type Explore,
+  type ExploreParams,
+  exploreAll,
+  exploreChips,
+  exploreCount,
+  exploreFrom,
+  exploreHref,
+  exploreParams,
+  exploreQuery,
   type Filters,
   filterCount,
   filterLine,
   filterQuery,
   filtersFrom,
+  GOAL_PAGES,
+  loadsOn,
   moveRow,
   NO_FILTERS,
+  nextGoal,
+  rowList,
   searchNothing,
-  shortDate,
   switchRow,
+  tidy,
   toggle,
+  withType,
 } from "./discover.ts";
 
 const label = {
@@ -71,33 +86,109 @@ test("Home rows move one place and stop at the ends; switching keeps the place",
   expect(DEFAULT_HOME_ROWS.find((r) => r.key === "trending")?.on).toBe(false);
 });
 
-test("what an entry offers: play when it is there, a language wish when only that is missing, wish otherwise", () => {
-  const may = { mayRequest: true, requested: false };
-  expect(entryAction({ titleId: "ti_x", subject: "tmdb:movie:1", missingLang: null }, may)).toBe("play");
-  expect(entryAction({ titleId: "ti_x", subject: "tmdb:movie:1", missingLang: "de" }, may)).toBe("play-wish-lang");
-  expect(
-    entryAction({ titleId: "ti_x", subject: "tmdb:movie:1", missingLang: "de" }, { ...may, mayRequest: false }),
-  ).toBe("play");
-  expect(entryAction({ titleId: null, subject: "tmdb:movie:2", missingLang: null }, may)).toBe("wish");
-  // Without the request right, a title the library lacks offers nothing.
-  expect(
-    entryAction({ titleId: null, subject: "tmdb:movie:2", missingLang: null }, { ...may, mayRequest: false }),
-  ).toBe("none");
-  expect(entryAction({ titleId: null, subject: "tmdb:movie:2", missingLang: null }, { ...may, requested: true })).toBe(
-    "requested",
-  );
-  // Kids and people who may not request: no button, never a "Wünschen".
-  expect(
-    entryAction({ titleId: null, subject: "tmdb:movie:2", missingLang: null }, { mayRequest: false, requested: false }),
-  ).toBe("none");
-  expect(entryAction({ titleId: null, subject: null, missingLang: null }, may)).toBe("none");
+test("tidy: filters that can never match go: a title to come has no rating and no past, anime is Japanese", () => {
+  const f: Explore = { ...exploreAll("movie"), when: "2010", score: 7, original: "en", sort: "score" };
+  expect(tidy(f)).toEqual(f);
+  const soon = { when: undefined, score: undefined, sort: "popular", original: "en" };
+  expect(tidy({ ...f, out: "soon" })).toMatchObject(soon);
+  expect(tidy({ ...f, out: "soon", when: "month" }).when).toBe("month");
+  expect(withType(f, "anime").original).toBeUndefined();
 });
 
-test("a release date is short in the locale and shows the year only when it is not this year", () => {
-  const now = Date.parse("2026-11-27T10:00:00Z");
-  expect(shortDate("2026-11-20", "de", now)).toBe("20. Nov.");
-  expect(shortDate("2026-11-20", "en", now)).toBe("Nov 20");
-  expect(shortDate("2027-01-05", "de", now)).toContain("2027");
+test("Discover's list and its address: names round trip, junk and what does not fit the type are dropped", () => {
+  const f = exploreFrom({
+    type: "movie",
+    when: "2010",
+    out: "cinema",
+    score: "7",
+    genre: "28,35,28,x",
+    tag: "10051,4379",
+    tagName: "heist,time travel",
+    original: "ja",
+    hideOwned: "1",
+    sort: "newest",
+  }) as Explore;
+  expect(f.genre).toEqual([28, 35]);
+  expect(f.tag[1]).toEqual({ id: 4379, name: "time travel" });
+  expect(exploreFrom(exploreParams(f) as ExploreParams)).toEqual(f);
+  expect(exploreQuery(f)).toEqual({
+    type: "movie",
+    when: "2010",
+    out: "cinema",
+    score: 7,
+    genre: "28,35",
+    tag: "10051,4379",
+    original: "ja",
+    hideOwned: "1",
+    sort: "newest",
+  });
+  expect(exploreCount(f)).toBe(7);
+  expect(exploreFrom({ genre: "28" })).toBeNull();
+  // Leaving the list takes every parameter out of the address.
+  expect(Object.values(exploreParams(null)).every((v) => v === undefined)).toBe(true);
+  expect(exploreHref(exploreAll("anime"))).toEqual({ pathname: "/discover", params: { type: "anime" } });
+  expect(exploreFrom({ type: "series", out: "cinema", score: "5", original: "xx yy", sort: "name" })).toEqual(
+    exploreAll("series"),
+  );
+  // One tag may hold a comma; a tag without its name still shows.
+  expect(exploreFrom({ type: "movie", tag: "1", tagName: "london, england" })?.tag).toEqual([
+    { id: 1, name: "london, england" },
+  ]);
+  expect(exploreFrom({ type: "movie", tag: "1" })?.tag).toEqual([{ id: 1, name: "#1" }]);
+  // Films and series have their own genres; anime shares the series'.
+  expect(withType(f, "series")).toMatchObject({ genre: [], out: undefined, score: 7 });
+  expect(withType({ ...exploreAll("series"), genre: [16] }, "anime").genre).toEqual([16]);
+});
+
+test("Discover's chips: one per value, each clears its own", () => {
+  const f: Explore = { ...exploreAll("movie"), score: 8, genre: [28, 35], tag: [{ id: 1, name: "heist" }] };
+  const chips = exploreChips(f, {
+    when: String,
+    out: String,
+    score: (n) => `IMDb ${n}+`,
+    genre: (g) => `g${g}`,
+    original: String,
+    hideOwned: "hide",
+  });
+  expect(chips.map((c) => c.label)).toEqual(["IMDb 8+", "g28", "g35", "heist"]);
+  expect(chips[1]?.clear.genre).toEqual([35]);
+  expect(chips[3]?.clear).toEqual({ ...f, tag: [] });
+});
+
+test("a row's See all: the list behind it, none for the library's rows or a kind nobody can request", () => {
+  const all = ["movie", "series", "anime"] as const;
+  expect(rowList("home", all)).toMatchObject({ type: "movie", out: "home" });
+  expect(rowList("anime", all)).toMatchObject({ type: "anime", when: "season", sort: "score" });
+  // It mixes the types.
+  expect(rowList("trending", all)).toBeNull();
+  expect(rowList("cinema", ["series", "anime"])).toBeNull();
+  expect(rowList("episodes", all)).toBeNull();
+});
+
+test("a card's line: the star is IMDb's, TMDB's score is named, the date or the year", () => {
+  const now = Date.parse("2026-12-24T10:00:00Z");
+  const c = { score: { value: 7.84, source: "imdb" }, date: "2026-12-01", year: 2026 } as DiscoverCard;
+  expect(discoverMeta(c, true, "en", now)).toBe("★ 7.8 · Dec 1");
+  expect(discoverMeta({ ...c, score: { value: 6, source: "tmdb" } }, false, "de", now)).toBe("TMDB 6,0 · 2026");
+  expect(discoverMeta({ ...c, score: null, date: null }, true, "en", now)).toBe("2026");
+  expect(discoverMeta({ ...c, score: null, date: null, year: null }, true, "en", now)).toBe("");
+  // Over New Year a date needs no year; from half a year away the year says it.
+  expect(discoverMeta({ ...c, date: "2027-02-11" }, true, "de", now)).toBe("★ 7,8 · 11. Feb.");
+  expect(discoverMeta({ ...c, date: "2019-09-11" }, true, "en", now)).toBe("★ 7.8 · 2019");
+});
+
+test("the list loads by itself until it is full or has asked its pages, and goes on only for a new goal", () => {
+  // A strict filter: one card a page, always another page.
+  let goal = { items: 40, pages: GOAL_PAGES };
+  const now = { items: 0, pages: 1 };
+  while (loadsOn(goal, now)) {
+    now.items++;
+    now.pages++;
+  }
+  expect(now.pages).toBe(GOAL_PAGES);
+  goal = nextGoal(now, 40);
+  expect(loadsOn(goal, now)).toBe(true);
+  expect(loadsOn(goal, { items: goal.items, pages: 2 })).toBe(false);
 });
 
 test("search: people without titles are a result, not 'nothing found'", () => {

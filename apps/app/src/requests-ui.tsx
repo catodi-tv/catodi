@@ -1,6 +1,8 @@
 // The requests queries and the parts several screens share (boards WishesDesk, QueueDesk): the Mine / To decide
 // switch (with the managers' badge), one request as a card with its RequestStatus, a section heading, and the
 // request buttons of a title. Logic in requests.ts. No push (D6): open screens poll.
+
+import { longDay } from "@catodi/i18n";
 import {
   Button,
   Chip,
@@ -14,18 +16,21 @@ import {
   Picture,
   RequestStatus,
   radius,
+  Skeleton,
+  size,
   space,
   Tabs,
   type,
 } from "@catodi/ui-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, usePathname } from "expo-router";
-import { type ComponentRef, type ReactNode, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ApiError, api, call, errorKey } from "./api.ts";
 import { Pills } from "./cards.tsx";
 import { lang, t } from "./i18n.ts";
 import { langName } from "./library.ts";
+import { openDiscover } from "./open-subject.ts";
 import { useScope } from "./query.tsx";
 import {
   AGAIN,
@@ -36,6 +41,7 @@ import {
   canRequest,
   episodeList,
   episodeParts,
+  mayCancel,
   POLL_MS,
   type Request,
   requestAtOnce,
@@ -45,7 +51,7 @@ import {
   sheetBody,
   sheetLang,
   statusText,
-  targetFor,
+  subjectRequests,
   targetOfLang,
 } from "./requests.ts";
 import { useSession } from "./session.tsx";
@@ -180,7 +186,7 @@ export function scopeText(r: Pick<Request, "scope" | "kind">): string {
       r.scope.episodes
         ? t("requestEpisodes", { list: episodeList(r.scope.episodes) })
         : r.scope.seasons
-          ? t("requestSeasons", { list: r.scope.seasons.join(", ") })
+          ? t("requestSeasons", { n: r.scope.seasons.length, list: r.scope.seasons.join(", ") })
           : t("requestAllSeasons"),
     );
   return parts.filter(Boolean).join(" · ");
@@ -199,7 +205,9 @@ export function RequestRow({ r, who = false, end }: { r: Request; who?: boolean;
         <Picture uri={r.posterUrl} ratio={2 / 3} small />
       </View>
       <View style={styles.text}>
-        <Text style={name}>{r.year ? `${r.name} (${r.year})` : r.name}</Text>
+        <Text style={name} role="link" onPress={() => openDiscover(r)}>
+          {r.year ? `${r.name} (${r.year})` : r.name}
+        </Text>
         <Text style={type.meta}>
           {[scopeText(r), r.quality === "4k" ? "4K" : null, who ? kind : null].filter(Boolean).join(" · ")}
         </Text>
@@ -210,6 +218,7 @@ export function RequestRow({ r, who = false, end }: { r: Request; who?: boolean;
         ) : null}
         {r.again ? <Text style={type.meta}>{t("againLine", { why: t(AGAIN[r.again.problem]) })}</Text> : null}
         <RequestStatus done={steps.done} state={steps.state} text={statusText(r, t)} />
+        {who && r.detail?.message ? <Text style={type.meta}>{r.detail.message}</Text> : null}
         {r.again?.problem === "broken" && r.status === "processing" ? (
           <Text style={type.meta}>{t("againReplaceHint")}</Text>
         ) : null}
@@ -221,9 +230,9 @@ export function RequestRow({ r, who = false, end }: { r: Request; who?: boolean;
 
 /**
  * The request button for a subject: one, whatever the languages (`langs` narrows them, e.g. to the dashed language on
- * a title page). A film in its one language sends at once; anything with a choice opens the request sheet (details,
- * language, a series' scope, quality). `sheet`: always the sheet, so what the title is shows before a real download
- * (New and soon, the person page; owner decision 4, 13 Dec 2026). Nothing at all when no target fits (architecture
+ * a title page). A film in its one language sends at once; anything with a choice opens the request sheet (the
+ * language, a series' scope, quality). `sheet`: always the sheet, so one tap in a list never starts a real download
+ * (the person page; owner decision 4, 13 Dec 2026). Nothing at all when no target fits (architecture
  * §11: no button).
  */
 export function RequestButtons({
@@ -234,6 +243,8 @@ export function RequestButtons({
   have,
   primary = false,
   sheet = false,
+  main = false,
+  seasons,
   what,
 }: {
   subject: string;
@@ -243,46 +254,55 @@ export function RequestButtons({
   what?: string;
   kind: "movie" | "series";
   /** Only these languages (a title's missing ones); absent: every target's. */
-  langs?: string[];
+  langs?: (string | null)[];
   label?: (lang: string | null) => string;
   /** The languages the library holds it in already (request search): never offered. */
   have?: string[];
   /** The amber button of the board's "find something to request" list. */
   primary?: boolean;
+  /** How many seasons the series has, where known: one leaves nothing to choose. */
+  seasons?: number | null;
+  /** The details page's one amber button, in Play's place and size. */
+  main?: boolean;
 }) {
   const { me } = useSession();
   const targets = useTargets(canRequest(me));
+  const phone = useWindowDimensions().width < 768;
   const [open, setOpen] = useState(false);
   const create = useRequestAction((language: string | null) =>
     call(api().POST("/api/v1/requests", { body: { subject, ...(language ? { language } : {}) } })),
   );
   const all = targets.data?.items ?? [];
-  const offer = langs ? langs.filter((l) => targetFor(all, kind, l)) : [...new Set(requestLangs(all, kind, have))];
+  const offer = langs ? langs.filter((l) => targetOfLang(all, kind, l)) : [...new Set(requestLangs(all, kind, have))];
   if (!canRequest(me) || offer.length === 0) return null;
-  const once = requestAtOnce(all, kind, offer, sheet);
+  const once = requestAtOnce(all, kind, offer, sheet, seasons);
   const one = offer[0] ?? null;
   const text = label
     ? label(offer.length === 1 ? one : null)
     : once && one && have?.length
       ? t("requestIn", { lang: langName(one) })
       : t("requestButton");
+  const button = (
+    <Button
+      label={text}
+      name={what ? `${text}, ${what}` : undefined}
+      onPress={() => (once ? create.mutate(one) : setOpen(true))}
+      primary={primary || main}
+      {...(main ? { icon: "wish", large: true, glow: true, autoFocus: true } : {})}
+      disabled={create.isPending || create.isSuccess}
+      testID={`request-${once ? (one ?? "any") : "open"}`}
+    />
+  );
   return (
     <>
-      <Pills>
-        <Button
-          label={text}
-          name={what ? `${text}, ${what}` : undefined}
-          onPress={() => (once ? create.mutate(one) : setOpen(true))}
-          primary={primary}
-          disabled={create.isPending || create.isSuccess}
-          testID={`request-${once ? (one ?? "any") : "open"}`}
-        />
-      </Pills>
+      {/* The main one fills a phone's width, as Play does. */}
+      {main && phone ? button : <Pills>{button}</Pills>}
       {open ? <RequestSheet subject={subject} kind={kind} langs={offer} onClose={() => setOpen(false)} /> : null}
       {create.error instanceof ApiError && create.error.code === "request.already-available" ? (
         <RequestAgain subject={subject} kind={kind} lang={one} />
       ) : null}
-      {create.data || create.error ? (
+      {/* The details page says how a request stands above the button. */}
+      {(create.data && !main) || create.error ? (
         <Notice
           text={
             create.data
@@ -292,6 +312,108 @@ export function RequestButtons({
           danger={!!create.error}
         />
       ) : null}
+    </>
+  );
+}
+
+/**
+ * The details page's actions, where Play would be on a title page: where my requests for the title stand (with Cancel
+ * where allowed), then the Request button while something is left to ask for, beside `children` (the trailer).
+ * `requestable`: a target takes the kind.
+ */
+export function SubjectActions({
+  subject,
+  kind,
+  requestable,
+  seasons,
+  children,
+}: {
+  subject: string;
+  kind: "movie" | "series";
+  seasons: number | null;
+  requestable: boolean;
+  children?: ReactNode;
+}) {
+  const { me } = useSession();
+  const phone = useWindowDimensions().width < 768;
+  const may = requestable && canRequest(me);
+  const targets = useTargets(may);
+  const mine = useRequests({ mine: true }, may);
+  const cancel = useRequestAction((rq: string) =>
+    call(api().POST("/api/v1/requests/{rq}/cancel", { params: { path: { rq } } })),
+  );
+  const retry = useRequestAction((rq: string) =>
+    call(api().POST("/api/v1/requests/{rq}/retry", { params: { path: { rq } } })),
+  );
+  const { shown, langs } = subjectRequests(
+    may ? (targets.data?.items ?? []) : [],
+    kind,
+    subject,
+    may ? (mine.data?.items ?? []) : [],
+  );
+  // Cancel takes the button's place (and the remote's focus): the second press of a double one must not undo the first.
+  const since = useRef(0);
+  const count = shown.length;
+  useEffect(() => {
+    if (count) since.current = Date.now();
+  }, [count]);
+  const failed = shown.find((r) => r.status === "failed");
+  const asked = shown.some((r) => r.status !== "failed" && r.status !== "declined");
+  // The button's place until both answers are in, so it never turns into a status under the finger.
+  const waiting = may && (targets.isPending || mine.isPending);
+  return (
+    <>
+      {shown.map((r) => {
+        const steps = requestSteps(r);
+        return (
+          <View key={r.id} style={styles.stand}>
+            <View style={styles.text}>
+              <Text style={type.label}>{[t("newRequested"), scopeText(r)].filter(Boolean).join(" · ")}</Text>
+              <RequestStatus done={steps.done} state={steps.state} text={statusText(r, t)} />
+            </View>
+            {mayCancel(r, me) ? (
+              <Button
+                label={t("requestCancel")}
+                variant="outline"
+                autoFocus={!waiting && !langs.length && !failed?.canRetry && r === shown[0]}
+                disabled={cancel.isPending}
+                onPress={() => Date.now() - since.current > 1000 && cancel.mutate(r.id)}
+              />
+            ) : null}
+          </View>
+        );
+      })}
+      <Notice text={cancel.error || retry.error ? t(errorKey(cancel.error ?? retry.error)) : null} danger />
+      <View style={phone ? styles.mainCol : styles.mainRow}>
+        {waiting ? <Skeleton style={{ ...styles.mainWait, width: phone ? "100%" : 150 }} /> : null}
+        {!waiting && failed?.canRetry ? (
+          <Button
+            label={t("requestRetry")}
+            icon="wish"
+            primary
+            large
+            glow
+            autoFocus
+            disabled={retry.isPending}
+            onPress={() => retry.mutate(failed.id)}
+          />
+        ) : null}
+        {!waiting && langs.length ? (
+          <View style={styles.mainCol}>
+            <RequestButtons
+              subject={subject}
+              kind={kind}
+              langs={langs}
+              main
+              seasons={seasons}
+              label={(l) =>
+                !asked ? t("requestButton") : l ? t("requestIn", { lang: langName(l) }) : t("subjectMore")
+              }
+            />
+          </View>
+        ) : null}
+        {children}
+      </View>
     </>
   );
 }
@@ -382,8 +504,8 @@ export function RequestAgain({
 }
 
 /**
- * The request sheet (a Dialog): what the subject is (poster, year, overview, from find) and, for someone who may
- * request, the deliberate step: the language (the profile's first), a series' scope (every season, one season, single
+ * The request sheet (a Dialog), the choices only (what the title is, its details page says): its name and poster, and
+ * the deliberate step: the language (the profile's first), a series' scope (every season, one season, single
  * episodes where the target takes them), HD or 4K where the target asks, then Request. `langs` are the languages
  * offered (absent: every target's of the kind); none: details only (for people who may not request).
  */
@@ -479,7 +601,13 @@ export function RequestSheet({
                 {f.year ? `${f.name} (${f.year})` : f.name}
               </Text>
               <Text style={type.meta}>{t(kind === "movie" ? "requestKindMovie" : "requestKindSeries")}</Text>
-              {f.overview ? <Text style={[type.body, { color: color.sand }]}>{f.overview}</Text> : null}
+              {f.waiting ? (
+                <Text style={type.meta}>
+                  {f.waiting.expected
+                    ? t("requestNotOutUntil", { date: longDay(f.waiting.expected, lang()) })
+                    : t("requestNotOut")}
+                </Text>
+              ) : null}
             </View>
           </View>
         ) : null}
@@ -605,6 +733,10 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", gap: space[4], alignItems: "flex-start" },
   sheetPoster: { width: 88 },
   again: { gap: space[3] },
+  mainCol: { gap: space[3], maxWidth: 520 },
+  mainRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: isTV ? space[4] : space[3] },
+  mainWait: { height: isTV ? size.tvButton : size.button, borderRadius: radius.pill },
+  stand: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[4], maxWidth: isTV ? 760 : 520 },
   seg: {
     alignSelf: "flex-start",
     maxWidth: "100%",

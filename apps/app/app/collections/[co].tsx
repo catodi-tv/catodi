@@ -12,15 +12,20 @@ import {
   color,
   Empty,
   Field,
+  Focusable,
   gutter,
   isTV,
+  isWeb,
+  linkPress,
   maxContent,
   Notice,
   Page,
   PosterCard,
+  type PressState,
   radius,
   Section,
   Skeleton,
+  shadow,
   size,
   space,
   type,
@@ -38,12 +43,16 @@ import { moveUpBefore } from "../../src/household";
 import { t } from "../../src/i18n";
 import { artUrl } from "../../src/library";
 import { ThumbRow, usePageBack } from "../../src/listparts";
+import { discoverHref, openDiscover } from "../../src/open-subject";
 import { usePlace } from "../../src/place-ui";
 import { WishButton } from "../../src/requests-ui";
 import { useSession } from "../../src/session";
 import { backOr, Confirm, Failed, Gone, goBack, useBarOverHero, useBarScroll } from "../../src/ui";
 
 const poster = (c: Card) => (c.poster ? artUrl(c.poster.url, serverBase()) : null);
+
+/** A film the library lacks: its details page. */
+const missingHref = (x: { subject: string }) => discoverHref({ titleId: null, subject: x.subject });
 
 /** Plays a part, the parts after it following in order (APP-4). */
 const play = (it: string, queue: string[]) =>
@@ -226,13 +235,30 @@ export default function Collection() {
                   />
                 ) : (
                   <View key={p.missing.subject} style={{ width: cw, gap: space[2] }}>
-                    <View style={styles.absent}>
-                      <Text style={[type.caption, { color: color.requested, textAlign: "center" }]}>
-                        {t("collectionNotHere")}
-                      </Text>
-                    </View>
-                    <Text style={type.label}>{t("collectionPart", { n: p.n, name: p.missing.name })}</Text>
-                    {p.missing.year ? <Text style={type.meta}>{p.missing.year}</Text> : null}
+                    <Focusable
+                      focusInside
+                      role="link"
+                      aria-label={`${t("collectionPart", { n: p.n, name: p.missing.name })}, ${t("collectionNotHere")}`}
+                      {...(isWeb ? ({ href: missingHref(p.missing) } as object) : {})}
+                      onPress={linkPress(missingHref(p.missing), () =>
+                        openDiscover({ titleId: null, subject: p.missing.subject }),
+                      )}
+                      style={{ gap: space[2] }}
+                    >
+                      {(s: PressState) => (
+                        <>
+                          <View style={[styles.absent, isTV && s.focused && { boxShadow: shadow.tvFocus }]}>
+                            <Text style={[type.caption, { color: color.requested, textAlign: "center" }]}>
+                              {t("collectionNotHere")}
+                            </Text>
+                          </View>
+                          <Text style={[type.label, s.hovered && { textDecorationLine: "underline" }]}>
+                            {t("collectionPart", { n: p.n, name: p.missing.name })}
+                          </Text>
+                          {p.missing.year ? <Text style={type.meta}>{p.missing.year}</Text> : null}
+                        </>
+                      )}
+                    </Focusable>
                     <View style={{ alignSelf: "flex-start" }}>
                       <WishButton subject={p.missing.subject} kind="movie" />
                     </View>

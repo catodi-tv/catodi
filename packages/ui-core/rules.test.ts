@@ -296,7 +296,7 @@ describe("page transitions (Android jank, 30 Nov)", () => {
     expect(tabGo(["/"], "/browse/movie", tabOf)).toBe("push");
     // From a page pushed over Home: Home is in the stack, so Back to it, never a second Home.
     expect(tabGo(["/", "/title/ti_1"], "/", tabOf)).toBe("back");
-    expect(tabGo(["/", "/new", "/title/ti_1"], "/", tabOf)).toBe("back");
+    expect(tabGo(["/", "/discover", "/title/ti_1"], "/", tabOf)).toBe("back");
     // Not in the stack: the slide follows the tab order from the nearest tab below the pushed page.
     expect(tabGo(["/lists", "/title/ti_1"], "/browse/movie", tabOf)).toBe("pop");
     expect(tabGo(["/", "/title/ti_1"], "/lists", tabOf)).toBe("push");

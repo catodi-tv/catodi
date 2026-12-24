@@ -312,50 +312,6 @@ export const putHomeRows = createRoute({
   responses: { 200: json(HomeRows, "As saved.") },
 });
 
-// --- "Neu und bald" (DeskNew) --------------------------------------------------------------------------------------
-
-export const NewTab = z.enum(["episodes", "added", "trending", "cinema", "upcoming"]).openapi("NewTab");
-
-export const NewEntry = z
-  .object({
-    kind: TitleKind,
-    name: z.string(),
-    year: z.int().nullable(),
-    poster: Image.nullable().openapi({ description: "A title in the library." }),
-    posterUrl: z.string().nullable().openapi({ description: "TMDB's poster for one the library lacks." }),
-    subject: z.string().nullable().openapi({ description: "The request subject; null for library-only entries." }),
-    titleId: cid("ti").nullable().openapi({ description: "In the library already: play it, never request it." }),
-    date: z.string().nullable().openapi({ description: "Release date (YYYY-MM-DD) for the cinema and upcoming tabs." }),
-    missingLang: lang().nullable().openapi({
-      description: 'In the library, but not in the viewer\'s first language: "Auf Deutsch wünschen".',
-    }),
-    newEpisodes: z.int().min(0).openapi({ description: "Episodes tab: how many are new." }),
-  })
-  .openapi("NewEntry");
-
-export const NewScreen = z
-  .object({
-    tab: NewTab,
-    items: z.array(NewEntry).max(40),
-    wish: z.array(z.enum(["movie", "series"])).openapi({
-      description:
-        "The kinds an enabled request target takes; trending, cinema and upcoming list only these (empty without them).",
-    }),
-  })
-  .openapi("NewScreen", {
-    description: "Kids profiles and servers without TMDB get no entries for trending, cinema or upcoming.",
-  });
-
-export const newScreen = createRoute({
-  method: "get",
-  path: "/api/v1/screens/new",
-  operationId: "getNewScreen",
-  tags,
-  summary: '"Neu und bald": new episodes, new in Catodi, trending, in cinemas, upcoming',
-  request: { query: z.object({ tab: NewTab }) },
-  responses: { 200: json(NewScreen, "One tab.") },
-});
-
 // --- Watch history (SettingsHistory) ---------------------------------------------------------------------------------
 
 export const HistoryEntry = z

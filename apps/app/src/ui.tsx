@@ -64,11 +64,13 @@ import {
   frameTop,
   landedMove,
   libraryTabs,
-  newTab,
+  listsTab,
   phoneChrome,
   playOverTitle,
+  type Tab,
   tabCurrent,
   tabIndex,
+  topTabs,
   webTab,
 } from "./nav.ts";
 import { queryClient } from "./query.tsx";
@@ -422,18 +424,14 @@ export function Shell({ children }: { children: ReactNode }) {
     if (now.top && now.paths.at(-1) === path) left.add(now.top);
     router.push(href);
   };
-  /** The library tabs as seen from `at` (a phone page's own path, or the current one for the top bar). */
-  const tabsAt = (at: string) => {
-    const items = libraryTabs.map((tb) => ({
+  /** The tabs `order` as seen from `at` (a phone page's own path, or the current one for the top bar). */
+  const tabsAt = (order: readonly Tab[], at: string) =>
+    order.map((tb) => ({
       label: t(tb.key),
       icon: tb.icon,
-      href: tb.href,
       current: tabCurrent(at, tb.href),
-      onPress: () => goTab(libraryTabs, tb.href),
+      onPress: () => goTab(order, tb.href),
     }));
-    return items;
-  };
-  const tabs = tabsAt(path);
   // Android's Back (phone, tablet, TV) on a page with nothing under it goes Home (`backHome`); on Home it leaves the
   // app. Added once, so it is the oldest listener and runs last: a page's own (the player's open menu) comes first.
   const goHome = useRef((): boolean => false);
@@ -456,30 +454,21 @@ export function Shell({ children }: { children: ReactNode }) {
     header: () => (
       <PhoneHeader home={home(libraryTabs)} end={<BarEnd open={() => setMenu((m) => !m)} opened={menu} phone />} />
     ),
-    tabBar: (at: string) => <TabBar label={t("libraryNav")} items={tabsAt(at)} bottomInset={insets.bottom} />,
+    tabBar: (at: string) => (
+      <TabBar label={t("libraryNav")} items={tabsAt(libraryTabs, at)} bottomInset={insets.bottom} />
+    ),
     owner,
     landed,
     tabBarHeight,
     measureTabBar,
   };
-  const topHrefs = [...libraryTabs.slice(0, 4), newTab];
-  const topTabs = [
-    ...tabs.slice(0, 4).map((tb) => ({ ...tb, onPress: (): void => goTab(topHrefs, tb.href) })),
-    {
-      label: t(newTab.key),
-      icon: newTab.icon,
-      current: path === newTab.href,
-      href: newTab.href,
-      onPress: (): void => goTab(topHrefs, newTab.href),
-    },
-  ];
   const top =
     bar === "top" || bar === "back" ? (
       <TopBar
         width={width}
-        home={home(topHrefs)}
+        home={home(topTabs)}
         label={t("libraryNav")}
-        tabs={topTabs}
+        tabs={tabsAt(topTabs, path)}
         back={bar === "back" ? { label: t("back"), onPress: goBack } : undefined}
         end={
           <>
@@ -490,7 +479,7 @@ export function Shell({ children }: { children: ReactNode }) {
       />
     ) : null;
   // Not measured: a title page's sticky row (it would move the page while it scrolls) and Home's language chips (Home
-  // is overlaid; their height would land Movies, Lists or Neu too low).
+  // is overlaid; their height would land Movies, Lists or Discover too low).
   const skip = !!cover || !!chips;
   const store = (h: number) => {
     if (skip || !bar) return;
@@ -625,7 +614,7 @@ function BarEnd({
 }
 
 /**
- * The avatar's menu (a MenuPopover under the bar's right end): profiles, sign in a TV, downloads, settings, admin,
+ * The avatar's menu (a MenuPopover under the bar's right end): requests, lists (on a phone), profiles, sign in a TV, downloads, settings, admin,
  * sign out. Esc or a click outside closes it and the focus goes back to the avatar.
  */
 function ProfileMenu({ close, top }: { close: () => void; top: number }) {
@@ -644,6 +633,8 @@ function ProfileMenu({ close, top }: { close: () => void; top: number }) {
         {
           items: [
             ...(showRequests(me, targets.data?.items) ? [{ ...wishes, onPress: go("/requests") }] : []),
+            // From 768 the top bar has it.
+            ...(width < 768 ? [{ label: t(listsTab.key), icon: listsTab.icon, onPress: go(listsTab.href) }] : []),
             { label: t("profilesTitle"), icon: "user", onPress: go("/profiles") },
             { label: t("approveTvTitle"), icon: "tv", onPress: go("/approve-tv") },
             { label: t("dlList"), icon: "download", onPress: go("/downloads") },

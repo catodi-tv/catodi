@@ -18,7 +18,8 @@ UI rules are [docs/design/ui-rules.md](../../docs/design/ui-rules.md). Every cal
 | `/browse/movie`, `/browse/series` | signed in | `/screens/browse`: chips, genre, sort (newest added, name, year, IMDb rating), genre, order and filters in the URL, a grid of cards, 60 more per "Show more". |
 | `/title/<ti>` | signed in | `/screens/title` (boards DeskFilm, PhoneFilm, DeskSeries, PhoneSeries): the backdrop under the title pages' strong veil (text never on the bare picture), from 768 the top bar with Back, search and the avatar instead of the brand and tabs; poster (from 768), title, facts line (no original title), one amber play button (a movie's resume point from `/me/play-states`, with "Start over" and the time left; a series' next-up episode from `/me/next-up`, else the season's first on disk; under it "Plays in Deutsch" when the LanguageTable has two or more rows here, the row Play starts, as the TV's C1-11), My list (one width for both labels), Download (with the download flag, on every device but a TV; a browser keeps the files in OPFS, VAPP-30), Share (movies) and "More" (mark watched or not watched, Add to, report, Copy link (not on a TV: ATV-22a), admins: identify, refresh); on phone the play button across the width and tiles (My list, Start over, Share) under it, Add to and report at the foot; the overview and "Teil der Sammlung „…“"; under the overline "Audio" the LanguageTable (picked: the tapped row, else the one Play starts, the screen's `defaults`, `shownRow`; a movie's copies and editions with their facts, a series' coverage; a dashed row per language a target serves, which opens the request panel; "Request the rest" for a partial series language; "progress is shared across languages"; under the overline "Subtitles" the copy's subtitle languages as read-only chips smaller than the Audio rows (`@catodi/lang/streams` `subtitleRow`, the TV's too: the screen's languages first, six and then "+N"; "None" as text), no longer in the copy rows' detail; when the copy shown has two or more present files a second LanguageTable under "Version": Automatic, then each file by what differs (`@catodi/lang/streams` `versionOptions`, the TV's too), the pick stored with `PUT /api/v1/me/titles/{ti}/version` and sent with its copy as `version` to the player, which starts with `versionId` and says so when the server fell back (`versionDropped`); under it the file Play opens below the media root, `folder` and `path`, admins only (C1-8)); a series' season tabs and episode rows (a click plays the episode, as the owner kept it (VAPP-37); with a pointer its still shows a play mark on hover or focus; next up, missing faded; a ⋯ menu with "Als gesehen markieren" and "Staffel bis hier"; a season over 60 loads the rest from `listSeasonItems`); the cast (photos or initials, as many as fit, "Alle N zeigen"; not links until a person page exists), the collection's box set (phone: a row); the TMDB and IMDb notices. Loading: the backdrop and skeletons where the head will be. Gone: a not-found page. |
 | `/search` | signed in | One box (debounced), within the chips; "N results in other languages" searches without them. |
-| `/new` | signed in | Neu und bald (`/screens/new`, DeskNew): tabs Neue Folgen, Neu in Catodi, Gerade beliebt, Im Kino, Demnächst, beside them the person's own requests. The tabs of titles the library lacks (and the Home row "Gerade beliebt", also in Settings → Startseite) show only when an enabled request target takes their kind, for everyone: films for Im Kino and Demnächst, films or series for Gerade beliebt (`wishShown` on the answer's `wish`; the server lists only those kinds). The request right only decides the request button. |
+| `/discover/<subject>` | signed in | A title the library lacks (`tmdb-movie-603`, `subjectPath`; `/screens/subject`), in the title page's frame (`src/titleframe.tsx`: backdrop and veil, bar with Back, poster, head, loading). Name, original name when it differs, tagline, facts (kind, year, length or seasons, certification, the IMDb rating, else TMDB's called TMDB), the dates line (`datesLine` in `src/subject.ts`), then the request where Play would be ("Requests" below) and Trailer: YouTube outside the app, on Android TV its YouTube app, hidden on Apple TV. Overview, genre and tag chips (eight tags, then "Show all N") that open `/discover` filtered, cast and crew to `/person/<id>` (`tmdb-<n>` too), "More like this". The library has it: replaced by `/title/<ti>`. Unknown or not for this profile: a not-found page. `openDiscover` (`src/open-subject.ts`) opens a card on the right one of the two pages. |
+| `/discover` | signed in | Discover (`/screens/discover`): poster rows of what is new, out at home, in cinemas and to come, my requests in short, and with `?type=` a filtered list. See [Discover](#discover). |
 | `/profiles` | signed in | The picker; shown first after a sign-in when the person has several profiles. A PIN is asked when set. |
 | `/approve-tv` | signed in | Scan the waiting device's QR (native, ui-core `QrScan`) or type its 8 digits (a TV, a phone or a browser), see "Sign in *TV* (*platform*) as *you*?", approve or refuse. |
 | `/approve/<ap>` | the token's owner | Tier 2 approval page: the server's summary and the agent's name, approve or refuse; a link meant for a person is shown once after Approve. |
@@ -48,8 +49,8 @@ person's language, else the device's.
   or initials, what they are known for, the life line and how many of their titles the library has, the bio (folds
   after 320 characters), "Alle N abspielen" (plays them all, newest first, through the player's queue) and Teilen (copies the
   link, or the system share sheet). "In deiner Mediathek": cards with the role ("als Giulia", "Regie"), chips
-  Alle · Filme · Serien when both kinds are there. "Nicht in der Mediathek": TMDB's credits with Wünschen for people
-  who may request (cards on desktop, a list on phone). Reads `GET /api/v1/people/{pe}`.
+  Alle · Filme · Serien when both kinds are there. "Nicht in der Mediathek": TMDB's credits, each opening its details page, with
+  Wünschen for people who may request (cards on desktop, a list on phone). Reads `GET /api/v1/people/{pe}`.
 - **Quick search** (board DeskQuick; `src/quick.ts`, `src/quick-ui.tsx`), desktop web from 768 only, never on TV,
   phones or in the player: `/` or Cmd/Ctrl + K opens the palette: recently watched (Home's `continue`), recent
   searches (kept in this browser, five), and with a query the titles (`/api/v1/search`, every language), people
@@ -57,6 +58,38 @@ person's language, else the device's.
   focus goes back. `?` shows the shortcut sheet; `g h|f|s|l|w` jump to Home, Films, Series, My list, Wünsche; `m` and
   `p` belong to the page (`usePageKeys`; the person page plays with `p`); Esc goes back. Single keys only when no
   field has focus and no menu or dialog is open.
+
+## Discover
+
+`app/discover/index.tsx`, parts in `src/discover-ui.tsx`, rules in `src/discover.ts`. A title's own page is
+`/title/<ti>` in the library, else `/discover/<subject>` (`src/open-subject.ts`).
+
+- **Rows** (`getDiscoverScreen`): each a ContentRow of posters. Under a card: the score (★ is IMDb's, TMDB's is named
+  "TMDB 7.3") and the date in the rows about a date (New in Catodi, at home, in cinemas, coming soon), else the year;
+  new episodes say how many. A date half a year away or more shows as its year. A badge marks what the library has and
+  what I asked for; a missing first language has its own line. "See all" opens the list behind the row (`rowList`);
+  the library's own two rows and Trending, which mixes the types, have none.
+- **Nothing to explore** (`types` empty: a kids profile, no request target, no TMDB): only the library's rows, no type
+  switch, no filters; a link to a list shows the rows.
+- **My requests:** one panel under the head: three (a phone: one) with their state, those under way first and no
+  cancelled ones, each a link to its title, and "See all". The rows wait for it, so they never move under a finger.
+- **The list** is the same page with the server's filter names in the URL (`type, when, out, score, genre, tag,
+  original, hideOwned, sort`, plus `tagName`, the tags' names, as the server has no lookup by id), so a reload, Back and
+  links from a title's page keep it. Unknown values are dropped. From the rows a list is a push (Back finds the rows);
+  changes in the list replace. The switch "All · Movies · Shows · Anime" leads between them.
+- **Filters:** Browse's panel frame (`FilterSheet`; head and foot stay in sight): type, release date, IMDb rating,
+  genres; "More filters" has availability (in cinemas only for films), tags with a search, original language and "Hide
+  what I have". What can never match is dropped and not offered (`tidy`): no rating, "Best score" or past dates with
+  Coming soon, no original language with anime. A focused tag search moves to the panel's top, so its results show. Over
+  the rows the panel fills a draft that opens as a list when it closes. Another type drops genres of
+  the other kind. Tag chips move only with a new search, so the remote keeps its place.
+- **Loading:** two screens of cards at once, and more on scrolling down. The server may answer few or no titles with a
+  cursor: the list asks at most 6 pages per visit or scroll (`loadsOn`), then "Show more" goes on. Nothing found: the
+  cat with "Clear filters". A failed page stops the loading.
+- Home's "Trending" row (off by default; also in Settings → Home) is the `trending` row of the same answer, asked only
+  when the row is on; Settings hides it while nothing can be explored.
+- **Navigation:** Discover is the fourth tab on phones, where Lists is in the profile menu; from 768 and on a TV the top
+  bar has both.
 
 ## Requests (M4, W4.4)
 
@@ -67,14 +100,20 @@ open screens poll every 30 s.
   page the dashed language (or a series' missing episodes in it) gets "Request in …" / "Request the rest in …".
   Kids profiles and people without the request flag never see one. One button per title, whatever the languages:
   a film in its one offered language (no 4K question) is requested with that tap on a title page and in request
-  search; on Neu und bald (Home's "Gerade beliebt" too) and the person page the button always opens the sheet, so
-  what the title is shows before a real download (owner, 13 Dec 2026); anything with a choice opens the
-  **request sheet** (a Dialog: poster, year, TMDB overview; the language, the profile's first; a series' scope: every
+  search; on the person page the button always opens the sheet, so
+  nothing downloads by a stray tap (owner, 13 Dec 2026); anything with a choice opens the
+  **request sheet** (a Dialog for the choices only: the language, the profile's first; a series' scope: every
   season, one season or single episodes where the target takes them; HD or 4K where asked; then Request, which
   stays in reach under the scrolling part). Seasons are one scrolling row of tabs, and a season of more than 50
-  episodes shows its chips in parts of 50 (`episodeParts`). A row of
-  Neu und bald and a card of "Nicht in der Mediathek" open the same sheet (details only without the request right),
-  or the title page when the library has it. Neu und bald keeps its tab in the URL (`?tab=`).
+  episodes shows its chips in parts of 50 (`episodeParts`). What a missing title is shows on its details page
+  (`/discover/<subject>`): the hits of request search, "Nicht in der Mediathek", a collection's missing films and a
+  list's wanted titles open it, with or without the request right.
+- **On the details page** (`SubjectActions`): my requests for the title that are under way (else the last one, when it
+  failed or was declined) with their state, and Cancel while one waits, for managers later too (`mayCancel`). Under
+  them one amber button for what can still be asked for (`subjectRequests`): "Request", "Request in …" for the one
+  language left, "Request more" next to a request for some seasons, "Send again" (`/retry`, while `canRetry`) for a
+  failed one, which the server still counts as active. A series of one season is requested at once where the target takes
+  no single episodes. A press within a second of a request does not cancel it. Not `requestable`: no button.
 - **Request again** (always possible for what the library has): "More" (phone: the foot) on a title page and an
   episode's ⋯ menu open a small panel: what is wrong ("broken", and "better quality (4K)" only where the language's
   target has a 4K profile), an optional note, for a series every season or the one shown (an episode: that one, where
@@ -300,9 +339,9 @@ From the player the remote replaces it, so this device stops. The Android TV bui
 - **Title:** the IMDb rating with its votes (and IMDb's notice), "Add to My list" / "On My list", "Add to" a
   playlist (the movie's copy, else the title), "Share with a guest" for a movie (1, 7 or 30 days, play once; the link
   and a QR code), and "Report a problem with this title" (a problem kind and a note). Cards show `★ 7.8`.
-- **Lists** (`/lists`, a library tab): My list first, then playlists and smart lists; a new playlist or a smart list
+- **Lists** (`/lists`, a tab from 768, in the profile menu on a phone): My list first, then playlists and smart lists; a new playlist or a smart list
   from a few filters (kind, minimum rating, unwatched, sort). `/lists/<ls>`: the entries 200 at a time ("Show
-  more"), Play, move up, remove; wanted titles show their name and year. Edit beside the caption: the name, a smart
+  more"), Play, move up, remove; wanted titles show their name and year and open their details page. Edit beside the caption: the name, a smart
   list's rules (filter fields set elsewhere stay) and Delete.
 - **Collections** (`/collections`, `/collections/<co>`): TMDB and manual ones; a manual one is named, filled from
   search and emptied again.
@@ -395,7 +434,7 @@ start Android does not restore. Catodi Music does the same with the same plugin.
   (`tvLit`); cards and list rows take an amber ring. Cream is what is chosen now: the tab shown, a season, an option.
   A main button at rest is glass, brighter than the ones beside it. No text is smaller than 22px (ui-core `type`),
   pages use the whole width between the safe edges (`maxContent`), and a page opens with the remote on the shown
-  item (settings menu, "New and soon" chip, the profile in use).
+  item (settings menu, Discover's type, the profile in use).
 - **Skip and next episode take the remote:** Skip intro or credits and the next-episode card get the focus when they
   appear over the bare picture, so one OK is enough; with the controls open the focus stays where it is.
 - **Home (APP-16):** the hero runs edge to edge on the 1920 stage, and the top bar turns glass as soon as the page

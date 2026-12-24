@@ -18,6 +18,8 @@ const TV_GENRES: Record<number, number[]> = {
 export const filmGenres = (ids: number[]) => [...new Set(ids.flatMap((id) => TV_GENRES[id] ?? [id]))];
 const PER_SECOND = 40;
 const RETRIES = 3;
+/** A request TMDB never answers fails after this, so nothing waits on it for minutes. */
+const TIMEOUT_MS = 30_000;
 
 export const tmdbErrors = {
   unavailable: defineError({
@@ -62,8 +64,44 @@ export type TmdbMovie = Common & {
   belongs_to_collection: { id: number; name: string } | null;
   alternative_titles?: { titles: { iso_3166_1: string; title: string }[] };
   external_ids?: { imdb_id: string | null };
-  release_dates?: { results: { iso_3166_1: string; release_dates: { certification: string; type: number }[] }[] };
+  /** Released, Post Production, Planned, … */
+  status?: string;
+  release_dates?: {
+    results: { iso_3166_1: string; release_dates: { certification: string; type: number; release_date: string }[] }[];
+  };
 };
+/** What the details page of a title the library may lack reads on top (video.discover). */
+type Extra = {
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  vote_average?: number;
+  vote_count?: number;
+  /** Films list them as `keywords`, series as `results`. */
+  keywords?: { keywords?: { id: number; name: string }[]; results?: { id: number; name: string }[] };
+  videos?: {
+    results: {
+      key: string;
+      site: string;
+      type: string;
+      official?: boolean;
+      iso_639_1: string;
+      published_at?: string;
+    }[];
+  };
+  recommendations?: { results: TmdbHit[] };
+};
+export type TmdbMovieDetails = TmdbMovie & Extra;
+type AiredEpisode = { air_date: string | null; season_number: number; episode_number: number; runtime?: number | null };
+export type TmdbShowDetails = TmdbShow &
+  Extra & {
+    status?: string;
+    last_air_date?: string | null;
+    last_episode_to_air?: AiredEpisode | null;
+    next_episode_to_air?: AiredEpisode | null;
+    episode_run_time?: number[];
+    number_of_seasons?: number;
+    number_of_episodes?: number;
+  };
 export type TmdbCollection = {
   id: number;
   name: string;
@@ -120,7 +158,10 @@ export type TmdbHit = {
   overview?: string;
   poster_path?: string | null;
   popularity?: number;
+  vote_average?: number;
   vote_count?: number;
+  original_language?: string;
+  genre_ids?: number[];
 };
 
 /** One entry of a person's combined credits: a movie or a show, as cast (character) or crew (job). */
@@ -154,11 +195,12 @@ export type TmdbPerson = {
 };
 
 export type Tmdb = ReturnType<typeof createTmdb>;
-export type TmdbList = "trending/movie/week" | "trending/tv/week" | "movie/now_playing" | "movie/upcoming";
+export type TmdbList = "trending/movie/week" | "trending/tv/week";
 
 const MOVIE_APPEND = "translations,alternative_titles,images,credits,external_ids,release_dates";
 const TV_APPEND =
   "translations,alternative_titles,images,credits,aggregate_credits,external_ids,content_ratings,episode_groups";
+const DETAILS_APPEND = "translations,images,credits,external_ids,keywords,videos,recommendations";
 
 /**
  * A show's cast is the whole series' (`aggregate_credits`, by episodes), each with the role of most episodes: the
@@ -213,10 +255,16 @@ export function createTmdb(opts: {
     for (let attempt = 0; ; attempt++) {
       await take();
       const res = await doFetch(
-        new Request(url.toString(), { headers: { authorization: `Bearer ${opts.token}`, accept: "application/json" } }),
+        new Request(url.toString(), {
+          headers: { authorization: `Bearer ${opts.token}`, accept: "application/json" },
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        }),
       ).catch(() => null);
       if (res?.status === 404) return null;
-      if (res?.ok) return (await res.json()) as T;
+      if (res?.ok) {
+        const body = (await res.json().catch(() => undefined)) as T | undefined;
+        if (body !== undefined) return body;
+      }
       if (res?.status === 429 && attempt < RETRIES) {
         await sleep(Math.max(1, Number(res.headers.get("retry-after")) || 1) * 1000);
         continue;
@@ -227,12 +275,26 @@ export function createTmdb(opts: {
 
   const images = (langs: string[]) => [...new Set(langs)].join(",") + (langs.length ? ",null" : "null");
 
+  const details = (append: string, langs: string[]) => ({
+    append_to_response: append,
+    language: langs[0],
+    include_image_language: images(langs),
+    include_video_language: [...new Set([langs[0] ?? "en", "en"])].join(","),
+  });
+
   return {
     movie: (id: number, langs: string[]) =>
       get<TmdbMovie>(`/movie/${id}`, { append_to_response: MOVIE_APPEND, include_image_language: images(langs) }),
     tv: (id: number, langs: string[]) =>
       get<TmdbShow>(`/tv/${id}`, { append_to_response: TV_APPEND, include_image_language: images(langs) }).then(
         (x) => x && showCast(x),
+      ),
+    /** The details page: texts, genres and recommendations in the first language, trailers in it and in English. */
+    movieDetails: (id: number, langs: string[]) =>
+      get<TmdbMovieDetails>(`/movie/${id}`, details(`${DETAILS_APPEND},release_dates`, langs)),
+    showDetails: (id: number, langs: string[]) =>
+      get<TmdbShowDetails>(`/tv/${id}`, details(`${DETAILS_APPEND},aggregate_credits,content_ratings`, langs)).then(
+        (x): TmdbShowDetails | null => x && { ...x, ...showCast(x) },
       ),
     collection: (id: number) => get<TmdbCollection>(`/collection/${id}`, { language: "en" }),
     person: (id: number) => get<TmdbPerson>(`/person/${id}`, { append_to_response: "combined_credits,translations" }),
@@ -252,10 +314,27 @@ export function createTmdb(opts: {
       });
       return { movie: r?.movie_results ?? [], tv: r?.tv_results ?? [] };
     },
-    /** One of TMDB's lists ("Neu und bald"): what is trending, in cinemas, upcoming or on air; the first page. */
-    async list(path: TmdbList, lang: string, region?: string): Promise<TmdbHit[]> {
-      return (await get<{ results: TmdbHit[] }>(`/${path}`, { language: lang, region }))?.results ?? [];
+    /** What is trending this week; the first page. */
+    async list(path: TmdbList, lang: string): Promise<TmdbHit[]> {
+      return (await get<{ results: TmdbHit[] }>(`/${path}`, { language: lang }))?.results ?? [];
     },
+    /** One page of /discover (its filters are `query`) with how many pages can be read: TMDB serves at most 500. */
+    async discover(kind: "movie" | "tv", query: Record<string, string | number | undefined>) {
+      const r = await get<{ results: TmdbHit[]; total_pages: number }>(`/discover/${kind}`, query);
+      return { hits: r?.results ?? [], pages: Math.min(r?.total_pages ?? 0, 500) };
+    },
+    /** Keywords (English) by name, best match first. */
+    async keywords(query: string) {
+      return (await get<{ results: { id: number; name: string }[] }>("/search/keyword", { query }))?.results ?? [];
+    },
+    /** What Discover keeps of a title it lists: the English name, the IMDb ID, the first release and a film's dates per country. */
+    brief: (kind: "movie" | "tv", id: number) =>
+      get<
+        Pick<TmdbMovie, "title" | "release_date" | "external_ids" | "release_dates"> &
+          Partial<Pick<TmdbShow, "name" | "first_air_date">>
+      >(`/${kind}/${id}`, {
+        append_to_response: kind === "movie" ? "external_ids,release_dates" : "external_ids",
+      }),
     /** IDs TMDB changed since `start` (YYYY-MM-DD), every page. */
     async changes(kind: "movie" | "tv", start: string): Promise<number[]> {
       const ids: number[] = [];

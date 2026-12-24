@@ -10,7 +10,7 @@ import { join, resolve, sep } from "node:path";
 
 /** The app's routes (apps/app/app); `/link` is the server's own page (core/identity). web.test.ts keeps it in sync. */
 export const APP_ROUTES =
-  /^\/(|setup|gallery|join|recover|connect|profiles|sign-in|search|approve-tv|(approve|browse|title|person|play|remote|g)\/[^/]+|downloads(\/play)?|new|(lists|collections)(\/[^/]+)?|oauth\/consent|(settings|admin|requests)(\/.*)?)$/;
+  /^\/(|setup|gallery|join|recover|connect|profiles|sign-in|search|approve-tv|(approve|browse|title|person|play|remote|g)\/[^/]+|downloads(\/play)?|(lists|collections|discover)(\/[^/]+)?|oauth\/consent|(settings|admin|requests)(\/.*)?)$/;
 /** Expo's export names these after their content hash. */
 const HASHED = /^\/(_expo|assets)\//;
 const FOREVER = "public, max-age=31536000, immutable";

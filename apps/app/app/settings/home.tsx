@@ -7,8 +7,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { SidePage } from "../../src/admin-ui";
 import { DEFAULT_HOME_ROWS, type HomeRow, moveRow, switchRow } from "../../src/discover";
 import { t } from "../../src/i18n";
-import { wishShown } from "../../src/requests";
-import { queryError, useHomeRows, useNewTab } from "../../src/screens";
+import { queryError, useDiscover, useHomeRows } from "../../src/screens";
 import { Failed } from "../../src/ui";
 
 const WORDS: Record<HomeRow["key"], { title: Key; note: Key }> = {
@@ -24,12 +23,10 @@ const WORDS: Record<HomeRow["key"], { title: Key; note: Key }> = {
 
 export default function HomeRows() {
   const { rows, save } = useHomeRows();
-  // Home's own trending query (cached): its `wish` says whether a request target takes films or series.
-  const trending = useNewTab("trending");
-  const wish = trending.data?.wish;
+  const discover = useDiscover();
   const all = rows.data?.rows ?? DEFAULT_HOME_ROWS;
-  // "Gerade beliebt" lists titles to wish for: no row to offer while no request target takes films or series.
-  const hidden = wishShown(wish, ["movie", "series"]) ? [] : all.filter((r) => r.key === "trending");
+  // "Gerade beliebt" lists titles the library lacks: no row to offer while nothing can be explored.
+  const hidden = discover.data?.types.length ? [] : all.filter((r) => r.key === "trending");
   const list = all.filter((r) => !hidden.includes(r));
   const put = (next: HomeRow[]) => save.mutate([...next, ...hidden]);
   return (
@@ -37,7 +34,7 @@ export default function HomeRows() {
       kind="settings"
       title={t("settingsHomeNav")}
       subtitle={t("settingsHomeIntro")}
-      loading={rows.isPending || trending.isPending}
+      loading={rows.isPending || (!discover.data && !discover.error)}
     >
       <Failed of={rows} />
       <Notice text={save.error ? queryError(save) : null} danger />

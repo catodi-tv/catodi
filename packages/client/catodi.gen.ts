@@ -554,6 +554,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Films, series or anime by release, availability, score, genre, tag and original language */
+        get: operations["listDiscover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discover/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tags (TMDB keywords, English) by name */
+        get: operations["searchDiscoverTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/downloads": {
         parameters: {
             query?: never;
@@ -2378,6 +2412,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/screens/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discover: rows of what is new, at home, in cinemas and to come */
+        get: operations["getDiscoverScreen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/screens/home": {
         parameters: {
             query?: never;
@@ -2395,23 +2446,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/screens/new": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** "Neu und bald": new episodes, new in Catodi, trending, in cinemas, upcoming */
-        get: operations["getNewScreen"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/screens/player/{it}": {
         parameters: {
             query?: never;
@@ -2421,6 +2455,23 @@ export interface paths {
         };
         /** Everything the player shows before Play: copies, defaults, resume, markers, next (W3.5) */
         get: operations["getPlayerScreen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/screens/subject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The details page of a film or series the library may lack */
+        get: operations["getSubjectScreen"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3715,6 +3766,63 @@ export interface components {
             modelYear?: number;
             platform?: components["schemas"]["Platform"];
         };
+        DiscoverCard: {
+            /**
+             * Format: date
+             * @description The date its row or filter is about (cinema, home, first aired).
+             */
+            date: string | null;
+            kind: components["schemas"]["TitleKind"];
+            /**
+             * @description In the library, but not in the viewer's first language.
+             * @example de
+             */
+            missingLang: string | null;
+            name: string;
+            /** @description Row episodes: how many are new; else 0. */
+            newEpisodes: number;
+            poster: components["schemas"]["Image"] & unknown;
+            /** @description TMDB's poster, when the library lacks the title. */
+            posterUrl: string | null;
+            score: components["schemas"]["Score"];
+            /**
+             * @description Null in the library's own rows.
+             * @example tmdb:movie:603
+             */
+            subject: string | null;
+            /**
+             * @description In the viewer's library: open the title page.
+             * @example ti_vqcpgmb1ewsq2bbd
+             */
+            titleId: string | null;
+            year: number | null;
+        };
+        DiscoverList: {
+            /** @description The type's genres in the viewer's language. */
+            genres: components["schemas"]["DiscoverNamed"][];
+            items: components["schemas"]["DiscoverCard"][];
+            nextCursor: string | null;
+        };
+        DiscoverNamed: {
+            id: number;
+            name: string;
+        };
+        /**
+         * @description episodes: new episodes of the profile's series; added: new in Catodi; home: films out to watch at home; anime and series: this season's best scored; trending; cinema: films in cinemas and not at home yet; soon: films to come.
+         * @enum {string}
+         */
+        DiscoverRowKey: "episodes" | "added" | "home" | "anime" | "series" | "trending" | "cinema" | "soon";
+        DiscoverScreen: {
+            /** @description In display order; empty rows are left out. */
+            rows: {
+                items: components["schemas"]["DiscoverCard"][];
+                key: components["schemas"]["DiscoverRowKey"];
+            }[];
+            /** @description What can be explored: the kinds an enabled request target takes (series brings anime). Empty for a kids profile or without TMDB or a target: only episodes and added show. */
+            types: components["schemas"]["DiscoverType"][];
+        };
+        /** @enum {string} */
+        DiscoverType: "movie" | "series" | "anime";
         Download: {
             audio: {
                 default: boolean;
@@ -4369,39 +4477,6 @@ export interface components {
             size: number;
             streams: components["schemas"]["Stream"][];
         };
-        NewEntry: {
-            /** @description Release date (YYYY-MM-DD) for the cinema and upcoming tabs. */
-            date: string | null;
-            kind: components["schemas"]["TitleKind"];
-            /**
-             * @description In the library, but not in the viewer's first language: "Auf Deutsch wünschen".
-             * @example de
-             */
-            missingLang: string | null;
-            name: string;
-            /** @description Episodes tab: how many are new. */
-            newEpisodes: number;
-            poster: components["schemas"]["Image"] & unknown;
-            /** @description TMDB's poster for one the library lacks. */
-            posterUrl: string | null;
-            /** @description The request subject; null for library-only entries. */
-            subject: string | null;
-            /**
-             * @description In the library already: play it, never request it.
-             * @example ti_vqcpgmb1ewsq2bbd
-             */
-            titleId: string | null;
-            year: number | null;
-        };
-        /** @description Kids profiles and servers without TMDB get no entries for trending, cinema or upcoming. */
-        NewScreen: {
-            items: components["schemas"]["NewEntry"][];
-            tab: components["schemas"]["NewTab"];
-            /** @description The kinds an enabled request target takes; trending, cinema and upcoming list only these (empty without them). */
-            wish: ("movie" | "series")[];
-        };
-        /** @enum {string} */
-        NewTab: "episodes" | "added" | "trending" | "cinema" | "upcoming";
         NextUp: {
             /**
              * Format: date-time
@@ -4561,7 +4636,7 @@ export interface components {
              * @enum {string|null}
              */
             department: "acting" | "directing" | "writing" | "other" | null;
-            /** @example pe_vqcpgmb1ewsq2bbd */
+            /** @description pe_… or tmdb-<number>, as asked for. */
             id: string;
             /** @description Titles the caller may see, newest first: play them all in this order. */
             inLibrary: components["schemas"]["PersonCredit"][];
@@ -5261,6 +5336,11 @@ export interface components {
             targets: components["schemas"]["TargetFit"][];
             /** @description In the library already (any language; Catodi Music: the album). */
             titleId: string | null;
+            /** @description Not out at home yet (a series: not started): a request waits until `expected`, in the caller's country (null: no date known). null: out. */
+            waiting: {
+                /** Format: date */
+                expected: string | null;
+            } | null;
             year: number | null;
         };
         RequestInput: {
@@ -5389,6 +5469,12 @@ export interface components {
             state: "never" | "queued" | "running" | "done" | "failed";
             unreadable: number;
         };
+        /** @description IMDb's average where Catodi has it, else TMDB's with enough votes. Clients name the source for tmdb. */
+        Score: {
+            /** @enum {string} */
+            source: "imdb" | "tmdb";
+            value: number;
+        } | null;
         SearchHit: components["schemas"]["Card"] & {
             /** @description Why it matched, when the card's own name does not say so. */
             why: {
@@ -5724,6 +5810,81 @@ export interface components {
             sidecar?: string;
             title: string | null;
             width: number | null;
+        };
+        SubjectScreen: {
+            anime: boolean;
+            backdropUrl: string | null;
+            /** @description `id` opens `getPerson`: pe_… for someone in the library, else tmdb-<number>. */
+            cast: {
+                character: string | null;
+                id: string;
+                name: string;
+                photoUrl: string | null;
+            }[];
+            /** @description In the viewer's country. */
+            certification: string | null;
+            crew: {
+                id: string;
+                job: components["schemas"]["CrewJob"];
+                name: string;
+                photoUrl: string | null;
+            }[];
+            dates: {
+                /** Format: date */
+                cinema: string | null;
+                /** Format: date */
+                firstAired: string | null;
+                /**
+                 * Format: date
+                 * @description Films: digital or disc, whichever is first, in the viewer's country.
+                 */
+                home: string | null;
+                /** @description Set when `home` is another country's date. */
+                homeCountry: string | null;
+                /** Format: date */
+                lastAired: string | null;
+                /** @description Series: the next episode. */
+                next: {
+                    /** Format: date */
+                    date: string;
+                    episode: number;
+                    season: number;
+                } | null;
+            };
+            episodes: number | null;
+            genres: components["schemas"]["DiscoverNamed"][];
+            imdb: components["schemas"]["Rating"] & unknown;
+            kind: components["schemas"]["TitleKind"];
+            name: string;
+            /** @example de */
+            originalLang: string | null;
+            /** @description null: the same as name. */
+            originalName: string | null;
+            overview: string | null;
+            posterUrl: string | null;
+            /** @description An enabled request target takes this kind. */
+            requestable: boolean;
+            /** @description A film's length, or a series' usual episode. */
+            runtimeMin: number | null;
+            seasons: number | null;
+            similar: components["schemas"]["DiscoverCard"][];
+            /** @enum {string|null} */
+            status: "released" | "upcoming" | "running" | "ended" | null;
+            subject: string;
+            tagline: string | null;
+            tags: components["schemas"]["DiscoverNamed"][];
+            /**
+             * @description In the viewer's library: clients open the title page instead.
+             * @example ti_vqcpgmb1ewsq2bbd
+             */
+            titleId: string | null;
+            tmdb: components["schemas"]["Rating"] & unknown;
+            /**
+             * Format: uri
+             * @description A YouTube page, opened outside the app.
+             */
+            trailerUrl: string | null;
+            year: number | null;
         };
         SubtitleChoice: {
             /** @default false */
@@ -7179,6 +7340,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceCodeState"];
+                };
+            };
+        };
+    };
+    listDiscover: {
+        parameters: {
+            query: {
+                cursor?: string;
+                /** @description TMDB genre IDs of `genres`, comma separated: all of them. */
+                genre?: string;
+                /** @description Leaves out what the viewer's library has. */
+                hideOwned?: "1";
+                /** @description Original language. */
+                original?: string;
+                /** @description home: out to watch at home in the viewer's country; cinema: films, not at home yet; soon: not out yet. */
+                out?: "home" | "cinema" | "soon";
+                /** @description IMDb at least this. A title without an IMDb score is left out. */
+                score?: number;
+                sort?: "popular" | "newest" | "score";
+                /** @description TMDB keyword IDs (`searchDiscoverTags`), comma separated: all of them. */
+                tag?: string;
+                type: components["schemas"]["DiscoverType"];
+                /** @description Released (a series: first aired; season: on air) this month, season or year, or in a decade. */
+                when?: "1990" | "2000" | "2010" | "2020" | "month" | "season" | "year" | "older";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. A strict filter may answer few items and still a nextCursor. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverList"];
+                };
+            };
+        };
+    };
+    searchDiscoverTags: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Best match first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["DiscoverNamed"][];
+                    };
                 };
             };
         };
@@ -9310,6 +9533,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description pe_… or, for someone without a title in the library, tmdb-<TMDB's person number>. */
                 pe: string;
             };
             cookie?: never;
@@ -10454,6 +10678,33 @@ export interface operations {
             };
         };
     };
+    getDiscoverScreen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The screen. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverScreen"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched the ETag). */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getHomeScreen: {
         parameters: {
             query?: {
@@ -10483,28 +10734,6 @@ export interface operations {
             };
         };
     };
-    getNewScreen: {
-        parameters: {
-            query: {
-                tab: components["schemas"]["NewTab"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description One tab. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NewScreen"];
-                };
-            };
-        };
-    };
     getPlayerScreen: {
         parameters: {
             query?: {
@@ -10530,6 +10759,35 @@ export interface operations {
                 };
             };
             /** @description Not modified (If-None-Match). */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSubjectScreen: {
+        parameters: {
+            query: {
+                subject: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The screen. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectScreen"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched the ETag). */
             304: {
                 headers: {
                     [name: string]: unknown;

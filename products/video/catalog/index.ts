@@ -19,6 +19,7 @@ import * as schema from "./schema.ts";
 import { createTmdb, TMDB_API, TMDB_IMAGES, type Tmdb, tmdbErrors } from "./tmdb.ts";
 
 export { catalogErrors, createCatalog, DAILY, REFRESH, tmdbValue } from "./catalog.ts";
+export { dayCache } from "./daycache.ts";
 export * from "./schema.ts";
 export { createTmdb, TMDB_API, TMDB_IMAGES, type Tmdb, tmdbErrors } from "./tmdb.ts";
 
@@ -147,8 +148,11 @@ export type Catalog = {
   /** A movie's copies (its main item's), best first; empty for a series. */
   movieCopies(viewer: Viewer, titleId: string): Promise<Copy[]>;
   coverage(viewer: Viewer, titleId: string): Promise<LanguageCoverage[]>;
-  /** A person with their titles in the library and TMDB's others (spec.md "People"); 404 when the viewer sees none. */
+  /** A person with their titles in the library and TMDB's others (spec.md "People"). A `pe_…` the viewer sees no title
+   *  of is 404; `tmdb-<n>` answers anyone TMDB knows, except to a kids profile. */
   person(viewer: Viewer, personId: string): Promise<Person>;
+  /** TMDB person numbers → `pe_…`, for the people credited in a title the viewer sees. */
+  peopleOf(viewer: Viewer, tmdb: number[]): Promise<Map<number, string>>;
   /** People credited in visible titles, by name. */
   people(viewer: Viewer, q: string, limit: number): Promise<PersonSummary[]>;
   /** "Mehr wie das" for a visible title, each card with its reason (spec.md "Related"). */
@@ -231,7 +235,11 @@ const started = () => {
 
 const PeopleInput = z.object({
   action: z.enum(["get", "search"]).describe("search: people by name; get: one person."),
-  person: z.string().regex(idPattern("pe")).optional().describe("get: the person (`pe_…`)."),
+  person: z
+    .string()
+    .regex(new RegExp(`${idPattern("pe").source}|^tmdb-\\d{1,9}$`))
+    .optional()
+    .describe("get: the person (`pe_…`, or `tmdb-<TMDB's person number>` for someone the library has no title of)."),
   q: z.string().trim().min(1).max(200).optional().describe("search: part of the name."),
   limit: z.int().min(1).max(20).default(10),
 });

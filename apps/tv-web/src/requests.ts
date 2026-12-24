@@ -1,6 +1,6 @@
 // The TV shows request status only: on a title's page, the person's own latest request for it, with
 // its phase while it is on its way. Requesting happens in the app. ES2019 only (no `?.`, no `??`) for Chromium 79.
-import type { Key } from "@catodi/i18n";
+import { type Key, longDay } from "@catodi/i18n";
 import type { S } from "./api.ts";
 
 type T = (key: Key, vars?: Record<string, string | number>) => string;
@@ -39,7 +39,7 @@ export function requestLine(t: T, items: S["Request"][], subject: string | null)
   if (r.status === "processing" && p) {
     if (p.kind === "downloading") status = t("phaseDownloading", { pct: Math.floor(p.pct || 0) });
     else if (p.kind === "waiting")
-      status = p.releaseAt ? t("phaseWaitingUntil", { date: p.releaseAt.slice(0, 10) }) : t("phaseWaiting");
+      status = p.releaseAt ? t("phaseWaitingUntil", { date: longDay(p.releaseAt, t("tvLocale")) }) : t("phaseWaiting");
     else status = t(PHASE[p.kind] || "phaseQueued");
   } else if (r.status === "declined" && r.reason) status = `${status}: ${r.reason}`;
   const lang = r.scope.language ? ` (${r.scope.language.toUpperCase()})` : "";

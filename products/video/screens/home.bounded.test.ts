@@ -14,7 +14,7 @@ import { createState } from "../state/state.ts";
 import { lastWatchedTitles, releaseDates } from "./lookups.ts";
 import { createHomeRows } from "./rows.ts";
 import { homeRows } from "./schema.ts";
-import { createScreens, type ScreenDeps, seriesWithNewEpisodes } from "./screens.ts";
+import { createScreens, type ScreenDeps } from "./screens.ts";
 
 const MOVIES = Number(process.env.HOME_MOVIES ?? 2000);
 const SHOWS = Number(process.env.HOME_SHOWS ?? 400);
@@ -128,7 +128,6 @@ beforeAll(async () => {
       watched: (p) => watchedTitles(db, p),
       arrived: async () => [],
       nextUp: (vv, p, limit) => state.nextUp(vv, p, limit),
-      newEpisodes: (p) => seriesWithNewEpisodes(db, p),
       episodes,
       lastWatched: (p, limit) => lastWatchedTitles(db, p, limit),
       released: (today) => releaseDates(db, today),

@@ -241,9 +241,6 @@ export function episodeMarks(e: Item, t: Tr, watched = false): { label: string; 
   ];
 }
 
-type CastMember = Schemas["CastMember"];
-type CrewMember = Schemas["CrewMember"];
-
 /** The crew's role words on a cast card (DeskFilm "Regie", DeskSeries "Idee"). */
 const CREW_KEY = { director: "crewDirector", writer: "crewWriter", creator: "crewCreator" } as const;
 
@@ -252,11 +249,11 @@ const CREW_KEY = { director: "crewDirector", writer: "crewWriter", creator: "cre
  * line is the job ("Regie", "Drehbuch", "Idee"). A person with several jobs, or who also acts, is one card with the
  * lines joined ("Giulia · Regie").
  */
-export function castAndCrew(
-  cast: readonly CastMember[],
-  crew: readonly CrewMember[],
+export function castAndCrew<P>(
+  cast: readonly { id: string; name: string; character: string | null; photo: P }[],
+  crew: readonly { id: string; name: string; job: Schemas["CrewJob"]; photo: P }[],
   t: Tr,
-): { id: string; name: string; role: string | null; photo: CastMember["photo"] }[] {
+): { id: string; name: string; role: string | null; photo: P }[] {
   const out = cast.map((c) => ({ id: c.id, name: c.name, role: c.character, photo: c.photo }));
   for (const c of crew) {
     const job = t(CREW_KEY[c.job]);

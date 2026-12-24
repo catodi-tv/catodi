@@ -473,6 +473,86 @@ test("the sync job stores phases, tells on a real change and fails a ref the tar
   );
 });
 
+test("a film not out at home waits until the catalogue's day, never the target's cinema date", async () => {
+  await target("Radarr DE", "movie", "de");
+  const describe = catalog.describe;
+  const day = (days: number) => new Date(clock + days * 86_400_000).toISOString().slice(0, 10);
+  const at = (d: string) => `${d}T00:00:00.000Z`;
+  const says = (waiting: { expected: string | null } | null) => {
+    catalog.describe = async (...a) => {
+      const d = await describe(...a);
+      return d && { ...d, waiting };
+    };
+  };
+  const targetSays = (phase: Phase) => {
+    statusAnswer = () => ({ phase, complete: false });
+  };
+  try {
+    says({ expected: day(60) });
+    expect((await r.find(manager, MOVIE)).waiting).toEqual({ expected: day(60) });
+    // Said at once, before the target is asked.
+    const a = await r.create(manager, { subject: MOVIE });
+    const phase = async () => {
+      await r.sync();
+      return (await r.get(a.id, manager)).phase;
+    };
+    expect(a.phase).toEqual({ kind: "waiting", releaseAt: at(day(60)) });
+    targetSays({ kind: "waiting", releaseAt: at(day(-10)) }); // in cinemas since
+    expect(await phase()).toEqual({ kind: "waiting", releaseAt: at(day(60)) });
+    targetSays({ kind: "not-found" }); // a target that may grab before the release looks in vain
+    expect(await phase()).toEqual({ kind: "waiting", releaseAt: at(day(60)) });
+    // The catalogue is down: the last wait stands.
+    catalog.describe = async () => {
+      throw new Error("down");
+    };
+    expect(await phase()).toEqual({ kind: "waiting", releaseAt: at(day(60)) });
+    // No home date known: no date promised, whatever cinema date the target names.
+    says({ expected: null });
+    targetSays({ kind: "waiting", releaseAt: at(day(20)) });
+    expect(await phase()).toEqual({ kind: "waiting", releaseAt: null });
+    // Out for the catalogue: the target's own day counts while it is ahead.
+    says(null);
+    expect(await phase()).toEqual({ kind: "waiting", releaseAt: at(day(20)) });
+    targetSays({ kind: "waiting", releaseAt: at(day(-10)) });
+    expect(await phase()).toEqual({ kind: "waiting", releaseAt: null });
+    targetSays({ kind: "not-found" });
+    expect(await phase()).toEqual({ kind: "not-found" });
+  } finally {
+    catalog.describe = describe;
+  }
+});
+
+test("a series that has not started can be requested whole; its next episode is the date", async () => {
+  const tg = await target("Sonarr DE", "series", "de");
+  const describe = catalog.describe;
+  catalog.describe = async () => ({
+    name: "Harbour Nights",
+    year: null,
+    overview: null,
+    posterUrl: null,
+    seasons: [{ number: 1, episodes: 8, aired: 0 }],
+    alt: [],
+    waiting: { expected: "2099-03-03" },
+  });
+  try {
+    expect((await r.find(manager, SERIES)).targets.find((t) => t.id === tg)).toMatchObject({
+      state: "requestable",
+      seasons: [1],
+    });
+    const a = await r.create(manager, { subject: SERIES });
+    expect([a.status, a.scope.seasons, a.phase]).toEqual([
+      "processing",
+      null,
+      { kind: "waiting", releaseAt: "2099-03-03T00:00:00.000Z" },
+    ]);
+    statusAnswer = () => ({ phase: { kind: "waiting", releaseAt: "2099-03-05T20:00:00.000Z" }, complete: false });
+    await r.sync();
+    expect((await r.get(a.id, manager)).phase).toEqual({ kind: "waiting", releaseAt: "2099-03-05T20:00:00.000Z" });
+  } finally {
+    catalog.describe = describe;
+  }
+});
+
 test("cancel and decline of an unsent request never reach the target; someone else's request is 404; kids are refused", async () => {
   await target("Radarr DE", "movie", "de");
   const a = await r.create(viewer(), { subject: MOVIE });

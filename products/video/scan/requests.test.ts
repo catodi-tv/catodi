@@ -85,3 +85,17 @@ test("request search: the query's own name first, then the best known, not this 
     "Amelie",
   );
 });
+
+test("describe: a film not out at home waits for its country's date; a series that has not started for its first day", async () => {
+  expect((await hook.describe("tmdb:movie:950001", "de"))?.waiting).toEqual({ expected: "2027-03-03" });
+  expect((await hook.describe("tmdb:movie:950001", "it"))?.waiting).toEqual({ expected: "2027-01-15" });
+  expect((await hook.describe("tmdb:movie:238", "de"))?.waiting).toBeNull();
+  expect((await hook.describe("tmdb:tv:1668", "de"))?.waiting).toBeNull();
+  const early = createRequestCatalog({
+    db: k.db,
+    files: k.files,
+    catalog: k.catalog,
+    now: () => Date.parse("2026-09-01"),
+  });
+  expect((await early.describe("tmdb:tv:950002", "de"))?.waiting).toEqual({ expected: "2026-10-04" });
+});

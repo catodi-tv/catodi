@@ -150,11 +150,11 @@ const gridMin = (phone: boolean) => (isTV ? 240 : phone ? 100 : 160);
  * CardGrid cut into rows for a virtualised page (native Browse: a FlatList of rows mounts only the rows near the
  * screen). `width` is the grid's own width; the cards size as in CardGrid.
  */
-export function useGridRows(cards: Card[], width: number) {
+export function useGridRows<T>(cards: readonly T[], width: number) {
   const phone = useWindowDimensions().width < 768;
   const gap = gridGaps(phone);
   const { cols, card } = gridCard(width, gridMin(phone), gap.column);
-  return { rows: chunk(cards, cols), card, gap };
+  return { rows: chunk(cards, cols), cols, card, gap };
 }
 
 /** One row of `useGridRows`. */

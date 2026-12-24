@@ -1,7 +1,7 @@
 // Requests in the app (core/requests spec §9): who may request, which target fits a language, the status and phase
 // line and "Recently available". Pure, so bun test covers it; the queries and parts are in requests-ui.tsx.
 import type { Schemas } from "@catodi/client";
-import type { Key } from "@catodi/i18n";
+import { appLanguage, type Key, longDay } from "@catodi/i18n";
 import type { Me } from "./api.ts";
 
 export type Request = Schemas["Request"];
@@ -28,6 +28,10 @@ export const showRequests = (me: Me | null, targets: readonly Target[] | undefin
 export const subjectOf = (kind: Kind, tmdb: number | null) =>
   tmdb == null ? null : `tmdb:${kind === "movie" ? "movie" : "tv"}:${tmdb}`;
 
+/** A subject in an address (`tmdb:movie:603` ↔ `tmdb-movie-603`): no colon to escape. Video schemes hold no dash. */
+export const subjectPath = (subject: string) => subject.replaceAll(":", "-");
+export const subjectFrom = (path: string) => path.replaceAll("-", ":");
+
 /** The enabled target that would take a request of this kind in `lang`: its language's, else the any-language one. */
 export function targetFor(targets: readonly Target[], kind: Kind, lang: string): Target | null {
   const mine = targets.filter((x) => x.enabled && x.kind === kind);
@@ -52,31 +56,6 @@ export function againProblems(
   const tg = lang ? targetFor(targets, kind, lang) : (mine.find((x) => x.language === null) ?? mine[0] ?? null);
   if (!tg || (episodes && !tg.scopes.includes("episodes"))) return [];
   return tg.quality4k ? ["broken", "better-quality"] : ["broken"];
-}
-
-/**
- * Whether a list of titles the library lacks, of these kinds, shows (owner): only when an enabled request target takes
- * one of them, for everyone. `wish` is the server's (`NewScreen.wish`); still unknown (loading), nothing shows, so a
- * list never flashes up and vanishes.
- */
-export const wishShown = (wish: readonly string[] | undefined, kinds: readonly Kind[]) =>
-  !!wish && kinds.some((k) => wish.includes(k));
-
-type NewTab = Schemas["NewTab"];
-type NewTabKey = "newTabEpisodes" | "newTabAdded" | "newTabTrending" | "newTabCinema" | "newTabUpcoming";
-/** "Neu und bald"'s tabs; those with `wish` list titles to wish for and show only per `wishShown`. */
-export const NEW_TABS: { tab: NewTab; label: NewTabKey; wish?: Kind[] }[] = [
-  { tab: "episodes", label: "newTabEpisodes" },
-  { tab: "added", label: "newTabAdded" },
-  { tab: "trending", label: "newTabTrending", wish: ["movie", "series"] },
-  { tab: "cinema", label: "newTabCinema", wish: ["movie"] },
-  { tab: "upcoming", label: "newTabUpcoming", wish: ["movie"] },
-];
-
-/** The tabs that show for this `wish`, and the one to open: `want` while it shows, else the first (episodes). */
-export function newTabs(wish: readonly string[] | undefined, want: NewTab) {
-  const tabs = NEW_TABS.filter((x) => !x.wish || wishShown(wish, x.wish));
-  return { tabs, tab: tabs.some((x) => x.tab === want) ? want : (tabs[0]?.tab ?? "episodes") };
 }
 
 type Ep = { season: number; episode: number };
@@ -110,6 +89,29 @@ export const requestLangs = (targets: readonly Target[], kind: Kind, have: reado
     .map((x) => x.language)
     .filter((l) => (l === null ? kind === "series" || have.length === 0 : !have.includes(l)));
 
+/**
+ * A title's own requests on its details page: `shown`, the newest per language still under way, or, when there is
+ * none, the last one if it failed or was declined; `langs`, what can still be asked for. A request for everything (a
+ * film, every season) covers its language, one for some seasons does not.
+ */
+export function subjectRequests(targets: readonly Target[], kind: Kind, subject: string, mine: readonly Request[]) {
+  const own = mine.filter((r) => r.subject === subject);
+  const open = own.filter((r) => ["pending", "approved", "processing"].includes(r.status));
+  const last = own[0];
+  const shown = open.length ? open : last && ["failed", "declined"].includes(last.status) ? [last] : [];
+  // A failed one still stands on the server: it is sent again, not asked for a second time.
+  const whole = [...open, ...shown.filter((r) => r.status === "failed")].filter(
+    (r) => !r.scope.seasons && !r.scope.episodes,
+  );
+  const have = whole.flatMap((r) => (r.scope.language ? [r.scope.language] : []));
+  const langs = [...new Set(requestLangs(targets, kind, have))].filter((l) => l !== null || !whole.length);
+  return { shown, langs };
+}
+
+/** The requester while it waits for approval, managers at any time under way (core/requests "Cancel"). */
+export const mayCancel = (r: Pick<Request, "status">, me: Me | null) =>
+  r.status === "pending" || (canManage(me) && ["approved", "processing", "failed"].includes(r.status));
+
 /** The target that takes a request in `lang` (null: the any-language one). */
 export const targetOfLang = (targets: readonly Target[], kind: Kind, lang: string | null) =>
   lang
@@ -117,16 +119,22 @@ export const targetOfLang = (targets: readonly Target[], kind: Kind, lang: strin
     : (targets.find((x) => x.enabled && x.kind === kind && x.language === null) ?? null);
 
 /**
- * Whether a request button sends at once: a film in its one offered language, where no 4K question comes. Anything
+ * Whether a request button sends at once: a film, or a series of one season (`seasons`) where the target takes no
+ * single episodes, in its one offered language, where no 4K question comes. Anything
  * with a choice (a language, a series' seasons or episodes, HD or 4K) opens the request sheet first, and so does every
- * button with `sheet` (New and soon, the person page: what the title is shows first; owner decision 4).
+ * button with `sheet` (the person page: a tap in a list never starts a download; owner decision 4).
  */
 export const requestAtOnce = (
   targets: readonly Target[],
   kind: Kind,
   offer: readonly (string | null)[],
   sheet = false,
-) => !sheet && kind === "movie" && offer.length === 1 && !targetOfLang(targets, kind, offer[0] ?? null)?.quality4k;
+  seasons?: number | null,
+) => {
+  const target = targetOfLang(targets, kind, offer[0] ?? null);
+  const whole = kind === "movie" || (seasons === 1 && !target?.scopes.includes("episodes"));
+  return !sheet && whole && offer.length === 1 && !target?.quality4k;
+};
 
 /** The sheet's first language: the first of find's targets (the profile's language first) that is offered. */
 export const sheetLang = (offer: readonly (string | null)[], fits: readonly { language: string | null }[]) =>
@@ -177,12 +185,16 @@ export function statusText(r: Pick<Request, "status" | "detail" | "reason"> & { 
   if (r.status === "processing" && p) {
     if (p.kind === "downloading") return t("phaseDownloading", { pct: Math.floor(p.pct ?? 0) });
     if (p.kind === "waiting")
-      return p.releaseAt ? t("phaseWaitingUntil", { date: p.releaseAt.slice(0, 10) }) : t("phaseWaiting");
+      return p.releaseAt
+        ? t("phaseWaitingUntil", { date: longDay(p.releaseAt, appLanguage.get()) })
+        : t("phaseWaiting");
     return t(PHASE[p.kind] ?? "phaseQueued");
   }
   const status = t(STATUS[r.status]);
   if (r.status === "declined" && r.reason) return `${status}: ${r.reason}`;
-  if (r.status === "failed" && r.detail?.message) return `${status}: ${r.detail.message}`;
+  // `gone`: the service lost the request; the same to a person as any error of it.
+  if (r.status === "failed" && r.detail)
+    return `${status}: ${t(r.detail.code.replace("target-gone", "target-internal") as Key)}`;
   return status;
 }
 

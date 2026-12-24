@@ -4,11 +4,13 @@
 //   auth   Authorization: Bearer <FAKE_TMDB_TOKEN>; anything else answers 401 (TMDB status_code 7)
 //   GET    /3/movie/{id}, /3/tv/{id}       append_to_response: translations, alternative_titles, images, credits,
 //                                           aggregate_credits (tv),
-//                                           external_ids, release_dates | content_ratings, episode_groups
+//                                           external_ids, release_dates | content_ratings, episode_groups,
+//                                           keywords, videos, recommendations (details.ts)
 //   GET    /3/tv/{id}/season/{n}?language= episodes, names in that language when the fake has them
 //   GET    /3/tv/episode_group/{id}
 //   GET    /3/search/movie|tv?query=&year=|first_air_date_year=&language=
-//   GET    /3/trending/{movie|tv}/week, /3/movie/now_playing, /3/movie/upcoming   every title, by popularity
+//   GET    /3/trending/{movie|tv}/week   every title, by popularity
+//   GET    /3/discover/{movie|tv}, /3/search/keyword   lists.ts
 //   GET    /3/find/{id}?external_source=imdb_id|tvdb_id
 //   GET    /3/collection/{id}               the films of a series (the catalogue's plus `also`)
 //   GET    /3/person/{id}                   append_to_response: combined_credits, translations (built from the titles'
@@ -18,6 +20,12 @@
 //                                           pictures for the design run: bright, busy, saturated and dark)
 //   POST   /anilist                           Media(id, search, type: ANIME) with relations
 // `failNext(status, retryAfter)` makes the next TMDB call fail once (429 tests).
+
+import { DETAILED_MOVIES, DETAILED_SHOWS, detailFields, type FakeSubject } from "./details.ts";
+import { discoverList, hitOf, keywordList, releasesOf } from "./lists.ts";
+
+export { DETAILED_MOVIES, DETAILED_SHOWS } from "./details.ts";
+export { inventedTitles, ratingsFile } from "./lists.ts";
 
 export const FAKE_TMDB_TOKEN = "fake-tmdb-token-0001";
 
@@ -46,6 +54,7 @@ export type FakeMovie = {
   writers?: { id: number; name: string }[];
   /** `also`: parts of the series that are not in this catalogue (the library lacks them). */
   collection?: { id: number; name: string; also?: { id: number; title: string; date: string }[] };
+  details?: FakeSubject;
 };
 
 export type FakeShow = {
@@ -63,7 +72,7 @@ export type FakeShow = {
   ratings: Record<string, string>;
   posters: Img[];
   backdrops: Img[];
-  cast: { id: number; name: string; character: string }[];
+  cast: { id: number; name: string; character: string; photo?: string }[];
   creators?: { id: number; name: string }[];
   /** Episodes per season, season 0 first when there are specials. */
   seasons: Record<number, number>;
@@ -73,6 +82,7 @@ export type FakeShow = {
   episodeNames?: Record<Lang, Record<string, string>>;
   /** Adds an "Absolute" (type 2) episode group over the regular seasons. */
   absoluteGroup?: boolean;
+  details?: FakeSubject;
 };
 
 /** A credit outside this fake's titles: what a person page lists as "not in the library". */
@@ -114,11 +124,26 @@ const GENRES: Record<"movie" | "tv", Record<number, Record<Lang, string>>> = {
     80: { en: "Crime", de: "Krimi", it: "Crime" },
     35: { en: "Comedy", de: "Komödie", it: "Commedia" },
     878: { en: "Science Fiction", de: "Science Fiction", it: "Fantascienza" },
+    12: { en: "Adventure", de: "Abenteuer", it: "Avventura" },
+    14: { en: "Fantasy", de: "Fantasy", it: "Fantasy" },
+    16: { en: "Animation", de: "Animation", it: "Animazione" },
+    27: { en: "Horror", de: "Horror", it: "Horror" },
+    28: { en: "Action", de: "Action", it: "Azione" },
+    36: { en: "History", de: "Historie", it: "Storia" },
+    53: { en: "Thriller", de: "Thriller", it: "Thriller" },
+    9648: { en: "Mystery", de: "Mystery", it: "Mistero" },
+    10749: { en: "Romance", de: "Liebesfilm", it: "Romance" },
+    10751: { en: "Family", de: "Familie", it: "Famiglia" },
   },
   tv: {
     16: { en: "Animation", de: "Animation", it: "Animazione" },
     35: { en: "Comedy", de: "Komödie", it: "Commedia" },
     10759: { en: "Action & Adventure", de: "Action & Adventure", it: "Action & Adventure" },
+    18: { en: "Drama", de: "Drama", it: "Dramma" },
+    37: { en: "Western", de: "Western", it: "Western" },
+    80: { en: "Crime", de: "Krimi", it: "Crime" },
+    9648: { en: "Mystery", de: "Mystery", it: "Mistero" },
+    10765: { en: "Sci-Fi & Fantasy", de: "Sci-Fi & Fantasy", it: "Sci-Fi & Fantasy" },
   },
 };
 
@@ -520,14 +545,19 @@ export function createFakeTmdb(
       }),
       ...(append.has("release_dates") && {
         release_dates: {
-          results: Object.entries(m.ratings).map(([country, certification]) => ({
+          results: Object.entries(releasesOf(m)).map(([country, list]) => ({
             iso_3166_1: country,
-            release_dates: [
-              { certification, type: 3, release_date: `${m.date}T00:00:00.000Z`, iso_639_1: "", note: "" },
-            ],
+            release_dates: list.map(({ type, date }) => ({
+              certification: m.ratings[country] ?? "",
+              type,
+              release_date: `${date}T00:00:00.000Z`,
+              iso_639_1: "",
+              note: "",
+            })),
           })),
         },
       }),
+      ...detailFields(m, q, [...movies, ...DETAILED_MOVIES]),
     };
   }
 
@@ -578,7 +608,7 @@ export function createFakeTmdb(
             name: c.name,
             character: c.character,
             order,
-            profile_path: null,
+            profile_path: c.photo ?? null,
           })),
           crew: [],
         },
@@ -589,7 +619,7 @@ export function createFakeTmdb(
             id: c.id,
             name: c.name,
             order,
-            profile_path: null,
+            profile_path: c.photo ?? null,
             roles: [{ character: c.character, episode_count: 1 }],
           })),
         },
@@ -620,13 +650,13 @@ export function createFakeTmdb(
             : [],
         },
       }),
+      ...detailFields(s, q, [...shows, ...DETAILED_SHOWS]),
     };
   }
 
   function search(kind: "movie" | "tv", q: URLSearchParams) {
     const query = norm(q.get("query") ?? "");
     const year = Number(q.get(kind === "movie" ? "year" : "first_air_date_year")) || null;
-    const lang = q.get("language");
     const list = kind === "movie" ? movies : shows;
     const results = list
       .filter((x) => {
@@ -644,30 +674,7 @@ export function createFakeTmdb(
         };
         return names.some(has) && (!year || x.date.startsWith(String(year)));
       })
-      .map((x) => {
-        const t = text(x.text, lang);
-        return kind === "movie"
-          ? {
-              id: x.id,
-              title: t?.name ?? x.original,
-              original_title: x.original,
-              original_language: x.originalLanguage,
-              release_date: x.date,
-              overview: t?.overview ?? "",
-              poster_path: x.posters[0]?.path ?? null,
-              popularity: x.popularity,
-            }
-          : {
-              id: x.id,
-              name: t?.name ?? x.original,
-              original_name: x.original,
-              original_language: x.originalLanguage,
-              first_air_date: x.date,
-              overview: t?.overview ?? "",
-              poster_path: x.posters[0]?.path ?? null,
-              popularity: x.popularity,
-            };
-      });
+      .map((x) => hitOf(x, q));
     // TMDB answers 20 results a page; the matcher reads the first page only.
     return {
       page: 1,
@@ -688,7 +695,7 @@ export function createFakeTmdb(
       "title" in x
         ? { media_type: "movie", id: x.id, title: x.title, original_title: x.original, release_date: x.date }
         : { media_type: "tv", id: x.id, name: x.name, original_name: x.original, first_air_date: x.date };
-    for (const x of [...movies, ...shows]) {
+    for (const x of [...movies, ...shows, ...DETAILED_MOVIES, ...DETAILED_SHOWS]) {
       const more = {
         poster_path: x.posters[0]?.path ?? null,
         popularity: x.popularity,
@@ -813,12 +820,15 @@ export function createFakeTmdb(
         })),
       });
     }
-    // The lists of "Neu und bald": every title, by popularity (the fake knows no charts).
-    m = p.match(/^\/3\/(?:trending\/(movie|tv)\/week|(movie)\/(?:now_playing|upcoming))$/);
+    // Every title, by popularity (the fake knows no charts).
+    m = p.match(/^\/3\/trending\/(movie|tv)\/week$/);
     if (m) {
       const language = q.get("language");
-      return json(search((m[1] ?? m[2]) as "movie" | "tv", new URLSearchParams(language ? { language } : {})));
+      return json(search(m[1] as "movie" | "tv", new URLSearchParams(language ? { language } : {})));
     }
+    m = p.match(/^\/3\/discover\/(movie|tv)$/);
+    if (m) return json(discoverList(m[1] === "movie" ? movies : shows, q));
+    if (p === "/3/search/keyword") return json(keywordList([...movies, ...shows], q.get("query") ?? ""));
     m = p.match(/^\/3\/search\/(movie|tv)$/);
     if (m) return json(search(m[1] as "movie" | "tv", q));
     m = p.match(/^\/3\/find\/([^/]+)$/);
@@ -852,7 +862,7 @@ export function createFakeTmdb(
     }
     m = p.match(/^\/3\/movie\/(\d+)$/);
     if (m) {
-      const x = movies.find((y) => y.id === Number(m?.[1]));
+      const x = [...movies, ...DETAILED_MOVIES].find((y) => y.id === Number(m?.[1]));
       return x ? json(movie(x, q)) : notFound();
     }
     m = p.match(/^\/3\/person\/(\d+)$/);
@@ -880,7 +890,7 @@ export function createFakeTmdb(
     }
     m = p.match(/^\/3\/tv\/(\d+)\/season\/(\d+)$/);
     if (m) {
-      const s = shows.find((y) => y.id === Number(m?.[1]));
+      const s = [...shows, ...DETAILED_SHOWS].find((y) => y.id === Number(m?.[1]));
       const n = Number(m[2]);
       if (!s || s.seasons[n] === undefined) return notFound();
       return json({
@@ -896,7 +906,7 @@ export function createFakeTmdb(
     }
     m = p.match(/^\/3\/tv\/(\d+)$/);
     if (m) {
-      const x = shows.find((y) => y.id === Number(m?.[1]));
+      const x = [...shows, ...DETAILED_SHOWS].find((y) => y.id === Number(m?.[1]));
       return x ? json(show(x, q)) : notFound();
     }
     return notFound();

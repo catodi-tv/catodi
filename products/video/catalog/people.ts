@@ -1,12 +1,13 @@
 // People and "Mehr wie das" (spec.md "People", "Related"): a person over the library's credits plus TMDB's details
 // and combined credits (cached on the person row), people search, and titles like one from the library.
 import { normaliseName } from "@catodi/ids";
-import type { Logger, Problem } from "@catodi/kernel";
+import { type Logger, Problem } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
 import { and, asc, eq, inArray, like, sql } from "drizzle-orm";
+import { dayCache } from "./daycache.ts";
 import type { Card, Image, Person, Viewer } from "./index.ts";
 import { collectionEntry, credit, externalId, genre, type PersonDetails, personV, title } from "./schema.ts";
-import type { Tmdb, TmdbPerson } from "./tmdb.ts";
+import { type Tmdb, type TmdbPerson, tmdbErrors } from "./tmdb.ts";
 
 type Job = "director" | "writer" | "creator";
 type TitleRow = typeof title.$inferSelect;
@@ -65,6 +66,8 @@ export type PeopleDeps = {
   photos: (v: Viewer, owners: string[]) => Promise<(owner: string) => Image | null>;
   /** A TMDB poster path as a signed, sized poster. */
   poster: (v: Viewer, path: string | null) => Image | null;
+  /** A TMDB photo path likewise. */
+  photo: (v: Viewer, path: string | null) => Image | null;
   /** Writes a person's TMDB photo into the image table. */
   setPhoto: (personId: string, path: string | null) => Promise<void>;
   /** A collection's name for the viewer. */
@@ -164,7 +167,36 @@ export function createPeople(deps: PeopleDeps) {
     }
   }
 
+  /** The people the library lacks: nothing of them is stored. */
+  const outsiders = dayCache<TmdbPerson | null>(200, deps.now);
+
+  /** The people of these TMDB numbers credited in a title the viewer sees: number → `pe_…`. */
+  async function seen(v: Viewer, tmdb: number[]): Promise<Map<number, string>> {
+    if (!tmdb.length) return new Map();
+    const rows = await d
+      .select({ id: personV.id, tmdb: personV.tmdb, libraries: title.libraries, ratings: title.ratings })
+      .from(personV)
+      .innerJoin(credit, eq(credit.personId, personV.id))
+      .innerJoin(title, eq(title.id, credit.titleId))
+      .where(and(inArray(personV.tmdb, tmdb), eq(title.available, true)));
+    return new Map(rows.flatMap((r) => (r.tmdb && deps.visible(v, r) ? [[r.tmdb, r.id] as const] : [])));
+  }
+
+  /** `tmdb-<n>`: the library's person when the viewer sees one, else TMDB's record alone (never on a kids profile). */
+  async function outsider(v: Viewer, id: string, n: number): Promise<Person> {
+    const own = (await seen(v, [n])).get(n);
+    if (own) return { ...(await person(v, own)), id };
+    if (v.kidsMaxAge !== null) throw deps.notFound();
+    const { tmdb } = deps;
+    if (!tmdb) throw new Problem(tmdbErrors.unavailable);
+    const p = await outsiders(String(n), () => tmdb.person(n));
+    if (!p) throw deps.notFound();
+    return page(v, { id, name: p.name, tmdb: n, photo: deps.photo(v, p.profile_path) }, personDetails(p), []);
+  }
+
   async function person(v: Viewer, id: string): Promise<Person> {
+    const n = /^tmdb-(\d+)$/.exec(id)?.[1];
+    if (n) return outsider(v, id, Number(n));
     const [row] = await d.select().from(personV).where(eq(personV.id, id));
     if (!row) throw deps.notFound();
     const ours = await d
@@ -175,6 +207,17 @@ export function createPeople(deps: PeopleDeps) {
     // Someone the viewer sees no title of does not exist for them (a kids profile, other libraries).
     if (!ours.some((c) => c.t.available && deps.visible(v, c.t))) throw deps.notFound();
     const x = await details(row);
+    const photo = await deps.photos(v, [id]);
+    return page(v, { id, name: row.name, tmdb: row.tmdb, photo: photo(id) }, x, ours);
+  }
+
+  /** The page from the details TMDB gave and the library's own credits. */
+  async function page(
+    v: Viewer,
+    who: Pick<Person, "id" | "name" | "tmdb" | "photo">,
+    x: PersonDetails | null,
+    ours: Pick<typeof credit.$inferSelect, "titleId" | "role" | "character">[],
+  ): Promise<Person> {
     const roles = new Map<string, Role>();
     const role = (ti: string) => {
       const r = roles.get(ti) ?? { character: null, jobs: [], episodes: null };
@@ -202,19 +245,15 @@ export function createPeople(deps: PeopleDeps) {
     const cards = (await deps.cardsOf(v, [...roles.keys()])).toSorted(
       (a, b) => (b.year ?? 0) - (a.year ?? 0) || a.name.localeCompare(b.name),
     );
-    const photo = await deps.photos(v, [id]);
     const bioLang = v.textLangs.find((l) => x?.bio[l]) ?? (x?.bio.en ? "en" : Object.keys(x?.bio ?? {})[0]) ?? null;
     return {
-      id,
-      name: row.name,
-      photo: photo(id),
+      ...who,
       department: x?.department ? (DEPARTMENT[x.department] ?? ("other" as const)) : null,
       birthday: x?.birthday ?? null,
       deathday: x?.deathday ?? null,
       birthplace: x?.place ?? null,
       bio: bioLang ? (x?.bio[bioLang] ?? null) : null,
       bioLanguage: bioLang,
-      tmdb: row.tmdb,
       credits: x ? x.credits.length : cards.length,
       inLibrary: cards.map((card) => {
         const r = roles.get(card.id) ?? { character: null, jobs: [], episodes: null };
@@ -427,5 +466,5 @@ export function createPeople(deps: PeopleDeps) {
     });
   }
 
-  return { person, search, related };
+  return { person, seen, search, related };
 }
