@@ -88,7 +88,7 @@ export const DETAILED_MOVIES: FakeMovie[] = [
 export const DETAILED_SHOWS: FakeShow[] = [
   {
     id: 950002,
-    name: "Paper Lamplights",
+    name: "Paper Lanterns",
     original: "紙の灯",
     originalLanguage: "ja",
     date: "2026-10-04",
@@ -96,9 +96,9 @@ export const DETAILED_SHOWS: FakeShow[] = [
     popularity: 60,
     imdb: "tt9500002",
     tvdb: 950102,
-    text: { en: { name: "Paper Lamplights", overview: "A lamplight maker's last summer." } },
+    text: { en: { name: "Paper Lanterns", overview: "A lamp maker's last summer." } },
     ratings: { US: "TV-14", DE: "12" },
-    posters: [{ path: "/lamplights.jpg", lang: null, w: 1000, h: 1500 }],
+    posters: [{ path: "/lanterns.jpg", lang: null, w: 1000, h: 1500 }],
     backdrops: [],
     cast: people(960201),
     creators: [{ id: 960301, name: "Jo Sample" }],
