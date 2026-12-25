@@ -7,7 +7,9 @@ import UIKit
 // it holds the first responder and hands every press without Command, Control or Option to JS, named as the web's
 // KeyboardEvent.key ("ArrowLeft", " ", "k", "?"); the rest goes on up the responder chain (system shortcuts).
 public class CatodiKeysModule: Module {
+  #if !os(tvOS)
   private var before: CGFloat?
+  #endif
 
   public func definition() -> ModuleDefinition {
     Name("CatodiKeys")
@@ -41,6 +43,8 @@ public class CatodiKeysModule: Module {
       ]
     }
 
+    // The Apple TV has no brightness to set, and react-native-tvos handles its remote.
+    #if !os(tvOS)
     // The player's brightness swipe (src/brightness.ts): the screen's brightness 0–1; a value below 0 puts back the
     // one from before the first change (iOS keeps an app's brightness after it leaves, so the player restores it).
     AsyncFunction("brightness") { () -> Double in
@@ -64,9 +68,11 @@ public class CatodiKeysModule: Module {
         view.active = active
       }
     }
+    #endif
   }
 }
 
+#if !os(tvOS)
 class KeyCatcherView: ExpoView {
   let onKey = EventDispatcher()
   var active = true {
@@ -124,3 +130,4 @@ class KeyCatcherView: ExpoView {
     if !rest.isEmpty { super.pressesCancelled(rest, with: event) }
   }
 }
+#endif

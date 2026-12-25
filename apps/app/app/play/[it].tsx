@@ -219,14 +219,14 @@ export function deviceProfile(): DeviceProfile {
     };
   }
   const model = (Platform.constants as { Model?: string } | undefined)?.Model;
-  // modules/catodi-keys: what an iPhone, iPad or Android device decodes and the build; a build without it says nothing.
+  // modules/catodi-keys: what an Apple or Android device decodes and the build; a build without it says nothing.
   const keys = requireOptionalNativeModule<{
     hdr?(): boolean;
     decodes?(types: string[]): { types: boolean[]; hevc: boolean; screen: [number, number] };
     codecs?(): AndroidCaps;
     build?(): NativeBuild;
   }>("CatodiKeys");
-  const d = Platform.OS === "ios" && !Platform.isTV ? keys?.decodes?.(APPLE_PROBES) : undefined;
+  const d = Platform.OS === "ios" ? keys?.decodes?.(APPLE_PROBES) : undefined;
   const yes = new Set(APPLE_PROBES.filter((_, i) => d?.types[i]));
   return {
     ...nativeProfile(

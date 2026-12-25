@@ -226,7 +226,8 @@ the control that opened it.
    script only then, outside the first-paint budget) with `startPosition`. `<video crossorigin>`, so text subtitles
    load as a `<track>` from file://.
 5. **Heartbeat** `PATCH …/{ps}` every `heartbeatS`: position, paused, buffering and the events since the last one
-   (play, pause, seek, stall, stall-end, track, error, ended; at most 50). `stop: "admin"` or `playback.stopped`
+   (play, pause, seek, stall, stall-end, track, error, ended; at most 50; a pause ends an open stall, so the paused time
+   never counts as one). `stop: "admin"` or `playback.stopped`
    closes playback with "An admin stopped this playback". A media error or a fatal hls.js error sends a heartbeat
    with `error` at once (the server keeps the report; @catodi/client/playback `errorBody` adds `domain` and `nativeCode`: `MediaError`
    and its code, or `hls.js` and its details) and shows the error with Back and "Report a problem".

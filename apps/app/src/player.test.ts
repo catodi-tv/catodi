@@ -178,6 +178,11 @@ test("an iPhone or iPad profile comes from its own answers: an A10 iPad gets 108
     { codec: "aac", maxChannels: 2 },
   ]);
   for (const t of APPLE_PROBES) expect(t).toMatch(/^(video|audio)\/mp4; codecs="[^"]+"$/);
+  // An Apple TV HD admits H.264 up to 4.2: AVPlayer refuses a variant of level 5.0 (-11848, -15517), so the server converts.
+  const tv = (c: AppleCaps) => nativeProfile("ios", true, undefined, "26.4", c).video;
+  expect(tv(caps(42, 0, { hevc: false, screen: [1920, 1080] }))).toMatchObject([{ codec: "h264", maxLevel: 42 }]);
+  // An Apple TV 4K on a 1080p TV: its screen is the HDMI output, 4K stays.
+  expect(tv(caps(52, 153, { screen: [1920, 1080] })).map((v) => v.maxWidth)).toEqual([3840, 3840]);
   // A build without the module: Apple's pages, as before.
   expect(nativeProfile("ios", false).video.find((v) => v.codec === "hevc")?.maxWidth).toBe(3840);
 });

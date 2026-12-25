@@ -137,11 +137,13 @@ its decoders (modules/catodi-keys `codecs`, `MediaCodecList`, ATV-11): per codec
 (4K and 1080p at 24 fps, its profiles, its highest level), HEVC HDR10 and HLG only with a decoder naming the HDR10
 profile and a screen that shows them (else the server tone-maps), AC3 and E-AC3 only with a decoder or HDMI
 passthrough (`AudioTrack.isDirectPlaybackSupported`); a build without the module sends the vendor format pages'
-profile. An iPhone or iPad asks
+profile. An iPhone, iPad or Apple TV asks
 itself (modules/catodi-keys `decodes`): each H.264 and HEVC level by `AVURLAsset.isPlayableExtendedMIMEType`, HEVC
 only with a hardware decoder (`VTIsHardwareDecodeSupported`), 4K only from level 5.0 and a screen longer than 2048 px
-(an A10 iPad gets 1080p: it refuses HEVC L153, Mayday), the audio codecs it admits, and HDR and Dolby Vision only
-when `AVPlayer.eligibleForHDRPlayback` says so, else AVPlayer drops the PQ stream and the server must tone-map. The
+(an A10 iPad gets 1080p: it refuses HEVC L153, Mayday; an Apple TV goes by the level alone, its screen is the HDMI
+output), the audio codecs it admits, and HDR and Dolby Vision only when `AVPlayer.eligibleForHDRPlayback` says so,
+else AVPlayer drops the PQ stream and the server must tone-map. The Apple TV HD admits H.264 only up to level 4.2
+and refuses a playlist that declares more (-11848, CoreMedia -15517), so such a file is converted for it. The
 server applies the quirks and decides.
 
 - **Picture** (`src/Video.tsx`, `src/Video.web.tsx`): web is a plain `<video>`; HLS goes through hls.js over MSE

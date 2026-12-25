@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.author         = 'Catodi'
   s.homepage       = 'https://catodi.tv'
   s.license        = 'UNLICENSED'
-  s.platforms      = { :ios => '16.4' } # iPhone and iPad; the Apple TV's remote is react-native-tvos' own
+  s.platforms      = { :ios => '16.4', :tvos => '16.4' } # on the Apple TV only what it decodes and the build
   s.swift_version  = '5.9'
   s.source         = { git: '' }
   s.static_framework = true

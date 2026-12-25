@@ -109,7 +109,7 @@ export function browserVersion(ua: string): string | undefined {
 }
 
 /**
- * What an iPhone or iPad answers about itself (modules/catodi-keys `decodes`): `plays` is AVURLAsset's
+ * What an iPhone, iPad or Apple TV answers about itself (modules/catodi-keys `decodes`): `plays` is AVURLAsset's
  * isPlayableExtendedMIMEType for one of APPLE_PROBES, `hevc` VideoToolbox's hardware HEVC decoder, `screen` the long
  * and short side in pixels, `hdr` AVPlayer.eligibleForHDRPlayback (false on an iPad without an HDR screen: AVPlayer
  * then drops every PQ variant, CoreMediaErrorDomain -12642, so the server must tone-map).
@@ -282,7 +282,8 @@ export function nativeProfile(
       containers: ["mp4", "mov"],
       hls: { native: true, mse: false, fmp4: true },
       ...(apple
-        ? appleAV(apple)
+        ? // An Apple TV's `screen` is its HDMI output: a 4K box on a 1080p TV still decodes 4K, so only the levels count.
+          appleAV(tv ? { ...apple, screen: [3840, 2160] } : apple)
         : {
             video: [
               v({ codec: "h264", ...UHD, profiles: H264_PROFILES, maxLevel: 52 }),

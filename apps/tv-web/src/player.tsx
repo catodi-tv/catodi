@@ -771,6 +771,9 @@ export function Player(props: {
         else if (to < at) seekTo(to);
       },
       pause: () => {
+        // The wait ends for the report here: `playing` comes only after the pause, which would count as a freeze.
+        if (l.stalled) l.log.add("stall-end", pos());
+        l.stalled = false;
         l.log.add("pause", pos());
         if (!v.ended) l.pausedAt = Date.now();
       },
