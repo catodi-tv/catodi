@@ -32,6 +32,7 @@ import {
   landscapeLock,
   type Marker,
   nativeKey,
+  nativePlaying,
   onePlayer,
   PLAYER_KEYS,
   pickCopy,
@@ -54,6 +55,7 @@ import {
   stallWatch,
   startGuard,
   startProfile,
+  stateEvents,
   stepVolume,
   subtitleToggle,
   titleBack,
@@ -742,6 +744,47 @@ test("the stall watch counts a seek that gets nowhere: the target position stand
   expect(w(5_000, 960_000, true)).toBe(false);
   expect(w(12_000, 960_000, true)).toBe(false);
   expect(w(13_000, 960_000, true)).toBe(true);
+});
+
+/** A native player second by second (`wants`: playWhenReady): the logged events, and when the stall watch fired. */
+function native(steps: { status: string; wants: boolean; pos: number }[]) {
+  const watch = stallWatch();
+  let was = { paused: true, buffering: false, stalled: false };
+  const events: string[] = [];
+  const fired: number[] = [];
+  steps.forEach(({ status, wants, pos }, s) => {
+    const playing = nativePlaying(status, wants);
+    const st = { playing, buffering: status === "loading" };
+    const { kinds, stalled } = stateEvents(was, st);
+    for (const k of kinds) events.push(`${s} ${k}`);
+    was = { paused: !playing, buffering: st.buffering, stalled };
+    if (watch(s * 1000, pos, playing)) fired.push(s);
+  });
+  return { events, fired };
+}
+const secs = (n: number, status: string, wants: boolean, pos = 5000) => Array(n).fill({ status, wants, pos });
+
+test("a native stall is no pause: the watch fires after 25 s, a stall that ends is one stall", () => {
+  const plays = secs(1, "readyToPlay", true, 4000);
+  expect(native([...plays, ...secs(40, "loading", true)])).toEqual({ events: ["0 play", "1 stall"], fired: [26] });
+  expect(native([...plays, ...secs(20, "loading", true), ...secs(2, "readyToPlay", true, 6000)])).toEqual({
+    events: ["0 play", "1 stall", "21 stall-end"],
+    fired: [],
+  });
+});
+
+test("a viewer's pause never fires the stall watch, and ends the stall it falls into", () => {
+  const plays = secs(1, "readyToPlay", true, 4000);
+  expect(native([...plays, ...secs(600, "readyToPlay", false)])).toEqual({ events: ["0 play", "1 pause"], fired: [] });
+  // Paused 10 s into a stall, resumed 10 min later while it still waits: a new stall, 25 s from there.
+  expect(
+    native([...plays, ...secs(10, "loading", true), ...secs(600, "loading", false), ...secs(30, "loading", true)]),
+  ).toEqual({
+    events: ["0 play", "1 stall", "11 stall-end", "11 pause", "611 stall", "611 play"],
+    fired: [635],
+  });
+  // The end of the file is no stall.
+  expect(native([...plays, ...secs(60, "idle", true)]).fired).toEqual([]);
 });
 
 test("spent retries blame the server only when it was unreachable", () => {

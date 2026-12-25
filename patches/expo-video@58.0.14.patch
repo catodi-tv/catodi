@@ -1,8 +1,75 @@
+diff --git a/android/src/main/java/expo/modules/video/VideoModule.kt b/android/src/main/java/expo/modules/video/VideoModule.kt
+index c271134..c3aa17d 100644
+--- a/android/src/main/java/expo/modules/video/VideoModule.kt
++++ b/android/src/main/java/expo/modules/video/VideoModule.kt
+@@ -87,6 +87,11 @@ class VideoModule : Module() {
+           ref.playing
+         }
+ 
++      Property("wantsToPlay")
++        .get { ref: VideoPlayer ->
++          ref.wantsToPlay
++        }
++
+       Property("muted")
+         .get { ref: VideoPlayer ->
+           ref.muted
+diff --git a/android/src/main/java/expo/modules/video/playbackService/VideoMediaSessionCallback.kt b/android/src/main/java/expo/modules/video/playbackService/VideoMediaSessionCallback.kt
+index 1ca90e0..8a6d538 100644
+--- a/android/src/main/java/expo/modules/video/playbackService/VideoMediaSessionCallback.kt
++++ b/android/src/main/java/expo/modules/video/playbackService/VideoMediaSessionCallback.kt
+@@ -1,6 +1,8 @@
+ package expo.modules.video.playbackService
+ 
+ import android.os.Bundle
++import android.view.KeyEvent
++import android.content.Intent
+ import androidx.media3.common.Player
+ import androidx.media3.session.MediaSession
+ import androidx.media3.session.SessionCommand
+@@ -10,7 +12,20 @@ import androidx.annotation.OptIn
+ import androidx.media3.common.util.UnstableApi
+ 
+ @OptIn(UnstableApi::class)
+-class VideoMediaSessionCallback : MediaSession.Callback {
++open class PlayPauseCallback : MediaSession.Callback {
++  // catodi: a Play/Pause key while the player buffers did nothing (media3 1.x), so nobody could pause a stall.
++  override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
++    @Suppress("DEPRECATION")
++    val key = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
++    val player = session.player
++    if (key?.keyCode != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || player.playbackState != Player.STATE_BUFFERING) return false
++    if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) player.playWhenReady = !player.playWhenReady
++    return true
++  }
++}
++
++@OptIn(UnstableApi::class)
++class VideoMediaSessionCallback : PlayPauseCallback() {
+   override fun onConnect(
+     session: MediaSession,
+     controller: MediaSession.ControllerInfo
 diff --git a/android/src/main/java/expo/modules/video/player/VideoPlayer.kt b/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
-index 7ccce9681477328701755792fdc3bab09b428e30..32fae6218c36622518526df87942e1389dd5d26c 100644
+index 7ccce96..1f12838 100644
 --- a/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
 +++ b/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
-@@ -498,7 +498,9 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+@@ -264,7 +264,15 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+ 
+   var keepScreenOnWhilePlaying by VideoPlayerKeepAwake(this, appContext)
+ 
++  // catodi: whether it should be playing. `playing` (ExoPlayer's isPlaying) is false while it buffers too.
++  @Volatile
++  var wantsToPlay = false
++
+   private val playerListener = object : Player.Listener {
++    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
++      wantsToPlay = playWhenReady
++    }
++
+     override fun onIsPlayingChanged(isPlaying: Boolean) {
+       this@VideoPlayer.playing = isPlaying
+     }
+@@ -498,7 +506,9 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
        PlaybackError(it)
      }
  
@@ -14,7 +81,7 @@ index 7ccce9681477328701755792fdc3bab09b428e30..32fae6218c36622518526df87942e138
      }
  
 diff --git a/android/src/main/java/expo/modules/video/records/PlaybackError.kt b/android/src/main/java/expo/modules/video/records/PlaybackError.kt
-index 005844ff5e857d21f75ddbcbd479f7f57f534572..fc21e5799578e61d5e9129c5120f1c0d51d79fd7 100644
+index 005844f..fc21e57 100644
 --- a/android/src/main/java/expo/modules/video/records/PlaybackError.kt
 +++ b/android/src/main/java/expo/modules/video/records/PlaybackError.kt
 @@ -15,7 +15,8 @@ class PlaybackError(
@@ -27,8 +94,43 @@ index 005844ff5e857d21f75ddbcbd479f7f57f534572..fc21e5799578e61d5e9129c5120f1c0d
      }
    }
  }
+diff --git a/android/src/main/java/expo/modules/video/utils/MediaSessionUtils.kt b/android/src/main/java/expo/modules/video/utils/MediaSessionUtils.kt
+index b69e694..180d146 100644
+--- a/android/src/main/java/expo/modules/video/utils/MediaSessionUtils.kt
++++ b/android/src/main/java/expo/modules/video/utils/MediaSessionUtils.kt
+@@ -3,6 +3,7 @@ package expo.modules.video.utils
+ import android.content.Context
+ import androidx.media3.exoplayer.ExoPlayer
+ import androidx.media3.session.MediaSession
++import expo.modules.video.playbackService.PlayPauseCallback
+ 
+ /**
+  * Creates a basic foreground media session, for receiving commands like play/pause from bluetooth devices.
+@@ -10,5 +11,6 @@ import androidx.media3.session.MediaSession
+ internal fun buildBasicMediaSession(context: Context, player: ExoPlayer): MediaSession {
+   return MediaSession.Builder(context, player)
+     .setId("ExpoVideoBasicMediaSession_${player.hashCode()}")
++    .setCallback(PlayPauseCallback()) // catodi: the remote's Play/Pause while it buffers
+     .build()
+ }
+diff --git a/ios/VideoModule.swift b/ios/VideoModule.swift
+index a34afc4..51e2429 100644
+--- a/ios/VideoModule.swift
++++ b/ios/VideoModule.swift
+@@ -157,6 +157,11 @@ public final class VideoModule: Module {
+         return player.isPlaying
+       }
+ 
++      // catodi: whether it should be playing; `playing` is false while it waits for data too.
++      Property("wantsToPlay") { player -> Bool in
++        return player.ref.timeControlStatus != .paused
++      }
++
+       Property("muted") { player -> Bool in
+         return player.isMuted
+       }
 diff --git a/ios/VideoPlayerObserver.swift b/ios/VideoPlayerObserver.swift
-index adf5820b4848be7da35d212d9cff91172aacdb2a..8d5c701e4be045c7f6cdec1e14e9397f68ff9d1a 100644
+index adf5820..8d5c701 100644
 --- a/ios/VideoPlayerObserver.swift
 +++ b/ios/VideoPlayerObserver.swift
 @@ -470,7 +470,18 @@ class VideoPlayerObserver: VideoSourceLoaderListener {

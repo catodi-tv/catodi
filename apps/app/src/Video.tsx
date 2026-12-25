@@ -15,7 +15,7 @@ import {
 } from "expo-video";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { AppState, Dimensions, Platform, StyleSheet, View } from "react-native";
-import { landscapeLock, onePlayer } from "./player";
+import { landscapeLock, nativePlaying, onePlayer, stallWatch } from "./player";
 
 export type VideoHandle = {
   seek(ms: number): void;
@@ -38,6 +38,7 @@ export type VideoProps = {
   /** Direct play of a file with several sound tracks: the player picks this one (by order) itself. */
   audioOrdinal: number;
   onTime: (ms: number) => void;
+  /** `playing`: it should be playing, also while it waits for data (`buffering`). */
   onState: (s: { playing: boolean; buffering: boolean }) => void;
   onError: (code: string, message: string) => void;
   onEnded: () => void;
@@ -117,12 +118,31 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     }
     return () => sub.remove();
   }, [player, me, p.url]);
+  /** Where the picture stands: the last time update, or a later seek's target. */
+  const at = useRef(p.startMs);
+  /** The URL that has played: before that a slow start is the server's to answer, no stall. */
+  const played = useRef<string | null>(null);
+  const said = useRef(false);
+  const tell = (wants = (player as VideoPlayer & { wantsToPlay: boolean }).wantsToPlay) => {
+    said.current = nativePlaying(status.status, wants);
+    cb.current.onState({ playing: said.current, buffering: status.status === "loading" });
+  };
+  const telling = useRef(tell);
+  telling.current = tell;
   useImperativeHandle(ref, () => ({
     seek: (ms) => {
+      at.current = ms;
       player.currentTime = ms / 1000;
     },
-    play: () => player.play(),
-    pause: () => player.pause(),
+    // Said at once: while it buffers, no event of the player follows a play or pause.
+    play: () => {
+      player.play();
+      tell(true);
+    },
+    pause: () => {
+      player.pause();
+      tell(false);
+    },
     rate: (x) => {
       player.playbackRate = x;
     },
@@ -144,12 +164,34 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       player.currentTime = p.startMs / 1000;
       if (!cb.current.paused) player.play();
     }
-    cb.current.onState({ playing: playing.isPlaying, buffering: status.status === "loading" });
+    if (playing.isPlaying && started.current === p.url) played.current = p.url;
+    telling.current();
   }, [status, playing, player, me, p.url, p.startMs]);
+
+  // A picture that stands still while it should play, and no error comes: the screen opens a new session at the
+  // position, as on the web (Video.web.tsx). The tick also hears a pause from outside (a headset, the now-playing
+  // card, a call) while it buffers, which sends no event.
+  useEffect(() => {
+    const watch = stallWatch();
+    const timer = setInterval(() => {
+      if (owner !== me) return;
+      const wants = nativePlaying(player.status, (player as VideoPlayer & { wantsToPlay: boolean }).wantsToPlay);
+      if (wants !== said.current) telling.current();
+      if (watch(Date.now(), at.current, wants && played.current === p.url)) {
+        cb.current.onTime(at.current);
+        cb.current.onError("stall", "the picture stood still");
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [player, me, p.url]);
 
   useEffect(() => {
     const subs = [
-      player.addListener("timeUpdate", (e) => owner === me && cb.current.onTime(e.currentTime * 1000)),
+      player.addListener("timeUpdate", (e) => {
+        if (owner !== me) return;
+        at.current = e.currentTime * 1000;
+        cb.current.onTime(at.current);
+      }),
       player.addListener("playToEnd", () => owner === me && cb.current.onEnded()),
       player.addListener(
         "isExternalPlaybackActiveChange",

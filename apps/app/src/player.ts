@@ -57,6 +57,30 @@ export function withTrickplay<S extends { id: string; trickplay: Session["trickp
   return s && tp && s.id === ps && !s.trickplay ? { ...s, trickplay: tp } : s;
 }
 
+/**
+ * A native player's play state, as the web's `!video.paused`: `wants` is whether it should be playing (patched expo-video
+ * `wantsToPlay`). Its own `playing` is false while it buffers, which looked like a pause.
+ */
+export const nativePlaying = (status: string, wants: boolean) =>
+  wants && (status === "loading" || status === "readyToPlay");
+
+/**
+ * The report events of a change of play state, and whether a stall is open after it. A pause ends an open stall, so the
+ * paused time never counts as a freeze; a resume that still waits for data opens a new one.
+ */
+export function stateEvents(
+  was: { paused: boolean; buffering: boolean; stalled: boolean },
+  st: { playing: boolean; buffering: boolean },
+): { kinds: PlayerEvent["kind"][]; stalled: boolean } {
+  const began = st.buffering && !was.buffering;
+  const stalled = began || (st.buffering && (st.playing || (was.stalled && was.paused)));
+  const kinds: PlayerEvent["kind"][] = [];
+  if (was.stalled !== stalled) kinds.push(stalled ? "stall" : "stall-end");
+  // A stream that broke says "not playing, loading" at once while it loads again (the web): a stall, nobody's pause.
+  if (st.playing === was.paused && (st.playing || !began)) kinds.push(st.playing ? "play" : "pause");
+  return { kinds, stalled };
+}
+
 /** The player events since the last heartbeat; the contract takes at most 50, so the oldest go first. */
 export function eventLog(now: () => Date = () => new Date()) {
   let events: PlayerEvent[] = [];

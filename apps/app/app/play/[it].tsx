@@ -152,6 +152,7 @@ import {
   speedLabel,
   startGuard,
   startProfile,
+  stateEvents,
   stepVolume,
   subtitleToggle,
   type TrackGroup,
@@ -807,7 +808,7 @@ export function Playing(p: {
   const [offset, setOffset] = useState(0);
   const offsetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const video = useRef<VideoHandle>(null);
-  const live = useRef({ pos: p.startMs, paused: true, buffering: false });
+  const live = useRef({ pos: p.startMs, paused: true, buffering: false, stalled: false });
   const log = useRef(eventLog()).current;
   // The resume point until the picture really got there: a 0 before the first seek lands is never reported (W8b.1).
   const guard = useRef(startGuard(p.startMs));
@@ -967,6 +968,8 @@ export function Playing(p: {
     expired.current = false;
     // No "error" event here: it would land in the new session's report as a failure of its own (PLAY-10).
     if (ps) broke.current = ps;
+    // The new stream's report starts afresh: letting go of the broken one is no pause of the viewer's.
+    live.current = { pos: live.current.pos, paused: true, buffering: false, stalled: false };
     setSession(null); // ends the old one and takes the stuck picture away
     setPhase("starting");
     const go = () => {
@@ -2111,10 +2114,10 @@ export function Playing(p: {
             }}
             onState={(st) => {
               const was = live.current;
-              if (st.buffering !== was.buffering) log.add(st.buffering ? "stall" : "stall-end", was.pos);
-              else if (st.playing === was.paused) log.add(st.playing ? "play" : "pause", was.pos);
+              const { kinds, stalled } = stateEvents(was, st);
+              for (const k of kinds) log.add(k, was.pos);
               if (!st.playing && !st.buffering && !was.paused) pausedAt.current = Date.now();
-              live.current = { pos: was.pos, paused: !st.playing, buffering: st.buffering };
+              live.current = { pos: was.pos, paused: !st.playing, buffering: st.buffering, stalled };
               if (st.playing && pausedAt.current) {
                 const to = caughtUp();
                 if (to < was.pos) seek(to, true);
