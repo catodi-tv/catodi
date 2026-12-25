@@ -56,7 +56,7 @@ test.skipIf(!process.env.CATODI_LOCAL_CHECK || !ffmpeg || !ffprobe)(
           jobId: `jb_${++n}`,
           attempt: 1,
           kind: "trickplay",
-          spec: { kind: "trickplay", source: { path: "/not/here", url: `http://127.0.0.1:${media.port}/f` } },
+          spec: { kind: "trickplay", source: { path: "/not/here", url: "/s/t/f" } },
           leaseMs: 60_000,
         });
       }
@@ -68,7 +68,7 @@ test.skipIf(!process.env.CATODI_LOCAL_CHECK || !ffmpeg || !ffprobe)(
     const finished: Record<string, unknown>[] = [];
     const ctrl = new AbortController();
     const sup = createSupervisor({
-      server: "http://catodi:7787",
+      server: `http://127.0.0.1:${media.port}`,
       data,
       cache: join(data, "cache"),
       // Four CPUs: the ceiling is 8.
