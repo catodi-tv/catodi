@@ -4,7 +4,7 @@
 // twin is Video.tsx.
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { hlsConfig, hlsEngine, recovery, refreshOnShow, stallWatch } from "./player.ts";
+import { hlsConfig, hlsEngine, recovery, refreshOnShow, stallWatch, viewerIntent } from "./player.ts";
 import type { VideoHandle, VideoProps } from "./Video.tsx";
 
 export type { VideoHandle, VideoProps };
@@ -23,12 +23,19 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
   const cb = useRef(p);
   cb.current = p;
   const [airplay, setAirplay] = useState(false);
+  const [intent] = useState(viewerIntent);
   useImperativeHandle(ref, () => ({
     seek: (ms) => {
       if (el.current) el.current.currentTime = ms / 1000;
     },
-    play: () => void el.current?.play().catch(() => {}),
-    pause: () => el.current?.pause(),
+    play: () => {
+      intent.say(true);
+      el.current?.play().catch(() => {});
+    },
+    pause: () => {
+      intent.say(false);
+      el.current?.pause();
+    },
     rate: (x) => {
       if (el.current) el.current.defaultPlaybackRate = el.current.playbackRate = x;
     },
@@ -50,6 +57,7 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     let hls: { destroy(): void } | null = null;
     let gone = false;
     let started: (() => void) | null = null;
+    intent.load();
     const hlsUrl = /\.m3u8(\?|$)/.test(p.url);
     const engine = hlsUrl
       ? hlsEngine({
@@ -70,10 +78,11 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
         if (tracks && tracks.length > 1)
           for (let i = 0; i < tracks.length; i++)
             (tracks[i] as { enabled: boolean }).enabled = i === cb.current.audioOrdinal;
-        if (cb.current.paused) cb.current.onState({ playing: false, buffering: false });
+        if (!intent.plays(!!cb.current.paused))
+          cb.current.onState({ playing: false, buffering: false, picture: "held" });
         else
           v.play().catch((e) => {
-            cb.current.onState({ playing: false, buffering: false });
+            cb.current.onState({ playing: false, buffering: false, picture: null });
             if (e instanceof DOMException && e.name === "NotAllowedError") cb.current.onBlocked?.();
           });
       };
@@ -101,7 +110,7 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     // A fatal error reloads at the same position a few times (spinner meanwhile) before the error screen (W8.3).
     const fatal = (code: string, message: string) => {
       const at = v.currentTime * 1000 || p.startMs;
-      cb.current.onState({ playing: false, buffering: true });
+      cb.current.onState({ playing: false, buffering: true, picture: null });
       if (!rec.fail(() => !gone && attach(at))) cb.current.onError(code, message);
     };
     const onError = () => fatal(`media.${v.error?.code ?? 0}`, v.error?.message ?? "");
@@ -135,18 +144,21 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       v.removeAttribute("src");
       v.load();
     };
-  }, [p.url, p.startMs]);
+  }, [p.url, p.startMs, intent]);
 
   useEffect(() => {
     const v = el.current;
     if (!v) return;
-    const state = () => cb.current.onState({ playing: !v.paused, buffering: v.readyState < 3 && !v.paused });
+    const state = () => {
+      const buffering = v.readyState < 3 && !v.paused;
+      cb.current.onState({ playing: !v.paused, buffering, picture: v.paused || buffering ? null : "shown" });
+    };
     const on: [string, () => void][] = [
       ["timeupdate", () => cb.current.onTime(v.currentTime * 1000)],
       ["play", state],
       ["pause", state],
       ["playing", state],
-      ["waiting", () => cb.current.onState({ playing: !v.paused, buffering: true })],
+      ["waiting", () => cb.current.onState({ playing: !v.paused, buffering: true, picture: null })],
       ["ended", () => cb.current.onEnded()],
     ];
     const avail = (e: Event) => setAirplay((e as Event & { availability?: string }).availability === "available");

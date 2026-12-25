@@ -758,6 +758,8 @@ export function Playing(p: {
   }, [buffering]);
   // Until the first frame plays: the art and "Starting…" (or "Preparing the stream…" while the server converts).
   const [began, setBegan] = useState(false);
+  /** The stream that has shown a picture: what a failure means is about the stream that failed, not the playback. */
+  const shownUrl = useRef<string | null>(null);
   /** The stream switched while paused: the new one loads without playing until play is pressed (ATV-10). */
   const [hold, setHold] = useState(false);
   // The full screen button says what it does now (web): enter or leave.
@@ -1012,7 +1014,8 @@ export function Playing(p: {
     if (codec) refused.add(codec);
     // Offline (TV-N14): the network broke the stream, not the format; the wait for it spends no tries.
     const offline = typeof navigator !== "undefined" && navigator.onLine === false;
-    if (session && !offline) fallback.current = fallbackAfter(fallback.current, session.mode, body, began);
+    if (session && !offline)
+      fallback.current = fallbackAfter(fallback.current, session.mode, body, shownUrl.current === session.url);
     // The player gave up: the server says whether the session expired (play on) or its conversion failed.
     const gone = ps
       ? io.beat(ps, {
@@ -2124,7 +2127,8 @@ export function Playing(p: {
               }
               setPlaying(st.playing);
               setBuffering(st.buffering);
-              if (st.playing && !st.buffering) setBegan(true);
+              if (st.picture) setBegan(true);
+              if (st.picture === "shown") shownUrl.current = session.url;
               if (st.playing) setHold(false);
             }}
             onError={failed}
@@ -2133,7 +2137,7 @@ export function Playing(p: {
               log.add("ended", live.current.pos);
               // An end long before the item's (ATV-12: a converted stream "ended" right after it opened) is a failure.
               const at = Math.round(live.current.pos);
-              if (endedEarly(at, session.durationMs ?? 0, began))
+              if (endedEarly(at, session.durationMs ?? 0, shownUrl.current === session.url))
                 return failed("player.ended", `ended at ${at} of ${session.durationMs ?? "?"} ms`);
               beat();
               if (p.next && !nextCancelled && delayS !== null) autoNext();

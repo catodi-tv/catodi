@@ -15,7 +15,7 @@ import {
 } from "expo-video";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { AppState, Dimensions, Platform, StyleSheet, View } from "react-native";
-import { landscapeLock, nativePlaying, onePlayer, stallWatch } from "./player";
+import { landscapeLock, nativeState, onePlayer, type PlayState, stallWatch, viewerIntent } from "./player";
 
 export type VideoHandle = {
   seek(ms: number): void;
@@ -38,8 +38,7 @@ export type VideoProps = {
   /** Direct play of a file with several sound tracks: the player picks this one (by order) itself. */
   audioOrdinal: number;
   onTime: (ms: number) => void;
-  /** `playing`: it should be playing, also while it waits for data (`buffering`). */
-  onState: (s: { playing: boolean; buffering: boolean }) => void;
+  onState: (s: PlayState) => void;
   onError: (code: string, message: string) => void;
   onEnded: () => void;
   /** The browser refused to start without a tap (autoplay after a reload): the screen offers Play (web only). */
@@ -79,6 +78,10 @@ const shared = onePlayer<VideoPlayer>(
   },
   (pl) => pl.release(),
 );
+/** The patched expo-video: whether the player should be playing, also while it buffers. */
+const wantsToPlay = (pl: VideoPlayer) => (pl as VideoPlayer & { wantsToPlay: boolean }).wantsToPlay;
+/** ExoPlayer's changes only when somebody plays or pauses; AVPlayer may pause itself between two items. */
+const hears = Platform.OS === "android";
 /** The newest screen's mark: while a leaving screen is still drawn, only the new one hears the player. */
 let owner: object | null = null;
 
@@ -99,6 +102,7 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
   }, [me]);
   // A new URL (this screen's first, or a fallback stream) goes into the same player: its status starts over here, so
   // the previous item's "ready" does not start this one.
+  const [intent] = useState(viewerIntent);
   const [status, setStatus] = useState<{ status: string; error?: { message: string } | null }>({ status: "loading" });
   // The card's text is read once per URL (`cb`): meta changes must not restart the picture.
   useEffect(() => {
@@ -107,25 +111,34 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       if (e.status === "error") shared.url = "";
       setStatus(e);
     });
+    intent.load();
     if (shared.url === p.url) setStatus({ status: player.status });
     else {
       shared.url = p.url;
       setStatus({ status: "loading" });
-      player.replaceAsync({ uri: p.url, metadata: cb.current.meta }).catch((e: unknown) => {
-        shared.url = "";
-        cb.current.onError("player.native", e instanceof Error ? e.message : String(e));
-      });
+      const url = p.url;
+      player.replaceAsync({ uri: url, metadata: cb.current.meta }).then(
+        // From here on: a pause sent to the player before (letting go of the last stream) has arrived by now.
+        () => hears && owner === me && cb.current.url === url && intent.hear(wantsToPlay(player)),
+        (e: unknown) => {
+          shared.url = "";
+          cb.current.onError("player.native", e instanceof Error ? e.message : String(e));
+        },
+      );
     }
     return () => sub.remove();
-  }, [player, me, p.url]);
+  }, [player, me, p.url, intent]);
   /** Where the picture stands: the last time update, or a later seek's target. */
   const at = useRef(p.startMs);
   /** The URL that has played: before that a slow start is the server's to answer, no stall. */
   const played = useRef<string | null>(null);
   const said = useRef(false);
-  const tell = (wants = (player as VideoPlayer & { wantsToPlay: boolean }).wantsToPlay) => {
-    said.current = nativePlaying(status.status, wants);
-    cb.current.onState({ playing: said.current, buffering: status.status === "loading" });
+  const playing = useEvent(player, "playingChange", { isPlaying: player.playing });
+  const tell = (wants = wantsToPlay(player)) => {
+    const st = nativeState(status.status, wants, playing.isPlaying);
+    said.current = st.playing;
+    if (st.picture === "shown") played.current = p.url;
+    cb.current.onState(st);
   };
   const telling = useRef(tell);
   telling.current = tell;
@@ -136,10 +149,12 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     },
     // Said at once: while it buffers, no event of the player follows a play or pause.
     play: () => {
+      intent.say(true);
       player.play();
       tell(true);
     },
     pause: () => {
+      intent.say(false);
       player.pause();
       tell(false);
     },
@@ -152,7 +167,7 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     pip: pipOk ? () => void view.current?.startPictureInPicture().catch(() => {}) : undefined,
   }));
 
-  const playing = useEvent(player, "playingChange", { isPlaying: player.playing });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `playing` is what `telling` says, told on each change
   useEffect(() => {
     if (owner !== me) return;
     if (status.status === "error") cb.current.onError("player.native", status.error?.message ?? "");
@@ -162,11 +177,13 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       // Already on AirPlay (the next episode on the same player): no change event comes, so the report hears it here.
       if (player.isExternalPlaybackActive) cb.current.onRoute?.(true);
       player.currentTime = p.startMs / 1000;
-      if (!cb.current.paused) player.play();
+      if (hears) intent.hear(wantsToPlay(player));
+      const plays = intent.plays(!!cb.current.paused);
+      if (plays) player.play();
+      return telling.current(plays); // the player takes it a moment later
     }
-    if (playing.isPlaying && started.current === p.url) played.current = p.url;
     telling.current();
-  }, [status, playing, player, me, p.url, p.startMs]);
+  }, [status, playing, player, me, p.url, p.startMs, intent]);
 
   // A picture that stands still while it should play, and no error comes: the screen opens a new session at the
   // position, as on the web (Video.web.tsx). The tick also hears a pause from outside (a headset, the now-playing
@@ -175,15 +192,16 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     const watch = stallWatch();
     const timer = setInterval(() => {
       if (owner !== me) return;
-      const wants = nativePlaying(player.status, (player as VideoPlayer & { wantsToPlay: boolean }).wantsToPlay);
-      if (wants !== said.current) telling.current();
-      if (watch(Date.now(), at.current, wants && played.current === p.url)) {
+      if (hears && started.current !== p.url) intent.hear(wantsToPlay(player));
+      const should = nativeState(player.status, wantsToPlay(player), false).playing;
+      if (should !== said.current) telling.current();
+      if (watch(Date.now(), at.current, should && played.current === p.url)) {
         cb.current.onTime(at.current);
         cb.current.onError("stall", "the picture stood still");
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [player, me, p.url]);
+  }, [player, me, p.url, intent]);
 
   useEffect(() => {
     const subs = [

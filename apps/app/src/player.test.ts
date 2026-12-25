@@ -32,7 +32,7 @@ import {
   landscapeLock,
   type Marker,
   nativeKey,
-  nativePlaying,
+  nativeState,
   onePlayer,
   PLAYER_KEYS,
   pickCopy,
@@ -67,6 +67,7 @@ import {
   tvKey,
   upNextAt,
   upNextShown,
+  viewerIntent,
   volumePref,
   withTrickplay,
 } from "./player.ts";
@@ -753,8 +754,8 @@ function native(steps: { status: string; wants: boolean; pos: number }[]) {
   const events: string[] = [];
   const fired: number[] = [];
   steps.forEach(({ status, wants, pos }, s) => {
-    const playing = nativePlaying(status, wants);
-    const st = { playing, buffering: status === "loading" };
+    const st = nativeState(status, wants, false);
+    const { playing } = st;
     const { kinds, stalled } = stateEvents(was, st);
     for (const k of kinds) events.push(`${s} ${k}`);
     was = { paused: !playing, buffering: st.buffering, stalled };
@@ -1339,4 +1340,39 @@ test("the skip button and the next episode's card take OK over the bare picture 
   expect(press("select", false, "next")).toBeNull();
   expect(press("right", false, "next")).toBeNull(); // between the card's two buttons
   expect(press("down", false, "next")).toBe("show");
+});
+
+test("a native stream has shown a picture only once it really plays, so a refusal before that steps down", () => {
+  // AVPlayer: ready and told to play, still waiting for its first frame.
+  const waiting = nativeState("readyToPlay", true, false);
+  expect(waiting).toEqual({ playing: true, buffering: false, picture: null });
+  const refusal = errorBody(
+    "player.native",
+    "Cannot Open (AVFoundationErrorDomain -11848; CoreMediaErrorDomain -15517)",
+  );
+  expect(fallbackAfter(null, "direct-stream", refusal, waiting.picture === "shown")).toBe("convert");
+  expect(nativeState("readyToPlay", true, true).picture).toBe("shown");
+  expect(nativeState("readyToPlay", false, false).picture).toBe("held");
+  expect(nativeState("loading", true, false)).toEqual({ playing: true, buffering: true, picture: null });
+  expect(nativeState("error", true, false)).toEqual({ playing: false, buffering: false, picture: null });
+});
+
+test("a play or pause while a stream loads decides whether it starts, on the next stream the hold does again", () => {
+  const i = viewerIntent();
+  i.load();
+  expect([i.plays(false), i.plays(true)]).toEqual([true, false]);
+  i.say(false);
+  expect(i.plays(false)).toBe(false);
+  i.say(true);
+  expect(i.plays(true)).toBe(true);
+  i.load();
+  expect([i.plays(false), i.plays(true)]).toEqual([true, false]);
+  // The remote's key goes to the player itself: its first answer is no press, a change is one.
+  i.hear(true);
+  expect(i.plays(true)).toBe(false);
+  i.hear(false);
+  expect(i.plays(false)).toBe(false);
+  i.load();
+  i.hear(false);
+  expect(i.plays(false)).toBe(true);
 });

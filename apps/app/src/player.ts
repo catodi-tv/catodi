@@ -58,11 +58,44 @@ export function withTrickplay<S extends { id: string; trickplay: Session["trickp
 }
 
 /**
- * A native player's play state, as the web's `!video.paused`: `wants` is whether it should be playing (patched expo-video
- * `wantsToPlay`). Its own `playing` is false while it buffers, which looked like a pause.
+ * What a player says of its stream. `playing`: it should be playing, also while it waits for data (`buffering`).
+ * `picture`: `shown` once this stream really plays, `held` when it is ready but paused; null before (a poster stands).
  */
-export const nativePlaying = (status: string, wants: boolean) =>
-  wants && (status === "loading" || status === "readyToPlay");
+export type PlayState = { playing: boolean; buffering: boolean; picture: "shown" | "held" | null };
+/**
+ * A native player's play state. `wants` is whether it should be playing (patched expo-video `wantsToPlay`, as the web's
+ * `!video.paused`); its own `isPlaying` is false while it buffers, which looked like a pause, and only that one says
+ * a frame is up: an item that is ready and told to play may still fail before its first.
+ */
+export function nativeState(status: string, wants: boolean, isPlaying: boolean): PlayState {
+  const ready = status === "readyToPlay";
+  return {
+    playing: wants && (ready || status === "loading"),
+    buffering: status === "loading",
+    picture: !ready ? null : isPlaying ? "shown" : wants ? null : "held",
+  };
+}
+
+/** Whether a stream plays once it is ready: the viewer's last play or pause while it loads, else unless it is held. */
+export function viewerIntent() {
+  let said: boolean | null = null;
+  let was: boolean | null = null;
+  return {
+    /** A new stream loads: an earlier press was for the one before. */
+    load() {
+      said = was = null;
+    },
+    say(play: boolean) {
+      said = play;
+    },
+    /** What the player itself wants: a change after its first answer was somebody's (the remote's Play/Pause key). */
+    hear(wants: boolean) {
+      if (was !== null && wants !== was) said = wants;
+      was = wants;
+    },
+    plays: (hold: boolean) => said ?? !hold,
+  };
+}
 
 /**
  * The report events of a change of play state, and whether a stall is open after it. A pause ends an open stall, so the

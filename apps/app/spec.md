@@ -207,9 +207,12 @@ server applies the quirks and decides.
   native player: only once the stream has played, so a slow start stays the server's to answer, and never while
   paused. Paused means nobody wants it to play (the patched expo-video's `wantsToPlay`: ExoPlayer's `playWhenReady`,
   AVPlayer's `timeControlStatus`), whoever paused it; `isPlaying` is false while it buffers too. A pause ends an
-  open stall in the report (`stateEvents`), and Play/Pause during a wait does what its icon says.
+  open stall in the report (`stateEvents`), and Play/Pause during a wait does what its icon says: a stream that becomes ready follows the last
+  press since it began to load (`viewerIntent`), else it plays unless it is held.
   `playback.interrupted` (the conversion's worker restarted or went away) is one too: the player goes on by itself
   from the same budget; only `playback.failed` (the file) shows the error at once.
+  "Before the first frame" below is about the stream that failed, not the playback: a stream has shown a picture once
+  the player really plays it (`nativeState`), not when it is ready and told to.
   Only a format refusal steps a playback down (`refused`): `media.3`/`media.4` and hls.js refusing the codecs on
   the web, AVFoundation/CoreMedia format and decode codes on iOS ("Cannot Open" is -11828), ExoPlayer 4xxx on
   Android, or its parser crashing on the stream (code 2000 with "Unexpected …Exception"). Network and session errors (hls.js load errors, NSURLErrorDomain, ExoPlayer's other 2xxx, stalls) and a native
