@@ -32,6 +32,15 @@ export function sourceVideoOf(video: Stream | undefined): SourceVideo {
   };
 }
 
+/**
+ * Whether an MP4's first bytes (`moov` is up front) hold an empty `hvcC`: a copy of mkvmerge's draft HEVC made by a
+ * worker that did not rewrite it yet. Players fail on it.
+ */
+export function emptyHvcC(head: Buffer): boolean {
+  const at = head.indexOf("hvcC");
+  return at >= 4 && head.readUInt32BE(at - 4) <= 8;
+}
+
 export type Prepared = {
   /** The `derived_file` ID, also the prepared version's ID in decide() and the job's dedupe key. */
   id: string;

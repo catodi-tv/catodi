@@ -139,12 +139,12 @@ const play = (device: "c1" | "chrome") =>
 const prepares = () => db.db.select().from(job).where(eq(job.kind, "transcode.prepare"));
 
 /** Runs the prepare job like a worker: claims it, writes `prepared.mp4` and completes. */
-async function runPrepare(bytes = 3000) {
+async function runPrepare(content = Buffer.alloc(3000, 7)) {
   const c = await jobs.claim({ kinds: ["transcode.prepare"], by: "wk_x" });
   if (!c) throw new Error("nothing to prepare");
   const dir = outputDir(cache, c.id, c.attempt);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "prepared.mp4"), Buffer.alloc(bytes, 7));
+  writeFileSync(join(dir, "prepared.mp4"), content);
   await jobs.complete(c.id, c.attempt);
   return c;
 }
@@ -279,6 +279,28 @@ test("sessions: the first C1 session streams and queues one prepare job; once wr
     jobId: again.id,
   });
   expect((await play("c1")).mode).toBe("direct-play");
+});
+
+test("a prepared file with an empty hvcC is made again, once; a whole one plays directly", async () => {
+  await db.db.delete(job);
+  await db.db.delete(derivedFile);
+  const mp4 = (hvcC: string) => {
+    const box = Buffer.concat([Buffer.alloc(4), Buffer.from(`hvcC${hvcC}`)]);
+    box.writeUInt32BE(box.length);
+    return Buffer.concat([Buffer.alloc(300, 7), box, Buffer.alloc(300, 7)]);
+  };
+  await play("c1");
+  await runPrepare(mp4(""));
+  expect((await play("c1")).mode).toBe("direct-stream");
+  expect((await prepares()).filter((j) => j.state === "queued")).toHaveLength(1);
+  await runPrepare(mp4("\u0001setup"));
+  expect((await play("c1")).mode).toBe("direct-play");
+  // A worker without the fix writes it empty again: the film streams, no endless remakes.
+  const [row] = await db.db.select().from(derivedFile);
+  const done = (await prepares()).find((j) => j.id === row?.jobId);
+  writeFileSync(join(outputDir(cache, done?.id ?? "", done?.attempt ?? 0), "prepared.mp4"), mp4(""));
+  expect((await play("c1")).mode).toBe("direct-stream");
+  expect((await prepares()).filter((j) => j.state === "queued")).toHaveLength(0);
 });
 
 test("a source larger than half the cache gets no prepared version; a failed prepare is not retried", async () => {

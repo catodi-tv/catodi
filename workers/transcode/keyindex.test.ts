@@ -5,7 +5,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writ
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type KeyframesSpec, PrepareSpec, TranscodeSpec } from "@catodi/transcode";
-import { type Attempt, runJob } from "./jobs.ts";
+import { type Attempt, copiesDraftHevc, runJob } from "./jobs.ts";
 import { draftHevc, indexTimes, openReader } from "./keyindex.ts";
 import { keyframesArgv, parseKeyframes, trustIndex } from "./probe.ts";
 
@@ -307,5 +307,70 @@ test.skipIf(!ffmpeg || !ffprobe)("a copied HEVC film with mkvmerge's draft setup
     const box = mp4.indexOf("hvcC");
     expect(mp4.readUInt32BE(box - 4), name).toBeGreaterThan(8);
     expect(mp4[box + 4], name).toBe(1);
+  }
+});
+
+test("a prepare whose source cannot be read fails for another try and starts no ffmpeg", async () => {
+  const server = Bun.serve({ port: 0, fetch: () => new Response("busy", { status: 503 }) });
+  const out = join(dir, "unread");
+  mkdirSync(out);
+  try {
+    const spec = PrepareSpec.parse({
+      kind: "prepare",
+      source: { path: "/not/mounted/film.mkv", url: "/s/film" },
+      sourceVideo: { codec: "hevc" },
+      video: { copy: true },
+      audio: [{ track: 0, codec: "aac", channels: 2, bitrateKbps: 128 }],
+      container: "mp4",
+    });
+    const att: Attempt = {
+      job: { jobId: "jb_unread", attempt: 1, kind: spec.kind, spec, leaseMs: 10_000 },
+      signal: new AbortController().signal,
+      dir: out,
+      publish: async () => {},
+      attach: () => {},
+      takeRestart: () => undefined,
+    };
+    const env = {
+      backend: "cpu",
+      ffmpeg: "/no/ffmpeg",
+      ffprobe: "/no/ffprobe",
+      scratch: dir,
+      server: `http://127.0.0.1:${server.port}`,
+    } as const;
+    expect(await runJob(env, att)).toMatchObject({ ok: false, code: "transcode.source-unreadable", retryable: true });
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("the head's reads share one deadline: a server slow on each of them holds a live start no longer", async () => {
+  // Every range answers in 150 ms, inside a limit of its own; the size probe and the first chunk together are not.
+  const size = 1 << 30;
+  const server = Bun.serve({
+    port: 0,
+    fetch: async (req) => {
+      const [a, b] = range(req);
+      await Bun.sleep(150);
+      const n = Math.min(b, size) - a;
+      return new Response(new Uint8Array(n), {
+        status: 206,
+        headers: { "content-range": `bytes ${a}-${a + n - 1}/${size}` },
+      });
+    },
+  });
+  try {
+    const t0 = Date.now();
+    const spec = {
+      sourceVideo: { codec: "hevc" as const, bitDepth: 8, interlaced: false },
+      video: { copy: true as const },
+    };
+    const url = `http://127.0.0.1:${server.port}/film`;
+    await expect(copiesDraftHevc(spec, url, new AbortController().signal, 250)).rejects.toMatchObject({
+      name: "TimeoutError",
+    });
+    expect(Date.now() - t0).toBeLessThan(1000);
+  } finally {
+    server.stop(true);
   }
 });

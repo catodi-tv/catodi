@@ -247,19 +247,29 @@ async function keyframesScan(env: Env, att: Attempt, spec: KeyframesSpec): Promi
   }
 }
 
-/** `draftHevc` for a job that copies HEVC; a head that cannot be read in 5 s counts as no, ffmpeg then says what is wrong. */
-async function copiesDraftHevc(
+/**
+ * `draftHevc` for a job that copies HEVC; rejects when the file's head cannot be read within `withinMs`, all its reads
+ * together (a stuck mount cannot be aborted, so the wait is raced too).
+ */
+export async function copiesDraftHevc(
   spec: Pick<TranscodeSpec, "video" | "sourceVideo">,
   input: string,
   signal: AbortSignal,
+  withinMs: number,
 ): Promise<boolean> {
   if (!("copy" in spec.video) || spec.sourceVideo?.codec !== "hevc") return false;
-  const r = await openReader(input, signal, 5000).catch(() => null);
-  if (!r) return false;
-  return draftHevc(r)
-    .catch(() => false)
-    .finally(() => r.close());
+  const limit = AbortSignal.any([signal, AbortSignal.timeout(withinMs)]);
+  const read = openReader(input, limit).then((r) => draftHevc(r).finally(() => r.close()));
+  return Promise.race([
+    read,
+    new Promise<never>((_, reject) => limit.addEventListener("abort", () => reject(limit.reason), { once: true })),
+  ]);
 }
+
+/** Someone waits for the picture: a head not read by then counts as no draft, and the stream starts without the rewrite. */
+const LIVE_HEAD_MS = 5000;
+/** Nobody waits for a prepared file, and a wrong guess would be kept: time for a NAS to spin up, then another try. */
+const PREPARE_HEAD_MS = 60_000;
 
 const OUT = /^(init\.mp4|seg_(\d{5,})\.(m4s|ts))$/;
 
@@ -271,7 +281,7 @@ async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<O
     outDir: att.dir,
     device: env.device,
     threads: env.threads,
-    draftHevc: await copiesDraftHevc(spec, input, att.signal),
+    draftHevc: await copiesDraftHevc(spec, input, att.signal, LIVE_HEAD_MS).catch(() => false),
     // A text sidecar burned in reads like an extracted one: a legacy code page as a UTF-8 copy (not an output name).
     ...(spec.burnIn?.source
       ? {
@@ -354,6 +364,13 @@ export function writtenS(stderr: string): number | null {
 
 async function prepare(env: Env, att: Attempt, spec: PrepareSpec): Promise<Outcome> {
   const input = inputOf(env, spec.source);
+  let draft: boolean;
+  try {
+    draft = await copiesDraftHevc(spec, input, att.signal, PREPARE_HEAD_MS);
+  } catch (e) {
+    if (att.signal.aborted) return { ok: false, aborted: true };
+    return { ok: false, code: "transcode.source-unreadable", message: String(e).slice(0, 2000), retryable: true };
+  }
   let argv: string[];
   try {
     argv = prepareArgv(env.backend, spec, {
@@ -362,7 +379,7 @@ async function prepare(env: Env, att: Attempt, spec: PrepareSpec): Promise<Outco
       outDir: att.dir,
       device: env.device,
       threads: env.threads,
-      draftHevc: await copiesDraftHevc(spec, input, att.signal),
+      draftHevc: draft,
     });
   } catch (e) {
     if (e instanceof Unsupported) return { ok: false, code: e.code, message: e.message, retryable: false };

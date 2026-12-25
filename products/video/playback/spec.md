@@ -206,6 +206,9 @@ direct stream the first time and directly from then on, from a **prepared versio
 - **Cache**: a source over half the transcode cache gets none (it would push everything else out). The LRU holds a
   prepared folder only while a session plays it; otherwise it ages out with the segments, and the next session that
   needs it queues it again. A prepare that failed for good is not retried until the file changes.
+- **Empty HEVC setup**: a prepared file written before workers rewrote mkvmerge's draft HEVC has an empty `hvcC`, which
+  players fail on. A session start sees it in the file's head (`emptyHvcC`), streams the source and queues the file
+  again, once per server run.
 
 ## Analysis cache (W10.1, D24)
 

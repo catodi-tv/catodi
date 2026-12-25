@@ -159,7 +159,7 @@ says `reconnected to the server` (a claim alone could wait out a 25 s long poll 
 | `keyframes` | The container index (MKV Cues; MP4 stss with stts, ctts and the edit list), read alone (well under 1 MB), when it passes `trustIndex`: the duration known, every gap at most 12 s (to the end too) and exactly the packet scan's list in a 10 s window at the start and, from a minute long, one in the middle → `KeyframesResult`, keyframe times in ms from the container's start. Otherwise (no Cues, fragmented MP4, sample groups, other containers) `{ timesMs: [], needsScan: true }`, and the server queues `keyframes-scan` | `keyframes.unreadable` (retryable only when killed) |
 | `keyframes-scan` | ffprobe of the first video stream's packets over the whole file (no decoding) → `KeyframesResult` | `keyframes.unreadable` (retryable only when killed) |
 | `live` | `buildArgv` → CMAF/fMP4 (or TS) HLS segments, `init.mp4` | `transcode.unsupported` (the backend refuses on purpose), `transcode.ffmpeg-failed`; neither retryable |
-| `prepare` | `prepareArgv` → one `prepared.mp4` (`+faststart`, the first audio track default), handed over when ffmpeg ends | as `live` |
+| `prepare` | `prepareArgv` → one `prepared.mp4` (`+faststart`, the first audio track default), handed over when ffmpeg ends | as `live`; `transcode.source-unreadable` (retryable) |
 | `subtitles` | `sub_<track>.vtt` per track and sidecar (below: from the Matroska index, else one whole-file read for all tracks); `SubtitlesResult` with cues per track | A bad track is listed in `failed` as `subtitles.unreadable`; the job completes |
 | `trickplay` | Keyframes only (below), `tpad,fps=1/interval,trim,scale,tile` (HDR10 and HLG tone-mapped) → `sprite_00000.jpg` …; `TrickplayResult` | `trickplay.failed` |
 | `selftest` | The golden set; `SelftestResult` | never fails as a job: each case has its outcome |
@@ -362,7 +362,9 @@ their node: the `*_qsv` decoders ignore `-skip_frame` (2880 of 2880 frames out i
   but its MP4 muxer writes an empty `hvcC` from it and exits 0; ExoPlayer then crashes on `init.mp4` before the first
   segment ("Unexpected IllegalArgumentException", code 2000). A job that copies HEVC reads the Matroska head first
   (`draftHevc`) and such a file, only such a file, goes through `-bsf:v hevc_mp4toannexb`: a full `hvcC`, the same
-  frames.
+  frames. A head that cannot be read (all its reads share one deadline) does not hold a live job: after 5 s it starts
+  without the rewrite. A `prepare` waits up to 60 s, then fails as `transcode.source-unreadable` (retryable), because
+  its file is kept.
 - **Text subtitles from the index (PLAY-4):** one ffmpeg per embedded track read the whole file once per track:
   6 min for one film on staging's NAS, 12+ min for a 4K remux, and two such jobs held the kind's limit while every
   other title's subtitles (a played one's, a download's: AND-10) waited. Muxers put a CuePoint on every subtitle block

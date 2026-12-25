@@ -1,6 +1,18 @@
 // video.playback (spec.md): playback sessions around decide(), the HLS origin over the transcode cache, direct play
 // by range, steering of live jobs (wait, restartAt, throttle, capture) and now playing.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";
+import {
+  closeSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readSync,
+  renameSync,
+  rmSync,
+  statSync,
+  utimesSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import type { Audit } from "@catodi/audit";
 import { defineActivity } from "@catodi/audit";
@@ -56,7 +68,7 @@ import {
   type Timeline,
 } from "./hls.ts";
 import { backfillOrder, TIER, TRICKPLAY_MIN_MS } from "./order.ts";
-import { type Prepared, preparedOf, sourceVideoOf } from "./prepared.ts";
+import { emptyHvcC, type Prepared, preparedOf, sourceVideoOf } from "./prepared.ts";
 import { derivedFile, playbackExtract, playbackKeyframes, playbackSession } from "./schema.ts";
 
 type Session = z.infer<typeof contract.PlaybackSession>;
@@ -1179,6 +1191,19 @@ export function createPlayback(deps: PlaybackDeps) {
     jobId: string | null;
     /** Queued or running: nothing to queue. */
     pending: boolean;
+    /** Written with an empty `hvcC`: made again, not played. */
+    broken: boolean;
+  };
+  /** Broken prepared versions queued again: once per server run, or a worker without the fix would remake them forever. */
+  const remade = new Set<string>();
+  const headOf = (file: string) => {
+    const head = Buffer.alloc(65_536);
+    const fd = openSync(file, "r");
+    try {
+      return head.subarray(0, readSync(fd, head, 0, head.length, 0));
+    } finally {
+      closeSync(fd);
+    }
   };
 
   /**
@@ -1195,12 +1220,16 @@ export function createPlayback(deps: PlaybackDeps) {
       // ponytail: a failed prepare stays failed until the file changes (a new ID); retry by hand via the jobs page.
       if (job?.state === "failed") continue;
       const file = job?.state === "done" ? join(outputDir(deps.cache, job.id, job.attempt), "prepared.mp4") : null;
-      const ready = !!file && existsSync(file) && statSync(file).size > 0;
+      const written = !!file && existsSync(file) && statSync(file).size > 0;
+      const broken = written && p.spec.sourceVideo?.codec === "hevc" && emptyHvcC(headOf(file));
+      if (broken && remade.has(p.id)) continue;
+      const ready = written && !broken;
       out.set(v.id, {
         ...p,
         source: v,
         jobId: ready && job ? job.id : null,
         pending: job?.state === "queued" || job?.state === "running",
+        broken,
       });
     }
     return out;
@@ -1210,6 +1239,7 @@ export function createPlayback(deps: PlaybackDeps) {
   async function queuePrepare(c: Candidate) {
     const spec: PrepareSpec = { ...c.spec, source: { path: await absPath(c.source) } };
     const { id } = await jobs.enqueue("transcode.prepare", spec, { dedupeKey: c.id });
+    if (c.broken) remade.add(c.id);
     await d
       .insert(derivedFile)
       .values({ id: c.id, derivedFrom: c.source.id, jobId: id, createdAt: new Date(now()) })
