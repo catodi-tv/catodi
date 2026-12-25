@@ -285,10 +285,17 @@ export function withSubtitles<T extends { id: string; subtitles: S["SubtitleTrac
  * Whether a player error says the device refused the format (PLAY-6), not that the network or the session broke: the
  * media element's decode or source errors (`media.3`, `media.4`), hls.js refusing the codecs, AVPlayer's
  * AVFoundation/CoreMedia format and decode codes ("Cannot Open" is AVFoundationErrorDomain -11828) and ExoPlayer's
- * 4xxx decoder and format codes. Network and session errors (hls.js load errors and timeouts, NSURLErrorDomain,
- * ExoPlayer 2xxx, stalls) are not: they keep the usual retries. A native error without a code (an older expo-video
+ * 4xxx decoder and format codes, or its parser crashing (`parseCrash`). Network and session errors (hls.js load errors
+ * and timeouts, NSURLErrorDomain, ExoPlayer's other 2xxx, stalls) are not: they keep the usual retries. A native error without a code (an older expo-video
  * patch) counts as not refused, so a passing hiccup never downgrades the whole playback; the retries still give up.
  */
+/**
+ * ExoPlayer's load thread died on what it read ("Unexpected IllegalArgumentException", its UnexpectedLoaderException),
+ * filed under the I/O code 2000 though the bytes arrived: the same stream fails the same way every time.
+ */
+const parseCrash = (e: { nativeCode?: string; message?: string }) =>
+  e.nativeCode === "2000" && /\bUnexpected \w+(Exception|Error)\b/.test(e.message || "");
+
 // -15517: HLS with no variant whose CODECS the device decodes ("no alternates with valid codecs" in the iPad's log,
 // Mayday's HEVC 3840x1606 on an A10 iPad); it can sit under a generic outer code, so every code in the text counts.
 const avRefusals = new Set(["-11821", "-11828", "-11829", "-11833", "-12642", "-15517"]);
@@ -297,7 +304,7 @@ export function refused(e: { code: string; domain?: string; nativeCode?: string;
   if (/^media\.[34]$/.test(e.code)) return true;
   if (/^hls\.(bufferAppendError|manifestIncompatibleCodecsError|bufferAddCodecError)$/.test(e.code)) return true;
   if (e.code !== "player.native" || !e.nativeCode) return false;
-  if (e.domain === "PlaybackException") return /^4\d{3}$/.test(e.nativeCode);
+  if (e.domain === "PlaybackException") return /^4\d{3}$/.test(e.nativeCode) || parseCrash(e);
   const av = ((e.message || "").match(/(?:AVFoundation|CoreMedia)ErrorDomain -\d+/g) || []).map((m) =>
     m.slice(m.lastIndexOf(" ") + 1),
   );
@@ -380,12 +387,12 @@ export function seekRow(nearMs = 30_000) {
  * Whether a player error is the network's (only retried, never a step down): the media element's MEDIA_ERR_NETWORK
  * and abort, hls.js load errors and timeouts, NSURLErrorDomain anywhere in a native text, CoreMedia's HTTP and
  * timeout codes (-12938 HTTP 404, -12660 HTTP 403, -12645 HTTP failure, -12889 no response in time, -12888 playlist
- * unchanged) and ExoPlayer's 2xxx I/O codes.
+ * unchanged) and ExoPlayer's 2xxx I/O codes, but for its parser crashing (`parseCrash`).
  */
 const netCodes = /CoreMediaErrorDomain (-12938|-12660|-12645|-12889|-12888)\b/;
 export function network(e: { code: string; domain?: string; nativeCode?: string; message?: string }): boolean {
   if (/^media\.[12]$/.test(e.code) || /^hls\..*(Load|TimeOut|Timeout)/.test(e.code)) return true;
-  if (e.domain === "PlaybackException") return /^2\d{3}$/.test(e.nativeCode || "");
+  if (e.domain === "PlaybackException") return /^2\d{3}$/.test(e.nativeCode || "") && !parseCrash(e);
   const text = `${e.domain || ""} ${e.nativeCode || ""}; ${e.message || ""}`;
   return /NSURLErrorDomain/.test(text) || netCodes.test(text);
 }

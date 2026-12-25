@@ -240,24 +240,10 @@ export async function mkvLayout(r: Reader): Promise<{ seg: number; at: Map<numbe
   return { seg, at };
 }
 
-async function mkv(r: Reader): Promise<KeyIndex | null> {
-  const layout = await mkvLayout(r);
-  if (!layout) return null;
-  const { seg, at } = layout;
-  const cuesAt = at.get(CUES);
-  const tracksAt = at.get(TRACKS);
-  if (cuesAt === undefined || tracksAt === undefined) return null;
-
-  let scale = 1_000_000; // TimestampScale: ns per tick
-  const infoAt = at.get(INFO);
-  if (infoAt !== undefined) {
-    const info = await element(r, infoAt);
-    for (const c of info?.id === INFO ? children(info.body, 0, info.body.length) : [])
-      if (c.id === 0x2ad7b1) scale = uint(info?.body ?? new Uint8Array(), c.data, c.size);
-  }
+/** The first video track's entry in the Tracks element at `tracksAt`; null without one. */
+async function mkvVideo(r: Reader, tracksAt: number) {
   const tracks = await element(r, tracksAt);
   if (tracks?.id !== TRACKS) return null;
-  let video: Omit<KeyIndex, "container" | "keys" | "scale" | "size"> | undefined;
   const tb = tracks.body;
   for (const e of children(tb, 0, tb.length)) {
     if (e.id !== 0xae) continue;
@@ -276,11 +262,38 @@ async function mkv(r: Reader): Promise<KeyIndex | null> {
           if (g.id === 0xba) t.height = uint(tb, g.data, g.size);
         }
     }
-    if (type === 1) {
-      video = t;
-      break;
-    }
+    if (type === 1) return t;
   }
+  return null;
+}
+
+/**
+ * Whether a Matroska file carries its HEVC setup with version byte 0, as mkvmerge wrote it until 2014 while the format
+ * was a draft. ffmpeg decodes it but its MP4 muxer writes an empty hvcC box from it, with no error, and ExoPlayer
+ * crashes on that ("Unexpected IllegalArgumentException"). Reads only the file's head.
+ */
+export async function draftHevc(r: Reader): Promise<boolean> {
+  const tracksAt = (await mkvLayout(r))?.at.get(TRACKS);
+  const v = tracksAt === undefined ? null : await mkvVideo(r, tracksAt);
+  return v?.codec === "V_MPEGH/ISO/HEVC" && v.init?.[0] === 0 && (v.init[1] ?? 0) !== 0;
+}
+
+async function mkv(r: Reader): Promise<KeyIndex | null> {
+  const layout = await mkvLayout(r);
+  if (!layout) return null;
+  const { seg, at } = layout;
+  const cuesAt = at.get(CUES);
+  const tracksAt = at.get(TRACKS);
+  if (cuesAt === undefined || tracksAt === undefined) return null;
+
+  let scale = 1_000_000; // TimestampScale: ns per tick
+  const infoAt = at.get(INFO);
+  if (infoAt !== undefined) {
+    const info = await element(r, infoAt);
+    for (const c of info?.id === INFO ? children(info.body, 0, info.body.length) : [])
+      if (c.id === 0x2ad7b1) scale = uint(info?.body ?? new Uint8Array(), c.data, c.size);
+  }
+  const video = await mkvVideo(r, tracksAt);
   if (!video) return null;
   const cues = await element(r, cuesAt);
   if (cues?.id !== CUES) return null;

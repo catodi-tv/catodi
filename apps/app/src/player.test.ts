@@ -1033,6 +1033,14 @@ test("PLAY-6: only a format refusal steps a playback down; network, session and 
   expect(refused(exo(4003, "ERROR_CODE_DECODING_FAILED"))).toBe(true);
   expect(refused(exo(4005, "ERROR_CODE_DECODING_FORMAT_UNSUPPORTED"))).toBe(true);
   expect(refused(exo(2001, "ERROR_CODE_IO_NETWORK_CONNECTION_FAILED"))).toBe(false);
+  // Its parser crashing on the stream comes as the I/O code 2000: a refusal; a plain 2000 stays the network's.
+  const crash = e(
+    "player.native",
+    "A playback exception has occurred: Source error Unexpected IllegalArgumentException (PlaybackException 2000; ERROR_CODE_IO_UNSPECIFIED)",
+  );
+  expect(fallbackAfter(null, "direct-stream", crash, false)).toBe("convert");
+  expect(fallbackAfter("convert", "transcode", crash, false)).toBe("safe");
+  expect(fallbackAfter(null, "direct-stream", exo(2000, "ERROR_CODE_IO_UNSPECIFIED"), false)).toBeNull();
   // No native code (an older patch): conservative, not refused.
   expect(refused(e("player.native", "Cannot Open"))).toBe(false);
   // A transient error before the first frame no longer downgrades anything.

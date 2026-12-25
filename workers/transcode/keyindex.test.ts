@@ -1,12 +1,12 @@
 // The container index gives the same keyframe list as the packet scan on generated files, reads a small part of
 // them, and says null where it cannot (no Cues, fragmented MP4, not a container it knows).
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { KeyframesSpec } from "@catodi/transcode";
+import { type KeyframesSpec, PrepareSpec, TranscodeSpec } from "@catodi/transcode";
 import { type Attempt, runJob } from "./jobs.ts";
-import { indexTimes, openReader } from "./keyindex.ts";
+import { draftHevc, indexTimes, openReader } from "./keyindex.ts";
 import { keyframesArgv, parseKeyframes, trustIndex } from "./probe.ts";
 
 const ffmpeg = Bun.which("ffmpeg");
@@ -258,4 +258,54 @@ test.skipIf(!ffmpeg || !ffprobe)("a file ffprobe cannot read fails as unreadable
       ok: false,
       code: "keyframes.unreadable",
     });
+});
+
+test.skipIf(!ffmpeg || !ffprobe)("a copied HEVC film with mkvmerge's draft setup gets a whole hvcC", async () => {
+  const input = files["hevc.mkv"] as string;
+  const bytes = readFileSync(input);
+  // CodecPrivate (63 A2), an eight- to one-byte size, then hvcC's version byte 1 and Main's profile byte.
+  const at = bytes.indexOf(Buffer.from([0x01, 0x01, 0x60]), bytes.indexOf(Buffer.from([0x63, 0xa2])));
+  bytes[at] = 0;
+  const draft = join(dir, "draft.mkv");
+  writeFileSync(draft, bytes);
+  const isDraft = async (f: string) => {
+    const r = await openReader(f);
+    return draftHevc(r).finally(() => r.close());
+  };
+  expect(await isDraft(draft)).toBe(true);
+  expect(await isDraft(input)).toBe(false);
+  expect(await isDraft(files["cues.mkv"] as string)).toBe(false);
+  expect(await isDraft(files["junk.ts"] as string)).toBe(false);
+
+  const common = { source: { path: draft }, sourceVideo: { codec: "hevc" }, video: { copy: true } } as const;
+  const audio = { track: 0, codec: "aac", channels: 2, bitrateKbps: 128 } as const;
+  const specs = {
+    "init.mp4": TranscodeSpec.parse({
+      kind: "live",
+      ...common,
+      audio,
+      segmentS: 6,
+      startSegment: 0,
+      cuts: scan(input),
+    }),
+    "prepared.mp4": PrepareSpec.parse({ kind: "prepare", ...common, audio: [audio], container: "mp4" }),
+  };
+  for (const [name, spec] of Object.entries(specs)) {
+    const out = join(dir, `draft-${name}`);
+    mkdirSync(out);
+    const att: Attempt = {
+      job: { jobId: "jb_draft", attempt: 1, kind: spec.kind, spec, leaseMs: 10_000 },
+      signal: new AbortController().signal,
+      dir: out,
+      publish: async () => {},
+      attach: () => {},
+      takeRestart: () => undefined,
+    };
+    const env = { backend: "cpu", ffmpeg: ffmpeg as string, ffprobe: ffprobe as string, scratch: dir } as const;
+    expect(await runJob(env, att)).toMatchObject({ ok: true });
+    const mp4 = readFileSync(join(out, name));
+    const box = mp4.indexOf("hvcC");
+    expect(mp4.readUInt32BE(box - 4), name).toBeGreaterThan(8);
+    expect(mp4[box + 4], name).toBe(1);
+  }
 });
