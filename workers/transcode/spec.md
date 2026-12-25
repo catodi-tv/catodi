@@ -358,6 +358,11 @@ their node: the `*_qsv` decoders ignore `-skip_frame` (2880 of 2880 frames out i
   none, else PQ.
 - **HEVC in MP4 and fMP4 is tagged `hvc1`** (`-tag:v hvc1`, encoded or copied): Apple's HLS authoring spec 1.10
   asks for parameter sets in the sample description, and ffmpeg's default is `hev1`.
+- **Draft HEVC setups are rewritten:** mkvmerge wrote CodecPrivate with version byte 0 until 2014. ffmpeg decodes it,
+  but its MP4 muxer writes an empty `hvcC` from it and exits 0; ExoPlayer then crashes on `init.mp4` before the first
+  segment ("Unexpected IllegalArgumentException", code 2000). A job that copies HEVC reads the Matroska head first
+  (`draftHevc`) and such a file, only such a file, goes through `-bsf:v hevc_mp4toannexb`: a full `hvcC`, the same
+  frames.
 - **Text subtitles from the index (PLAY-4):** one ffmpeg per embedded track read the whole file once per track:
   6 min for one film on staging's NAS, 12+ min for a 4K remux, and two such jobs held the kind's limit while every
   other title's subtitles (a played one's, a download's: AND-10) waited. Muxers put a CuePoint on every subtitle block

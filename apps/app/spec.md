@@ -205,13 +205,13 @@ server applies the quirks and decides.
   from the same budget; only `playback.failed` (the file) shows the error at once.
   Only a format refusal steps a playback down (`refused`): `media.3`/`media.4` and hls.js refusing the codecs on
   the web, AVFoundation/CoreMedia format and decode codes on iOS ("Cannot Open" is -11828), ExoPlayer 4xxx on
-  Android. Network and session errors (hls.js load errors, NSURLErrorDomain, ExoPlayer 2xxx, stalls) and a native
+  Android, or its parser crashing on the stream (code 2000 with "Unexpected …Exception"). Network and session errors (hls.js load errors, NSURLErrorDomain, ExoPlayer's other 2xxx, stalls) and a native
   error without a code keep the usual retries and never downgrade the playback (except a transcode, below). A refusal on a file played directly
   after it began streams every later start of that playback: it names no containers (PLAY-6, `startProfile`, the
   TV's twin). A refusal before the first frame of a file or copied stream (AVPlayer refusing a playlist on load)
   converts instead: every later start sends `loadFailed`, so the server transcodes (reason `load-failed`) and never
   hands out the same stream again. A transcode that fails before its first frame for any reason but the network
-  (`network`: MEDIA_ERR_NETWORK, hls.js load errors, NSURLErrorDomain, CoreMedia's HTTP codes, ExoPlayer 2xxx),
+  (`network`: MEDIA_ERR_NETWORK, hls.js load errors, NSURLErrorDomain, CoreMedia's HTTP codes, ExoPlayer's other 2xxx),
   with or without a native code (an A10 iPad's bare "Cannot Open" on HEVC 4K), asks once more for the safest
   conversion: H.264 up to 1080p with AAC; after that the usual retries (`fallbackAfter`). A codec ExoPlayer's
   renderer failed on (`refusedCodec`: "MediaCodecAudioRenderer error … audio/ac3") is left out of the profile of every

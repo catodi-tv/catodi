@@ -37,7 +37,7 @@ import {
 } from "./argv.ts";
 import type { Task } from "./cpu-worker.ts";
 import { FullDecode, hasOpenGop } from "./h264.ts";
-import { type Key, type KeyIndex, openReader } from "./keyindex.ts";
+import { draftHevc, type Key, type KeyIndex, openReader } from "./keyindex.ts";
 import { keyAt, mkvFrame, mkvHead, pickKeys, readSample, track } from "./keyread.ts";
 import {
   dense,
@@ -247,15 +247,31 @@ async function keyframesScan(env: Env, att: Attempt, spec: KeyframesSpec): Promi
   }
 }
 
+/** `draftHevc` for a job that copies HEVC; a head that cannot be read in 5 s counts as no, ffmpeg then says what is wrong. */
+async function copiesDraftHevc(
+  spec: Pick<TranscodeSpec, "video" | "sourceVideo">,
+  input: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (!("copy" in spec.video) || spec.sourceVideo?.codec !== "hevc") return false;
+  const r = await openReader(input, signal, 5000).catch(() => null);
+  if (!r) return false;
+  return draftHevc(r)
+    .catch(() => false)
+    .finally(() => r.close());
+}
+
 const OUT = /^(init\.mp4|seg_(\d{5,})\.(m4s|ts))$/;
 
 async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<Outcome> {
+  const input = inputOf(env, spec.source);
   const io = {
     ffmpeg: env.ffmpeg,
-    input: inputOf(env, spec.source),
+    input,
     outDir: att.dir,
     device: env.device,
     threads: env.threads,
+    draftHevc: await copiesDraftHevc(spec, input, att.signal),
     // A text sidecar burned in reads like an extracted one: a legacy code page as a UTF-8 copy (not an output name).
     ...(spec.burnIn?.source
       ? {
@@ -346,6 +362,7 @@ async function prepare(env: Env, att: Attempt, spec: PrepareSpec): Promise<Outco
       outDir: att.dir,
       device: env.device,
       threads: env.threads,
+      draftHevc: await copiesDraftHevc(spec, input, att.signal),
     });
   } catch (e) {
     if (e instanceof Unsupported) return { ok: false, code: e.code, message: e.message, retryable: false };

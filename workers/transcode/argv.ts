@@ -24,6 +24,8 @@ export type Io = {
   sub?: string;
   /** An image sidecar's first timestamp (s, ffprobe's `start_time`): ffmpeg moves every input to start at 0. */
   subStartS?: number;
+  /** The Matroska file's HEVC setup is a draft one (`draftHevc`): a copy needs it rewritten. */
+  draftHevc?: boolean;
 };
 
 /** `-threads n` for the next input (decoder) or the output (encoders); nothing without a cap. */
@@ -372,12 +374,14 @@ function audioOpts(tracks: TranscodeSpec["audio"][]): string[] {
  * profile 7: the decision copies it to devices without profile 7 as its HDR10 base (playback-decision `rangeFor`),
  * and a dvcC naming profile 7 makes a DV player (ExoPlayer) look for a profile 7 decoder it lacks instead of HEVC.
  */
-const copyVideo = (sv: SourceVideo | undefined) => [
+const copyVideo = (sv: SourceVideo | undefined, io: Io) => [
   "-map",
   "0:V:0",
   "-c:v",
   "copy",
   ...(sv?.dvProfile === 7 ? [] : ["-strict", "unofficial"]),
+  // As Annex B the parameter sets come out plain, and the muxer writes a proper hvcC from them.
+  ...(io.draftHevc ? ["-bsf:v", "hevc_mp4toannexb"] : []),
 ];
 
 /**
@@ -389,7 +393,7 @@ export function prepareArgv(backend: Backend, spec: PrepareSpec, io: Io): string
   const v = spec.video;
   let input: string[] = [];
   let video: string[];
-  if ("copy" in v) video = copyVideo(spec.sourceVideo);
+  if ("copy" in v) video = copyVideo(spec.sourceVideo, io);
   else {
     const opts = encodeOpts(backend, v);
     const p = plan(backend, spec, v, io);
@@ -440,7 +444,7 @@ export function buildArgv(backend: Backend, spec: TranscodeSpec, io: Io): string
   const subIn = side ? `${shifted ? 2 : 1}:s:0` : `0:s:${burn?.track ?? 0}`;
   const canvas =
     burn?.image && burn.canvas ? ["-canvas_size", `${burn.canvas.width}x${burn.canvas.height}`] : undefined;
-  if ("copy" in v) video = copyVideo(spec.sourceVideo);
+  if ("copy" in v) video = copyVideo(spec.sourceVideo, io);
   else {
     const opts = encodeOpts(backend, v);
     const p = plan(backend, spec, v, io);
