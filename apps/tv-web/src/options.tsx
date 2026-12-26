@@ -87,7 +87,7 @@ export function useCardKeys(ctx: Ctx, options: (ti: string, it: string | null) =
 
 /**
  * The options panel of one title: play, its title page, and My list on or off. A continue card's (`it`: its item, as
- * the app's card menu) adds "Mark as watched" (that item only, never the rest of the series) and "Remove from Continue
+ * the app's card menu) adds "Start over" when it has a position, "Mark as watched" (that item only, never the rest of the series) and "Remove from Continue
  * watching"; closing the panel reads Home again.
  */
 export function CardOptions({ ctx, ti, it, close }: { ctx: Ctx; ti: string; it?: string | null; close: () => void }) {
@@ -127,6 +127,7 @@ export function CardOptions({ ctx, ti, it, close }: { ctx: Ctx; ti: string; it?:
       setListed(!listed);
       void ctx.screens.reload(titlePath(ti));
     }, fail);
+  const at = screen && (screen.nextUp && screen.nextUp.item.id === it ? screen.nextUp : screen.playState);
   const upNext = (path: string, body?: unknown) => () =>
     call(ctx.base, path, body ? { token: ctx.token, body } : { token: ctx.token, method: "DELETE" }).then(close, fail);
   return (
@@ -157,6 +158,17 @@ export function CardOptions({ ctx, ti, it, close }: { ctx: Ctx; ti: string; it?:
           onClick={() => {
             close();
             ctx.play(play, ti);
+          }}
+        />
+      )}
+      {it && at && !!at.positionMs && (
+        <PanelRow
+          icon="rew"
+          name={t("tvStartOver")}
+          dataKey="opt/over"
+          onClick={() => {
+            close();
+            ctx.open({ at: "player", it, from: 0 });
           }}
         />
       )}

@@ -1,5 +1,5 @@
-// The player (restyled to DeskPlayer, PhonePlayer, PhoneResume and TvPlayer in W6.3, README "Build
-// defaults" 3–7 and 11 in W8.4; products/video/playback/spec.md): the player screen, the resume dialog, a playback
+// The player (restyled to DeskPlayer, PhonePlayer and TvPlayer in W6.3, README "Build
+// defaults" 3–7 and 11 in W8.4; products/video/playback/spec.md): the player screen, a playback
 // session for this device's profile, the picture (src/Video), our own controls with the ui-core Scrubber (time and
 // trickplay on hover), sound and subtitle Menus grouped by the profile's languages with the audio offset Stepper,
 // why it plays like this, the skip button while a marker runs, the next-episode card, a heartbeat that feeds play
@@ -43,7 +43,6 @@ import {
   backPlace,
   chapterStep,
   color,
-  Dialog,
   decorative,
   Field,
   Focusable,
@@ -158,7 +157,6 @@ import {
   type TrackGroup,
   type TvEvent,
   titleBack,
-  titleLinkShown,
   touchTap,
   trackGroups,
   trickFrame,
@@ -179,7 +177,6 @@ import { parseQuality, qualityName, qualityParam } from "../../src/quality-pick"
 import { queryClient, useScope } from "../../src/query";
 import { PlayOnTvSheet, type TvCommand, tvCommands, useTvs } from "../../src/remote";
 import { useSession } from "../../src/session";
-import { timeLeft } from "../../src/title";
 import { type Level, TouchPicture } from "../../src/touch-picture";
 import { Failed } from "../../src/ui";
 import { AirPlayButton, useFullscreen, useLandscapeOnPhone, Video, type VideoHandle } from "../../src/Video";
@@ -187,7 +184,7 @@ import { type Cue, cueAt, cueLook, DEFAULT_LOOK, parseVtt, type SubLook, subSize
 
 type Item = Schemas["Item"];
 type PlayerScreen = Schemas["PlayerScreen"];
-/** `from=title`: the title page opened the player, so the resume dialog has no "Zur Titelseite" link. */
+/** `from=title`: the title page opened the player, so Back goes to the page under it (`titleBack`). */
 /** `pick`: how the person got to the copy (`rowParams` sends `chosen`, the error screen `once`), the start's `copyPick`. */
 /** `queue`: the titles that play after this one (APP-4: a collection in order, a person's titles), comma-separated. */
 type Params = {
@@ -289,8 +286,8 @@ export default function PlayRoute() {
     const go = (at: number | string) => {
       if (!gone) router.replace({ pathname: "/downloads/play", params: { dl: id, start: String(at) } });
     };
-    // "resume" (autoplay, Next) as a plain Play: the newer of the server's place and this device's.
-    if (start && start !== "resume") go(start);
+    // Without a start: the newer of the server's place and this device's.
+    if (start) go(start);
     else void playStart(local).then(go);
     return () => {
       gone = true;
@@ -300,7 +297,9 @@ export default function PlayRoute() {
 }
 
 function Player() {
-  useLandscapeOnPhone();
+  // Upright while it loads: the phone turns once the picture really plays (owner, 26 Dec 2026).
+  const [plays, setPlays] = useState(false);
+  useLandscapeOnPhone(plays);
   useFullscreen();
   const leave = useLeave();
   const {
@@ -334,7 +333,7 @@ function Player() {
   const screen = query ? forPick : base;
   const [start, setStart] = useState<number | null>(null);
   const s = screen.data;
-  // The title, for the resume dialog's backdrop and the sound menu's "Originalsprache".
+  // The title, for the backdrop while it loads and the sound menu's "Originalsprache".
   const ti = s?.item.titleId ?? "";
   const title = useQuery({
     queryKey: [...scope, "title", ti],
@@ -355,9 +354,8 @@ function Player() {
     audio: profile?.audioLanguages ?? [],
     subtitles: [...(profile?.subtitleLanguages ?? []), ...(profile?.audioLanguages ?? [])],
   };
-  // The prompt's answer, else the title page's choice, else from the start when not started or watched; null asks.
   const from = start ?? (s ? firstStart(asked, s.resume) : null);
-  // Kept once known: a refetched screen (a resume point written meanwhile) must not bring the prompt back.
+  // Kept once known: a refetched screen (a resume point written meanwhile) must not move the start.
   useEffect(() => {
     if (start === null && from !== null) setStart(from);
   }, [start, from]);
@@ -381,16 +379,7 @@ function Player() {
   });
 
   if (!s || from === null)
-    return s?.resume ? (
-      <Resume
-        screen={s}
-        copyId={pickCopy(s, copy, lang)}
-        backdrop={title.data?.backdrop?.url ?? null}
-        runtimeMs={title.data?.runtimeMs ?? null}
-        titleLink={titleLinkShown(opener, false)}
-        onStart={setStart}
-      />
-    ) : (
+    return (
       <View role="main" style={styles.black}>
         <View style={styles.center}>
           {screen.error ? (
@@ -416,6 +405,7 @@ function Player() {
       copies={s.copies}
       quality={parseQuality(quality)}
       startMs={from}
+      onPlays={() => setPlays(true)}
       title={s.titleName || s.item.name}
       subtitle={
         s.item.kind === "episode" && s.item.season !== null && s.item.number !== null
@@ -439,117 +429,6 @@ function Player() {
 /** "Deutsch · Director's Cut": the copy's language and edition. */
 const copyLine = (c?: { audioLanguage: string | null; edition: string | null }) =>
   c ? [c.audioLanguage ? langName(c.audioLanguage) : null, c.edition].filter(Boolean).join(" · ") : "";
-
-/**
- * The resume dialog (README build default 6; PhoneResume): a `glass-layer` Dialog over the title's backdrop dimmed
- * with the veil; on it the backdrop (16:9, a bottom veil), the name with the episode line, a 4px progress bar with the
- * time left, the note when the spot is estimated (another edition, D5), then "Fortsetzen ab …" (Enter), "Von vorne"
- * and "Zurück" (Esc, a click outside). Cover and name are no links; a quiet "Zur Titelseite" comes last when the
- * dialog was not opened from the title page. Below 768px the Dialog is a bottom sheet with a small still.
- */
-function Resume(p: {
-  screen: Pick<PlayerScreen, "item" | "titleName" | "copies" | "resume">;
-  copyId: string;
-  backdrop: string | null;
-  /** The title's runtime, when the item has none of its own (the progress bar and "x min left"). */
-  runtimeMs?: number | null;
-  titleLink: boolean;
-  onStart: (ms: number) => void;
-}) {
-  const leave = useLeave();
-  const { width } = useWindowDimensions();
-  const sheet = !isTV && width < 768;
-  const s = p.screen;
-  const r = s.resume as NonNullable<PlayerScreen["resume"]>;
-  const art = p.backdrop ?? s.item.still?.url ?? null;
-  const pic = art ? artUrl(art, serverBase()) : null;
-  const episode =
-    s.item.kind === "episode" && s.item.season !== null && s.item.number !== null
-      ? `${t("playerEpisodeShort", { season: s.item.season, n: s.item.number })} · ${s.item.name}`
-      : null;
-  const name = s.titleName || s.item.name;
-  // The version's duration, as Continue watching's time left uses it (TV-N3); the runtime only when unknown.
-  const run = r.durationMs ?? s.item.runtimeMs ?? p.runtimeMs ?? 0;
-  const resume = () => p.onStart(r.positionMs);
-  // The web's Modal traps the focus on its first element (the scrim); Resume takes it, so Enter and Tab start there.
-  useEffect(() => {
-    if (!isWeb) return;
-    const timer = setTimeout(() =>
-      document
-        .querySelector<HTMLElement>(`[aria-modal="true"][aria-label="${t("playerResumeTitle")}"] [role="button"]`)
-        ?.focus(),
-    );
-    return () => clearTimeout(timer);
-  }, []);
-  const progress = run ? (
-    <View style={styles.resumeProgress}>
-      <View style={styles.resumeTrack}>
-        <View style={[styles.resumeFill, { width: `${Math.min(100, (100 * r.positionMs) / run)}%` }]} />
-      </View>
-      <Text style={type.meta}>{timeLeft(r.positionMs, run, t)}</Text>
-    </View>
-  ) : null;
-  return (
-    <View role="main" style={styles.black}>
-      {pic ? <Image source={{ uri: pic }} style={StyleSheet.absoluteFill} {...decorative} aria-hidden /> : null}
-      <View aria-hidden style={styles.resumeDim} />
-      <Dialog label={t("playerResumeTitle")} onClose={leave} onEnter={resume} width={isTV ? 760 : 480}>
-        {sheet ? (
-          <View style={[styles.resumeHead, styles.resumePad]}>
-            <View style={styles.resumeThumb}>
-              <Picture uri={pic} ratio={16 / 9} small />
-            </View>
-            <View style={styles.grow}>
-              <Text role="heading" aria-level={1} style={type.t3}>
-                {name}
-              </Text>
-              <Text style={type.meta}>
-                {[episode, copyLine(s.copies.find((c) => c.id === p.copyId))].filter(Boolean).join(" · ")}
-              </Text>
-            </View>
-          </View>
-        ) : pic ? (
-          <View style={styles.resumeArt} aria-hidden>
-            <Image source={{ uri: pic }} style={StyleSheet.absoluteFill} {...decorative} />
-            <Veil kind="bottom" />
-          </View>
-        ) : null}
-        <View style={[styles.resumeBody, styles.resumePad]}>
-          {sheet ? null : (
-            <View style={styles.resumeName}>
-              <Text role="heading" aria-level={1} style={isTV ? type.tvTitle : type.t2}>
-                {name}
-              </Text>
-              {episode ? <Text style={[type.label, { color: color.sand }]}>{episode}</Text> : null}
-              <Text style={type.meta}>{copyLine(s.copies.find((c) => c.id === p.copyId))}</Text>
-            </View>
-          )}
-          {progress}
-          {r.startOver ? <Text style={[type.meta, styles.estimate]}>{t("playStartOverNote")}</Text> : null}
-          <Button
-            label={t(r.startOver ? "playFromAbout" : "playFrom", { time: clock(r.positionMs) })}
-            onPress={resume}
-            icon="play"
-            primary
-            large
-            autoFocus
-          />
-          <Button label={t("playStartOver")} onPress={() => p.onStart(0)} large />
-          <Button label={t("back")} onPress={leave} variant="ghost" />
-          {p.titleLink ? (
-            <Focusable
-              accessibilityRole="link"
-              onPress={() => router.replace({ pathname: "/title/[ti]", params: { ti: s.item.titleId } })}
-              style={(st: PressState) => [styles.quiet, { backgroundColor: stateFill("transparent", color.sand, st) }]}
-            >
-              <Text style={[type.label, { color: color.sand }]}>{t("homeToTitle")}</Text>
-            </Focusable>
-          ) : null}
-        </View>
-      </Dialog>
-    </View>
-  );
-}
 
 type Phase = "starting" | "playing" | "error" | "stopped";
 /** How long a playback start may take before the player says the server is too slow (and offers Retry). */
@@ -707,6 +586,8 @@ export function Playing(p: {
   /** The title page's Quality pick: this playback only (undefined: the device's kept choice). */
   quality?: number | null;
   startMs: number;
+  /** The picture really plays for the first time. */
+  onPlays?: () => void;
   title: string;
   /** Under the title: season and episode (the player adds the language heard and the copy's edition). */
   subtitle?: string;
@@ -1155,7 +1036,6 @@ export function Playing(p: {
         pathname: "/play/[it]",
         params: {
           it: p.next.id,
-          start: "resume",
           // The title page under this one is the next episode's too.
           ...(p.from === "title" && p.next.titleId === p.titleId ? { from: "title" } : {}),
           ...qualityParam(quality.carried()),
@@ -2128,7 +2008,10 @@ export function Playing(p: {
               setPlaying(st.playing);
               setBuffering(st.buffering);
               if (st.picture) setBegan(true);
-              if (st.picture === "shown") shownUrl.current = session.url;
+              if (st.picture === "shown") {
+                if (shownUrl.current === null) p.onPlays?.();
+                shownUrl.current = session.url;
+              }
               if (st.playing) setHold(false);
             }}
             onError={failed}
@@ -2156,7 +2039,7 @@ export function Playing(p: {
               aria-hidden
             />
           ) : null}
-          <View aria-hidden style={styles.resumeDim} />
+          <View aria-hidden style={styles.startDim} />
           {statusMid ? null : <View style={styles.center}>{statusLine}</View>}
         </View>
       )}
@@ -3099,22 +2982,5 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   nextFill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.12)" },
-  resumeArt: { aspectRatio: 16 / 9, overflow: "hidden", backgroundColor: color.ink1 },
-  resumePad: { paddingHorizontal: isTV ? space[8] : space[6] },
-  resumeBody: { gap: space[3], paddingTop: space[4], paddingBottom: isTV ? space[8] : space[6] },
-  resumeName: { gap: space[1] },
-  resumeProgress: { gap: space[2] },
-  resumeTrack: { height: 4, borderRadius: 2, overflow: "hidden", backgroundColor: "rgba(246,236,221,0.25)" },
-  resumeFill: { height: 4, backgroundColor: color.amber },
-  resumeDim: { ...StyleSheet.absoluteFill, backgroundColor: color.veil },
-  resumeHead: { flexDirection: "row", gap: 14, alignItems: "center", paddingTop: space[4] },
-  resumeThumb: { width: 120 },
-  quiet: {
-    alignSelf: "center",
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: space[3],
-    borderRadius: radius.pill,
-  },
-  estimate: { padding: space[3], borderRadius: radius.sm, backgroundColor: color.ink3 },
+  startDim: { ...StyleSheet.absoluteFill, backgroundColor: color.veil },
 });

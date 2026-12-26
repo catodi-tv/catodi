@@ -282,7 +282,7 @@ test("W8.10: Back at the one place per width", () => {
   expect(backFindings("TvFilm", back([96, 54, 120, 56], 1920), true)).toEqual([]);
   expect(backFindings("TvFilm", back([48, 54, 120, 56], 1920), true)).toHaveLength(1);
   // A dialog's "Zurück" in the middle of the page is not the page's Back.
-  expect(backFindings("PhoneResume", back([140, 600, 100, 44], 390))).toEqual([]);
+  expect(backFindings("PhonePlayer", back([140, 600, 100, 44], 390))).toEqual([]);
 });
 
 test("W8.10: text over the top bar after scrolling", () => {

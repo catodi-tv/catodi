@@ -101,7 +101,7 @@ export function RemoteListener() {
         }
         const to = {
           pathname: "/play/[it]" as const,
-          params: { it: c.itemId, start: "resume", ...(c.copyId ? { copy: c.copyId, pick: "once" } : {}) },
+          params: { it: c.itemId, ...(c.copyId ? { copy: c.copyId, pick: "once" } : {}) },
         };
         if (here.current.startsWith("/play/")) router.replace(to);
         else router.push(to);

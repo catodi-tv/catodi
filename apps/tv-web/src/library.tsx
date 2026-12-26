@@ -33,12 +33,11 @@ export type View =
   | { at: "home" }
   | { at: "browse"; kind: S["TitleKind"]; genre?: string; sort?: "name" | "year" }
   | { at: "title"; ti: string; season?: number }
-  /** `from: 0` starts over without asking (the title page's "Von vorn"); otherwise a resume point is asked about. */
   | {
       at: "player";
       it: string;
-      /** "resume": at the resume point without asking (the next episode following on). */
-      from?: 0 | "resume";
+      /** 0 starts over ("Von vorn"); otherwise playback starts at the resume point. */
+      from?: 0;
       queue?: string[];
       /** The title page's Quality pick: this playback only (owner, 7 Dec); none starts from the kept choice. */
       quality?: number | null;
@@ -48,7 +47,7 @@ export type View =
       version?: { id: string; copy: string };
       /** A series' language picked on its page: the episode's copy in it plays (`copyPick: "chosen"`). */
       lang?: string;
-      /** Started from a phone (Play on TV): no resume question, its copy, its toast; `seq` remounts on a new play. */
+      /** Started from a phone (Play on TV): its copy, its toast; `seq` remounts on a new play. */
       remote?: { seq: number; copyId?: string; by: string };
     }
   | { at: "mylist" }
@@ -263,13 +262,8 @@ export function Library(props: {
         onItem={(item) => {
           playing.current = item;
         }}
-        next={(it, queue, then) => replace({ at: "player", it, queue, ...(then ? { from: "resume", ...then } : {}) })}
+        next={(it, queue, then) => replace({ at: "player", it, queue, ...then })}
         close={() => setStack(stack.slice(0, -1))}
-        toTitle={
-          stack.length > 1 && (stack[stack.length - 2] as Entry).view.at === "title"
-            ? undefined
-            : (ti) => replace({ at: "title", ti })
-        }
       />
     );
   const tab = tabOf(v);

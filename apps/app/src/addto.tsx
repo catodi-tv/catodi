@@ -1,7 +1,7 @@
-// "Add to": a title onto the profile's playlists and manual collections, from the title page's More menu and a card's
-// menu. Its own module so cardmenu.tsx and titleparts.tsx do not import each other.
+// "Add to": a title onto the profile's playlists and manual collections, inside the sheet of the title page's More menu
+// or a card's menu. Its own module so cardmenu.tsx and titleparts.tsx do not import each other.
 import type { Schemas } from "@catodi/client";
-import { Button, Notice, Section } from "@catodi/ui-core";
+import { Button, Notice } from "@catodi/ui-core";
 import { useState } from "react";
 import { api, call } from "./api.ts";
 import { Pills } from "./cards.tsx";
@@ -37,7 +37,7 @@ export function AddTo({ ti, itemId }: { ti: string; itemId: string | null }) {
       setDone(t("addedTo", { name }));
     });
   return (
-    <Section title={t("addToTitle")}>
+    <>
       <Pills>
         {itemId
           ? playlists.map((l) => (
@@ -77,6 +77,6 @@ export function AddTo({ ti, itemId }: { ti: string; itemId: string | null }) {
         ))}
       </Pills>
       <Notice text={act.error ?? done} danger={!!act.error} />
-    </Section>
+    </>
   );
 }

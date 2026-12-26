@@ -86,7 +86,8 @@ export function OfflineItem({ dl, play = false, start }: { dl: string; play?: bo
 }
 
 function OfflinePlayer({ s, start: from, onClose }: { s: Saved; start?: number; onClose: () => void }) {
-  useLandscapeOnPhone();
+  const [plays, setPlays] = useState(false);
+  useLandscapeOnPhone(plays);
   useFullscreen();
   const insets = useSafeAreaInsets();
   const who = useWho();
@@ -183,6 +184,7 @@ function OfflinePlayer({ s, start: from, onClose }: { s: Saved; start?: number; 
               if (to < posRef.current) video.current?.seek(to);
             }
             setPaused(!x.playing);
+            if (x.picture === "shown") setPlays(true);
           }}
           onError={(code) => setError(`${t("playerError")} (${code})`)}
           onEnded={() => {

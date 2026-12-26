@@ -150,7 +150,6 @@ export const plans: Record<string, Plan> = {
   DeskPlayerScrub: { who: "anna", path: "/play/:episode", step: "scrub" },
   DeskPlayerEnd: { who: "anna", path: "/play/:episode", step: "end" },
   PhonePlayerTall: { who: "anna", path: "/play/:episode" },
-  PhoneResume: { who: "anna", path: "/play/:resume" },
   SearchDesk: { who: "anna", path: "/search", step: "search" },
   // The film's first cast member; the quick search opened with `/` over Home.
   DeskPerson: { who: "anna", path: "/person/:person" },
@@ -188,7 +187,6 @@ export const plans: Record<string, Plan> = {
   TvFilmMore: { who: "tv", path: ":film", step: "more" },
   TvPerson: { who: "tv", path: ":film", step: "cast" },
   TvSeries: { who: "tv", path: ":series" },
-  TvResume: { who: "tv", path: ":matrix", step: "play" },
   TvPlayerBar: { who: "tv", path: ":matrix", step: "bar" },
   // The bar's scrubber with a preview moved right, and the hidden bar after one Left press.
   TvSeek: { who: "tv", path: ":matrix", step: "seek" },
@@ -222,7 +220,6 @@ export const TOUR_STEPS: Record<string, string> = {
   TvFilmMore: "film-more",
   TvPerson: "person",
   TvSeries: "series-page",
-  TvResume: "resume",
   TvPlayerBar: "player",
   TvSeek: "player",
   TvSeekHint: "player",
@@ -250,6 +247,8 @@ export const extraRoutes: Record<string, Plan> = {
   "Admin workers": { who: "anna", path: "/admin/workers" },
 };
 export const notDriven: Record<string, string> = {
+  PhoneResume: "no longer built: playback starts at the resume point without asking (owner, 26 Dec 2026)",
+  TvResume: "no longer built: playback starts at the resume point without asking (owner, 26 Dec 2026)",
   TvStillWatching:
     "built in W14.3, but it asks only after the account's number of episodes ended without a key (default 3): tv-web's e2e fake shows it (apps/tv-web/e2e-screens.ts, shot 5e-still)",
   ConnectPhone: "native only: the web app is served by its server and renders nothing at /connect",
@@ -619,7 +618,7 @@ if (import.meta.main) {
       versionId: startedCopy?.versions[0]?.id,
     })) as { positionMs?: number };
     if (!startedState?.positionMs) throw new Error(`no started episode: ${JSON.stringify(startedState)}`);
-    // A resume point on The Matrix: Continue watching on Home, and the resume prompt in its player.
+    // A resume point on The Matrix: Continue watching on Home, where its player starts.
     const matrixCopy = ((await fetchJson("anna", "GET", `/api/v1/screens/title/${matrix}`)) as { copies: Copy[] })
       .copies[0] as Copy;
     const resume = matrixCopy.itemId;
@@ -676,7 +675,6 @@ if (import.meta.main) {
         .replace(":series", series)
         .replace(":episode", episode)
         .replace(":person", person)
-        .replace(":resume", resume)
         .replace(":share", share.url ?? "")
         .replace(":godfather", godfather)
         .replace(":collection", col.id)
@@ -926,9 +924,9 @@ if (import.meta.main) {
           await tvShot("TvPerson");
         });
       }
-      // The Matrix has a resume point: its resume screen, then the player's bar and the sound and subtitle panel.
-      if (["TvResume", "TvPlayerBar", "TvSeek", "TvSeekHint", "TvAudio", "TvSubs"].some(want))
-        await tvStep("TvResume", async () => {
+      // The Matrix has a resume point: it plays from there; then the player's bar and the sound and subtitle panel.
+      if (["TvPlayerBar", "TvSeek", "TvSeekHint", "TvAudio", "TvSubs"].some(want))
+        await tvStep("TvPlayerBar", async () => {
           await menu("movies");
           const card = `document.querySelector('.lgrid [data-ti="${matrix}"]')`;
           await need("The Matrix", card);
@@ -937,11 +935,10 @@ if (import.meta.main) {
           await need("title screen", focused(".title"));
           await focus(`document.querySelector('[data-key="play"]')`);
           await key("Enter");
-          await need("resume screen", `document.querySelector(".pscreen.resume")`);
-          await tvShot("TvResume");
-          await key("Enter");
           const playing = `(function(v){return v && !v.paused && v.currentTime > 0})(document.querySelector(".player video"))`;
           await need("picture", playing, 30_000);
+          const at = Number(await tvJs(`document.querySelector(".player video").currentTime`));
+          if (at < 68) throw new Error(`plays at ${at} s, not at the resume point (70 s)`);
           await key("ArrowUp");
           await need("player bar", `document.querySelector(".osd .controls")`);
           await tvShot("TvPlayerBar");

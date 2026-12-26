@@ -14,7 +14,7 @@ languages, versions, editions and re-encodes. A film started in Italian on the p
 
 - **Resume in another version:** same edition and runtimes within 3 minutes → the same position (capped to the new
   duration). Different edition, or runtimes more than 3 minutes apart → map by fraction (`position / duration`) and
-  set `startOver: true`, so the player offers "Resume at about 1:02:10" and "Start over".
+  set `startOver: true`, which says the position is estimated; the players start there.
 - **Started:** a position under 60 s is not saved as a resume (the row keeps 0), and it never replaces a saved one: a
   report from 0 after "Resume at 1:24" (a player whose seek had not landed yet) keeps 1:24. Mark unwatched clears it.
 - **Watched:** reaching the start of the version's first `credits` marker (video.markers; only one in the second

@@ -3,7 +3,7 @@
 // no, the OSD (title, Scrubber, controls) with audio and subtitle menus as a right-side panel ("Gemerkt für …"),
 // "Report a problem", the skip button while a marker runs, heartbeats, and the next-episode card. ES2019 only.
 // W8.4 (README "Build defaults" 3, 4, 6, 11): the track menus grouped by the profile's languages, the audio offset
-// stepper in the Sound menu. W9.5 (boards TvPlayerBar, TvAudio, TvSubs, TvResume, TvError): Ton and Untertitel are one
+// stepper in the Sound menu. W9.5 (boards TvPlayerBar, TvAudio, TvSubs, TvError): Ton and Untertitel are one
 // right-hand panel (panel.tsx) with two tabs and word labels, codecs only under the error's Details, no technical
 // status in the bar; the resume and error screens are whole screens on the title's backdrop.
 import {
@@ -88,7 +88,7 @@ import { browserProbe, deviceProfile } from "./profile.ts";
 import { offsets, QualityButton, quality } from "./quality.tsx";
 import { REMOTE_EVENT, report as reportState, steered, type TvCommand } from "./remote.ts";
 import { art, episodesPath, type Screens, titlePath } from "./screens.ts";
-import { left, playLang } from "./title.ts";
+import { playLang } from "./title.ts";
 import { Episodes } from "./titleview.tsx";
 import "./player.css";
 
@@ -109,7 +109,6 @@ type HlsCtor = { new (config: object): HlsJs; isSupported(): boolean; Events: { 
 
 type Phase =
   | { at: "loading" }
-  | { at: "ask"; screen: Screen }
   | { at: "playing" }
   | { at: "next"; up: UpNext; left: number; of: number }
   | { at: "still"; up: UpNext; show: string; n: number }
@@ -153,8 +152,8 @@ export function Player(props: {
   token: string;
   screens: Screens;
   itemId: string;
-  /** 0: start over without asking (the title page's "Von vorn"); "resume": at the resume point without asking. */
-  from?: 0 | "resume";
+  /** 0: start over (the title page's and the card options' "Von vorn"); else playback starts at the resume point. */
+  from?: 0;
   /** The titles that play after this one (APP-4: a collection in order, a person's titles). */
   queue?: string[];
   /** The title page's Quality pick: this playback only (undefined: the TV's kept choice). */
@@ -168,11 +167,9 @@ export function Player(props: {
   /** `then`: it follows on from this one (autoplay, Next): at its resume point, with this playback's Quality pick. */
   next: (itemId: string, queue: string[], then?: { quality?: number | null }) => void;
   close: () => void;
-  /** "Zur Titelseite" on the resume screen; absent when the player was opened from the title page. */
-  toTitle?: (titleId: string) => void;
   /** The playing item, once its screen is there: Back goes to its title page (library.tsx, play.ts `playerBack`). */
   onItem?: (item: S["Item"]) => void;
-  /** Started from a phone (Play on TV): at the resume point without asking, in the phone's copy, with a toast. */
+  /** Started from a phone (Play on TV): at the resume point, in the phone's copy, with a toast. */
   remote?: { copyId?: string; by: string };
 }) {
   const { t, base, token } = props;
@@ -648,13 +645,12 @@ export function Player(props: {
             );
         });
         const remote = props.remote;
-        if (props.from === "resume") startWith(body, body.resume ? body.resume.positionMs : 0);
-        else if (remote) {
+        const resumeMs = body.resume ? body.resume.positionMs : 0;
+        if (remote) {
           screenRef.current = body;
           setScreen(body);
-          start(body.resume ? body.resume.positionMs : 0, remote.copyId ? { copyId: remote.copyId, pick: "once" } : {});
-        } else if (props.from !== 0 && body.resume && body.resume.positionMs > 0) setPhase({ at: "ask", screen: body });
-        else startWith(body, 0);
+          start(resumeMs, remote.copyId ? { copyId: remote.copyId, pick: "once" } : {});
+        } else startWith(body, props.from === 0 ? 0 : resumeMs);
         // Usually kept from the title page already: the cache answers at once or with a 304.
         const toInfo = (ts: S["TitleScreen"]) =>
           !l.gone && setInfo({ backdrop: art(base, ts.title.backdrop), original: ts.title.originalLanguage });
@@ -1510,17 +1506,13 @@ export function Player(props: {
 
   const playingCopy = screen && session ? screen.copies.filter((c) => c.id === session.copyId)[0] : undefined;
   const nextLang = playingCopy ? playingCopy.audioLanguage : null;
-  const ask = phase.at === "ask" ? phase.screen : null;
-  const resumeMs = ask && ask.resume ? ask.resume.positionMs : 0;
-  /** The copy the resume screen will play, said in words ("Deutsch · Director's Cut"). */
-  const askCopy = ask ? ask.copies.filter((c) => c.id === ask.defaults.copyId)[0] : undefined;
   const title = screen ? screen.titleName || screen.item.name : "";
   const item = screen ? screen.item : null;
   const episode = (it: S["Item"] | null) =>
     it && it.kind === "episode" && it.season !== null && it.number !== null
       ? `${t("playerEpisodeShort", { season: it.season, n: it.number })} · ${it.name}`
       : "";
-  /** The title's own picture behind the whole-screen resume and error screens (TV rules: never small boxes on black). */
+  /** The title's own picture behind the whole-screen start and error screens (TV rules: never small boxes on black). */
   const backdrop = info && info.backdrop && <img class="pbg" src={info.backdrop} alt="" />;
   const audioGroups = session ? trackGroups(session.audio, mine.audio) : [];
   const subGroups = session ? trackGroups(session.subtitles, mine.subtitles) : [];
@@ -1660,51 +1652,6 @@ export function Player(props: {
               </div>
             </div>
           </div>
-        </div>
-      )}
-      {/* TvResume: a whole screen on the title's backdrop. */}
-      {ask && ask.resume && (
-        <div class="pscreen resume" role="dialog" aria-label={t("playerResumeTitle")}>
-          {backdrop}
-          <div class="pveil" />
-          <section class="pbody">
-            <p class="overline glow">{t("tvKeepWatching")}</p>
-            <h1 class="tv-hero">{ask.titleName || ask.item.name}</h1>
-            {episode(ask.item) && <p class="tv-title">{episode(ask.item)}</p>}
-            {ask.item.runtimeMs ? (
-              <div class="pprog">
-                <span class="track">
-                  <span
-                    class="fill"
-                    style={{ width: `${Math.round(Math.min(1, resumeMs / ask.item.runtimeMs) * 100)}%` }}
-                  />
-                </span>
-                <span class="tv-caption sand">
-                  {left(t, resumeMs, (ask.resume && ask.resume.durationMs) || ask.item.runtimeMs)}
-                </span>
-              </div>
-            ) : null}
-            {askCopy && <p class="tv-caption sand">{copyLabel(askCopy)}</p>}
-            {ask.resume.startOver && <p class="note tv-caption">{t("playStartOverNote")}</p>}
-            <div class="actions">
-              <button type="button" data-focusable data-primary onClick={() => startWith(ask, resumeMs)}>
-                <Icon name="play" />
-                {t(ask.resume.startOver ? "tvResumeAbout" : "tvResumeAt", { time: clock(resumeMs) })}
-              </button>
-              <button type="button" data-focusable onClick={() => startWith(ask, 0)}>
-                {t("tvStartOver")}
-              </button>
-              {props.toTitle && (
-                <button
-                  type="button"
-                  data-focusable
-                  onClick={() => (props.toTitle as (ti: string) => void)(ask.item.titleId)}
-                >
-                  {t("tvToTitle")}
-                </button>
-              )}
-            </div>
-          </section>
         </div>
       )}
       {/* TvError: what happened and what still works, on the title's dimmed backdrop; the technical lines fold out. */}

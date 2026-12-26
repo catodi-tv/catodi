@@ -14,9 +14,9 @@ UI rules are [docs/design/ui-rules.md](../../docs/design/ui-rules.md). Every cal
 | `/join` | anyone with an invite | What the invite joins, then name, language, optional password; signs this device in. |
 | `/sign-in` | signed out | Name and password unless the mode is `blocked`; the proxy button when proxy SSO is on (web: one quiet `POST /auth/proxy` on load unless the person signed out on this browser; native: system browser plus PKCE code exchange); forgot password when mail is set up; "Sign in with a code from another device" shows a code and QR a signed-in device approves (on a TV that code is the sign-in). |
 | `/recover` | anyone with a recovery link | Signs this device in, optionally with a new password. |
-| `/` | signed in | Home (`/screens/home`, README "Home rhythm", W7b.2): the hero, the chips (in the top bar from 1024), then sections, each row its own shape: Für dich (Continue watching, 16:9, a click plays and the player asks where to start; the arrivals of my requests as one panel), Neu in der Mediathek (posters split by Heute · Diese Woche · Früher), Entdecken (genre tiles in fixed colours opening Browse filtered, the top 10 with outlined ranks, two genres in depth with their panel; Für heute Abend and the top 10 are rows Settings → Startseite moves or switches off), Sammlungen (one row of box sets) and Mehr (Wünsche, sign in a TV, profiles, settings). No Filme or Serien rows. Card menus (⋯, right-click, long press): My list, mark watched, and "Zur Serie" on continue cards. The cat with the welcome when nothing is there (admins get a way to the libraries). |
+| `/` | signed in | Home (`/screens/home`, README "Home rhythm", W7b.2): the hero, the chips (in the top bar from 1024), then sections, each row its own shape: Für dich (Continue watching, 16:9, a click plays from where it stopped; its menu has Start over; the arrivals of my requests as one panel), Neu in der Mediathek (posters split by Heute · Diese Woche · Früher), Entdecken (genre tiles in fixed colours opening Browse filtered, the top 10 with outlined ranks, two genres in depth with their panel; Für heute Abend and the top 10 are rows Settings → Startseite moves or switches off), Sammlungen (one row of box sets) and Mehr (Wünsche, sign in a TV, profiles, settings). No Filme or Serien rows. Card menus (⋯, right-click, long press): My list, mark watched, and "Zur Serie" on continue cards. The cat with the welcome when nothing is there (admins get a way to the libraries). |
 | `/browse/movie`, `/browse/series` | signed in | `/screens/browse`: chips, genre, sort (newest added, name, year, IMDb rating), genre, order and filters in the URL, a grid of cards, 60 more per "Show more". |
-| `/title/<ti>` | signed in | `/screens/title` (boards DeskFilm, PhoneFilm, DeskSeries, PhoneSeries): the backdrop under the title pages' strong veil (text never on the bare picture), from 768 the top bar with Back, search and the avatar instead of the brand and tabs; poster (from 768), title, facts line (no original title), one amber play button (a movie's resume point from `/me/play-states`, with "Start over" and the time left; a series' next-up episode from `/me/next-up`, else the season's first on disk; under it "Plays in Deutsch" when the LanguageTable has two or more rows here, the row Play starts, as the TV's C1-11), My list (one width for both labels), Download (with the download flag, on every device but a TV; a browser keeps the files in OPFS, VAPP-30), Share (movies) and "More" (mark watched or not watched, Add to, report, Copy link (not on a TV: ATV-22a), admins: identify, refresh); on phone the play button across the width and tiles (My list, Start over, Share) under it, Add to and report at the foot; the overview and "Teil der Sammlung „…“"; under the overline "Audio" the LanguageTable (picked: the tapped row, else the one Play starts, the screen's `defaults`, `shownRow`; a movie's copies and editions with their facts, a series' coverage; a dashed row per language a target serves, which opens the request panel; "Request the rest" for a partial series language; "progress is shared across languages"; under the overline "Subtitles" the copy's subtitle languages as read-only chips smaller than the Audio rows (`@catodi/lang/streams` `subtitleRow`, the TV's too: the screen's languages first, six and then "+N"; "None" as text), no longer in the copy rows' detail; when the copy shown has two or more present files a second LanguageTable under "Version": Automatic, then each file by what differs (`@catodi/lang/streams` `versionOptions`, the TV's too), the pick stored with `PUT /api/v1/me/titles/{ti}/version` and sent with its copy as `version` to the player, which starts with `versionId` and says so when the server fell back (`versionDropped`); under it the file Play opens below the media root, `folder` and `path`, admins only (C1-8)); a series' season tabs and episode rows (a click plays the episode, as the owner kept it (VAPP-37); with a pointer its still shows a play mark on hover or focus; next up, missing faded; a ⋯ menu with "Als gesehen markieren" and "Staffel bis hier"; a season over 60 loads the rest from `listSeasonItems`); the cast (photos or initials, as many as fit, "Alle N zeigen"; not links until a person page exists), the collection's box set (phone: a row); the TMDB and IMDb notices. Loading: the backdrop and skeletons where the head will be. Gone: a not-found page. |
+| `/title/<ti>` | signed in | `/screens/title` (boards DeskFilm, PhoneFilm, DeskSeries, PhoneSeries): the backdrop under the title pages' strong veil (text never on the bare picture), from 768 the top bar with Back, search and the avatar instead of the brand and tabs; poster (from 768), title, facts line (no original title), one amber play button (a movie's resume point from `/me/play-states`, with "Start over" and the time left; a series' next-up episode from `/me/next-up`, else the season's first on disk; under it "Plays in Deutsch" when the LanguageTable has two or more rows here, the row Play starts, as the TV's C1-11), My list (one width for both labels), Download (with the download flag, on every device but a TV; a browser keeps the files in OPFS, VAPP-30), Share (movies) and "More" (mark watched or not watched, Add to, request again, report, Copy link (not on a TV: ATV-22a), admins: identify, refresh); Add to, request again and report open as sheets (a report: tap what is wrong, an optional note, Send); on phone the play button across the width, the time left, one quiet line ("Plays in Deutsch", the Quality pick) and a row of plain icons with short labels (My list, Start over, Share, Download) under it; the overview and "Teil der Sammlung „…“"; under the overline "Audio" the LanguageTable (picked: the tapped row, else the one Play starts, the screen's `defaults`, `shownRow`; a movie's copies and editions with their facts, a series' coverage; a dashed row per language a target serves, which opens the request panel; "Request the rest" for a partial series language; "progress is shared across languages"; under the overline "Subtitles" the copy's subtitle languages as read-only chips smaller than the Audio rows (`@catodi/lang/streams` `subtitleRow`, the TV's too: the screen's languages first, six and then "+N"; "None" as text), no longer in the copy rows' detail; when the copy shown has two or more present files a second LanguageTable under "Version": Automatic, then each file by what differs (`@catodi/lang/streams` `versionOptions`, the TV's too), the pick stored with `PUT /api/v1/me/titles/{ti}/version` and sent with its copy as `version` to the player, which starts with `versionId` and says so when the server fell back (`versionDropped`); under it the file Play opens below the media root, `folder` and `path`, admins only (C1-8)); a series' season tabs and episode rows (a click plays the episode, as the owner kept it (VAPP-37); with a pointer its still shows a play mark on hover or focus; next up, missing faded; a ⋯ menu with "Als gesehen markieren" and "Staffel bis hier"; a season over 60 loads the rest from `listSeasonItems`); the cast (photos or initials, as many as fit, "Alle N zeigen"; not links until a person page exists), the collection's box set (phone: a row); the TMDB and IMDb notices. Loading: the backdrop and skeletons where the head will be. Gone: a not-found page. |
 | `/search` | signed in | One box (debounced), within the chips; "N results in other languages" searches without them. |
 | `/discover/<subject>` | signed in | A title the library lacks (`tmdb-movie-603`, `subjectPath`; `/screens/subject`), in the title page's frame (`src/titleframe.tsx`: backdrop and veil, bar with Back, poster, head, loading). Name, original name when it differs, tagline, facts (kind, year, length or seasons, certification, the IMDb rating, else TMDB's called TMDB), the dates line (`datesLine` in `src/subject.ts`), then the request where Play would be ("Requests" below) and Trailer: YouTube outside the app, on Android TV its YouTube app, hidden on Apple TV. Overview, genre and tag chips (eight tags, then "Show all N") that open `/discover` filtered, cast and crew to `/person/<id>` (`tmdb-<n>` too), "More like this". The library has it: replaced by `/title/<ti>`. Unknown or not for this profile: a not-found page. `openDiscover` (`src/open-subject.ts`) opens a card on the right one of the two pages. |
 | `/discover` | signed in | Discover (`/screens/discover`): poster rows of what is new, out at home, in cinemas and to come, my requests in short, and with `?type=` a filtered list. See [Discover](#discover). |
@@ -130,8 +130,8 @@ open screens poll every 30 s.
 ## Player (M3)
 
 The title screen has Play for each copy of a movie in the picked language and for each episode on disk.
-`/play/<it>` reads the player screen; with a resume point it asks "Resume from 12:34" or "Start over" (and says
-when the position was mapped across editions). It opens a playback session with this device's profile
+`/play/<it>` reads the player screen; it starts at `start` (the title page's
+Play and Start over), else at the resume point, and never asks (owner, 26 Dec 2026). It opens a playback session with this device's profile
 (`src/probe.ts`): the web asks the browser (`canPlayType`, `MediaSource.isTypeSupported`, `dynamic-range`); Android asks
 its decoders (modules/catodi-keys `codecs`, `MediaCodecList`, ATV-11): per codec the one decoder that takes the most
 (4K and 1080p at 24 fps, its profiles, its highest level), HEVC HDR10 and HLG only with a decoder naming the HDR10
@@ -164,8 +164,8 @@ server applies the quirks and decides.
   (name, episode line, backdrop) and its controls; the heartbeats go on, so the position is saved. A TV stops on Home.
   Picture in picture on phones, tablets and the web (More menu, key P); leaving the app mid-play on iOS or Android
   12+ goes on in picture in picture instead of sound only (paused, the app just goes). Android draws no controls in
-  the small window. Not on a TV. A phone (short side under 600 points) turns the player to landscape while it is
-  open (once its page has slid in: iOS drops a push that a turn interrupts) and back to free rotation on close;
+  the small window. Not on a TV. A phone (short side under 600 points) stays upright while the player loads and turns to
+  landscape once the picture plays (and its page has slid in: iOS drops a push that a turn interrupts), and back to free rotation on close;
   tablets keep free rotation. Phones and tablets play full screen
   (`useFullscreen`): Android hides both system bars (a swipe from the edge shows them for a moment) and draws under
   the camera cutout, again after a rotation, picture in picture and a return from the background; iOS hides the
@@ -244,14 +244,14 @@ server applies the quirks and decides.
   first copy, a series' next-up), with the same card ("Als Nächstes"), countdown and still-watching rule. A
   collection's "Alle der Reihe nach" and "Weiter mit Teil N" queue the parts after it; a person's "Alle abspielen"
   the titles in the list's order. What follows on (the countdown, Next, still watching's go on) starts at its resume
-  point without asking (`start=resume`, owner 13 Dec, ATV-21) and carries this playback's Quality pick (owner, 13 Dec).
+  point (owner 13 Dec, ATV-21) and carries this playback's Quality pick (owner, 13 Dec).
 - **Errors**: a refused session shows the server's reasons in plain words; a player error is sent with a heartbeat
   (it keeps the report) and shows Try again, Report a problem and Back. "Your admin already sees the error." shows only
   when a report reached the server (an accepted error heartbeat, or a refusal the server keeps a report of:
   `reportKeptBy` in packages/client/playback, the same on tv-web); otherwise "Try again in a moment.". The report takes an optional note and
   says which admins got it. The cat never appears in the player (principle 8).
 
-### The design (W6.3: boards DeskPlayer, PhonePlayer, PhoneResume, TvPlayer)
+### The design (W6.3: boards DeskPlayer, PhonePlayer, TvPlayer)
 
 - **Layout** (`playerLayout` in `src/player.ts`): `compact` below 768 wide or 500 high (phones either way): back,
   title and sound, subtitles and More (why it plays this way, report) up top as icons, back 10 s, a big cream
@@ -277,9 +277,6 @@ server applies the quirks and decides.
 - **Skip** (`activeMarker`): while the position is inside a marker of the session (intro, recap, credits, preview;
   W6.11 makes them) a glass "Skip intro" button sits bottom right, even with the controls hidden, until 2 s before
   the marker's end. No markers, no button.
-- **Resume prompt** (PhoneResume): the still with its progress, the copy, the estimate note when the spot was
-  mapped across editions ("Resume from about …"), Resume (amber), Start over, Back; a bottom sheet on an upright
-  phone, a centred card elsewhere.
 - **Next episode**: a card with the still, "S1 · E2", the name and length, "Play in 10 s" (amber, filling as it
   counts down; "Next episode" when autoplay is off) and "Watch the credits".
 
@@ -307,15 +304,9 @@ server applies the quirks and decides.
   hold 4.5:1 over a white frame (wave 7b's contrast finding).
 - **Back** sits at the app's one place (`backPlace`): desktop 48px in, centred in the 72px top row; a phone (also in
   landscape) 16px inside the safe area, icon only; TV the safe area.
-- **Resume dialog**: ui-core's Dialog (`glass-layer`, 480px, the veil behind, Enter resumes, Esc or a click outside
-  goes back) over the title's backdrop (`GET /api/v1/titles/{ti}`). On it the backdrop 16:9 with a bottom veil, the
-  name, the episode line ("S2 · E4 · …"), the copy, a progress bar with the time left, the estimate note, then
-  "Resume from …" (focused), "Start over" and Back (ghost). Cover and name are no links; a quiet sand "Go to the
-  title page" comes last in the tab order unless the player was opened with `from=title` (`titleLinkShown`).
-  Play past the title page (Home's Continue and hero, a list's Play) puts the title page under the player, an
+- **Back from the player:** Play past the title page (Home's Continue and hero, a list's Play) puts the title page under the player, an
   episode's show on its season (`playOverTitle`), with `from=title`: closing the player lands there, the next Back
-  where Play was pressed (browser history too). A collection's or person's queue keeps its own page under it. Below
-  768px it is a bottom sheet with a small still beside the name.
+  where Play was pressed (browser history too). A collection's or person's queue keeps its own page under it.
 - **Error screen**: ui-core's PlaybackError over the last frame dimmed with the veil: the message and its reasons
   ("Another language or version may play." when one is left), Try again (primary, at the position), one button per
   other copy not refused on this device, Report a problem (opens the note sheet), Back; "Your admin already sees the
@@ -343,7 +334,7 @@ While one of the account's TVs is on, the title page's header and the player (ph
 show "Play on TV". The sheet lists the TVs; a pick plays what the Play button would (a picked film copy goes along)
 and opens the remote (`/remote/[dv]`): −30/−10/+10/+30 s, play/pause, stop, the TV's position, read every second.
 From the player the remote replaces it, so this device stops. The Android TV build holds the long poll itself
-(`RemoteListener` in the shell) and opens `/play/[it]?start=resume`.
+(`RemoteListener` in the shell) and opens `/play/[it]`.
 
 ## Household (M4)
 

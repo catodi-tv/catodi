@@ -4,7 +4,7 @@
 // "More"; the overview and the collection link; the LanguageTable (copies and editions, or a series' coverage, and a
 // dashed row per language that can be requested, which opens the request panel); a series' season tabs and episode
 // rows with their menus; then the cast and crew row, "Mehr wie das" and the collection's box set; the TMDB and IMDb
-// notices. On phone the actions sit as tiles under the play button (PhoneFilm). Scrolled past the hero on desktop and
+// notices. On phone the actions are plain icons with short labels under the play button. Scrolled past the hero on desktop and
 // tablet, the sticky title bar takes the top bar's place.
 import { copyText } from "@catodi/account-ui";
 import type { Schemas } from "@catodi/client";
@@ -35,6 +35,7 @@ import { api, call, errorKey, isWeb, serverBase } from "../../src/api";
 import { type DownloadOffer, DownloadSheet, mayDownload } from "../../src/downloads";
 import { lang, t } from "../../src/i18n";
 import { artUrl, langName } from "../../src/library";
+import { Sheet } from "../../src/listparts";
 import { clock, rowParams, unplayable } from "../../src/player";
 import { QualityPick, qualityParam } from "../../src/quality-pick";
 import { useScope } from "../../src/query";
@@ -73,7 +74,7 @@ import {
   DownloadButton,
   MyListToggle,
   RelatedRow,
-  ReportContent,
+  ReportSheet,
   StickyBar,
 } from "../../src/titleparts";
 import { toast } from "../../src/toast";
@@ -134,6 +135,8 @@ export default function Title() {
   const tvs = useTvs(30_000);
   const refresh = useMutation({
     mutationFn: () => call(api().POST("/api/v1/titles/{ti}/refresh", { params: { path: { ti } } })),
+    onSuccess: () => toast(t("titleRefreshQueued")),
+    onError: (e) => toast(t(errorKey(e)), true),
   });
   // "Als gesehen markieren": the film or the whole series, one episode, or a season up to an episode.
   // At once (`markWatched`): the page changes before the server answers, and back with the reason when it refuses.
@@ -261,20 +264,14 @@ export default function Title() {
   };
   const toggle = (p: Panel) => setPanel(panel === p ? null : p);
   const addTo = movie || !!me?.flags.manageCollections;
-  // "More": mark watched and the admin's tools; Add to and Report too where the page has no buttons for them.
+  // "More": mark watched, Add to, Request again, Report and the admin's tools.
   const more: MenuItem[] = [
     movie && ps?.watched
       ? { label: t("markUnwatched"), icon: "check", onPress: () => markOnce({ to: null, watched: false }) }
       : { label: t("markWatched"), icon: "check", onPress: () => markOnce({ to: null, watched: true }) },
-    ...(phone
-      ? []
-      : [
-          ...(addTo ? [{ label: t("addToTitle"), icon: "plus" as const, onPress: () => toggle("add") }] : []),
-          { label: t("contentReport"), icon: "flag" as const, onPress: () => toggle("report") },
-          ...(againOk(false)
-            ? [{ label: t("requestAgain"), icon: "wish" as const, onPress: () => toggle("again") }]
-            : []),
-        ]),
+    ...(addTo ? [{ label: t("addToTitle"), icon: "plus" as const, onPress: () => toggle("add") }] : []),
+    ...(againOk(false) ? [{ label: t("requestAgain"), icon: "wish" as const, onPress: () => toggle("again") }] : []),
+    { label: t("playerReport"), icon: "flag" as const, onPress: () => toggle("report") },
     // A TV has no clipboard or share sheet worth a link; its guest share is the QR (ATV-22a).
     ...(isTV ? [] : [{ label: t("titleCopyLink"), icon: "share" as const, onPress: copyLink }]),
     ...(me?.role === "admin"
@@ -295,7 +292,7 @@ export default function Title() {
   const tvItem = movie ? (copy?.itemId ?? null) : (ep?.item.id ?? null);
   const tvOn = !!tvItem && (tvs.data?.items.length ?? 0) > 0;
 
-  // Share and "More": beside the buttons, on phone up in the header (PhoneFilm).
+  // Share and "More": beside the buttons; on phone up in the header, where Share is one of the actions below.
   const icons = (
     <>
       {tvOn ? (
@@ -308,7 +305,7 @@ export default function Title() {
           onPress={() => toggle("tv")}
         />
       ) : null}
-      {shareable ? (
+      {shareable && !phone ? (
         <Button
           label={t("shareTitle")}
           icon="share"
@@ -349,6 +346,7 @@ export default function Title() {
       height={picture?.height ?? null}
       ceiling={ceiling}
       large={!phone}
+      quiet={phone}
       cap={quality}
       onPick={setQuality}
     />
@@ -402,16 +400,21 @@ export default function Title() {
     <>
       <View style={styles.col8}>
         {primary}
-        {qualityPick}
-        {playsLine}
         {progressLine}
+        {/* What Play starts, on one quiet line. */}
+        <View style={styles.playsRow}>
+          {playsLine}
+          {qualityPick}
+        </View>
       </View>
       <View style={styles.tiles}>
         <MyListToggle ti={ti} on={s.onList} tile />
         {startOver && copy ? (
           <ActionTile label={t("playStartOver")} icon="rew" onPress={startOver} disabled={unplayable.has(copy.id)} />
         ) : null}
-        {shareable ? <ActionTile label={t("shareShort")} icon="share" onPress={() => toggle("share")} /> : null}
+        {shareable ? (
+          <ActionTile label={t("shareShort")} name={t("shareTitle")} icon="share" onPress={() => toggle("share")} />
+        ) : null}
         {download ? <DownloadButton offer={download} tile /> : null}
       </View>
     </>
@@ -438,41 +441,28 @@ export default function Title() {
     </View>
   );
 
-  const shareSheet =
+  const closePanel = () => setPanel(null);
+  const sheets =
     panel === "share" ? (
-      <ShareSheet key={current ?? ""} copies={copy ? [copy] : s.copies} onClose={() => setPanel(null)} />
+      <ShareSheet key={current ?? ""} copies={copy ? [copy] : s.copies} onClose={closePanel} />
     ) : panel === "tv" && tvItem ? (
-      <PlayOnTvSheet
-        itemId={tvItem}
-        copyId={movie ? rowParam.copy : undefined}
-        title={name}
-        onClose={() => setPanel(null)}
-      />
-    ) : null;
-  const panels =
-    panel === "add" || panel === "report" || panel === "again" || refresh.isSuccess || refresh.error ? (
-      <View style={styles.panel}>
-        {panel === "add" ? <AddTo ti={ti} itemId={movie ? (s.copies[0]?.itemId ?? null) : null} /> : null}
-        {panel === "report" ? (
-          <ReportContent ti={ti} itemId={copy?.itemId} copyId={copy?.id} onClose={() => setPanel(null)} />
-        ) : null}
-        {panel === "again" && subject ? (
-          <RequestAgain
-            key={`${copyLang}-${shown?.number}`}
-            subject={subject}
-            kind={title.kind}
-            lang={copyLang}
-            season={movie ? undefined : shown?.number}
-          />
-        ) : null}
-        {panel === "add" || panel === "again" ? (
-          <Button label={t("done")} variant="ghost" onPress={() => setPanel(null)} />
-        ) : null}
-        <Notice
-          text={refresh.isSuccess ? t("titleRefreshQueued") : refresh.error ? t(errorKey(refresh.error)) : null}
-          danger={!!refresh.error}
+      <PlayOnTvSheet itemId={tvItem} copyId={movie ? rowParam.copy : undefined} title={name} onClose={closePanel} />
+    ) : panel === "add" ? (
+      <Sheet title={t("addToTitle")} onClose={closePanel}>
+        <AddTo ti={ti} itemId={movie ? (s.copies[0]?.itemId ?? null) : null} />
+      </Sheet>
+    ) : panel === "report" ? (
+      <ReportSheet ti={ti} series={!movie} itemId={copy?.itemId} copyId={copy?.id} onClose={closePanel} />
+    ) : panel === "again" && subject ? (
+      <Sheet title={t("requestAgain")} onClose={closePanel}>
+        <RequestAgain
+          key={`${copyLang}-${shown?.number}`}
+          subject={subject}
+          kind={title.kind}
+          lang={copyLang}
+          season={movie ? undefined : shown?.number}
         />
-      </View>
+      </Sheet>
     ) : null;
 
   // "2004 · 2 Std. 7 Min. · endet um 23:54": the age rating is a badge beside the line, the end time follows the
@@ -683,7 +673,7 @@ export default function Title() {
         </View>
         {dlEp ? <DownloadSheet offer={dlEp} onClose={() => setDlEp(null)} /> : null}
         {againEp && subject ? (
-          <View style={styles.panel}>
+          <Sheet title={t("requestAgain")} onClose={() => setAgainEp(null)}>
             <RequestAgain
               key={`${againEp.season}-${againEp.episode}`}
               subject={subject}
@@ -691,8 +681,7 @@ export default function Title() {
               lang={copyLang}
               episode={againEp}
             />
-            <Button label={t("done")} variant="ghost" onPress={() => setAgainEp(null)} />
-          </View>
+          </Sheet>
         ) : null}
         {shown && shown.total > episodes.length ? (
           <Button label={t("seasonAll", { n: shown.total })} onPress={() => setAll(true)} disabled={all} />
@@ -748,8 +737,6 @@ export default function Title() {
         <View style={[styles.grow, styles.col, { maxWidth: wide ? undefined : 640, paddingTop: 40 }]}>
           {head}
           {actions}
-          {shareSheet}
-          {panels}
           {overview}
           {inCollection}
           {unmatched}
@@ -770,8 +757,6 @@ export default function Title() {
             {overview}
             {inCollection}
             <View style={{ marginTop: space[2] }}>{actions}</View>
-            {shareSheet}
-            {panels}
             {unmatched}
           </View>
         </View>
@@ -786,7 +771,6 @@ export default function Title() {
       <View style={styles.col16}>
         {head}
         {actions}
-        {shareSheet}
         {movie ? overview : null}
         {unmatched}
         {languages}
@@ -804,26 +788,13 @@ export default function Title() {
       below={below}
       belowGap={movie ? 72 : 64}
       foot={
-        <>
-          {phone ? (
-            <View style={styles.col8}>
-              {addTo ? (
-                <Button label={t("addToTitle")} icon="plus" variant="outline" onPress={() => toggle("add")} />
-              ) : null}
-              <Button label={t("contentReport")} icon="flag" variant="ghost" onPress={() => toggle("report")} />
-              {againOk(false) ? (
-                <Button label={t("requestAgain")} icon="wish" variant="ghost" onPress={() => toggle("again")} />
-              ) : null}
-              {panels}
-            </View>
-          ) : null}
-          <Text style={[type.caption, { color: color.dust }]}>
-            {[t("tmdbNotice"), title.imdbRating ? t("imdbNotice") : null].filter(Boolean).join(" ")}
-          </Text>
-        </>
+        <Text style={[type.caption, { color: color.dust }]}>
+          {[t("tmdbNotice"), title.imdbRating ? t("imdbNotice") : null].filter(Boolean).join(" ")}
+        </Text>
       }
     >
       {body}
+      {sheets}
       <MenuPopover label={t("titleMore")} sections={[{ items: more }]} at={menuAt} onClose={() => setMenuAt(null)} />
     </TitleFrame>
   );
@@ -838,9 +809,9 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: space[3] },
   actionsTv: { gap: space[4] },
-  tiles: { flexDirection: "row", gap: space[2] },
+  tiles: { flexDirection: "row", gap: space[1], marginTop: -space[2] },
   progress: { flexDirection: "row", alignItems: "center", gap: space[3], maxWidth: 420 },
-  panel: { gap: space[3], padding: space[4], borderRadius: radius.lg, backgroundColor: color.ink1 },
+  playsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] },
   languages: { gap: space[3] },
   subs: { flexDirection: "row", flexWrap: "wrap", gap: isTV ? space[3] : space[1] },
   sub: {

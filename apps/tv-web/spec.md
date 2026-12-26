@@ -93,7 +93,7 @@ Reads only the screen routes (products/video/screens/spec.md), with the session 
   The rows, in the app's order (`tvSections`, `homeSections` in @catodi/client): **Continue watching** under "Für
   dich" (16:9 cards of 400 with the amber progress, from the screen's `continue`, with a continue hero leading it
   again in the art a continue card gets: still, backdrop, else the poster inside the frame; OK plays the item; long OK
-  adds "Mark as watched" for that item and "Remove from Continue watching", as the app's card menu), then the rows the
+  adds "Start over" (with a position), "Mark as watched" for that item and "Remove from Continue watching", as the app's card menu), then the rows the
   profile switched on in its order (`home.rows`, SettingsHome): the arrivals panel (each arrived title a button), Neu
   in der Mediathek (day marks), Weil du … geschaut hast (`because`), genre tiles, Sammlungen (box sets) and Gerade
   beliebt (trending, read from `/api/v1/screens/discover` only when the row is on; a title the library lacks
@@ -204,8 +204,8 @@ the titles the library lacks as plain lines (no requests on the TV).
 the control that opened it.
 
 1. **Player screen** `GET /api/v1/screens/player/{it}` (through the screen cache): copies, default subtitle, resume,
-   next episode. With a resume point it asks "Resume at 1:02:10" (or "at about" when `startOver`, D5) or "Start
-   over"; else it starts at 0.
+   next episode. It starts at the resume point without asking (owner, 26 Dec 2026), else at 0; "Start over" is on the
+   title page and in a continue card's options (`from: 0`).
 2. **Device profile** (`profile.ts`), probed at Play time: platform and model year from the user agent (webOS by its
    Chromium major, LG's web-engine table; Tizen by its version, Samsung's table), containers and HLS by
    `canPlayType`, codecs by `canPlayType` or `MediaSource.isTypeSupported` on RFC 6381 strings (H.264 High 5.1, HEVC
@@ -320,22 +320,21 @@ the control that opened it.
 7. **Report a problem:** `POST …/{ps}/report {}`; "Sent to Max" from `sentTo`, or `report.gone` says to play it
    again first. One tap, no note (typing on a remote is slow).
 8. **Next episode:** at the end, with `next`, a 10 s countdown with "Next episode" and Cancel; the countdown or OK
-   plays it (a new player) at its resume point without asking (owner, 13 Dec, ATV-21), Cancel or Back closes.
+   plays it (a new player) at its resume point (owner, 13 Dec, ATV-21), Cancel or Back closes.
 9. **Design (W6.3, TvPlayer):** the OSD is a full-screen layer on two veils, the title and its line (S1 · E2, the
    copy) at the top, Scrubber, time and controls at the foot. Audio and Subtitles open a right-side panel (rows of at
    least 72px, the chosen one glow-fill with a check, "Gemerkt für <title>." under them; up and down move). While a
    marker runs (`activeMarker` in `play.ts`), "Skip intro" (or recap, credits, preview) leads the controls; with the
    OSD hidden it sits bottom right and OK presses it. The next-episode card shows the still, S · E, the name, the
-   length, Next episode and Cancel, and a line filling over the countdown. The resume question is a card.
+   length, Next episode and Cancel, and a line filling over the countdown.
 10. **Fix round (W8.4):** the menus group like the app's (`trackGroups` in `play.ts`, the twin of the app's): the
    profile's languages (from `/api/v1/me` and `/api/v1/profiles`) first, then "Weitere Sprachen" by code, commentary
    sound last; signs only and SDH are a second line; "Aus" names forced signs in the sound's language. Seven rows
    show, the list scrolls with focus, the heads stick, no filter. The Sound menu ends with the audio offset stepper
    (−/+ 50 ms, ±2000, reset), kept per title on the TV (`tvOffsets`, localStorage), sent with every session start
-   and, once the steps settle, as `…/tracks { audioOffsetMs }`. The resume question is a dialog on the veil with the
-   progress bar, the time left and Back. The error screen sits on the veil: the message, Try again, the other
+   and, once the steps settle, as `…/tracks { audioOffsetMs }`. The error screen sits on the veil: the message, Try again, the other
    copies, Report a problem, Back, "Your admin already sees the error." and a Details toggle with the code.
-11. **TV pass (W9.5; boards TvPlayerBar, TvAudio, TvSubs, TvResume, TvError, TvPlayer):** no technical status in the
+11. **TV pass (W9.5; boards TvPlayerBar, TvAudio, TvSubs, TvError, TvPlayer):** no technical status in the
    bar: the title and "Deutsch · Untertitel aus" (`playerCaption`) with the clock at the top; the position, "endet um
    22:25" and the time left over the bar; a round Play/Pause, Ton, Untertitel, Next episode and, on the right, Report
    a problem, each with its icon. Ton and Untertitel are one right-hand panel (`panel.tsx`, focus trapped, Back
@@ -344,11 +343,10 @@ the control that opened it.
    subtitles of the copy's other files that this one lacks follow under "In another file" (PLAY-11: a pick plays that
    file from here, as apps/app); the
    offset stepper sits under a line inside the Ton tab. Codecs, the mode and the refusal's reasons are only under the
-   error's Details. Resume and error are whole screens on the title's backdrop (read from the title screen through
-   the cache): "Weiterschauen", the name, the bar and the time left, the copy, "Weiter bei …" (icon), "Von vorn" and,
-   when opened anywhere but the title page, "Zur Titelseite"; the error says what happened in plain words and what
+   error's Details. The error is a whole screen on the title's backdrop (read from the title
+   screen through the cache); it says what happened in plain words and what
    still works ("Deutsch abspielen"), Try again, Report a problem, Details, and "Back goes to the title page". The
-   title page's "Von vorn" opens the player with `from: 0`, which starts over without asking. The C1 can drop the
+   title page's "Von vorn" opens the player with `from: 0`, which starts over. The C1 can drop the
    seek made on `playing` as well: the first six `timeupdate`s seek to the start again (`startGuard().tick`); the
    heartbeat reports the saved point until playback got there.
 
@@ -367,7 +365,7 @@ confirmed. TrueHD and ALAC tracks are left out of `audioTracks` altogether.
 
 Down from the controls of an episode opens the season's episodes as a row under them (the title page's
 `EpisodeCard`: still, progress, "Watched", the one playing marked "Playing now" and focused); Left and Right move,
-OK plays another episode (the player's `next`, so its resume question comes as from the title page), Up or Back
+OK plays another episode (the player's `next`, from its resume point), Up or Back
 gives the bar back with Play focused. The bar stays up while the row is open. The season comes from the title screen
 (`?season=`) through the screen cache. A resume after a pause of a minute or more steps back a few seconds
 (`resumeRewind` in `@catodi/client/playback`); a jump made while paused is where it goes on.
@@ -376,7 +374,7 @@ gives the bar back with Play focused. The bar stays up while the row is open. Th
 
 While signed in with a profile, the library holds the remote long poll (`remote.ts`, the shared loop in
 `@catodi/client/remote`). A phone's `play` opens the player over whatever shows (a playing title is replaced, no
-confirm step) at the profile's resume point without the question, in the phone's copy when it sent one, and the
+confirm step) at the profile's resume point, in the phone's copy when it sent one, and the
 toast says "Started from <phone>" once the picture runs. Pause, resume, seek and stop reach the open player as a
 `catodi-remote` event; stop leaves it like Back. Once a phone sent anything, the player reports its state every 2 s
 and "nothing" when it closes; a TV nobody steers sends no reports. A wait answered with `stale` (the person's play

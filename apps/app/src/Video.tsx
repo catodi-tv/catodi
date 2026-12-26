@@ -246,18 +246,18 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
 });
 
 /**
- * While the player is open a phone turns to landscape, and back to free rotation on close (PG-8). expo-screen-orientation
+ * Once the picture plays (`playing`) a phone turns to landscape, and back to free rotation on close (PG-8). expo-screen-orientation
  * is required lazily: it has no tvOS part. It turns once the page has slid in: iOS gives up a push the turn interrupts,
  * and the stack then took the player away again, half a second after Play. A window that is wide already (the next
  * episode) is held at once, or it would turn back to portrait in between.
  */
-export function useLandscapeOnPhone() {
+export function useLandscapeOnPhone(playing: boolean) {
   const landed = useContext(Landed);
   const [wide] = useState(() => {
     const { width, height } = Dimensions.get("window");
     return width > height;
   });
-  const turn = landed || wide;
+  const turn = wide || (landed && playing);
   useEffect(() => {
     if (!turn) return;
     const { width, height } = Dimensions.get("screen");

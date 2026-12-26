@@ -59,7 +59,6 @@ import {
   stepVolume,
   subtitleToggle,
   titleBack,
-  titleLinkShown,
   touchTap,
   trackGroups,
   trickFrame,
@@ -410,19 +409,16 @@ test("the player locks to landscape on phones in either orientation, never on ta
   expect(landscapeLock(960, 540, true)).toBe(false);
 });
 
-test("firstStart: the title page's start wins; a real resume point asks; nothing to resume starts at 0", () => {
+test("firstStart: the title page's start wins, else the resume point without asking, else 0", () => {
   const at = { positionMs: 70_000 };
-  expect(firstStart(undefined, at)).toBeNull(); // PhoneResume: opened from Home or a link
-  expect(firstStart("70000", at)).toBe(70_000); // "Weiter ab 1:10" on the title page
-  expect(firstStart("0", at)).toBe(0); // "Von vorne"
+  expect(firstStart(undefined, at)).toBe(70_000); // Continue watching
+  expect(firstStart("30000", at)).toBe(30_000);
+  expect(firstStart("0", at)).toBe(0); // Start over
   expect(firstStart(undefined, null)).toBe(0);
-  expect(firstStart("", at)).toBeNull();
-  expect(firstStart("soon", at)).toBeNull();
+  expect(firstStart("", at)).toBe(70_000);
+  expect(firstStart("soon", at)).toBe(70_000);
   expect(firstStart("-5", null)).toBe(0);
   expect(firstStart("1234.6", null)).toBe(1235);
-  // A phone's Play on TV: the resume point without the question.
-  expect(firstStart("resume", at)).toBe(70_000);
-  expect(firstStart("resume", null)).toBe(0);
 });
 
 test("hls.js wherever MSE exists but in Safari (AirPlay); native otherwise", () => {
@@ -507,7 +503,7 @@ test("audio offset per title on the device: 50 ms grid, ±2000 ms, 0 kept as not
   expect(clampOffset(-20)).toBe(0);
 });
 
-// W8.4: the track menus' groups, the forced note under "Aus", the resume dialog's title link.
+// W8.4: the track menus' groups, the forced note under "Aus".
 const names: Record<string, string> = { de: "Deutsch", en: "English", it: "Italiano", fr: "Français", ja: "日本語" };
 const nm = (c: string) => names[c] ?? c;
 const tr = <M extends object>(language: string | null, title: string | null = null, more?: M) => ({
@@ -568,13 +564,6 @@ test("a forced subtitle in the playing sound's language is named under Aus", () 
   expect(forcedIn([{ language: "en", forced: true }], audio)).toBeNull();
   expect(forcedIn([{ language: "de", forced: false }], audio)).toBeNull();
   expect(forcedIn([{ language: "de", forced: true }], [])).toBeNull();
-});
-
-test("Zur Titelseite: only when not opened from the title page, never for a guest", () => {
-  expect(titleLinkShown(undefined, false)).toBe(true);
-  expect(titleLinkShown("home", false)).toBe(true);
-  expect(titleLinkShown("title", false)).toBe(false);
-  expect(titleLinkShown(undefined, true)).toBe(false);
 });
 
 test("resume: a 0 before the first seek lands is never reported; the person's own seek counts at once (W8b.1)", () => {

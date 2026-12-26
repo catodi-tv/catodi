@@ -211,15 +211,12 @@ export const playButtonState = (phase: "starting" | "playing" | "error" | "stopp
 });
 
 /**
- * Where the player starts, or null to ask (the resume prompt, PhoneResume). A `start` the title page sent (ms, "0"
- * for Start over) was the person's choice already; without one, a resume point asks and anything else starts at 0.
+ * Where the player starts: a `start` the title page sent (ms, "0" for Start over), else the resume point, else 0. It
+ * never asks (owner, 26 Dec 2026): Continue watching continues.
  */
-export function firstStart(start: string | undefined, resume: { positionMs: number } | null): number | null {
-  // "resume": a phone's Play on TV, at the resume point without asking.
-  if (start === "resume") return resume ? resume.positionMs : 0;
-  const ms = start === undefined || start === "" ? Number.NaN : Number(start);
-  if (Number.isFinite(ms) && ms >= 0) return Math.round(ms);
-  return resume ? null : 0;
+export function firstStart(start: string | undefined, resume: { positionMs: number } | null): number {
+  const ms = start ? Number(start) : Number.NaN;
+  return Number.isFinite(ms) && ms >= 0 ? Math.round(ms) : (resume?.positionMs ?? 0);
 }
 
 /** The selected audio track's position among the version's audio tracks (what a player's own track list counts). */
@@ -274,7 +271,7 @@ export const playerLayout = (width: number, height: number, tv: boolean): "compa
   !tv && (width < 768 || height < 500) ? "compact" : "wide";
 
 /**
- * A phone turns the player to landscape while it is open (PG-8): its screen's short side is under 600 points, the
+ * A phone turns the player to landscape once it plays (PG-8): its screen's short side is under 600 points, the
  * usual phone/tablet line. Tablets and TVs keep free rotation.
  */
 export const landscapeLock = (screenWidth: number, screenHeight: number, tv: boolean): boolean =>
@@ -602,9 +599,6 @@ export const forcedIn = (
   return lang && subs.some((s) => s.forced && s.language === lang) ? lang : null;
 };
 
-/** The resume dialog's "Zur Titelseite" link: not for a guest, and not when the title page opened the player. */
-export const titleLinkShown = (from: string | undefined, guest: boolean) => !guest && from !== "title";
-
 /**
  * Back from the player (C1-18, owner 13 Dec): the playing item's title page in its place (an episode's: its series, on
  * its season), so a second Back goes on to where playback started; null when the title page opened it (or a guest):
@@ -616,7 +610,7 @@ export function titleBack(
   titleId: string | undefined,
   season: number | null | undefined,
 ): { ti: string; season?: string } | null {
-  if (!titleId || !titleLinkShown(from, guest)) return null;
+  if (!titleId || guest || from === "title") return null;
   return season == null ? { ti: titleId } : { ti: titleId, season: String(season) };
 }
 

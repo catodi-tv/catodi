@@ -66,7 +66,10 @@ copyFileSync(join(small, "Small Hours (2020).mp4"), join(small, "Small Hours (20
 mkdirSync(join(media, "movies/Broken Glass (2001)"));
 writeFileSync(join(media, "movies/Broken Glass (2001)/Broken Glass (2001).mkv"), "not a video ".repeat(4000));
 
-const { ab, see, press, tap, choose, type, js, fetchJson, shoot, problems } = browser(`w49-e2e-${process.pid}`, out);
+const { ab, see, press, tap, menu, choose, type, js, fetchJson, shoot, problems } = browser(
+  `w49-e2e-${process.pid}`,
+  out,
+);
 const open = async (name: string) => {
   await see("anna", name);
   // tap waits out the loading cover that briefly lies over a freshly opened page.
@@ -134,13 +137,13 @@ try {
   if (!String(link).includes("/g/sh_")) throw new Error(`no guest link: ${link}`);
   await shoot("anna", "household-title-share");
   await press("anna", en.sheetClose); // the share sheet is a modal (W6.2)
-  // At 390 px Report and Add to sit at the page's foot (W7b.3), not in the More menu.
-  await press("anna", en.contentReport);
+  // Report and Add to are in the More menu, each in a sheet.
+  await menu("anna", en.titleMore, en.playerReport);
   await choose("anna", "radio", en.problemBadSubtitles);
+  await shoot("anna", "household-title-report");
   await type("anna", en.contentNote, "The subtitles are late");
   await press("anna", en.playerReportSend);
   await see("anna", en.contentSent);
-  await shoot("anna", "household-title-report");
   console.log("✓ title: rating, My list, share link, content report");
 
   // 2. Lists: a playlist with the film, My list, a smart list of titles rated 7 or more.
@@ -152,7 +155,7 @@ try {
   await see("anna", en.listEmpty);
   await ab("anna", "open", url(`/title/${hours.id}`));
   await see("anna", en.tmdbNotice);
-  await press("anna", en.addToTitle);
+  await menu("anna", en.titleMore, en.addToTitle);
   await see("anna", "Evening");
   await press("anna", "Evening");
   await see("anna", en.addedTo.replace("{{name}}", "Evening"));
@@ -163,7 +166,7 @@ try {
   await shoot("anna", "household-playlist");
   // My list is the first row of /lists (ListsDesk); its "See all" opens the list page.
   await ab("anna", "open", url("/lists"));
-  await see("anna", en.listsToWatch.replace("{{n}}", "1"));
+  await see("anna", en.listsToWatch_one.replace("{{n}}", "1"));
   await see("anna", "Small Hours");
   await shoot("anna", "household-mylist");
   await press("anna", en.listNew);

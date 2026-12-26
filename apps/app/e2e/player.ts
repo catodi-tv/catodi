@@ -157,7 +157,7 @@ try {
   }
   console.log(`✓ scanned, probed and a worker joined in ${Math.round((Date.now() - t0) / 1000)} s`);
 
-  // 0. The resume dialog by keyboard (README build default 6).
+  // 0. Continue watching continues: no question (owner, 26 Dec 2026).
   await ab("anna", "set", "viewport", "1280", "720");
   const longTitle = (
     (await fetchJson("anna", "GET", "/api/v1/titles")) as { items: { id: string; name: string }[] }
@@ -169,40 +169,9 @@ try {
     positionMs: 70_000,
     versionId: longCopy.versions[0]?.id,
   });
-  const resumeLabel = en.playFrom.replace("{{time}}", "1:10");
-  const focused = "document.activeElement && document.activeElement.textContent";
-  const openResume = async (query = "") => {
-    await ab("anna", "open", url(`/play/${longCopy.itemId}${query}`));
-    await waitFor(
-      `!!document.querySelector('[role=dialog][aria-label=${JSON.stringify(en.playerResumeTitle)}]')`,
-      "resume dialog",
-    );
-    await waitFor(`(${focused} || '').includes(${JSON.stringify(resumeLabel)})`, "focus on Resume");
-  };
-  await openResume();
-  await shoot("anna", "player-resume");
-  await ab("anna", "set", "viewport", "1280", "720");
-  // Tab from Resume: Start over, Back, then the title link last.
-  const order: string[] = [];
-  for (let i = 0; i < 3; i++) {
-    await ab("anna", "press", "Tab");
-    order.push(String(await js("anna", focused)));
-  }
-  if (order.join("|") !== [en.playStartOver, en.back, en.homeToTitle].join("|"))
-    throw new Error(`resume dialog tab order: ${order.join(" → ")}`);
-  await ab("anna", "press", "Escape");
-  await waitFor("!document.querySelector('[role=dialog]') && !document.querySelector('video')", "Esc goes back");
-  await openResume("?from=title");
-  if (
-    await js(
-      "anna",
-      `[...document.querySelectorAll('[role=link]')].some((e) => e.textContent === ${JSON.stringify(en.homeToTitle)})`,
-    )
-  )
-    throw new Error("the title link shows although the title page opened the player");
-  await ab("anna", "press", "Enter");
+  await ab("anna", "open", url(`/play/${longCopy.itemId}`));
   await waitFor(`${VIDEO} && ${VIDEO}.readyState >= 2 && ${VIDEO}.currentTime >= 60`, "resumed at the point");
-  console.log("✓ resume dialog: focus, tab order, Esc, Enter, no title link from the title page");
+  console.log("✓ a resume point starts there without asking");
 
   // 1. Direct play: an MP4 with H.264 and AAC is the file itself.
   await ab("anna", "set", "viewport", "1280", "720"); // shoot() leaves the phone width; the journey runs on desktop

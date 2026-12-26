@@ -12,6 +12,7 @@ import {
   Dialog,
   Field,
   isTV,
+  LanguageTable,
   Notice,
   Picture,
   RequestStatus,
@@ -473,22 +474,21 @@ export function RequestAgain({
           onChange={setAll}
         />
       ) : null}
-      <Choice<AgainProblem>
+      <LanguageTable
         label={t("contentProblem")}
-        options={problems.map((p) => ({ value: p, label: t(AGAIN[p]) }))}
+        rows={problems.map((p) => ({ key: p, title: t(AGAIN[p]) }))}
         value={problem}
-        onChange={setProblem}
+        onSelect={(p) => setProblem(p as AgainProblem)}
+        onRequest={() => {}}
       />
       <Field label={t("contentNote")} value={note} onChangeText={setNote} maxLength={500} />
-      <Pills>
-        <Button
-          label={t("requestAgain")}
-          primary
-          disabled={create.isPending || create.isSuccess}
-          onPress={() => create.mutate(undefined)}
-          testID="request-again-send"
-        />
-      </Pills>
+      <Button
+        label={t("requestAgain")}
+        primary
+        disabled={create.isPending || create.isSuccess}
+        onPress={() => create.mutate(undefined)}
+        testID="request-again-send"
+      />
       <Notice
         text={
           create.data

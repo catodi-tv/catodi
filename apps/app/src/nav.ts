@@ -73,7 +73,7 @@ export const playOverTitle = (
       pathname: "/title/[ti]",
       params: item.season === null ? { ti: item.titleId } : { ti: item.titleId, season: String(item.season) },
     },
-    // from=title: the player's resume dialog drops its "Zur Titelseite" link, the page is under it already.
+    // from=title: closing the player goes back to the page under it (`titleBack`).
     { pathname: "/play/[it]", params: { it: item.id, from: "title", ...extra } as Record<string, string> },
   ] as const;
 

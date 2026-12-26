@@ -43,7 +43,13 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
             {/* TV: the focus moves into the sheet, or OK pressed what was under it (ATV-9: the player's Back). */}
             <Button label={t("sheetClose")} icon="close" iconOnly variant="ghost" onPress={onClose} autoFocus={isTV} />
           </View>
-          <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
+          <ScrollView
+            contentContainerStyle={styles.body}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+          >
+            {children}
+          </ScrollView>
         </View>
       </View>
     </Modal>

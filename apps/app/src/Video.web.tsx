@@ -11,7 +11,7 @@ export type { VideoHandle, VideoProps };
 /** iOS only (Video.tsx); Safari's picker is the handle's `airplay`. */
 export const AirPlayButton = (_: { label: string }) => null;
 /** Native only: a browser keeps its own rotation. */
-export const useLandscapeOnPhone = () => {};
+export const useLandscapeOnPhone = (_playing: boolean) => {};
 /** Native only: the web player has its own fullscreen button. */
 export const useFullscreen = () => {};
 

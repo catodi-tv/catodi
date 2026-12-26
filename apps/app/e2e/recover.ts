@@ -127,12 +127,8 @@ try {
     // server must restart the live job there from what it can read (job row, segments on disk), not hang on 503.
     ["seek after the restart", 0, false, true],
   ] as const) {
-    await ab("anna", "open", `${server.url}/play/${itemId}`);
-    // Either the resume dialog (a round before left a position: start over) or the picture comes first.
-    for (let i = 0; i < 40 && (await time()) < 0; i++) {
-      await ab("anna", "find", "role", "button", "click", "--exact", "--name", en.playStartOver).catch(() => {});
-      await Bun.sleep(250);
-    }
+    await ab("anna", "open", `${server.url}/play/${itemId}?start=0`);
+    for (let i = 0; i < 40 && (await time()) < 0; i++) await Bun.sleep(250);
     await ab("anna", "mouse", "move", "640", "360");
     await ab("anna", "mouse", "down");
     await ab("anna", "mouse", "up"); // a click on the picture plays; it also lets later streams start by themselves

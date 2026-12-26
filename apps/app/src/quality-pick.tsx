@@ -2,10 +2,23 @@
 // kept Quality (`qualityPref`, W12.0) until a pick, and a pick is for the playback Play starts only (`quality` route
 // parameter), never kept. The player's loading badge offers the same rows (`qualityName`).
 import { capBadge, qualityChoices } from "@catodi/lang/streams";
-import { Button, type MenuAt, MenuPopover, space } from "@catodi/ui-core";
+import {
+  Button,
+  color,
+  Focusable,
+  Icon,
+  type MenuAt,
+  MenuPopover,
+  type PressState,
+  radius,
+  size,
+  space,
+  stateFill,
+  type,
+} from "@catodi/ui-core";
 import { useFocusEffect } from "expo-router";
 import { type ComponentRef, useCallback, useRef, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { device } from "./device";
 import { t } from "./i18n";
 import { qualityPref } from "./player";
@@ -34,6 +47,7 @@ export function QualityPick({
   height = null,
   ceiling = null,
   large = false,
+  quiet = false,
   cap: picked,
   onPick,
 }: {
@@ -43,6 +57,8 @@ export function QualityPick({
   /** The device's decode ceiling (`decodeCeiling`): no class above it. */
   ceiling?: number | null;
   large?: boolean;
+  /** Phone: words and a chevron, no button of its own beside Play. */
+  quiet?: boolean;
   /** This page's pick; undefined shows the kept choice. */
   cap: number | null | undefined;
   onPick: (cap: number | null) => void;
@@ -58,16 +74,24 @@ export function QualityPick({
   );
   const cap = picked === undefined ? kept : picked;
   const choices = qualityChoices(width, height, { ceiling });
+  const label = t("playerQualityIs", { quality: qualityName(choices, cap) });
+  const open = () =>
+    box.current?.measureInWindow((x, y, w, h) => setAt({ x: x + w, y: y + h + space[1], up: y, from: "button" }));
   return (
     <View ref={box}>
-      <Button
-        label={t("playerQualityIs", { quality: qualityName(choices, cap) })}
-        variant="glass"
-        large={large}
-        onPress={() =>
-          box.current?.measureInWindow((x, y, w, h) => setAt({ x: x + w, y: y + h + space[1], up: y, from: "button" }))
-        }
-      />
+      {quiet ? (
+        <Focusable
+          accessibilityRole="button"
+          aria-label={label}
+          onPress={open}
+          style={(s: PressState) => [styles.quiet, { backgroundColor: stateFill("transparent", color.cream, s) }]}
+        >
+          <Text style={[type.caption, { color: color.sand }]}>{label}</Text>
+          <Icon name="down" size={14} tint={color.sand} />
+        </Focusable>
+      ) : (
+        <Button label={label} variant="glass" large={large} onPress={open} />
+      )}
       <MenuPopover
         label={t("playerQuality")}
         at={at}
@@ -85,3 +109,16 @@ export function QualityPick({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // The words line up with the page's edges; the press ground reaches past them.
+  quiet: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[1],
+    minHeight: size.touch,
+    paddingHorizontal: space[2],
+    marginHorizontal: -space[2],
+    borderRadius: radius.md,
+  },
+});

@@ -22,6 +22,7 @@ import { useTitleScreen } from "./screens.ts";
 import { useSession } from "./session.tsx";
 import { markWatched, setOnList } from "./title.ts";
 import { toast } from "./toast.ts";
+import { playOver } from "./ui.tsx";
 
 /** My list's title refs: one read for every card on the screen (the toggle's label). */
 export function useMyList() {
@@ -151,6 +152,9 @@ export function useTitleMenu(): {
           icon: "next",
           onPress: () => router.push({ pathname: "/title/[ti]", params: { ti: n.item.titleId } }),
         },
+        ...(n.reason === "resume" && n.positionMs
+          ? [{ label: t("playStartOver"), icon: "rew" as const, onPress: () => playOver(n.item, { start: "0" }) }]
+          : []),
         myList(n.item.titleId),
         {
           label: t("cardWatched"),

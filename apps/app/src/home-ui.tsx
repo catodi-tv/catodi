@@ -183,7 +183,7 @@ export function Spotlight({ pick }: { pick: Pick }) {
 
 /**
  * Continue watching (16:9): the server's art (backdrop, else the episode's still, else the poster standing inside
- * the frame, `nobd`), the progress, the title once below. A click plays, and the player asks where to start.
+ * the frame, `nobd`), the progress, the title once below. A click plays from where it stopped.
  */
 export function ContinueCard({ c, width, menu }: { c: ContinueCardData; width: number; menu: CardMenu }) {
   const meta = nextUpMeta(c, t);

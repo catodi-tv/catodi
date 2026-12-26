@@ -81,6 +81,7 @@ export const ICONS = {
   // The chapter buttons' mark (owner, 6 Dec): an arrow into a bookmark, so it never reads as the next episode (skip).
   // No `.i-*` yet; drawn here in the same style. The previous chapter's is mirrored (`.flip`).
   chapter: { stroke: 2, shapes: [["path", { d: "M14 4h6v16l-3-2.6-3 2.6zM3 12h7.5M7.5 8.5l3.5 3.5-3.5 3.5" }]] },
+  rew: { stroke: 2, shapes: [["path", { d: "M4 12a8 8 0 1 0 3-6.2M4 4v5h5" }]] },
   up: { stroke: 2.2, shapes: [["path", { d: "M6 15l6-6 6 6" }]] },
   down: { stroke: 2.2, shapes: [["path", { d: "M6 9l6 6 6-6" }]] },
 } satisfies Record<string, { stroke?: number; shapes: Shape[] }>;

@@ -167,34 +167,6 @@
 .pbody > .tv-caption {
   margin-top: 12px;
 }
-.pprog {
-  display: flex;
-  align-items: center;
-  width: 640px;
-  margin-top: 26px;
-}
-.pprog .track {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: rgba(246, 236, 221, 0.25);
-  overflow: hidden;
-}
-.pprog .fill {
-  display: block;
-  height: 8px;
-  background: var(--glow);
-}
-.pprog .tv-caption {
-  margin-left: 20px;
-}
-.player .note {
-  margin-top: 16px;
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  background: var(--ink-300);
-  color: var(--sand);
-}
 /* The error: the picture at a quarter, ink over the left 30% (TvError). */
 .perror .pbg {
   opacity: 0.25;

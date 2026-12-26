@@ -239,17 +239,18 @@ async function shot(tv: Tv, name: string) {
 /** "0:22" in seconds. */
 const clockS = (c: string) => c.split(":").reduce((a, x) => a * 60 + Number(x), 0);
 
-/** The player's three outcomes: the resume question, the error screen, a picture that plays. */
-const RESUME = `document.querySelector(".pscreen.resume")`;
+/** The player's two outcomes: the error screen, a picture that plays. */
 const PLAYING = `(function(v){return !!v && !v.paused && v.currentTime > 0})(document.querySelector(".player video"))`;
-const OUTCOME = `${RESUME} || document.querySelector(".perror") || ${PLAYING}`;
+const OUTCOME = `document.querySelector(".perror") || ${PLAYING}`;
 
 /**
- * What the player steps try, best first: Continue watching (a resume point, so the resume screen shows), then the
+ * What the player steps try, best first: Continue watching then the
  * play button of the first Movies cards with a poster (matched titles, likelier to play). A title that cannot play (an unconverted file, the fake's refused items) is
- * passed over for the next one, so resume and the player show whatever this server can play.
+ * passed over for the next one, so the player shows whatever this server can play.
  */
 const tried: string[] = [];
+/** Where the candidate's play button said it resumes, in seconds; 0 without a resume point (or from a card). */
+let resumeS = 0;
 async function candidates(tv: Tv): Promise<string[]> {
   await tv.home();
   const ups = await tv.eval<string[]>(
@@ -266,12 +267,15 @@ async function candidates(tv: Tv): Promise<string[]> {
 /** Opens one candidate in the player and waits for its outcome; true when one came. */
 async function openCandidate(tv: Tv, key: string): Promise<boolean> {
   tried.push(key);
+  resumeS = 0;
   if (key.indexOf("browse/") === 0) {
     await tv.menu("movies");
     if (!(await tv.until(focusIn(".lgrid"))) || !(await tv.focus(`[data-key="${key}"]`))) return false;
     await tv.key("ok");
     if (!(await tv.until(`document.querySelector(".title h1")`))) return false;
     if (!(await tv.focus(`[data-key="play"]`))) return false;
+    const label = await tv.eval<string>(`document.activeElement.textContent`);
+    resumeS = clockS((label.match(/\d+(:\d\d)+/) || ["0"])[0]);
   } else {
     await tv.home();
     if (!(await tv.focus(`[data-key="${key}"]`))) return false;
@@ -280,15 +284,14 @@ async function openCandidate(tv: Tv, key: string): Promise<boolean> {
   return tv.until(OUTCOME, 20_000);
 }
 
-/** Tries candidates until `want` shows (the resume screen, or a picture that plays after OK on it). */
-async function playSomething(tv: Tv, want: "resume" | "playing"): Promise<boolean> {
+/** Tries candidates until a picture plays, which must start at the resume point the title page named. */
+async function playSomething(tv: Tv): Promise<boolean> {
   for (const key of await candidates(tv)) {
     if (!(await openCandidate(tv, key))) continue;
-    if (want === "resume" && (await tv.eval(`!!(${RESUME})`))) return true;
-    if (want === "playing") {
-      if (await tv.eval(`!!(${RESUME})`)) await tv.key("ok");
-      if (await tv.until(PLAYING, 30_000)) return true;
-    }
+    if (!(await tv.until(PLAYING, 30_000))) continue;
+    const at = await tv.eval<number>(`document.querySelector(".player video").currentTime`);
+    if (at < resumeS - 2) throw new Error(`plays at ${at} s, the resume point is ${resumeS} s`);
+    return true;
   }
   return false;
 }
@@ -509,22 +512,10 @@ export const STEPS: Step[] = [
     },
   },
   {
-    name: "resume",
-    go: async (tv) => {
-      tried.length = 0;
-      return skipUnless(await playSomething(tv, "resume"));
-    },
-  },
-  {
     name: "player",
     go: async (tv) => {
-      // OK on the resume screen; a title that does not play then is passed over for the next candidate.
-      let playing = false;
-      if (await tv.eval(`!!(${RESUME})`)) {
-        await tv.key("ok");
-        playing = await tv.until(PLAYING, 30_000);
-      }
-      if (!playing && !(await playSomething(tv, "playing"))) return skipUnless(false);
+      tried.length = 0;
+      if (!(await playSomething(tv))) return skipUnless(false);
       await tv.key("down"); // W12.1: Up hides the bar; Down brings it up or moves from the scrubber to Play
       await tv.need("the player bar", `document.querySelector(".osd .controls")`);
     },

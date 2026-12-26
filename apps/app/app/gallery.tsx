@@ -1015,7 +1015,7 @@ export default function Gallery() {
 
         <Item
           name="Dialog"
-          rule="glass-layer, 480px, centred over the page with the veil behind; a bottom sheet below 768. Esc or a click outside closes, Enter is the primary. The resume dialog is built on it (W8.4)."
+          rule="glass-layer, 480px, centred over the page with the veil behind; a bottom sheet below 768. Esc or a click outside closes, Enter is the primary."
         >
           <View style={styles.wrap}>
             <Button label="Dialog öffnen" onPress={() => setDialog(true)} />

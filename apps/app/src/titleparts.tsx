@@ -1,13 +1,12 @@
 // The title page's parts: My list, the phone's action tiles, "Laden", the cast row with the crew, "Mehr wie das",
 // the sticky title bar, the collection link and reporting a problem with the title. Each loads its own small call, so
 // the title screen paints without waiting for them. Add to (addto.tsx) and Report open as panels from the page's
-// "More" menu (W6.2); Share is the sheet in share.tsx.
+// "More" menu, as sheets; Share is the sheet in share.tsx.
 import type { Schemas } from "@catodi/client";
 import {
   Button,
   backRow,
   CastCard,
-  Choice,
   ContentRow,
   castWidth,
   color,
@@ -18,6 +17,7 @@ import {
   type IconName,
   isTV,
   isWeb,
+  LanguageTable,
   Notice,
   Picture,
   PosterCard,
@@ -25,7 +25,6 @@ import {
   ProgressRing,
   posterWidth,
   radius,
-  Section,
   space,
   stateFill,
   type,
@@ -37,7 +36,7 @@ import { type ComponentRef, type ReactNode, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { api, call, errorKey, serverBase } from "./api.ts";
 import { useTitleMenu } from "./cardmenu.tsx";
-import { cardFace, cardLabel, Pills, titleHref } from "./cards.tsx";
+import { cardFace, cardLabel, titleHref } from "./cards.tsx";
 import {
   cancelDownload,
   type DownloadOffer,
@@ -101,7 +100,17 @@ export function MyListToggle({
   const label = on ? t("myListOn") : t("myListAdd");
   const icon = on ? "check" : "plus";
   const disabled = act.isPending;
-  if (tile) return <ActionTile label={label} icon={icon} onPress={toggle} disabled={disabled} />;
+  if (tile)
+    return (
+      <ActionTile
+        label={t("myList")}
+        name={label}
+        icon={icon}
+        tint={on ? color.amber : color.cream}
+        onPress={toggle}
+        disabled={disabled}
+      />
+    );
   if (compact)
     return <Button label={label} icon={icon} iconOnly variant="outline" onPress={toggle} disabled={disabled} />;
   return (
@@ -117,37 +126,35 @@ export function MyListToggle({
   );
 }
 
-/** A phone action tile (PhoneFilm): icon over a short label, the tiles of a row share its width. */
+/** A phone action: an icon over a short label, no ground of its own; the actions of a row share its width. */
 export function ActionTile({
   label,
+  name = label,
   icon,
+  tint = color.cream,
   glyph,
   onPress,
-  onLongPress,
-  hint,
   disabled = false,
 }: {
   label: string;
+  /** The accessible name, when the short label does not say it all. */
+  name?: string;
   icon: IconName;
+  tint?: string;
   /** Drawn in the icon's place (the download's ProgressRing). */
   glyph?: ReactNode;
   onPress: () => void;
-  onLongPress?: () => void;
-  /** What the long press does, for screen readers. */
-  hint?: string;
   disabled?: boolean;
 }) {
   return (
     <Focusable
       accessibilityRole="button"
-      aria-label={label}
-      accessibilityHint={hint}
+      aria-label={name}
       onPress={onPress}
-      onLongPress={onLongPress}
       disabled={disabled}
-      style={(s: PressState) => [styles.tile, { backgroundColor: stateFill(color.ink3, color.cream, s) }]}
+      style={(s: PressState) => [styles.tile, { backgroundColor: stateFill("transparent", color.cream, s) }]}
     >
-      {glyph ?? <Icon name={icon} tint={color.cream} />}
+      <View style={styles.tileIcon}>{glyph ?? <Icon name={icon} size={24} tint={tint} />}</View>
       <Text style={styles.tileText}>{label}</Text>
     </Focusable>
   );
@@ -264,7 +271,9 @@ export function DownloadButton({ offer, tile }: { offer: DownloadOffer; tile: bo
         : () => setSheet("status");
   const busy = state.kind === "preparing" || state.kind === "saving";
   const glyph = busy ? <ProgressRing value={pct === null ? null : pct / 100} /> : undefined;
-  const icon = state.kind === "done" ? "check" : state.kind === "failed" ? "close" : "down";
+  // A tile is narrow: the ring says it runs, the sheet behind the tap says the rest.
+  const short = busy ? (pct === null ? t("dlTile") : `${pct} %`) : state.kind === "failed" ? t("retry") : label;
+  const icon = state.kind === "done" ? "check" : state.kind === "failed" ? "close" : "download";
   const ids = state.kind === "idle" ? [] : state.ids;
   const act = (fn: (id: string) => Promise<void>) => async () => {
     setSheet(null);
@@ -277,7 +286,7 @@ export function DownloadButton({ offer, tile }: { offer: DownloadOffer; tile: bo
   return (
     <>
       {tile ? (
-        <ActionTile label={label} icon={icon} glyph={glyph} onPress={onPress} />
+        <ActionTile label={short} name={label} icon={icon} glyph={glyph} onPress={onPress} />
       ) : (
         <Button
           label={label}
@@ -396,24 +405,26 @@ export function CollectionLink({ box, row = false }: { box: Schemas["BoxSet"]; r
 
 const PROBLEMS = Object.keys(problemKey) as Problem[];
 
-/** "Report a problem with this title": what is wrong and a note; the admins see it, the answer shows in settings. */
-export function ReportContent({
+/** "Report a problem": what is wrong with the title and a note; the admins see it, the answer shows in settings. */
+export function ReportSheet({
   ti,
+  series,
   itemId,
   copyId,
   onClose,
 }: {
   ti: string;
+  series: boolean;
   itemId?: string;
   copyId?: string;
   onClose: () => void;
 }) {
-  const [problem, setProblem] = useState<Problem>("wrong-match");
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [note, setNote] = useState("");
-  const [sent, setSent] = useState(false);
   const act = useAction();
   const send = () =>
     act.run(async () => {
+      if (!problem) return;
       await call(
         api().POST("/api/v1/content-reports", {
           body: {
@@ -425,38 +436,40 @@ export function ReportContent({
           },
         }),
       );
-      setSent(true);
+      onClose();
+      toast(t("contentSent"));
     });
   return (
-    <Section title={t("contentReport")}>
-      <Choice<Problem>
+    <Sheet title={t("playerReport")} onClose={onClose}>
+      <LanguageTable
         label={t("contentProblem")}
+        rows={PROBLEMS.filter((p) => series || p !== "missing-episode").map((p) => ({
+          key: p,
+          title: t(problemKey[p]),
+        }))}
         value={problem}
-        onChange={setProblem}
-        options={PROBLEMS.map((p) => ({ value: p, label: t(problemKey[p]) }))}
+        onSelect={(p) => setProblem(p as Problem)}
+        onRequest={() => {}}
       />
       <Field label={t("contentNote")} value={note} onChangeText={setNote} maxLength={1000} />
-      <Pills>
-        <Button label={t("playerReportSend")} onPress={send} disabled={act.busy || sent} primary />
-        <Button label={sent ? t("done") : t("cancel")} onPress={onClose} variant="ghost" />
-      </Pills>
-      <Notice text={act.error ?? (sent ? t("contentSent") : null)} danger={!!act.error} />
-    </Section>
+      {act.error ? <Notice text={act.error} danger /> : null}
+      <Button label={t("playerReportSend")} onPress={send} disabled={act.busy || !problem} primary large />
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   tile: {
     flex: 1,
-    minHeight: 68,
+    minHeight: 60,
     alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    paddingHorizontal: space[2],
+    gap: 6,
+    paddingHorizontal: 2,
     paddingVertical: space[2],
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
   },
-  tileText: { ...type.label, fontSize: 13, lineHeight: 16, textAlign: "center" },
+  tileIcon: { height: 24, justifyContent: "center" },
+  tileText: { ...type.caption, fontSize: 12, lineHeight: 16, color: color.sand, textAlign: "center" },
   cast: { gap: space[4] },
   rowhead: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 14, minHeight: 44 },
   castGrid: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start" },

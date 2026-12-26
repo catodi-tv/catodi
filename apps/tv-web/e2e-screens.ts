@@ -330,6 +330,14 @@ async function household() {
     await Bun.sleep(300);
   }
   await until("home", `!!document.querySelector(".hero")`);
+  // A started continue card's options offer "Start over": OK plays from its point without asking.
+  await ab("eval", `document.querySelector("[data-it='it_up21']").focus()`);
+  await ab("keydown", "Enter");
+  await Bun.sleep(800);
+  await ab("keyup", "Enter");
+  await until("Start over in the options", `!!document.querySelector(".tvpanel [data-key='opt/over']")`);
+  await ab("press", "Escape");
+  await until("the options closed", `!document.querySelector(".tvpanel")`);
   await nav("My list");
   await ab("press", "Enter");
   await until("My list", `document.querySelectorAll(".lgrid .card").length === 3`);
@@ -405,8 +413,6 @@ async function household() {
   await ab("press", "Enter");
   await until("focus on play", `document.activeElement.getAttribute("data-key") === "co/play"`);
   await ab("press", "Enter");
-  await until("the resume question", `document.activeElement.textContent === "Resume at 0:12"`);
-  await ab("press", "Enter");
   await until(
     "playing",
     `(function(v){return v && !v.paused && v.currentTime > 12.5})(document.querySelector(".player video"))`,
@@ -432,8 +438,6 @@ async function player() {
     await ab("eval", `document.querySelector("[data-key='recent/${id(1)}']").focus()`);
     await ab("press", "Enter");
     await until("focus on Play", `document.activeElement.getAttribute("data-key") === "play"`);
-    await ab("press", "Enter");
-    await until("the resume question", `document.activeElement.textContent === "Resume at 0:12"`);
     await ab("press", "Enter");
   };
   const playing = (afterS: number) =>
@@ -623,8 +627,6 @@ async function player() {
     release = r;
   });
   const startsAt = seen.starts.length;
-  await ab("press", "Enter");
-  await until("the resume question", `document.activeElement.textContent === "Resume at 0:12"`);
   await ab("press", "Enter");
   await until(
     "the loading bar's Quality badge focused",
