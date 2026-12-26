@@ -779,12 +779,9 @@ async function phoneTour(acct: Account) {
   await sleep(1500);
   shot("home-continue");
   if (tapText(/just started|left/i)) {
-    await sleep(4000);
-    shot("resume-dialog");
-    if (tapText(/resume from/i)) {
-      await sleep(10000);
-      shot("resumed");
-    }
+    await sleep(10000);
+    // It plays on at once: no question first.
+    shot("resumed", inPlayer() ? "" : "not in the player", inPlayer() ? "ok" : "fail");
   }
 }
 
