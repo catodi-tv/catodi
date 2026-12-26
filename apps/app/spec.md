@@ -165,7 +165,8 @@ server applies the quirks and decides.
   Picture in picture on phones, tablets and the web (More menu, key P); leaving the app mid-play on iOS or Android
   12+ goes on in picture in picture instead of sound only (paused, the app just goes). Android draws no controls in
   the small window. Not on a TV. A phone (short side under 600 points) turns the player to landscape while it is
-  open and back to free rotation on close; tablets keep free rotation. Phones and tablets play full screen
+  open (once its page has slid in: iOS drops a push that a turn interrupts) and back to free rotation on close;
+  tablets keep free rotation. Phones and tablets play full screen
   (`useFullscreen`): Android hides both system bars (a swipe from the edge shows them for a moment) and draws under
   the camera cutout, again after a rotation, picture in picture and a return from the background; iOS hides the
   status bar and fades the home indicator. Both come back when the player closes.

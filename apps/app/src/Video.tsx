@@ -3,6 +3,8 @@
 // `AirPlayButton`, which the screen puts in its head: drawn here under the picture's tap catcher, it took no taps. Phones
 // and tablets get picture in picture: the More menu's row, and on its own when the app is left mid-play (it wins over
 // sound-only background playback, which still runs when PiP cannot). The web twin is Video.web.tsx.
+
+import { Landed } from "@catodi/account-ui";
 import { color, radius, size } from "@catodi/ui-core";
 import { requireOptionalNativeModule, useEvent } from "expo";
 import { useNavigation } from "expo-router";
@@ -13,7 +15,7 @@ import {
   type VideoPlayer,
   VideoView,
 } from "expo-video";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { AppState, Dimensions, Platform, StyleSheet, View } from "react-native";
 import { landscapeLock, nativeState, onePlayer, type PlayState, stallWatch, viewerIntent } from "./player";
 
@@ -245,16 +247,25 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
 
 /**
  * While the player is open a phone turns to landscape, and back to free rotation on close (PG-8). expo-screen-orientation
- * is required lazily: it has no tvOS part.
+ * is required lazily: it has no tvOS part. It turns once the page has slid in: iOS gives up a push the turn interrupts,
+ * and the stack then took the player away again, half a second after Play. A window that is wide already (the next
+ * episode) is held at once, or it would turn back to portrait in between.
  */
 export function useLandscapeOnPhone() {
+  const landed = useContext(Landed);
+  const [wide] = useState(() => {
+    const { width, height } = Dimensions.get("window");
+    return width > height;
+  });
+  const turn = landed || wide;
   useEffect(() => {
+    if (!turn) return;
     const { width, height } = Dimensions.get("screen");
     if (!landscapeLock(width, height, !!Platform.isTV)) return;
     const O = require("expo-screen-orientation") as typeof import("expo-screen-orientation");
     O.lockAsync(O.OrientationLock.LANDSCAPE).catch(() => {});
     return () => void O.unlockAsync().catch(() => {});
-  }, []);
+  }, [turn]);
 }
 
 /** modules/catodi-keys: the window's system bars (Android). A build from before the function has none. */
