@@ -53,7 +53,7 @@ const media = mkdtempSync(join(tmpdir(), "catodi-recover-media-"));
 }
 
 const en = strings.en;
-const { ab, js, fetchJson, press } = browser(`w10b1-e2e-${process.pid}`, out);
+const { ab, find, js, fetchJson, press } = browser(`w10b1-e2e-${process.pid}`, out);
 const VIDEO = "document.querySelector('video')";
 const time = async () => Number(await js("anna", `${VIDEO} ? ${VIDEO}.currentTime : -1`).catch(() => -1));
 const playingAt = async () =>
@@ -136,7 +136,7 @@ try {
     // Image subtitles are burned in: a live transcode on the worker, the stream that dies with a restart.
     await ab("anna", "mouse", "move", "600", "400");
     await press("anna", en.playerSubtitles);
-    await ab("anna", "find", "role", "menuitemradio", "click", "--name", "Italiano");
+    await find("anna", "role", "menuitemradio", "click", "--name", "Italiano"); // waits: the menu may still be opening
     await playsPast(-1, 60, `${round}: transcode started`);
     await Bun.sleep(1000);
     await playsPast(1, 60, `${round}: transcode plays`);
@@ -170,6 +170,13 @@ try {
     );
     if (forget && (!after || before === after))
       throw new Error(`${round}: the session was not reopened (${before} -> ${after})`);
+    if (forget) {
+      // The new stream goes on where the viewer was, not at the page's `start`.
+      let at = -1;
+      for (let i = 0; i < 80 && at < 0; i++, await Bun.sleep(250)) at = await playingAt();
+      if (at < target) throw new Error(`${round}: reopened at ${at.toFixed(1)} s, was at ${target.toFixed(1)} s`);
+      console.log(`✓ ${round}: the new stream plays at ${at.toFixed(1)} s (was at ${target.toFixed(1)} s)`);
+    }
     if (took > 12) throw new Error(`${round}: recovery took ${took.toFixed(1)} s`);
     if (late) {
       const to = Number(
