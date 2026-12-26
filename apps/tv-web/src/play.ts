@@ -568,7 +568,7 @@ export const keptPick = (pick: CopyPick | undefined): CopyPick | undefined => (p
 /**
  * Back from the player (C1-18, owner 13 Dec): the playing item's title page (an episode's: its series, on its
  * season), unless that page opened the player; Back there goes on to where playback started. Null: close the player
- * as before. Also where the resume screen's "Zur Titelseite" goes (none when it would be the page under it). ES2019.
+ * as before. ES2019.
  */
 export function playerBack(
   below: { at: string; ti?: string } | undefined,

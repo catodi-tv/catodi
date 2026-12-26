@@ -18,21 +18,44 @@ import {
   type,
 } from "@catodi/ui-core";
 import { usePathname } from "expo-router";
-import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { type ReactNode, useEffect, useRef } from "react";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SmartFields } from "./household.ts";
 import { t } from "./i18n.ts";
 import { barFor } from "./nav.ts";
 import { Back } from "./ui.tsx";
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** Whether the sheet that called this still shows: an answer that comes after it closed goes to a toast. */
+export function useOpen() {
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+  return open;
+}
+
+/** `foot` stays under the scrolling content, above the keyboard: a form's send button is always in reach. */
+export function Sheet({
+  title,
+  onClose,
+  foot,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  foot?: ReactNode;
+  children: ReactNode;
+}) {
   const phone = useWindowDimensions().width < 768 && !isTV;
   const insets = useSafeAreaInsets();
   return (
     // react-native-web's Modal is the dialog (role, aria-modal, focus trap, Escape); it takes the name.
     <Modal transparent visible onRequestClose={onClose} animationType="none" aria-label={title}>
-      <View style={[styles.scrim, phone ? styles.bottom : styles.centre]}>
+      <KeyboardAvoidingView behavior="padding" style={[styles.scrim, phone ? styles.bottom : styles.centre]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} aria-hidden accessible={false} />
         <View style={[styles.sheet, phone ? [styles.phone, { paddingBottom: space[8] + insets.bottom }] : styles.desk]}>
           {phone ? <View aria-hidden style={styles.grab} /> : null}
@@ -43,15 +66,12 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
             {/* TV: the focus moves into the sheet, or OK pressed what was under it (ATV-9: the player's Back). */}
             <Button label={t("sheetClose")} icon="close" iconOnly variant="ghost" onPress={onClose} autoFocus={isTV} />
           </View>
-          <ScrollView
-            contentContainerStyle={styles.body}
-            keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
-          >
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
+          {foot ? <View style={styles.foot}>{foot}</View> : null}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -144,7 +164,7 @@ const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: "rgba(11,9,8,0.72)" },
   bottom: { justifyContent: "flex-end" },
   centre: { justifyContent: "center", alignItems: "center", padding: space[6] },
-  sheet: { backgroundColor: color.ink2, maxHeight: "92%", gap: space[4] },
+  sheet: { backgroundColor: color.ink2, maxHeight: "92%", flexShrink: 1, gap: space[4] },
   phone: {
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
@@ -155,7 +175,10 @@ const styles = StyleSheet.create({
   grab: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: color.dust },
   head: { flexDirection: "row", alignItems: "center", gap: space[3] },
   grow: { flex: 1 },
+  // Shrinks, so the foot keeps its place on a short screen.
+  scroll: { flexGrow: 0, flexShrink: 1 },
   body: { gap: space[4] },
+  foot: { gap: space[3] },
   row: {
     flexDirection: "row",
     alignItems: "center",

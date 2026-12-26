@@ -656,7 +656,8 @@ if (import.meta.main) {
       ["tt0108778", 8.9, 1_100_000],
       ...EXTRA.map((f) => [f.imdb, f.rating, 10_000] as const),
     ] as const)
-      await pg`INSERT INTO rating (imdb_id, value, votes, updated_at) VALUES (${imdb}, ${value}, ${votes}, now())`;
+      await pg`INSERT INTO rating (imdb_id, value, votes, updated_at) VALUES (${imdb}, ${value}, ${votes}, now())
+        ON CONFLICT (imdb_id) DO UPDATE SET value = excluded.value, votes = excluded.votes`;
     await pg`INSERT INTO request (id, person_id, subject, alt, kind, language, name, year, title_id, status, created_at, updated_at, available_at)
       VALUES ('rq_design01', ${setup.me.person.id}, 'tmdb:movie:77338', '[]'::jsonb, 'movie', 'de', 'Ziemlich beste Freunde', 2011, ${intouchables}, 'available', now(), now(), now())`;
     await pg.close();

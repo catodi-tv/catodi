@@ -1,7 +1,7 @@
 // The title page's parts: My list, the phone's action tiles, "Laden", the cast row with the crew, "Mehr wie das",
 // the sticky title bar, the collection link and reporting a problem with the title. Each loads its own small call, so
-// the title screen paints without waiting for them. Add to (addto.tsx) and Report open as panels from the page's
-// "More" menu, as sheets; Share is the sheet in share.tsx.
+// the title screen paints without waiting for them. Add to (addto.tsx) and Report open as sheets from the page's
+// "More" menu; Share is the sheet in share.tsx.
 import type { Schemas } from "@catodi/client";
 import {
   Button,
@@ -50,7 +50,7 @@ import { useAction } from "./hooks.ts";
 import { problemKey } from "./household.ts";
 import { t } from "./i18n.ts";
 import { artUrl } from "./library.ts";
-import { Sheet } from "./listparts.tsx";
+import { Sheet, useOpen } from "./listparts.tsx";
 import { useScope } from "./query.tsx";
 import { boxSetText, type castAndCrew, castFits, downloadTile, relatedWhy, setOnList } from "./title.ts";
 import { toast } from "./toast.ts";
@@ -271,8 +271,9 @@ export function DownloadButton({ offer, tile }: { offer: DownloadOffer; tile: bo
         : () => setSheet("status");
   const busy = state.kind === "preparing" || state.kind === "saving";
   const glyph = busy ? <ProgressRing value={pct === null ? null : pct / 100} /> : undefined;
-  // A tile is narrow: the ring says it runs, the sheet behind the tap says the rest.
-  const short = busy ? (pct === null ? t("dlTile") : `${pct} %`) : state.kind === "failed" ? t("retry") : label;
+  // A tile is narrow: the ring says it runs, and a failed one is tried again by the tap itself.
+  const failed = state.kind === "failed";
+  const short = busy && pct !== null ? `${pct} %` : failed ? t("retry") : label;
   const icon = state.kind === "done" ? "check" : state.kind === "failed" ? "close" : "download";
   const ids = state.kind === "idle" ? [] : state.ids;
   const act = (fn: (id: string) => Promise<void>) => async () => {
@@ -286,7 +287,13 @@ export function DownloadButton({ offer, tile }: { offer: DownloadOffer; tile: bo
   return (
     <>
       {tile ? (
-        <ActionTile label={short} name={label} icon={icon} glyph={glyph} onPress={onPress} />
+        <ActionTile
+          label={short}
+          name={failed ? `${label}, ${short}` : label}
+          icon={icon}
+          glyph={glyph}
+          onPress={failed ? act(resumeDownload) : onPress}
+        />
       ) : (
         <Button
           label={label}
@@ -422,6 +429,7 @@ export function ReportSheet({
   const [problem, setProblem] = useState<Problem | null>(null);
   const [note, setNote] = useState("");
   const act = useAction();
+  const open = useOpen();
   const send = () =>
     act.run(async () => {
       if (!problem) return;
@@ -435,12 +443,25 @@ export function ReportSheet({
             ...(note.trim() ? { note: note.trim() } : {}),
           },
         }),
-      );
-      onClose();
+      ).catch((e) => {
+        // Closed while it was sending: the sheet cannot say it any more.
+        if (!open.current) toast(t(errorKey(e)), true);
+        throw e;
+      });
+      if (open.current) onClose();
       toast(t("contentSent"));
     });
   return (
-    <Sheet title={t("playerReport")} onClose={onClose}>
+    <Sheet
+      title={t("playerReport")}
+      onClose={onClose}
+      foot={
+        <>
+          {act.error ? <Notice text={act.error} danger /> : null}
+          <Button label={t("playerReportSend")} onPress={send} disabled={act.busy || !problem} primary large />
+        </>
+      }
+    >
       <LanguageTable
         label={t("contentProblem")}
         rows={PROBLEMS.filter((p) => series || p !== "missing-episode").map((p) => ({
@@ -452,8 +473,6 @@ export function ReportSheet({
         onRequest={() => {}}
       />
       <Field label={t("contentNote")} value={note} onChangeText={setNote} maxLength={1000} />
-      {act.error ? <Notice text={act.error} danger /> : null}
-      <Button label={t("playerReportSend")} onPress={send} disabled={act.busy || !problem} primary large />
     </Sheet>
   );
 }

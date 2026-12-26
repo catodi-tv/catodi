@@ -403,7 +403,7 @@ export default function Title() {
         {progressLine}
         {/* What Play starts, on one quiet line. */}
         <View style={styles.playsRow}>
-          {playsLine}
+          {playsLine ?? <View />}
           {qualityPick}
         </View>
       </View>
@@ -454,15 +454,14 @@ export default function Title() {
     ) : panel === "report" ? (
       <ReportSheet ti={ti} series={!movie} itemId={copy?.itemId} copyId={copy?.id} onClose={closePanel} />
     ) : panel === "again" && subject ? (
-      <Sheet title={t("requestAgain")} onClose={closePanel}>
-        <RequestAgain
-          key={`${copyLang}-${shown?.number}`}
-          subject={subject}
-          kind={title.kind}
-          lang={copyLang}
-          season={movie ? undefined : shown?.number}
-        />
-      </Sheet>
+      <RequestAgain
+        key={`${copyLang}-${shown?.number}`}
+        subject={subject}
+        kind={title.kind}
+        lang={copyLang}
+        season={movie ? undefined : shown?.number}
+        onClose={closePanel}
+      />
     ) : null;
 
   // "2004 · 2 Std. 7 Min. · endet um 23:54": the age rating is a badge beside the line, the end time follows the
@@ -643,6 +642,12 @@ export default function Title() {
               icon: "check" as const,
               onPress: () => markOnce({ to: x.mark, watched: x.watched }),
             }));
+            if (e.available && v.startMs)
+              items.unshift({
+                label: t("playStartOver"),
+                icon: "rew" as const,
+                onPress: () => play(e.id, { ...rowParam, start: "0" }),
+              });
             if (e.available && e.season != null && e.number != null && againOk(true)) {
               const at = { season: e.season, episode: e.number };
               items.push({ label: t("requestAgain"), icon: "wish" as const, onPress: () => setAgainEp(at) });
@@ -673,15 +678,14 @@ export default function Title() {
         </View>
         {dlEp ? <DownloadSheet offer={dlEp} onClose={() => setDlEp(null)} /> : null}
         {againEp && subject ? (
-          <Sheet title={t("requestAgain")} onClose={() => setAgainEp(null)}>
-            <RequestAgain
-              key={`${againEp.season}-${againEp.episode}`}
-              subject={subject}
-              kind="series"
-              lang={copyLang}
-              episode={againEp}
-            />
-          </Sheet>
+          <RequestAgain
+            key={`${againEp.season}-${againEp.episode}`}
+            subject={subject}
+            kind="series"
+            lang={copyLang}
+            episode={againEp}
+            onClose={() => setAgainEp(null)}
+          />
         ) : null}
         {shown && shown.total > episodes.length ? (
           <Button label={t("seasonAll", { n: shown.total })} onPress={() => setAll(true)} disabled={all} />

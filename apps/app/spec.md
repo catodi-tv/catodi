@@ -114,7 +114,7 @@ open screens poll every 30 s.
   language left, "Request more" next to a request for some seasons, "Send again" (`/retry`, while `canRetry`) for a
   failed one, which the server still counts as active. A series of one season is requested at once where the target takes
   no single episodes. A press within a second of a request does not cancel it. Not `requestable`: no button.
-- **Request again** (always possible for what the library has): "More" (phone: the foot) on a title page and an
+- **Request again** (always possible for what the library has): "More" on a title page and an
   episode's ⋯ menu open a small panel: what is wrong ("broken", and "better quality (4K)" only where the language's
   target has a 4K profile), an optional note, for a series every season or the one shown (an episode: that one, where
   the target takes episodes). A plain request answered `request.already-available` offers the same panel. Request
@@ -340,7 +340,7 @@ From the player the remote replaces it, so this device stops. The Android TV bui
 
 - **Title:** the IMDb rating with its votes (and IMDb's notice), "Add to My list" / "On My list", "Add to" a
   playlist (the movie's copy, else the title), "Share with a guest" for a movie (1, 7 or 30 days, play once; the link
-  and a QR code), and "Report a problem with this title" (a problem kind and a note). Cards show `★ 7.8`.
+  and a QR code), and "Report a problem" in a title page's "More" (a sheet: a problem kind and a note). Cards show `★ 7.8`.
 - **Lists** (`/lists`, a tab from 768, in the profile menu on a phone): My list first, then playlists and smart lists; a new playlist or a smart list
   from a few filters (kind, minimum rating, unwatched, sort). `/lists/<ls>`: the entries 200 at a time ("Show
   more"), Play, move up, remove; wanted titles show their name and year and open their details page. Edit beside the caption: the name, a smart

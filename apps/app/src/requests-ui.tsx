@@ -31,6 +31,7 @@ import { ApiError, api, call, errorKey } from "./api.ts";
 import { Pills } from "./cards.tsx";
 import { lang, t } from "./i18n.ts";
 import { langName } from "./library.ts";
+import { Sheet, useOpen } from "./listparts.tsx";
 import { openDiscover } from "./open-subject.ts";
 import { useScope } from "./query.tsx";
 import {
@@ -430,6 +431,7 @@ export function RequestAgain({
   lang,
   season,
   episode,
+  onClose,
 }: {
   subject: string;
   kind: "movie" | "series";
@@ -437,6 +439,8 @@ export function RequestAgain({
   lang: string | null;
   season?: number;
   episode?: { season: number; episode: number };
+  /** Given: a sheet of its own, which closes with a toast once it is sent. */
+  onClose?: () => void;
 }) {
   const { me } = useSession();
   const targets = useTargets(canRequest(me));
@@ -444,6 +448,7 @@ export function RequestAgain({
   const [problem, setProblem] = useState<AgainProblem>("broken");
   const [note, setNote] = useState("");
   const [all, setAll] = useState<"all" | "season">(season == null ? "all" : "season");
+  const open = useOpen();
   const create = useRequestAction(() =>
     call(
       api().POST("/api/v1/requests", {
@@ -457,7 +462,35 @@ export function RequestAgain({
     ),
   );
   if (!canRequest(me) || problems.length === 0) return null;
-  return (
+  const made = (r: unknown) => t("requestMade", { status: statusText(r as Request, t) });
+  const send = () =>
+    void create.mutateAsync(undefined).then(
+      (r) => {
+        if (!onClose) return;
+        if (open.current) onClose();
+        toast(made(r));
+      },
+      (e) => {
+        if (!open.current) toast(t(errorKey(e)), true);
+      },
+    );
+  const foot = (
+    <>
+      <Notice
+        text={create.data ? made(create.data) : create.error ? t(errorKey(create.error)) : null}
+        danger={!!create.error}
+      />
+      <Button
+        label={t("requestAgain")}
+        primary
+        large
+        disabled={create.isPending || create.isSuccess}
+        onPress={send}
+        testID="request-again-send"
+      />
+    </>
+  );
+  const form = (
     <View style={styles.again} testID="request-again">
       {episode ? <Text style={type.meta}>{episodeList([episode])}</Text> : null}
       {kind === "series" && !episode && season != null ? (
@@ -474,32 +507,25 @@ export function RequestAgain({
           onChange={setAll}
         />
       ) : null}
-      <LanguageTable
-        label={t("contentProblem")}
-        rows={problems.map((p) => ({ key: p, title: t(AGAIN[p]) }))}
-        value={problem}
-        onSelect={(p) => setProblem(p as AgainProblem)}
-        onRequest={() => {}}
-      />
+      {problems.length > 1 ? (
+        <LanguageTable
+          label={t("contentProblem")}
+          rows={problems.map((p) => ({ key: p, title: t(AGAIN[p]) }))}
+          value={problem}
+          onSelect={(p) => setProblem(p as AgainProblem)}
+          onRequest={() => {}}
+        />
+      ) : null}
       <Field label={t("contentNote")} value={note} onChangeText={setNote} maxLength={500} />
-      <Button
-        label={t("requestAgain")}
-        primary
-        disabled={create.isPending || create.isSuccess}
-        onPress={() => create.mutate(undefined)}
-        testID="request-again-send"
-      />
-      <Notice
-        text={
-          create.data
-            ? t("requestMade", { status: statusText(create.data as Request, t) })
-            : create.error
-              ? t(errorKey(create.error))
-              : null
-        }
-        danger={!!create.error}
-      />
+      {onClose ? null : foot}
     </View>
+  );
+  return onClose ? (
+    <Sheet title={t("requestAgain")} onClose={onClose} foot={foot}>
+      {form}
+    </Sheet>
+  ) : (
+    form
   );
 }
 

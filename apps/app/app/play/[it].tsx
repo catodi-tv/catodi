@@ -183,7 +183,6 @@ import { AirPlayButton, useFullscreen, useLandscapeOnPhone, Video, type VideoHan
 import { type Cue, cueAt, cueLook, DEFAULT_LOOK, parseVtt, type SubLook, subSizeKey, subSizes } from "../../src/vtt";
 
 type Item = Schemas["Item"];
-type PlayerScreen = Schemas["PlayerScreen"];
 /** `from=title`: the title page opened the player, so Back goes to the page under it (`titleBack`). */
 /** `pick`: how the person got to the copy (`rowParams` sends `chosen`, the error screen `once`), the start's `copyPick`. */
 /** `queue`: the titles that play after this one (APP-4: a collection in order, a person's titles), comma-separated. */

@@ -1,6 +1,6 @@
-/* The player (player.tsx, boards TvPlayerBar, TvPlayer, TvResume, TvError, TvAudio, TvSubs): the video fills the
+/* The player (player.tsx, boards TvPlayerBar, TvPlayer, TvError, TvAudio, TvSubs): the video fills the
    screen; the bar is a full-screen layer with the title and the clock at the top and the times, the bar and the
-   controls at the bottom, inside the safe area, on two veils. Resume and error are whole screens on the title's
+   controls at the bottom, inside the safe area, on two veils. The error is a whole screen on the title's
    backdrop. Ton and Untertitel are the right-hand panel (panel.css). Chromium 79: margins, no inset, no gap. */
 .player {
   position: fixed;
