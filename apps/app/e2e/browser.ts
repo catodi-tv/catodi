@@ -32,7 +32,7 @@ export function browser(tag: string, out: string) {
       try {
         return await ab(who, "find", ...args);
       } catch (e) {
-        if (i === 20 || !/No element found|is covered by|is disabled/.test(String(e))) throw e;
+        if (i === 20 || !/No element found|none match name|is covered by|is disabled/.test(String(e))) throw e;
         await Bun.sleep(500);
       }
     }
