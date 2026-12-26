@@ -184,6 +184,7 @@ try {
   // 3. A manual collection, filled from search.
   await ab("anna", "open", url("/collections"));
   await see("anna", en.collectionsTitle);
+  await press("anna", en.collectionNew);
   await type("anna", en.listName, "Rainy days");
   await press("anna", en.listCreate);
   await see("anna", en.collectionAdd);

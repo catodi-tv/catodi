@@ -130,7 +130,7 @@ const EVERYONE: Viewer = {
   device: "web",
 };
 
-/** A number per day, profile and title: the day's order of the hero shortlist. */
+/** A number per day, profile and title or collection: the day's order of the hero shortlist and the box sets. */
 const daily = (day: number, profileId: string, id: string) =>
   Number(BigInt(Bun.hash(`${day}:${profileId}:${id}`)) % 1_000_000_007n);
 
@@ -515,7 +515,14 @@ export function createScreens(deps: ScreenDeps) {
         genrePanels,
         // ponytail: box sets ignore the chips (a card lists at most 3 languages); filter in the catalogue if people
         // miss it.
-        collections: await boxSets(v, seen, collections.slice(0, BOXSETS)),
+        // A new draw each day and profile (owner, 26 Dec 2026): the biggest first showed the same ones forever.
+        collections: await boxSets(
+          v,
+          seen,
+          collections
+            .toSorted((a, b) => daily(today, profileId, a.id) - daily(today, profileId, b.id))
+            .slice(0, BOXSETS),
+        ),
       };
     },
 

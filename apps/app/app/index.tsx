@@ -214,16 +214,16 @@ const block =
     style ? <View style={style}>{el}</View> : el;
 
 /** A section: its head (`secthead`) and its rows, each row starting at the gutter and running to the edge. */
-function Section({ title, children }: { title: string | null; children: ReactNode }) {
+function Section(p: { title: string | null; more?: { label: string; onPress: () => void }; children: ReactNode }) {
   const { width } = useWindowDimensions();
   return (
     <View style={{ gap: width < 768 ? space[4] : space[8] }}>
-      {title ? (
+      {p.title ? (
         <View style={{ paddingRight: columnPad(width) }}>
-          <SectionHead title={title} />
+          <SectionHead title={p.title} more={p.more} />
         </View>
       ) : null}
-      {children}
+      {p.children}
     </View>
   );
 }
@@ -305,7 +305,12 @@ function useSections(home: HomeScreen | undefined): { items: SectionItem[]; gap:
       </View>
     ) : null,
     collections: home.collections.length ? (
-      <Section key="collections" title={t("collectionsTitle")}>
+      <Section
+        key="collections"
+        title={t("collectionsTitle")}
+        // Not on a TV: another D-pad stop between the rows.
+        more={isTV ? undefined : { label: t("listsSeeAll"), onPress: () => router.push("/collections") }}
+      >
         <View {...placeRow("collections")}>
           <ContentRow title={t("collectionsTitle")} arrows={arrows} head={false}>
             {home.collections.map((b) => {

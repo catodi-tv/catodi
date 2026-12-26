@@ -219,6 +219,22 @@ test("unwatched and watched counts come from the profile's watched titles", asyn
   expect(home.collections).toEqual([expect.objectContaining({ titles: 3, watched: 1 })]);
 });
 
+test("the box sets are a new draw each day, the same all day, and every collection gets its turn", async () => {
+  const cols = await fullCatalog.collections(viewer);
+  const at = async (time: number) =>
+    (
+      await createScreens(
+        fullDeps({ catalog: { ...fullCatalog, collections: async () => cols }, now: () => time }),
+      ).home(viewer, PR)
+    ).collections.map((c) => c.id);
+  const day = 86_400_000;
+  const start = Math.floor(clock / day) * day;
+  expect(await at(start + day - 1)).toEqual(await at(start));
+  expect(await at(start + day)).not.toEqual(await at(start));
+  const week = await Promise.all(Array.from({ length: 7 }, (_, i) => at(start + i * day)));
+  expect(new Set(week.flat()).size).toBe(cols.length);
+});
+
 test("the genre panels rotate daily through the biggest genres", () => {
   const pool = ["a", "b", "c", "d"];
   expect(rotate(pool, 0)).toEqual(["a", "b"]);

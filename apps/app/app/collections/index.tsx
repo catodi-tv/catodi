@@ -32,6 +32,7 @@ export default function Collections() {
   const { width } = useWindowDimensions();
   // ponytail: the first 200 collections; a cursor when a household has more.
   const cols = useLoad(() => call(api().GET("/api/v1/collections", { params: { query: { limit: 200 } } })), []);
+  const [making, setMaking] = useState(false);
   const [name, setName] = useState("");
   const act = useAction();
   const place = usePlace(!!cols.data);
@@ -46,6 +47,22 @@ export default function Collections() {
   const back = usePageBack("/lists");
   return (
     <Page title={t("collectionsTitle")} back={back} maxWidth={1344}>
+      {me?.flags.manageCollections ? (
+        <View style={styles.row}>
+          <Button label={t("collectionNew")} icon="plus" variant="outline" onPress={() => setMaking(!making)} />
+        </View>
+      ) : null}
+      {making ? (
+        <View style={styles.form}>
+          <Section title={t("collectionNew")}>
+            <Field label={t("listName")} value={name} onChangeText={setName} maxLength={80} />
+            <View style={styles.row}>
+              <Button label={t("listCreate")} onPress={create} primary disabled={act.busy || !name.trim()} />
+            </View>
+            <Notice text={act.error} danger />
+          </Section>
+        </View>
+      ) : null}
       {cols.data && !cols.data.items.length ? <Empty title={t("collectionsNone")} /> : null}
       <View ref={place} style={[styles.grid, { gap: width < 768 ? space[3] : space[5] }]}>
         {cols.data
@@ -70,18 +87,6 @@ export default function Collections() {
         ))}
       </View>
       <Failed of={cols} />
-      {/* After the grid has its cards: below the skeletons it would move when fewer cards replace them. */}
-      {cols.data && me?.flags.manageCollections ? (
-        <View style={styles.form}>
-          <Section title={t("collectionNew")}>
-            <Field label={t("listName")} value={name} onChangeText={setName} maxLength={80} />
-            <View style={styles.row}>
-              <Button label={t("listCreate")} onPress={create} primary disabled={act.busy || !name.trim()} />
-            </View>
-            <Notice text={act.error} danger />
-          </Section>
-        </View>
-      ) : null}
     </Page>
   );
 }

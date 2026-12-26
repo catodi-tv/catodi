@@ -16,13 +16,14 @@ const phoneWidth = (w: number) => !isTV && w < 768;
 const underline = { textDecorationLine: "underline" } as const;
 
 /** A section head (`secthead`, h2): an overline in sand and a hairline to the row's end. Groups rows on Home. */
-export function SectionHead({ title }: { title: string }) {
+export function SectionHead({ title, more }: { title: string; more?: { label: string; onPress: () => void } }) {
   return (
     <View style={styles.secthead}>
       <Text role="heading" aria-level={2} style={[isTV ? type.tvLabel : type.overline, { color: color.sand }]}>
         {title}
       </Text>
       <View style={styles.hair} />
+      {more ? <Button label={more.label} onPress={more.onPress} variant="ghost" /> : null}
     </View>
   );
 }

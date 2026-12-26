@@ -345,7 +345,8 @@ From the player the remote replaces it, so this device stops. The Android TV bui
   from a few filters (kind, minimum rating, unwatched, sort). `/lists/<ls>`: the entries 200 at a time ("Show
   more"), Play, move up, remove; wanted titles show their name and year and open their details page. Edit beside the caption: the name, a smart
   list's rules (filter fields set elsewhere stay) and Delete.
-- **Collections** (`/collections`, `/collections/<co>`): TMDB and manual ones; a manual one is named, filled from
+- **Collections** (`/collections`, `/collections/<co>`; "See all" on Home's and the Lists page's row): TMDB and
+  manual ones; "New collection" on top (the manage-collections flag); a manual one is named, filled from
   search and emptied again.
 - **Settings:** my content reports with their state and the admin's resolution; `/settings/shares` lists my share
   links and revokes one.
