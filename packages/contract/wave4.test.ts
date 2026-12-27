@@ -40,6 +40,7 @@ test("request transitions: the table, terminal states, nothing out of a terminal
   expect(nextStatus("approved", "send")).toBe("processing");
   expect(nextStatus("processing", "fail")).toBe("failed");
   expect(nextStatus("failed", "retry")).toBe("approved");
+  expect(nextStatus("processing", "retry")).toBe("approved");
   expect(nextStatus("processing", "arrive")).toBe("available");
   expect(nextStatus("pending", "arrive")).toBe("available");
   expect(nextStatus("approved", "approve")).toBeNull();

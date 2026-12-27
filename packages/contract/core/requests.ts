@@ -24,7 +24,8 @@ export const REQUEST_TRANSITIONS = {
   approve: { from: ["pending"], to: "approved" },
   decline: { from: ["pending"], to: "declined" },
   cancel: { from: ["pending", "approved", "processing", "failed"], to: "cancelled" },
-  retry: { from: ["failed"], to: "approved" },
+  // From processing only while the target found nothing (core/requests `resendable`).
+  retry: { from: ["failed", "processing"], to: "approved" },
   send: { from: ["approved"], to: "processing" },
   fail: { from: ["approved", "processing"], to: "failed" },
   arrive: { from: ["pending", "approved", "processing", "failed"], to: "available" },
@@ -119,7 +120,7 @@ export const Request = z
     availableAt: time().nullable(),
     canRetry: z.boolean().openapi({
       description:
-        "Failed only: the caller may send it again now (POST …/retry). The requester once a day, managers always.",
+        "Failed, or processing with nothing found: the caller may send it again now (POST …/retry), which searches again. The requester once a day, managers always.",
     }),
   })
   .openapi("Request");
@@ -366,7 +367,7 @@ export const retryRequest = createRoute({
   path: "/api/v1/requests/{rq}/retry",
   operationId: "retryRequest",
   tags,
-  summary: "Send a failed request again (managers any time; the requester once a day)",
+  summary: "Send a request that failed or found nothing again (managers any time; the requester once a day)",
   request: { params: rq },
   responses: { 200: json(Request, "processing, or failed again.") },
 });

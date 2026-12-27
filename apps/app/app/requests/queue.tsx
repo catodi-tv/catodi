@@ -75,7 +75,7 @@ export default function Queue() {
       );
     return (
       <>
-        {r.status === "failed" ? (
+        {r.canRetry ? (
           <Button
             label={t("requestRetry")}
             variant="outline"

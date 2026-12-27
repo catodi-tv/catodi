@@ -422,6 +422,26 @@ test("submit carries the target's route language, not the request's (CRP §3)", 
   expect([submitted?.scope, (submitted as { language?: string } | null)?.language]).toEqual([{}, "fr"]);
 });
 
+test("a request that found nothing can be sent again: the target searches again", async () => {
+  await target("Radarr DE", "movie", "de");
+  const boss = viewer(A, { flags: { request: true, autoApprove: true } });
+  const { id } = await r.create(boss, { subject: MOVIE });
+  // Under way: nothing to send again, not even for a manager.
+  expect((await r.get(id, manager)).canRetry).toBe(false);
+  expect(await code(r.decide(manager, id, "retry"))).toBe("request.invalid-state");
+  expect(await code(r.decide(boss, id, "retry"))).toBe("request.invalid-state");
+  statusAnswer = () => ({ phase: { kind: "not-found" }, complete: false });
+  await r.sync();
+  expect((await r.get(id, boss)).canRetry).toBe(true);
+  calls.length = 0;
+  const again = await r.decide(boss, id, "retry");
+  expect([again.status, again.phase, again.canRetry]).toEqual(["processing", null, false]);
+  expect(calls.map((c) => c.call)).toEqual(["submit"]);
+  await r.sync();
+  expect(await code(r.decide(boss, id, "retry"))).toBe("request.retry-later");
+  expect((await r.get(id, manager)).canRetry).toBe(true);
+});
+
 test("auto-approve sends at once; a refused submit fails with its code; retry sends again", async () => {
   await target("Radarr DE", "movie", "de");
   const auto = await r.create(viewer(A, { flags: { request: true, autoApprove: true } }), { subject: MOVIE });

@@ -359,7 +359,7 @@ export function SubjectActions({
   useEffect(() => {
     if (count) since.current = Date.now();
   }, [count]);
-  const failed = shown.find((r) => r.status === "failed");
+  const again = shown.find((r) => r.canRetry);
   const asked = shown.some((r) => r.status !== "failed" && r.status !== "declined");
   // The button's place until both answers are in, so it never turns into a status under the finger.
   const waiting = may && (targets.isPending || mine.isPending);
@@ -377,7 +377,7 @@ export function SubjectActions({
               <Button
                 label={t("requestCancel")}
                 variant="outline"
-                autoFocus={!waiting && !langs.length && !failed?.canRetry && r === shown[0]}
+                autoFocus={!waiting && !langs.length && !again && r === shown[0]}
                 disabled={cancel.isPending}
                 onPress={() => Date.now() - since.current > 1000 && cancel.mutate(r.id)}
               />
@@ -388,7 +388,7 @@ export function SubjectActions({
       <Notice text={cancel.error || retry.error ? t(errorKey(cancel.error ?? retry.error)) : null} danger />
       <View style={phone ? styles.mainCol : styles.mainRow}>
         {waiting ? <Skeleton style={{ ...styles.mainWait, width: phone ? "100%" : 150 }} /> : null}
-        {!waiting && failed?.canRetry ? (
+        {!waiting && again ? (
           <Button
             label={t("requestRetry")}
             icon="wish"
@@ -397,7 +397,7 @@ export function SubjectActions({
             glow
             autoFocus
             disabled={retry.isPending}
-            onPress={() => retry.mutate(failed.id)}
+            onPress={() => retry.mutate(again.id)}
           />
         ) : null}
         {!waiting && langs.length ? (

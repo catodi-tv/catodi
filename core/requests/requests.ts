@@ -314,8 +314,11 @@ export function createRequests(deps: {
 
   /** A requester may send their own failed request again once a day; managers any time. */
   const RETRY_EVERY_MS = 24 * 3_600_000;
+  /** What sending again can help: a failed request, or one whose target searched and found nothing. */
+  const resendable = (r: RequestRow) =>
+    r.status === "failed" || (r.status === "processing" && r.phase?.kind === "not-found");
   const retryable = (r: RequestRow, manager: boolean) =>
-    r.status === "failed" && (manager || !r.retriedAt || at().getTime() - r.retriedAt.getTime() >= RETRY_EVERY_MS);
+    resendable(r) && (manager || !r.retriedAt || at().getTime() - r.retriedAt.getTime() >= RETRY_EVERY_MS);
 
   function dto(x: Joined, manager: boolean): RequestDto {
     const r = x.r;
@@ -1424,14 +1427,14 @@ export function createRequests(deps: {
       if (r.status !== "pending") throw new Problem(requestErrors.invalidState);
     } else if (action === "retry" && !manages(c)) {
       if (r.personId !== c.personId) throw new Problem(requestErrors.notFound);
-      if (r.status !== "failed") throw new Problem(requestErrors.invalidState);
-      if (!retryable(r, false)) throw new Problem(requestErrors.retryLater);
+      if (resendable(r) && !retryable(r, false)) throw new Problem(requestErrors.retryLater);
     } else requireManager(c);
+    if (action === "retry" && !resendable(r)) throw new Problem(requestErrors.invalidState);
     const decided = { decidedBy: c.personId, decidedAt: at() };
     const set = {
       ...(action === "cancel" ? {} : decided),
       ...(action === "decline" ? { reason: opts.reason?.trim() || null } : {}),
-      ...(action === "retry" ? { detailCode: null, detailMessage: null, retriedAt: at() } : {}),
+      ...(action === "retry" ? { detailCode: null, detailMessage: null, phase: null, retriedAt: at() } : {}),
     };
     // A new target: the one a manager names, or, when the request's target was removed or turned off, the enabled one
     // for its kind and language (chosen before the transition, so a retry without one is not used up).

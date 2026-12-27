@@ -35,7 +35,7 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
 | `approve` | pending | approved | a manager; may move it to another target of the same kind (the duplicate check runs again) |
 | `decline` | pending | declined | a manager, with an optional reason the requester sees |
 | `cancel` | pending, approved, processing, failed | cancelled | the requester from `pending` only; a manager from any of them |
-| `retry` | failed | approved | a manager any time; the requester for their own request once a day (`request.retry-later`, 429; `canRetry` says if now) |
+| `retry` | failed, or processing while its phase is `not-found` | approved | sends it again, so the target searches again; a manager any time; the requester for their own request once a day (`request.retry-later`, 429; `canRetry` says if now) |
 | `send` | approved | processing | the module, after `submit` answered |
 | `fail` | approved, processing | failed | `submit` failed; `status` answered `gone`; the target was removed |
 | `arrive` | pending, approved, processing, failed | available | the library has it (§6) |

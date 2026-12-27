@@ -49,8 +49,8 @@ export const statusKey = (s: Status) =>
 type Row = Pick<Schemas["Request"], "status" | "canRetry" | "titleId" | "requester">;
 
 /**
- * The actions of one row. Managers decide pending ones and send failed ones again whenever; the requester tries a
- * failed one again only when the server says so (`canRetry`: once a day) and otherwise sees that it must wait.
+ * The actions of one row. Managers decide pending ones and send again whenever what failed or found nothing; the
+ * requester tries it again only when the server says so (`canRetry`: once a day) and otherwise sees that it must wait.
  */
 export function rowActions(x: Row, me: { id: string; manager: boolean }) {
   const own = x.requester.id === me.id;
@@ -58,7 +58,7 @@ export function rowActions(x: Row, me: { id: string; manager: boolean }) {
   return {
     decide: me.manager && x.status === "pending",
     cancel: x.status === "pending" && (own || me.manager),
-    retry: failed && x.canRetry && (own || me.manager),
+    retry: x.canRetry && (own || me.manager),
     wait: failed && own && !x.canRetry && !me.manager,
     open: x.status === "available" && !!x.titleId,
     /** "A manager approves this." for the person who asked and has no auto-approve. */

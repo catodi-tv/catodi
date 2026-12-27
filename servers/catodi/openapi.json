@@ -2885,7 +2885,7 @@
           },
           "canRetry": {
             "type": "boolean",
-            "description": "Failed only: the caller may send it again now (POST …/retry). The requester once a day, managers always."
+            "description": "Failed, or processing with nothing found: the caller may send it again now (POST …/retry), which searches again. The requester once a day, managers always."
           }
         },
         "required": [
@@ -15860,7 +15860,7 @@
         "tags": [
           "requests"
         ],
-        "summary": "Send a failed request again (managers any time; the requester once a day)",
+        "summary": "Send a request that failed or found nothing again (managers any time; the requester once a day)",
         "parameters": [
           {
             "schema": {

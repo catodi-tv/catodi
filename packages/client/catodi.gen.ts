@@ -2336,7 +2336,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a failed request again (managers any time; the requester once a day) */
+        /** Send a request that failed or found nothing again (managers any time; the requester once a day) */
         post: operations["retryRequest"];
         delete?: never;
         options?: never;
@@ -5230,7 +5230,7 @@ export interface components {
              * @example 2026-11-24T20:15:00Z
              */
             availableAt: string | null;
-            /** @description Failed only: the caller may send it again now (POST …/retry). The requester once a day, managers always. */
+            /** @description Failed, or processing with nothing found: the caller may send it again now (POST …/retry), which searches again. The requester once a day, managers always. */
             canRetry: boolean;
             /**
              * Format: date-time

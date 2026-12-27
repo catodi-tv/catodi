@@ -111,7 +111,7 @@ open screens poll every 30 s.
 - **On the details page** (`SubjectActions`): my requests for the title that are under way (else the last one, when it
   failed or was declined) with their state, and Cancel while one waits, for managers later too (`mayCancel`). Under
   them one amber button for what can still be asked for (`subjectRequests`): "Request", "Request in …" for the one
-  language left, "Request more" next to a request for some seasons, "Send again" (`/retry`, while `canRetry`) for a
+  language left, "Request more" next to a request for some seasons, "Send again" (`/retry`, while `canRetry`) for one that found nothing or a
   failed one, which the server still counts as active. A series of one season is requested at once where the target takes
   no single episodes. A press within a second of a request does not cancel it. Not `requestable`: no button.
 - **Request again** (always possible for what the library has): "More" on a title page and an
