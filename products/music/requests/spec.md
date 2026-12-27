@@ -13,6 +13,8 @@ connector.
   ≥ 60; no kind: albums only, one MusicBrainz call); `describe` the recording or artist with its URL relations (kept
   a day); `have` the library track by recording ID, else the same title and artist, and the library artist by
   MusicBrainz ID, else by name.
+- `tidal:album:<n>` (kind `album`): from the request service's own search, which core asks when MusicBrainz does not
+  answer (core spec §4). It has no MusicBrainz ID, so `describe` and `have` go by the name and artist it was found by.
 - `search`: MusicBrainz release-group search (score ≥ 60), name "Title · Artist", year, the Cover Art Archive front
   (loaded by the client, never by the server), `titleId` when the library has it.
 - `describe`: the release group (kept a day). `have`: the library album by release-group ID, else by the same artist
@@ -27,7 +29,7 @@ connector.
   per query (case and spaces folded, the hits only, 500 at most), and a failed or late MusicBrainz gets the day-old answer (as a normal
   answer), else `catalogue: "unreachable"`; a failure is never cached, so the next ask tries MusicBrainz again. The
   Music app shows library hits at once and this "Not in the library" section on its own: "searching" while it waits,
-  "no matches in the catalogue" for an empty answer, and a quiet "couldn't reach the catalogue" with a manual "Try
+  the target's own hits under "MusicBrainz isn't answering", "no matches in the catalogue" for an empty answer, and a quiet "couldn't reach the catalogue" with a manual "Try
   again" (only this lookup, one at a time) for the unreachable one.
 - `GET /api/v1/music/artists/{mbid}/albums` (W11.6): the artist's studio albums (MusicBrainz browse, official albums
   only) with `titleId` where the library has one, and `missing`: the number behind "Alle fehlenden Alben (n)". The

@@ -1612,6 +1612,7 @@ export const es: Strings = {
   musicRequested: "Solicitado",
   musicNotInLibrary: "No está en la biblioteca",
   musicNotInLibraryNote: "de MusicBrainz · se puede solicitar",
+  musicNotInLibraryTarget: "MusicBrainz no responde · encontrados por la app de descargas",
   musicCatalogueSearching: "Buscando en el catálogo…",
   musicCatalogueNone: "No hay coincidencias en el catálogo",
   musicCatalogueUnreachable: "No se pudo conectar con el catálogo",

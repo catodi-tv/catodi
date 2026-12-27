@@ -169,6 +169,13 @@
       "when": 1798076721505,
       "tag": "0023_discover-ref",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798371580067,
+      "tag": "0024_request-artist",
+      "breakpoints": true
     }
   ]
 }

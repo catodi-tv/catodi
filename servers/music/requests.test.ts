@@ -31,9 +31,13 @@ const RELEASE_GROUPS: Record<string, { artist: string; title: string; year: numb
 const fake = createFakeService({
   kinds: ["album"],
   webhooks: false,
-  catalogue: Object.fromEntries(
-    Object.entries(RELEASE_GROUPS).map(([id, g]) => [`mbid:release-group:${id}`, { name: g.title, year: g.year }]),
-  ),
+  search: ["album"],
+  catalogue: {
+    ...Object.fromEntries(
+      Object.entries(RELEASE_GROUPS).map(([id, g]) => [`mbid:release-group:${id}`, { name: g.title, year: g.year }]),
+    ),
+    "tidal:album:100001": { name: "Northern Lights", artist: "Ada Vale", year: 2021 },
+  },
 });
 const TOKEN = "music-service-token-000000000000000000000001";
 const service = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: serveCrp({ token: TOKEN, service: fake.service }) });
@@ -55,7 +59,12 @@ const mbFetch = (async (input: string | URL | Request) => {
     ? Response.json({ id, title: g.title, "first-release-date": String(g.year), "artist-credit": [{ name: g.artist }] })
     : new Response(null, { status: 404 });
 }) as typeof fetch;
-const mb = createMusicBrainz({ log: createLogger("error", () => {}), fetch: mbFetch, baseUrl: "http://mb.test/ws/2" });
+const mb = createMusicBrainz({
+  log: createLogger("error", () => {}),
+  fetch: mbFetch,
+  baseUrl: "http://mb.test/ws/2",
+  clock: { now: Date.now, sleep: async () => {} },
+});
 let library = fakeSources([]);
 const sources: MusicSources = new Proxy({} as MusicSources, {
   get: (_t, k) => library.sources[k as keyof MusicSources],
@@ -131,9 +140,30 @@ test("an album request goes to the request service, follows its phases and turns
     "request.already-available",
   );
 
-  // MusicBrainz down and nothing cached: "unreachable", not an empty "nothing found"; back up, the same search asks
-  // again (the failure was not kept).
+  // MusicBrainz down: the request service's own search finds an album, and it is requested, sent and found in the
+  // library by its name, all without MusicBrainz.
   mbDown = true;
+  const own = await call("/api/v1/requests/search?q=northern&kind=album", { token });
+  const TIDAL = "tidal:album:100001";
+  const hit = { subject: TIDAL, kind: "album", name: "Northern Lights · Ada Vale", year: 2021, titleId: null };
+  expect(own.json).toMatchObject({ catalogue: "target", items: [hit] });
+  const rq2 = await call("/api/v1/requests", { token, body: { subject: TIDAL } });
+  expect([rq2.json.status, rq2.json.name]).toEqual(["processing", "Northern Lights"]);
+  fake.finish(fake.item(TIDAL).ref);
+  library = fakeSources([
+    track("nl1", { albumId: "al-north", album: "Northern Lights", main: ["ar-ada"], artists: ["Ada Vale"] }),
+  ]);
+  await sync();
+  const there = await call(`/api/v1/requests/${rq2.json.id}`, { token });
+  expect([there.json.status, there.json.titleId]).toEqual(["available", "al-north"]);
+  // One no search found and no request named is not known.
+  expect((await call("/api/v1/requests", { token, body: { subject: "tidal:album:5" } })).json.code).toBe(
+    "request.not-at-target",
+  );
+
+  // Neither answers and nothing is cached: "unreachable", not an empty "nothing found"; back up, the same search
+  // asks again (the failure was not kept).
+  service.stop(true);
   const q = "/api/v1/requests/search?q=paper%20boats&kind=album";
   expect((await call(q, { token })).json).toEqual({ items: [], catalogue: "unreachable" });
   mbDown = false;

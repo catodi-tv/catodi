@@ -113,7 +113,10 @@ export function Requestables({ q, kind }: { q: string; kind: MusicKind }) {
   const line = (key: Parameters<typeof t>[0]) => <Text style={type.meta}>{t(key)}</Text>;
   return (
     <View style={styles.section}>
-      <Head title={t("musicNotInLibrary")} note={t("musicNotInLibraryNote")} />
+      <Head
+        title={t("musicNotInLibrary")}
+        note={t(r.data?.catalogue === "target" ? "musicNotInLibraryTarget" : "musicNotInLibraryNote")}
+      />
       {state === "items" ? (
         items.map((i) => <RequestableRow key={i.subject} item={i} />)
       ) : (

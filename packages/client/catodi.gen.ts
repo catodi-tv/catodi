@@ -10627,10 +10627,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         /**
-                         * @description unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time and nothing was cached, so `items` is empty without meaning "nothing found"; asking again may work.
+                         * @description target: the catalogue (MusicBrainz, TMDB) did not answer, so `items` come from a request service's own search. unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time, nothing was cached and no request service could search, so `items` is empty without meaning "nothing found"; asking again may work.
                          * @enum {string}
                          */
-                        catalogue: "ok" | "unreachable";
+                        catalogue: "ok" | "target" | "unreachable";
                         items: components["schemas"]["Requestable"][];
                     };
                 };

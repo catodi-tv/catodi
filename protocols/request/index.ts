@@ -28,6 +28,7 @@ export const SCHEMES = {
   "mbid:release-group": { pattern: `mbid:release-group:${UUID}`, kind: "album" },
   "mbid:recording": { pattern: `mbid:recording:${UUID}`, kind: "track" },
   "mbid:artist": { pattern: `mbid:artist:${UUID}`, kind: "artist" },
+  "tidal:album": { pattern: "tidal:album:[1-9][0-9]{0,19}", kind: "album" },
 } as const;
 export type Scheme = keyof typeof SCHEMES;
 export const Scheme = z.enum(Object.keys(SCHEMES) as [Scheme, ...Scheme[]]);
@@ -56,6 +57,9 @@ export function subjectKind(subject: string): MediaKind | null {
   const scheme = schemeOf(subject);
   return scheme ? SCHEMES[scheme].kind : null;
 }
+
+/** A backend's own ID (from its `search`): no public catalogue names it, so the host keeps the name it was found by. */
+export const ownSubject = (subject: string) => schemeOf(subject) === "tidal:album";
 
 /** The subject first, then the other IDs the host knows for the same thing; a connector uses the first it supports. */
 export const Subjects = z
@@ -166,6 +170,8 @@ export const Describe = z.object({
   scopes: known(ScopeKey),
   /** The kinds a request may ask in 4K (`ServiceSubmit.quality`); absent or empty: none. */
   quality4k: known(MediaKind).optional(),
+  /** The kinds it answers `search` for; absent or empty: none. */
+  search: known(MediaKind).optional(),
 });
 export type Describe = z.infer<typeof Describe>;
 
@@ -199,6 +205,23 @@ export type ServiceSubmit = z.infer<typeof ServiceSubmit>;
  */
 export const Route = z.strictObject({ kind: MediaKind, language: Language.optional() });
 export type Route = z.infer<typeof Route>;
+
+/** HTTP `search`: words to find in the routed backend's own catalogue. */
+export const SearchCall = Route.extend({ q: z.string().trim().min(2).max(200) });
+export type SearchCall = z.infer<typeof SearchCall>;
+
+/** One hit: a subject this service takes in `submit`, and what it is called there. */
+export const Found = z.object({
+  subject: Subject,
+  name: z.string().min(1).max(500),
+  /** Music: whose it is. */
+  artist: z.string().max(500).nullable(),
+  year: z.int().min(0).max(9999).nullable(),
+});
+export type Found = z.infer<typeof Found>;
+/** Best first; a hit this host cannot read (a newer scheme) is dropped. */
+export const SearchResult = z.object({ items: known(Found) });
+export type SearchResult = z.infer<typeof SearchResult>;
 
 export const SubmitResult = z.object({ externalRef: z.string().min(1).max(200) });
 export type SubmitResult = z.infer<typeof SubmitResult>;
@@ -310,6 +333,8 @@ export interface Connector {
   lookup(conn: Connection, subjects: Subject[]): Promise<LookupResult>;
   submit(conn: Connection, input: SubmitInput): Promise<SubmitResult>;
   status(conn: Connection, input: StatusInput): Promise<StatusResult>;
+  /** Finds titles in the backend's own catalogue (`describe().search`), best first. */
+  search?(conn: Connection, input: { kind: MediaKind; q: string }): Promise<SearchResult>;
   ingest?(conn: Connection, hook: Hook): Promise<Signal[]>;
   /** Sets up the backend's webhook to `url` (one entry named "Catodi", made or updated, never twice). */
   connectHook?(conn: Connection, url: string): Promise<void>;
@@ -334,6 +359,9 @@ export const SHAPES = {
   ServiceSubmit,
   Route,
   LookupCall,
+  SearchCall,
+  Found,
+  SearchResult,
   IngestCall,
   HookCall,
   SubmitResult,

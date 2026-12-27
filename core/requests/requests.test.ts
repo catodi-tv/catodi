@@ -179,7 +179,7 @@ const catalog: RequestCatalog = {
 };
 
 const tokenbox = createTokenbox(randomBytes(32));
-const r = createRequests({
+const deps: Parameters<typeof createRequests>[0] = {
   db,
   events: {
     emit: async (tx, e) => {
@@ -194,7 +194,8 @@ const r = createRequests({
   publicUrl: () => "https://catodi.example",
   now,
   fetch: ((input: string, init?: RequestInit) => serviceFetch(input, init)) as typeof fetch,
-});
+};
+const r = createRequests(deps);
 // A connector for tracks, artists, single episodes and new releases only; `fake` above takes whole seasons only.
 const sent11: SubmitInput[] = [];
 let status11: () => { phase: Phase; complete: boolean } = () => ({
@@ -239,6 +240,7 @@ function asService(c: Connector, url: string): Service {
     describe: () => ({ ...c.describe(), quality4k: fourK }),
     test: () => c.test(conn),
     lookup: ({ subjects }) => c.lookup(conn, subjects),
+    search: async (i) => (await c.search?.(conn, i)) ?? { items: [] },
     submit: (i) => c.submit(conn, { ...i, options: OPTS }),
     status: (i) => c.status(conn, i),
     withdraw: async (i) => c.withdraw?.(conn, i),
@@ -1094,6 +1096,40 @@ test("an album (Catodi Music) works like a movie: no seasons, one copy in any la
   expect(await r.recheck([ALBUM])).toBe(1);
   expect((await r.get(a.id, viewer())).status).toBe("available");
   expect(await code(r.create(viewer(), { subject: ALBUM }))).toBe("request.already-available");
+});
+
+test("a target's own album keeps its name on the request: a restarted server still finds it in the library", async () => {
+  const subject = "tidal:album:100001";
+  const found = { subject, name: "Northern Lights", artist: "Ada Vale", year: 2021 };
+  services.set("http://own.test", {
+    ...fake,
+    describe: () => ({ ...fake.describe(), subjectSchemes: ["tidal:album"], search: ["album"] }),
+    search: async () => ({ items: [found] }),
+  });
+  try {
+    await target("Tidarr", "album", null, "http://own.test");
+    const asked: unknown[] = [];
+    const cat: RequestCatalog = {
+      search: async () => null,
+      describe: async (_s, _l, f) =>
+        f ? { name: f.name, year: f.year, overview: null, posterUrl: null, seasons: [], alt: [] } : null,
+      have: async (_s, _l, _since, f) => {
+        asked.push(f);
+        return { titleId: null, languages: [] };
+      },
+    };
+    r.useCatalog(cat);
+    expect(await r.search(viewer(), "north", "album")).toMatchObject({ catalogue: "target", items: [{ subject }] });
+    await r.create(viewer(), { subject });
+    // Another instance: nothing in memory, only the row.
+    const again = createRequests(deps);
+    again.useCatalog(cat);
+    asked.length = 0;
+    await again.recheck([subject]);
+    expect(asked).toEqual([found]);
+  } finally {
+    r.useCatalog(catalog);
+  }
 });
 
 test("a target without webhooks gets its libraries scanned once it reports complete", async () => {

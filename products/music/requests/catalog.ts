@@ -24,10 +24,10 @@ const yearOf = (g: ReleaseGroup) => (g.date ? Number(g.date.slice(0, 4)) : null)
 /** Cover Art Archive's front cover; the client loads it, the server never does. */
 export const coverOf = (mbid: string) => `https://coverartarchive.org/release-group/${mbid}/front-250`;
 
-type Group = Pick<ReleaseGroup, "releaseGroupMbid" | "title" | "artist">;
+type Group = Pick<ReleaseGroup, "title" | "artist"> & { releaseGroupMbid: string | null };
 /** The tracks `albumFor` can land on for these release groups (one bounded read for a whole page of hits). */
 export const groupTracks = (sources: MusicSources, gs: readonly Group[]) =>
-  sources.find({ releaseGroupMbids: gs.map((g) => g.releaseGroupMbid), albums: gs.map((g) => g.title) });
+  sources.find({ releaseGroupMbids: gs.flatMap((g) => g.releaseGroupMbid ?? []), albums: gs.map((g) => g.title) });
 /** The tracks `entityFor` can land on for these recordings or artists. */
 export const entityTracks = (sources: MusicSources, kind: "recording" | "artist", es: readonly Entity[]) =>
   sources.find(
@@ -40,7 +40,7 @@ export const entityTracks = (sources: MusicSources, kind: "recording" | "artist"
  * `groupTracks` of it. */
 export async function albumFor(sources: MusicSources, g: Group, all?: TrackFact[]) {
   const tracks = all ?? (await groupTracks(sources, [g]));
-  const exact = tracks.find((t) => t.releaseGroupMbid === g.releaseGroupMbid);
+  const exact = g.releaseGroupMbid && tracks.find((t) => t.releaseGroupMbid === g.releaseGroupMbid);
   if (exact) return exact.albumId;
   const title = normalize(g.title);
   const credit = ` ${normalize(g.artist)} `;
@@ -100,10 +100,13 @@ export function musicCatalog(
   /** Whether a file of the track or album arrived or was written since (a request again); absent: never. */
   fresh: (id: string, since: Date) => Promise<boolean> = async () => false,
 ): RequestCatalog {
-  const have = async (subject: string, _libraries: string[] | null, since?: Date) => {
+  const have: RequestCatalog["have"] = async (subject, _libraries, since, found) => {
     const ent = entityOf(subject);
     let id: string | null = null;
-    if (ent) {
+    if (found) {
+      // A target's own album (Tidal's ID): only its name tells whether the library has it.
+      id = await albumFor(sources(), { releaseGroupMbid: null, title: found.name, artist: found.artist ?? "" });
+    } else if (ent) {
       const e = await mb.entity(ent.kind, ent.mbid);
       id = e ? await entityFor(sources(), ent.kind, e) : null;
     } else {
@@ -148,7 +151,9 @@ export function musicCatalog(
         })),
       );
     },
-    async describe(subject) {
+    async describe(subject, _lang, found) {
+      if (found)
+        return { name: found.name, year: found.year, overview: found.artist, posterUrl: null, seasons: [], alt: [] };
       const ent = entityOf(subject);
       if (ent) {
         const e = await mb.entity(ent.kind, ent.mbid);

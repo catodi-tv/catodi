@@ -15,7 +15,7 @@ hands it to the download app the household runs, over CRP HTTP (`callService`). 
 - `request_target(id tg_, name, kind, language, enabled, url, secret, hook_secret, described jsonb, libraries
   text[], hook_base, hook_connected_at, health_ok, health_code, health_message, health_at, created_at)`. `secret` and `hook_secret`
   are tokenbox-sealed (bound to the target ID); `secret` is null until set. `name` is unique without regard to case.
-- `request(id rq_, person_id, subject, alt text[], kind, seasons int[] null, episodes jsonb null, releases text null, language, name, year, poster_url,
+- `request(id rq_, person_id, subject, alt text[], kind, seasons int[] null, episodes jsonb null, releases text null, language, name, artist null, year, poster_url,
   title_id, status, phase jsonb, detail_code, detail_message, reason, target_id, external_ref, decided_by,
   created_at, updated_at, decided_at, sent_at, available_at)`. `person_id` cascades on delete (a person's requests
   go with them); `target_id` is set null when a target is removed. Indexes: `(status)`, `(person_id, updated_at)`,
@@ -120,6 +120,10 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
   at most 20, each with `titleId` when the library has it. Video: films and series together, a name that is the
   query first, then by TMDB's vote count (the best known; popularity is only this week's trend). `catalogue: "unreachable"` (and no items) when the hook
   could not ask its catalogue and had nothing cached: not the same as nothing found, so a client offers to try again.
+  Before that, the enabled targets of the kind whose `describe` lists it under `search` are asked (CRP `search`):
+  their hits come as `catalogue: "target"`. A hit may carry the backend's own subject (`tidal:album:<n>`), which no
+  catalogue can name later: its name, artist and year are kept in memory (1000), then on the request (`artist`), and
+  passed to the hook as `found`.
 - **Find** (`findRequestable`): what the library has of a subject per language (from `title_language` and
   `item_language`, through the hook), and for each enabled target of the kind, in parallel: `lookup` at the target
   and its `state` (`requestable` with the seasons it would ask for, `available`, `requested`, `not-found`,
@@ -268,10 +272,10 @@ Core may not import a product, so the product registers what requests need from 
 
 - `search(q, kind, lang)` → `Requestable[]` (TMDB search through `video.catalog`), or `null` when the catalogue could
   not be asked.
-- `describe(subject, lang)` → `{ name, year, overview, posterUrl, seasons: [{ number, episodes, aired }], alt, waiting? }`
+- `describe(subject, lang, found?)` → `{ name, year, overview, posterUrl, seasons: [{ number, episodes, aired }], alt, waiting? }`
   or null (TMDB, cached a day). `waiting: { expected }`: not to be had at home yet, and from which day (null: not
   known); find passes it on, so the sheet says it before sending. A series that has not started can be asked for whole.
-- `have(subject, libraries, since?)` (`since`: only files that arrived or were written since count) → `{ titleId, languages: [{ lang, items, of, seasons: [{ number, items, episodes? }] }] }` (`episodes`: the numbers present) from
+- `have(subject, libraries, since?, found?)` (`since`: only files that arrived or were written since count) → `{ titleId, languages: [{ lang, items, of, seasons: [{ number, items, episodes? }] }] }` (`episodes`: the numbers present) from
   `item_language` and `title_language`, inside those libraries (null: all).
 
 Without a hook (Catodi Music before M6) search, find and create answer `request.no-target`.

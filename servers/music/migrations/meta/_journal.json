@@ -176,6 +176,13 @@
       "when": 1797126039902,
       "tag": "0024_artist-photos-backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798371580612,
+      "tag": "0025_request-artist",
+      "breakpoints": true
     }
   ]
 }

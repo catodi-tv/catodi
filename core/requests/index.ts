@@ -219,7 +219,7 @@ export const requestsModule = defineModule<OpenAPIHono, Requests>({
         video:
           'Find a film or series to request; call it before request_create. With q: TMDB search in the person\'s language (subject, name, year, titleId when the library has it); catalogue "unreachable" means TMDB could not be asked: try later. With subject: what the library has per language ("8 of 24 in German"), each target\'s state (requestable with the missing seasons, available, requested, not-found, unreachable) and scopes (episodes: it takes single episodes), and the active requests.',
         music:
-          'Find an album, a track or an artist to request; call it before request_create. With q: a MusicBrainz search (subject, name, year); catalogue "unreachable" means MusicBrainz could not be asked: try later. With subject: what the library has, each target\'s state (requestable, available, requested, not-found, unreachable) and scopes (releases: it can watch an artist for new releases only), and the active requests.',
+          'Find an album, a track or an artist to request; call it before request_create. With q: a MusicBrainz search (subject, name, year); catalogue "target" means MusicBrainz did not answer and the hits come from the request service (albums only); "unreachable" that neither could be asked: try later. With subject: what the library has, each target\'s state (requestable, available, requested, not-found, unreachable) and scopes (releases: it can watch an artist for new releases only), and the active requests.',
       },
       scope: "requests",
       // `q` as in search_library and music_search; `query`, its old name, still works.
@@ -231,7 +231,7 @@ export const requestsModule = defineModule<OpenAPIHono, Requests>({
           subject: contract.Request.shape.subject
             .optional()
             .describe(
-              "tmdb:movie:<n>, tmdb:tv:<n>, mbid:release-group:…, mbid:recording:… or mbid:artist:… from a search.",
+              "tmdb:movie:<n>, tmdb:tv:<n>, mbid:release-group:…, mbid:recording:…, mbid:artist:… or tidal:album:<n> from a search.",
             ),
         }),
       ),

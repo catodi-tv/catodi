@@ -12,9 +12,11 @@ import {
   type ErrorCode,
   type Hook,
   LookupResult,
+  type MediaKind,
   type PhaseKind,
   type Scope,
   type ScopeKey,
+  SearchResult,
   Signals,
   StatusResult,
   type Subject,
@@ -52,6 +54,8 @@ export type Backend = {
    * and every key of `scopes` must appear in the main request or a case.
    */
   cases?: { subjects: Subject[]; scope: Scope }[];
+  /** One search per kind in `describe().search`, each with a hit the fake has not added. */
+  searches?: { kind: MediaKind; q: string }[];
   close(): void | Promise<void>;
 };
 
@@ -102,6 +106,18 @@ export function conformance({ name, start }: Harness) {
       const hit = LookupResult.parse(await call("lookup", { subjects: b.subjects }));
       expect(hit).toMatchObject({ externalRef: null });
       expect(await code(call("lookup", { subjects: b.unknown }))).toBe("not-found");
+    });
+
+    test("search: every kind it lists finds subjects of that kind that lookup knows; nonsense finds none", async () => {
+      for (const kind of d.search ?? []) {
+        const s = b.searches?.find((x) => x.kind === kind);
+        if (!s) throw new Error(`no search given for ${kind}`);
+        const { items } = SearchResult.parse(await call("search", s));
+        expect(items.length).toBeGreaterThan(0);
+        for (const i of items) expect(subjectKind(i.subject)).toBe(kind);
+        LookupResult.parse(await call("lookup", { subjects: [items[0]?.subject] }));
+        expect(SearchResult.parse(await call("search", { kind, q: "zzqx unheard of" })).items).toEqual([]);
+      }
     });
 
     test("submit twice: the same ref and one add", async () => {

@@ -41,7 +41,7 @@ export function nextStatus(status: RequestStatus, action: RequestAction): Reques
 
 // --- Requests -----------------------------------------------------------------------------------------------------
 
-// album, track, artist: Catodi Music (mbid:release-group, mbid:recording, mbid:artist). An album and a
+// album, track, artist: Catodi Music (mbid:release-group, mbid:recording, mbid:artist, tidal:album). An album and a
 // track behave like a movie (no seasons); an artist asks for every album or new releases only (`releases`).
 const RequestKind = z.enum(["movie", "series", "album", "track", "artist"]).openapi("RequestKind");
 // clone(): zod 4 gives a schema its methods when made, so one made before @hono/zod-openapi loaded has no openapi().
@@ -249,9 +249,9 @@ export const searchRequestable = createRoute({
     200: json(
       z.object({
         items: z.array(Requestable).max(20),
-        catalogue: z.enum(["ok", "unreachable"]).openapi({
+        catalogue: z.enum(["ok", "target", "unreachable"]).openapi({
           description:
-            'unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time and nothing was cached, so `items` is empty without meaning "nothing found"; asking again may work.',
+            'target: the catalogue (MusicBrainz, TMDB) did not answer, so `items` come from a request service\'s own search. unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time, nothing was cached and no request service could search, so `items` is empty without meaning "nothing found"; asking again may work.',
         }),
       }),
       "Best first.",

@@ -72,7 +72,7 @@ export function rowActions(x: Row, me: { id: string; manager: boolean }) {
  * catalogue (down, late, rate-limited) read the same: one quiet line and a manual "Try again", disabled while it runs.
  */
 export function catalogueState(r: {
-  data: { items: { titleId: string | null }[]; catalogue: "ok" | "unreachable" } | undefined;
+  data: { items: { titleId: string | null }[]; catalogue: "ok" | "target" | "unreachable" } | undefined;
   fetching: boolean;
   error: unknown;
 }): "searching" | "unreachable" | "retrying" | "none" | "items" {

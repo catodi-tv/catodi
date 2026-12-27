@@ -1586,6 +1586,7 @@ export const en = {
   musicRequested: "Requested",
   musicNotInLibrary: "Not in the library",
   musicNotInLibraryNote: "from MusicBrainz · can be requested",
+  musicNotInLibraryTarget: "MusicBrainz isn't answering · found by the download app",
   musicCatalogueSearching: "Searching the catalogue…",
   musicCatalogueNone: "No matches in the catalogue",
   musicCatalogueUnreachable: "Couldn't reach the catalogue",

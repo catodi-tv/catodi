@@ -17,11 +17,14 @@ import {
   Describe,
   type Episode,
   ErrorCode,
+  type Found,
   LookupResult,
+  ownSubject,
   type Phase,
   type Route,
   type Scope,
   type ScopeKey,
+  SearchResult,
   ServiceSubmit,
   Signals,
   StatusResult,
@@ -54,13 +57,17 @@ export type Kind = "movie" | "series" | "album" | "track" | "artist";
 type Status = contract.RequestStatus;
 type Action = contract.RequestAction;
 
-/** What the product's catalogue tells requests (spec §8). Registered once with `useCatalog`. */
+/**
+ * What the product's catalogue tells requests (spec §8). Registered once with `useCatalog`. `found`: what a target's
+ * search called a subject no public catalogue knows (`ownSubject`).
+ */
 export type RequestCatalog = {
   /** Best first; null when the catalogue could not be asked (down, late, rate-limited) and nothing is cached. */
   search(q: string, kind: Kind | undefined, lang: string): Promise<Omit<Requestable, "have">[] | null>;
   describe(
     subject: string,
     lang: string,
+    found?: Found,
   ): Promise<{
     name: string;
     year: number | null;
@@ -81,6 +88,7 @@ export type RequestCatalog = {
     subject: string,
     libraries: string[] | null,
     since?: Date,
+    found?: Found,
   ): Promise<{
     titleId: string | null;
     languages: {
@@ -117,6 +125,8 @@ export const SYNC_BATCH = 200;
 export const MAX_TARGETS = 20;
 export const HOOK_BYTES = 1024 * 1024;
 export const HOOKS_PER_MINUTE = 60;
+/** Hits of the targets' own searches kept by name. */
+const FOUND_MAX = 1000;
 const ACTIVE: Status[] = ["pending", "approved", "processing", "failed"];
 
 const e = (code: string, status: number, title: string, next?: string) =>
@@ -837,9 +847,35 @@ export function createRequests(deps: {
     return { rows, all: all?.id ?? null, seasons, has };
   }
 
-  const needCatalog = () => {
-    if (!catalog) throw new Problem(requestErrors.noTarget);
-    return catalog;
+  // shortcut: in memory until asked for (the request's row keeps it then); after a restart the person searches again.
+  const hits = new Map<string, Found>();
+  function remember(f: Found) {
+    hits.delete(f.subject);
+    hits.set(f.subject, f);
+    if (hits.size > FOUND_MAX) hits.delete(hits.keys().next().value as string);
+  }
+
+  /** What a target's own subject is called: from its search, else from a request for it. */
+  async function foundOf(subject: string): Promise<Found | undefined> {
+    if (!ownSubject(subject)) return;
+    const hit = hits.get(subject);
+    if (hit) return hit;
+    const [r] = await db.db
+      .select({ subject: request.subject, name: request.name, artist: request.artist, year: request.year })
+      .from(request)
+      .where(eq(request.subject, subject))
+      .limit(1);
+    return r;
+  }
+
+  const needCatalog = (): RequestCatalog => {
+    const cat = catalog;
+    if (!cat) throw new Problem(requestErrors.noTarget);
+    return {
+      search: cat.search,
+      describe: async (s, l) => cat.describe(s, l, await foundOf(s)),
+      have: async (s, l, since) => cat.have(s, l, since, await foundOf(s)),
+    };
   };
 
   function kindOf(subject: string): Kind {
@@ -1321,6 +1357,7 @@ export function createRequests(deps: {
         again,
         language,
         name: d.name,
+        artist: (await foundOf(input.subject))?.artist ?? null,
         year: d.year,
         posterUrl: d.posterUrl,
         titleId: h.titleId,
@@ -1447,12 +1484,49 @@ export function createRequests(deps: {
     return { pending: x?.pending ?? 0, failed: x?.failed ?? 0 };
   }
 
+  /** The targets' own searches (CRP `search`), for when the catalogue does not answer; null when none could. */
+  async function searchTargets(c: Caller, q: string, kind?: Kind): Promise<Requestable[] | null> {
+    const cat = needCatalog();
+    const ts = (await db.db.select().from(requestTarget).where(eq(requestTarget.enabled, true))).filter(
+      (t) => (!kind || t.kind === kind) && t.described?.search?.includes(t.kind),
+    );
+    const answers = await Promise.all(
+      ts.map((t) =>
+        call(t, "search", { ...route(t), q }, SearchResult).then(
+          (r) => r.items.filter((f) => subjectKind(f.subject) === t.kind),
+          () => null,
+        ),
+      ),
+    );
+    if (answers.every((a) => !a)) return null;
+    const found = [...new Map(answers.flatMap((a) => a ?? []).map((f) => [f.subject, f])).values()].slice(0, 20);
+    found.forEach(remember);
+    return Promise.all(
+      found.map(async (f) => {
+        const k = kindOf(f.subject);
+        const h = await cat.have(f.subject, c.libraries);
+        return {
+          subject: f.subject,
+          kind: k,
+          name: f.artist ? `${f.name} · ${f.artist}` : f.name,
+          year: f.year,
+          posterUrl: null,
+          titleId: h.titleId,
+          have: heldIn(h, k),
+        };
+      }),
+    );
+  }
+
   async function search(c: Caller, q: string, kind?: Kind) {
     if (!mayRequest(c) && !manages(c)) throw new Problem(requestErrors.notAllowed);
     const cat = needCatalog();
     const found = await cat.search(q, kind, c.language);
     // "Could not ask" is not "nothing found": the app offers to try again only for the first.
-    if (!found) return { items: [], catalogue: "unreachable" as const };
+    if (!found) {
+      const own = await searchTargets(c, q, kind);
+      return own ? { items: own, catalogue: "target" as const } : { items: [], catalogue: "unreachable" as const };
+    }
     const items = await Promise.all(
       found
         .slice(0, 20)

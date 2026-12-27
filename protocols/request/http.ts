@@ -14,6 +14,8 @@ import {
   type LookupResult,
   Problem,
   Route,
+  SearchCall,
+  type SearchResult,
   ServiceSubmit,
   type Signal,
   StatusInput,
@@ -27,6 +29,7 @@ export const CALLS = {
   describe: z.strictObject({}),
   test: Route,
   lookup: LookupCall,
+  search: SearchCall,
   submit: ServiceSubmit,
   status: StatusInput,
   withdraw: StatusInput,
@@ -42,6 +45,8 @@ export type Service = {
   /** The backend this route reaches answers with its key, and the config's names exist there. */
   test(input: Route): Promise<TestResult>;
   lookup(input: LookupCall): Promise<LookupResult>;
+  /** Only for the kinds in `describe().search`. */
+  search?(input: SearchCall): Promise<SearchResult>;
   submit(input: ServiceSubmit): Promise<SubmitResult>;
   status(input: StatusInput): Promise<StatusResult>;
   /** Unmonitors what a cancelled request asked for (`capabilities.withdraw`); never deletes or removes anything. */
@@ -165,6 +170,10 @@ export function serveCrp(opts: { token: string; service: Service; log?: (msg: st
         describe: () => s.describe(),
         test: () => s.test(i),
         lookup: () => s.lookup(i),
+        search: () => {
+          if (!s.search) throw new CrpError("invalid", "no search here");
+          return s.search(i);
+        },
         submit: () => s.submit(i),
         status: () => s.status(i),
         withdraw: () => s.withdraw(i).then(() => ({})),

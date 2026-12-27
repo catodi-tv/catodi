@@ -1628,6 +1628,7 @@ export const de: Strings = {
   musicRequested: "Gewünscht",
   musicNotInLibrary: "Nicht in der Mediathek",
   musicNotInLibraryNote: "von MusicBrainz · kann gewünscht werden",
+  musicNotInLibraryTarget: "MusicBrainz antwortet nicht · gefunden von der Download-App",
   musicCatalogueSearching: "Katalog wird durchsucht …",
   musicCatalogueNone: "Keine Treffer im Katalog",
   musicCatalogueUnreachable: "Katalog nicht erreichbar",
