@@ -283,7 +283,8 @@ function Palette({ close, sheet }: { close: () => void; sheet: () => void }) {
                 })}
               </View>
             ))}
-            {q && !searching && rows.length === 0 ? (
+            {/* Only the search page's row is left. */}
+            {q && !searching && rows.length === 1 ? (
               <Text style={[type.body, styles.none]}>{t("quickNone", { q })}</Text>
             ) : null}
           </View>

@@ -69,9 +69,10 @@ test("palette sections: recent and jumps without a query; titles, people and mat
   expect(empty[1]?.rows.map((r) => r.keys?.join(" "))).toEqual(["g f", "g s", "g l", "g w"]);
   const typed = quickSections("film", found, t as never);
   expect(typed.map((s) => s.title)).toEqual(["quickTitles", "quickPeople", "quickJump"]);
-  expect(typed[2]?.rows.map((r) => r.href)).toEqual(["/browse/movie"]);
-  // Nothing found: no empty sections.
-  expect(quickSections("zzz", { recent: [], titles: [], people: [] }, t as never)).toEqual([]);
+  expect(typed[2]?.rows.map((r) => r.href)).toEqual(["/browse/movie", "/search?q=film"]);
+  // Nothing found: no empty sections, only the way to the search page.
+  const none = quickSections("a&b", { recent: [], titles: [], people: [] }, t as never);
+  expect(none.flatMap((s) => s.rows.map((r) => r.href))).toEqual(["/search?q=a%26b"]);
   expect(fold("Penélope")).toBe("penelope");
 });
 

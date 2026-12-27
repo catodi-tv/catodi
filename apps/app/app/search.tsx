@@ -1,6 +1,6 @@
 // Search (boards SearchDesk, SearchPhone): one pill box over every title in every language and the overviews
 // (video.search), within the chips; hits in other languages are offered as one button. Before typing it says what
-// works; nothing found is the cat's empty state. Cards carry the card menu; Back from a title finds the hits, the
+// works; under the library's hits come the titles it lacks, to request; nothing found is the cat's empty state. Cards carry the card menu; Back from a title finds the hits, the
 // scroll position and the card again (src/place-ui.ts).
 import {
   Button,
@@ -28,6 +28,7 @@ import { serverBase } from "../src/api";
 import { useTitleMenu } from "../src/cardmenu";
 import { CardGrid, ChipBar } from "../src/cards";
 import { searchNothing } from "../src/discover";
+import { RequestableRow, useRequestable } from "../src/discover-ui";
 import { t } from "../src/i18n";
 import { artUrl, chipStore, langName, useChipParam } from "../src/library";
 import { usePlace } from "../src/place-ui";
@@ -75,6 +76,10 @@ export default function Search() {
   const empty = !q && (!!suggestions.data || !!suggestions.error);
   const r = q ? search.data : undefined;
   const other = r?.otherLanguages;
+  const requestable = useRequestable(q);
+  const toRequest = !!requestable && (requestable.loading || requestable.items.length > 0);
+  // Two rows of hits first while titles to request follow them, so those are never far down; the text it was opened for.
+  const [unfolded, setUnfolded] = useState("");
   const { menu, sheet } = useTitleMenu();
   const place = usePlace(!!r);
   // Enter opens the first hit once the hits for this very text are in; before that it searches right away.
@@ -142,7 +147,9 @@ export default function Search() {
             <Text style={[type.body, styles.center, { color: color.sand }]}>{t("searchHintBody")}</Text>
           </View>
         ) : null}
-        {r && searchNothing(r) ? <Empty title={t("searchNone", { q })} body={t("searchNoneBody")} /> : null}
+        {r && searchNothing(r) && !toRequest ? (
+          <Empty title={t("searchNone", { q })} body={t("searchNoneBody")} />
+        ) : null}
         {q && r?.people.length ? (
           <View style={styles.people} role="group" aria-label={t("searchPeople")}>
             {r.people.map((p) => (
@@ -158,7 +165,12 @@ export default function Search() {
           </View>
         ) : null}
         {q && (r ? r.items.length > 0 : !search.error) ? (
-          <CardGrid cards={r?.items ?? []} menu={menu} skeletons={r ? 0 : 7} />
+          <CardGrid
+            cards={r?.items ?? []}
+            menu={menu}
+            skeletons={r ? 0 : 7}
+            unfold={toRequest && unfolded !== q ? () => setUnfolded(q) : undefined}
+          />
         ) : null}
         {other && other.count > 0 && !everywhere ? (
           <View style={styles.start}>
@@ -170,6 +182,7 @@ export default function Search() {
             />
           </View>
         ) : null}
+        {r && requestable ? <RequestableRow found={requestable} /> : null}
       </View>
       {sheet}
     </Page>

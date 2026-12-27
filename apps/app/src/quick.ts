@@ -114,7 +114,8 @@ export type QuickSection = { title: Key; rows: QuickRow[] };
 
 /**
  * The palette's sections. Empty query: recently watched, then every jump (recent searches are chips, not rows).
- * With a query: the titles, the people, then the jumps whose name matches. Arrow keys walk `rows` in this order.
+ * With a query: the titles, the people, then the jumps whose name matches and
+ * the search page with the query (every hit, and the titles to request). Arrow keys walk `rows` in this order.
  */
 export function quickSections(
   q: string,
@@ -135,7 +136,19 @@ export function quickSections(
     ? [
         { title: "quickTitles", rows: found.titles },
         { title: "quickPeople", rows: found.people },
-        { title: "quickJump", rows: jumps.filter((j) => fold(j.label).includes(s)) },
+        {
+          title: "quickJump",
+          rows: [
+            ...jumps.filter((j) => fold(j.label).includes(s)),
+            {
+              id: "jump/search",
+              label: t("navSearch"),
+              caption: q.trim(),
+              href: `/search?q=${encodeURIComponent(q.trim())}`,
+              icon: "search",
+            },
+          ],
+        },
       ]
     : [
         { title: "quickRecent", rows: found.recent },

@@ -3,6 +3,7 @@
 import type { Schemas } from "@catodi/client";
 import { badgeLabels, yearRating } from "@catodi/client/home";
 import {
+  Button,
   type CardMenu,
   CardSkeleton,
   Chip,
@@ -111,24 +112,32 @@ export function CardGrid({
   cards,
   menu,
   skeletons = 0,
+  unfold,
 }: {
   cards: Card[];
   menu?: (c: Card) => CardMenu;
   skeletons?: number;
+  /** Shows two rows, and the rest once "Show all" called this. */
+  unfold?: () => void;
 }) {
   const { width } = useWindowDimensions();
   const [measured, setMeasured] = useState(0);
   const phone = width < 768;
   const gap = gridGaps(phone);
-  const { card } = gridCard(measured || width - 2 * (isTV ? tvSafe.x : gutter(width)), gridMin(phone), gap.column);
-  return (
+  const { cols, card } = gridCard(
+    measured || width - 2 * (isTV ? tvSafe.x : gutter(width)),
+    gridMin(phone),
+    gap.column,
+  );
+  const shown = unfold ? cards.slice(0, 2 * cols) : cards;
+  const grid = (
     <View
       style={[styles.grid, { columnGap: gap.column, rowGap: gap.row }]}
       onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}
       aria-busy={skeletons > 0 || undefined}
       accessibilityLabel={skeletons > 0 ? t("loading") : undefined}
     >
-      {cards.map((c) => (
+      {shown.map((c) => (
         <TitleCard key={c.id} card={c} width={card} menu={menu?.(c)} />
       ))}
       {Array.from({ length: skeletons }, (_, i) => (
@@ -136,6 +145,16 @@ export function CardGrid({
         <CardSkeleton key={i} width={card} />
       ))}
     </View>
+  );
+  return (
+    <>
+      {grid}
+      {unfold && shown.length < cards.length ? (
+        <View style={styles.start}>
+          <Button label={t("castAll", { n: cards.length })} variant="ghost" onPress={unfold} />
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -206,6 +225,7 @@ export const Pills = ({ children, label }: { children: ReactNode; label?: string
 );
 
 const styles = StyleSheet.create({
+  start: { alignSelf: "flex-start", maxWidth: "100%" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: space[4] },
   pills: { flexDirection: "row", flexWrap: "wrap", flexShrink: 1, gap: isTV ? space[4] : space[2] },
   chipsSkeleton: { height: isTV ? size.tvButton : 36, width: 240, maxWidth: "100%", borderRadius: radius.pill },

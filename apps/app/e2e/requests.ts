@@ -119,7 +119,7 @@ make(media, matrix("filme-de", "ger"));
 const later = mkdtempSync(join(tmpdir(), "catodi-requests-later-"));
 make(media, matrix("films-en", "eng"), later);
 
-const { ab, see, press, type, fetchJson, shoot, problems } = browser(`w44-e2e-${process.pid}`, out);
+const { ab, see, press, tap, type, fetchJson, shoot, problems } = browser(`w44-e2e-${process.pid}`, out);
 async function until<T>(get: () => Promise<T>, ok: (v: T) => boolean, what: string, ms = 120_000): Promise<T> {
   for (const end = Date.now() + ms; ; await Bun.sleep(1000)) {
     const v = await get();
@@ -207,6 +207,17 @@ try {
   await press("bruno", fill(en.requestIn, { lang: "English" }));
   await see("bruno", fill(en.requestMade, { status: en.requestPending }));
   console.log("✓ Bruno requested the missing English from the title page");
+
+  // Search shows what the library lacks next to its own hits; a card opens the details page with Request.
+  await ab("bruno", "open", url("/search?q=the"));
+  await see("bruno", "The Matrix");
+  await see("bruno", en.personNotInLibrary);
+  await see("bruno", "The Godfather");
+  await shoot("bruno", "search-requestable");
+  await tap("bruno", "The Godfather");
+  await ab("bruno", "wait", "--url", "**/discover/tmdb-movie-*");
+  await see("bruno", en.requestButton);
+  console.log("✓ search offers a film the library lacks next to its own hits");
 
   // 3. A film outside the library, found by name on the requests page.
   await ab("bruno", "open", url("/requests"));

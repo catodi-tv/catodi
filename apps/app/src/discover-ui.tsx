@@ -4,6 +4,7 @@ import type { Schemas } from "@catodi/client";
 import type { Key } from "@catodi/i18n";
 import {
   Button,
+  CardSkeleton,
   Chip,
   ContentRow,
   color,
@@ -17,9 +18,11 @@ import {
   space,
   type,
 } from "@catodi/ui-core";
+import { useQuery } from "@tanstack/react-query";
 import { type Href, router } from "expo-router";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, type StyleProp, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { api, call } from "./api";
 import {
   type DiscoverCard as Card,
   type DiscoverType,
@@ -47,8 +50,9 @@ import { art } from "./home-ui";
 import { lang, t } from "./i18n";
 import { langName } from "./library";
 import { discoverHref, openDiscover } from "./open-subject";
+import { useScope } from "./query";
 import { canRequest, type Request, requestSteps, statusText } from "./requests";
-import { useRequests } from "./requests-ui";
+import { useRequests, useTargets } from "./requests-ui";
 import { useDiscover, useTags } from "./screens";
 import { useSession } from "./session";
 
@@ -182,6 +186,72 @@ export function TrendingRow({ style }: { style?: StyleProp<ViewStyle> }) {
   if (!screen || !trending) return null;
   const row = <DiscoverRow row={trending} types={screen.types} asked={asked} title={t("homeTrending")} level={3} />;
   return style ? <View style={style}>{row}</View> : row;
+}
+
+/**
+ * What a search finds outside the library (TMDB, through the server), for people with somewhere to send a request;
+ * undefined: not for this person, or too short to ask.
+ */
+export function useRequestable(q: string) {
+  const { me } = useSession();
+  const scope = useScope();
+  const targets = useTargets(canRequest(me));
+  const on = q.length >= 2 && canRequest(me) && !!targets.data?.items.some((x) => x.enabled);
+  const found = useQuery({
+    queryKey: [...scope, "requests", "search", q],
+    queryFn: () => call(api().GET("/api/v1/requests/search", { params: { query: { q } } })),
+    enabled: on,
+    retry: false,
+    placeholderData: (prev) => prev,
+  });
+  if (!on) return undefined;
+  return {
+    items: (found.data?.items ?? []).filter((x) => !x.titleId),
+    loading: found.isPending,
+    down: !!found.error || found.data?.catalogue === "unreachable",
+    fetching: found.isFetching,
+    retry: () => void found.refetch(),
+  };
+}
+
+/** Search's "Not in the library": a row under the library's hits; a card opens the title's page, where it is requested. */
+export function RequestableRow({ found }: { found: NonNullable<ReturnType<typeof useRequestable>> }) {
+  const width = posterWidth(useWindowDimensions().width);
+  const { asked } = useMine();
+  if (found.down)
+    return (
+      <View role="status" style={styles.down}>
+        <Text style={type.meta}>{t("musicCatalogueUnreachable")}</Text>
+        <Button label={t("retry")} variant="ghost" disabled={found.fetching} onPress={found.retry} />
+      </View>
+    );
+  if (!found.loading && !found.items.length) return null;
+  return (
+    <ContentRow title={t("personNotInLibrary")} arrows={{ back: t("rowBack"), next: t("rowNext") }}>
+      {found.loading
+        ? // biome-ignore lint/suspicious/noArrayIndexKey: placeholders without identity
+          Array.from({ length: 7 }, (_, i) => <CardSkeleton key={i} width={width} />)
+        : found.items.map((x) => {
+            const kind = t(x.kind === "movie" ? "requestKindMovie" : "requestKindSeries");
+            const meta = [kind, x.year].filter(Boolean).join(" · ");
+            const badge = asked.has(x.subject) ? t("newRequested") : undefined;
+            return (
+              <PosterCard
+                key={x.subject}
+                title={x.name}
+                image={x.posterUrl}
+                meta={meta}
+                badge={badge}
+                badgeKind={badge ? "requested" : undefined}
+                label={[x.name, meta, badge].filter(Boolean).join(", ")}
+                width={width}
+                href={discoverHref(x)}
+                onPress={() => openDiscover(x)}
+              />
+            );
+          })}
+    </ContentRow>
+  );
 }
 
 /** My requests in short: three (a phone: one), those under way first, each opens its title; and the way to all. */
@@ -399,6 +469,7 @@ function TagFilter({ tags, set }: { tags: readonly Named[]; set: (tags: Named[])
 }
 
 const styles = StyleSheet.create({
+  down: { flexDirection: "row", alignItems: "center", gap: space[3], flexWrap: "wrap" },
   mine: {
     flexDirection: "row",
     alignItems: "center",
