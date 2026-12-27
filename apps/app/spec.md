@@ -170,6 +170,9 @@ server applies the quirks and decides.
   (`useFullscreen`): Android hides both system bars (a swipe from the edge shows them for a moment) and draws under
   the camera cutout, again after a rotation, picture in picture and a return from the background; iOS hides the
   status bar and fades the home indicator. Both come back when the player closes.
+  In a browser the Full screen button (key F, a double click) puts the whole page full screen. Safari on an iPhone
+  cannot do that for a page, only for a video: there the button opens the iPhone's own player (`VideoHandle.fullscreen`),
+  with the subtitles handed over as a text track; Done comes back here, paused.
 - **Controls**: play/pause, back 10 s, forward 30 s, a position bar (drag or tap; trickplay sprites under the finger
   when the version has them), time, sound and subtitle menus, next episode, "Why it plays this way" (mode and the
   reasons in plain words), "Report a problem". They hide after 4 s of playing untouched; a tap shows them. On TV

@@ -343,6 +343,22 @@ try {
   await shoot("anna", "player-subtitles-large-bare");
   console.log("✓ the subtitle look: Large without the box, drawn at once and kept on the profile");
 
+  // Safari on an iPhone: a page has no full screen, only a video in the phone's own player. The button opens that one,
+  // and the subtitles go along as a text track (the screen's own line is covered there).
+  await js(
+    "anna",
+    `(document.documentElement.requestFullscreen = undefined,
+      HTMLVideoElement.prototype.webkitEnterFullscreen = function () { this.dispatchEvent(new Event("webkitbeginfullscreen")); },
+      ${VIDEO}.currentTime = 1.1, true)`,
+  );
+  await press("anna", en.playerFullscreen);
+  const line = `(t => t?.mode === "showing" && [...t.activeCues].map((c) => c.text).join())(${VIDEO}.textTracks[0])`;
+  await waitFor(`${line} === "The lanterns are lit."`, "subtitles in the phone's own full screen player");
+  await js("anna", `(${VIDEO}.dispatchEvent(new Event("webkitendfullscreen")), true)`);
+  await waitFor(`${VIDEO}.textTracks[0].mode === "disabled"`, "the text track off again");
+  await js("anna", "(delete document.documentElement.requestFullscreen, true)");
+  console.log("✓ iPhone Safari: the phone's own full screen player, with the subtitles");
+
   // 5. Italian image subtitles: burned in, so a transcode.
   const second = await js("anna", `${VIDEO}.currentSrc`);
   await press("anna", en.playerSubtitles);

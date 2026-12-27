@@ -15,7 +15,10 @@ export const useLandscapeOnPhone = (_playing: boolean) => {};
 /** Native only: the web player has its own fullscreen button. */
 export const useFullscreen = () => {};
 
-type Safari = HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void };
+type Safari = HTMLVideoElement & {
+  webkitShowPlaybackTargetPicker?: () => void;
+  webkitEnterFullscreen?: () => void;
+};
 type Tracks = { length: number; [i: number]: { enabled: boolean } };
 
 export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) {
@@ -49,6 +52,11 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
           }
         : undefined,
     airplay: airplay ? () => el.current?.webkitShowPlaybackTargetPicker?.() : undefined,
+    // Safari on an iPhone has no full screen for a page, only for a video, in its own player.
+    fullscreen:
+      typeof document !== "undefined" && !document.documentElement.requestFullscreen
+        ? () => el.current?.webkitEnterFullscreen?.()
+        : undefined,
   }));
 
   useEffect(() => {
@@ -169,6 +177,33 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       v.removeEventListener("webkitplaybacktargetavailabilitychanged", avail);
     };
   }, []);
+
+  // In the iPhone's own full screen player the screen's subtitle line is covered: the same cues as a text track.
+  const line = useRef<TextTrack | null>(null);
+  const [own, setOwn] = useState(false);
+  useEffect(() => {
+    const v = el.current;
+    const on = () => setOwn(true);
+    const off = () => setOwn(false);
+    v?.addEventListener("webkitbeginfullscreen", on);
+    v?.addEventListener("webkitendfullscreen", off);
+    return () => {
+      v?.removeEventListener("webkitbeginfullscreen", on);
+      v?.removeEventListener("webkitendfullscreen", off);
+    };
+  }, []);
+  useEffect(() => {
+    if (!own || !p.cues?.length || !el.current) return;
+    line.current ??= el.current.addTextTrack("subtitles");
+    const track = line.current;
+    track.mode = "showing";
+    const shown = p.cues.map((c) => new VTTCue(c.startMs / 1000, c.endMs / 1000, c.text));
+    for (const c of shown) track.addCue(c);
+    return () => {
+      for (const c of shown) track.removeCue(c);
+      track.mode = "disabled";
+    };
+  }, [own, p.cues]);
 
   return (
     <View style={StyleSheet.absoluteFill}>

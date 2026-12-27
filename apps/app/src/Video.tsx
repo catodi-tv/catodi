@@ -18,6 +18,7 @@ import {
 import { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { AppState, Dimensions, Platform, StyleSheet, View } from "react-native";
 import { landscapeLock, nativeState, onePlayer, type PlayState, stallWatch, viewerIntent } from "./player";
+import type { Cue } from "./vtt";
 
 export type VideoHandle = {
   seek(ms: number): void;
@@ -31,6 +32,8 @@ export type VideoHandle = {
   pip?(): void;
   /** Safari's AirPlay picker (web only; absent until the browser finds a receiver). iOS: `AirPlayButton`. */
   airplay?(): void;
+  /** The device's own full screen player, only where a page cannot go full screen itself (web: Safari on an iPhone). */
+  fullscreen?(): void;
 };
 export type VideoProps = {
   url: string;
@@ -49,6 +52,8 @@ export type VideoProps = {
   meta?: { title: string; artist?: string; artwork?: string };
   /** Fill the screen, cropping the edges (pinch out), instead of fitting the whole picture in. */
   fill?: boolean;
+  /** The subtitles the screen draws: handed to the device's own full screen player, which covers them (web only). */
+  cues?: readonly Cue[];
   /** Picture in picture began or ended (native): Android shrinks the whole screen into it, so the controls hide. */
   onPip?: (on: boolean) => void;
   /** The picture went to AirPlay (true) or came back to this device (iOS): the report notes the route. */

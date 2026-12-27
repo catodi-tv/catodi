@@ -1167,6 +1167,7 @@ export function Playing(p: {
   // A click on the picture plays or pauses; a second click within DOUBLE_MS makes it full screen (desktop web) and the
   // two presses' toggles cancel out, so the play state stays. Touch has its own gestures (below).
   const lastPress = useRef(0);
+  const fullscreen = () => (video.current?.fullscreen ?? pageFullscreen)();
   const pressPicture = () => {
     if (panel) return setPanel(null);
     const at = Date.now();
@@ -1982,6 +1983,7 @@ export function Playing(p: {
             paused={hold}
             audioOrdinal={audioOrdinal(session)}
             fill={fill}
+            cues={cues}
             onPip={setPipOn}
             onRoute={(external) => {
               airplay.current = external;
@@ -2709,7 +2711,8 @@ function Casting(p: {
   );
 }
 
-function fullscreen() {
+/** The page's full screen (the controls and subtitles stay ours), else the device's own player (an iPhone). */
+function pageFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   else document.documentElement.requestFullscreen().catch(() => {});
 }
