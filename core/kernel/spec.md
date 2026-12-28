@@ -48,6 +48,13 @@ IDs live in `packages/ids` (spec: `docs/specs/ids.md`).
   (`slow request`), a fine answer on a machine route (`/api/v1/health`, `/api/v1/workers/…`) `debug`,
   everything else `info` (`request`).
 
+## Files
+
+`rangeResponse` (`range.ts`) answers a file by one byte range (200, 206, 416; 404 when it cannot be read), for players,
+downloads and workers on another machine. One slow disk must not stop the server, and `Bun.file` opens and sends on the
+main thread: a player's answer first reads a little there off the main thread, which wakes a sleeping disk; a worker's
+answer is read off the main thread to its end, and goes out chunked (its size is in `Content-Range`).
+
 ## Clean stop
 
 `stopOnSignal(server, close, log)` (`shutdown.ts`), called by both servers' `main.ts`: on SIGTERM or SIGINT it stops

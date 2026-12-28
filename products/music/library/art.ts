@@ -1,6 +1,6 @@
 // Cover art: the album's cover (or the artist's own picture) resized to the thumbnail widths and cached on disk, plus
 // one seed colour each (`album_art`, `artist_art`). Images go through Bun.Image; a picture embedded in an audio file is pulled out with ffmpeg (D21).
-import { mkdir, readdir, rename, stat, unlink } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, stat, unlink } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { extname, join } from "node:path";
 import { library } from "@catodi/contract/music";
@@ -87,9 +87,7 @@ export function createArt(opts: { db: Db; cacheDir: string; ffmpeg?: string }) {
   const inflight = new Map<string, Promise<boolean>>();
 
   const original = async (path: string) =>
-    IMAGE_EXT.has(extname(path).toLowerCase())
-      ? new Uint8Array(await Bun.file(path).arrayBuffer())
-      : embeddedPicture(path, ffmpeg);
+    IMAGE_EXT.has(extname(path).toLowerCase()) ? new Uint8Array(await readFile(path)) : embeddedPicture(path, ffmpeg);
 
   /**
    * The picture of an album (`al_…`, its cover) or an artist (`ar_…`): its own file in the artist folder, else its

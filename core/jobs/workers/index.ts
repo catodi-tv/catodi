@@ -768,8 +768,8 @@ export function createWorkers(deps: {
       let path = spec.success ? sourcesOf(spec.data)[Number(m[1])]?.path : undefined;
       // ffmpeg reads the pictures of an `.idx` from the `.sub` next to it.
       if (path && /^\.sub$/i.test(m[2] ?? "")) path = path.replace(/\.idx$/i, ".sub");
-      if (!path || !(await Bun.file(path).exists())) return none();
-      return rangeResponse(path, range, "application/octet-stream");
+      if (!path) return none();
+      return rangeResponse(path, range, "application/octet-stream", true);
     },
 
     /** Set once at start by `video.playback`: library files for the Dolby Vision self-test cases (W4.0). */

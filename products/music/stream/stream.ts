@@ -1,10 +1,11 @@
 // music.stream (spec.md): which file or transcode a client gets (`decide`), signed `/s/` URLs on core/share, and the
 // handler that serves them: the file with HTTP ranges, or an ffmpeg transcode piped out (D21: ffmpeg in the server).
 // `/s/*` carries no session: the signature is the only check there, so nothing below trusts anything else in the URL.
+import { exists } from "node:fs/promises";
 import { extname } from "node:path";
 import type { playback } from "@catodi/contract/music";
 import { limiter, type Me } from "@catodi/identity";
-import { defineError, type Logger, Problem } from "@catodi/kernel";
+import { defineError, type Logger, Problem, rangeResponse } from "@catodi/kernel";
 import type { Share } from "@catodi/share";
 import type { z } from "zod";
 import { type Levelling, type Loudness, levelGainDb } from "./level.ts";
@@ -164,28 +165,6 @@ export function decide(
   };
 }
 
-/**
- * One file with HTTP ranges: 200, 206 for one range, 416 past the end. The bytes are never changed. A Range header
- * that is not valid is ignored (RFC 9110 §14.2), as is one for several ranges: the whole file.
- */
-function original(path: string, mime: string, range: string | null): Response {
-  const file = Bun.file(path);
-  const size = file.size;
-  const base = { "accept-ranges": "bytes", "content-type": mime };
-  const m = /^bytes=(\d*)-(\d*)$/.exec(range ?? "");
-  if (!m || (!m[1] && !m[2]) || (m[1] && m[2] && Number(m[1]) > Number(m[2])))
-    return new Response(file, { headers: { ...base, "content-length": String(size) } });
-  // "bytes=-N" is the last N bytes.
-  const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
-  const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
-  if (start >= size)
-    return new Response(null, { status: 416, headers: { ...base, "content-range": `bytes */${size}` } });
-  return new Response(file.slice(start, end + 1), {
-    status: 206,
-    headers: { ...base, "content-range": `bytes ${start}-${end}/${size}`, "content-length": String(end - start + 1) },
-  });
-}
-
 /** "fLaC", a metadata block header and the STREAMINFO bytes up to the end of its 36-bit total sample count. */
 const FLAC_HEAD = 26;
 /** Writes `samples` into a FLAC stream's STREAMINFO (in place), when `head` starts with one; anything else is left. */
@@ -321,11 +300,11 @@ export function createStreams(deps: StreamDeps) {
       const [, params, kbps, rate, centiDb, ext = ""] = m;
       const gain = Number(centiDb ?? 0) / 100;
       const [track] = await tracks([trackId], null);
-      if (!track || !(await Bun.file(track.path).exists())) return status(404);
+      if (!track || !(await exists(track.path))) return status(404);
       const headers = { "x-content-type-options": "nosniff", "cache-control": "private, no-store" };
 
       if (params === "o") {
-        const res = original(track.path, MIME[ext] ?? "application/octet-stream", req.headers.get("range"));
+        const res = await rangeResponse(track.path, req.headers.get("range"), MIME[ext] ?? "application/octet-stream");
         for (const [k, v] of Object.entries(headers)) res.headers.set(k, v);
         return res;
       }

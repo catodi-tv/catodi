@@ -13,6 +13,7 @@ import {
   statSync,
   utimesSync,
 } from "node:fs";
+import { exists } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Audit } from "@catodi/audit";
 import { defineActivity } from "@catodi/audit";
@@ -618,7 +619,8 @@ export function createPlayback(deps: PlaybackDeps) {
     const lib = await deps.library(v.libraryId);
     for (const folder of lib?.paths ?? []) {
       const p = join(folder, v.path);
-      if (existsSync(p)) return p;
+      // Off the main thread: the disk may be asleep (core/kernel/range.ts).
+      if (await exists(p)) return p;
     }
     throw new Problem(catalogErrors.notFound);
   }

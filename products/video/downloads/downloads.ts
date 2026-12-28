@@ -2,6 +2,7 @@
 // states, range serving of the file and its WebVTT subtitles, and the prune of what nobody fetched for 7 days.
 import { createHash } from "node:crypto";
 import { existsSync, rmSync, statSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { downloads as contract } from "@catodi/contract";
 import type { Version } from "@catodi/files";
@@ -279,7 +280,7 @@ export function createDownloads(deps: DownloadsDeps) {
     if (file && !f && v) {
       const st = await deps.playback
         .path(v)
-        .then((pth) => statSync(pth))
+        .then((pth) => stat(pth))
         .catch(() => null);
       file.etag = etagOf(st?.size ?? v.size, st?.mtimeMs ?? 0);
     }
@@ -372,7 +373,7 @@ export function createDownloads(deps: DownloadsDeps) {
     if (!original && !audio.length) throw new Problem(downloadErrors.noAudio);
     const subs = pickSubtitles(v, input.subtitles, defaults.subtitle);
     const path = await deps.playback.path(v).catch(() => null);
-    const st = path ? statSync(path) : null;
+    const st = path ? await stat(path) : null;
     const fp = fingerprint({
       versionId: v.id,
       size: st?.size ?? v.size,
@@ -535,7 +536,7 @@ export function createDownloads(deps: DownloadsDeps) {
         path = await deps.playback.path(v).catch(() => {
           throw new Problem(downloadErrors.notFound);
         });
-      const st = statSync(path);
+      const st = await stat(path);
       const etag = f ? etagOf(f.bytes ?? st.size, f.readyAt?.getTime() ?? 0) : etagOf(st.size, st.mtimeMs);
       await d
         .update(download)
@@ -543,7 +544,7 @@ export function createDownloads(deps: DownloadsDeps) {
         .where(eq(download.id, r.id));
       // If-Range with another validator: the file changed, so the whole new one (RFC 9110 §13.1.5).
       const range = headers.ifRange && headers.ifRange !== etag ? undefined : headers.range;
-      const res = rangeResponse(path, range, f ? "video/mp4" : mimeOf(v.container));
+      const res = await rangeResponse(path, range, f ? "video/mp4" : mimeOf(v.container));
       res.headers.set("ETag", etag);
       return res;
     },

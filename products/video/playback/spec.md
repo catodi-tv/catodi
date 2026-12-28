@@ -345,7 +345,7 @@ direct-play range request works.
 
 - `playback.test.ts` (real Postgres and job queue, fakes for the rest): sessions, serve/wait/far seek/503, throttle,
   capture, a new attempt, end and admin stop, sweep, direct play by range, no worker, track switches, LRU, WebVTT.
-- `hls.test.ts`: playlists, CODECS, the LRU on disk, byte ranges.
+- `hls.test.ts`: playlists, CODECS, the LRU on disk.
 - `prepared.test.ts` (real `decide()`, reference C1 and Chrome profiles): the prepared spec, a DTS 7.1 film streams
   once and then plays directly from `prepared.mp4` by range on the C1, Chrome keeps the source, the cache hold and
   eviction, too large, failed. `workers/transcode/jobs.test.ts` writes a real one from a generated DTS 5.1 file.

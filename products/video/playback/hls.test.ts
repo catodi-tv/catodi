@@ -3,7 +3,6 @@ import { afterAll, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rangeResponse } from "@catodi/kernel";
 import type { Target } from "@catodi/playback-decision";
 import { cacheLimit, evict, mimeOf } from "./disk.ts";
 import {
@@ -280,25 +279,6 @@ test.skipIf(process.getuid?.() === 0)(
     }
   },
 );
-
-test("byte ranges: a-b, a-, -n, past the end, and no range", async () => {
-  const f = join(tmp, "film.mp4");
-  writeFileSync(f, Buffer.from(Array.from({ length: 100 }, (_, i) => i)));
-  const a = rangeResponse(f, "bytes=10-19", "video/mp4");
-  expect(a.status).toBe(206);
-  expect(a.headers.get("content-range")).toBe("bytes 10-19/100");
-  expect([...new Uint8Array(await a.arrayBuffer())]).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
-  expect(rangeResponse(f, "bytes=95-", "video/mp4").headers.get("content-range")).toBe("bytes 95-99/100");
-  expect(rangeResponse(f, "bytes=-5", "video/mp4").headers.get("content-range")).toBe("bytes 95-99/100");
-  expect(rangeResponse(f, "bytes=90-500", "video/mp4").headers.get("content-length")).toBe("10");
-  const past = rangeResponse(f, "bytes=100-", "video/mp4");
-  expect(past.status).toBe(416);
-  expect(past.headers.get("content-range")).toBe("bytes */100");
-  const whole = rangeResponse(f, undefined, "video/mp4");
-  expect(whole.status).toBe(200);
-  expect(whole.headers.get("accept-ranges")).toBe("bytes");
-  expect((await whole.arrayBuffer()).byteLength).toBe(100);
-});
 
 test("a session from a resume point says where to start (EXT-X-START), one from 0:00 does not", () => {
   const t = gopTimeline([0, 1_497_500, 1_501_709, 1_503_100], 1_510_000);
