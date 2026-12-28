@@ -33,14 +33,15 @@ const see = (who: string, text: string) => ab(who, "wait", "--text", text, "--ti
 /**
  * `find` that waits up to 10 s for its element. Text alone is no sign the element is usable: on a full page load the
  * screens render behind the inert loading cover (apps/app/app/_layout.tsx) and remount when the person's language
- * arrives, so `see` can match text whose field is not reachable yet (slow CI runners hit that gap).
+ * arrives, so `see` can match text whose field is not reachable yet (slow CI runners hit that gap). A button is also
+ * disabled while the action before it still runs.
  */
 async function find(who: string, ...args: string[]) {
   for (let i = 0; ; i++) {
     try {
       return await ab(who, "find", ...args);
     } catch (e) {
-      if (i === 20 || !/No element found|none match name|is covered by/.test(String(e))) throw e;
+      if (i === 20 || !/No element found|none match name|is covered by|is disabled/.test(String(e))) throw e;
       await Bun.sleep(500);
     }
   }
