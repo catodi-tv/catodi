@@ -24,6 +24,7 @@ import {
   giveUpKey,
   goneAction,
   HUD_HIDE_MS,
+  hdrHang,
   hlsConfig,
   hlsEngine,
   hudHideIn,
@@ -734,6 +735,21 @@ test("the stall watch counts a seek that gets nowhere: the target position stand
   expect(w(5_000, 960_000, true)).toBe(false);
   expect(w(12_000, 960_000, true)).toBe(false);
   expect(w(13_000, 960_000, true)).toBe(true);
+});
+
+test("an HDR stream Safari never fetches is a hang after 10 s: metadata, no picture size, not paused, once", () => {
+  const stuck = { readyState: 1, videoWidth: 0, paused: false };
+  const h = hdrHang();
+  expect(h(0, { ...stuck, readyState: 0 })).toBe(false); // the playlist is still on its way
+  expect(h(20_000, stuck)).toBe(false);
+  expect(h(25_000, { ...stuck, paused: true })).toBe(false); // waits for the viewer's tap: starts over
+  expect(h(30_000, stuck)).toBe(false);
+  expect(h(39_900, stuck)).toBe(false);
+  expect(h(40_000, stuck)).toBe(true);
+  expect(h(60_000, stuck)).toBe(false);
+  const plays = hdrHang();
+  expect(plays(0, stuck)).toBe(false);
+  expect(plays(30_000, { ...stuck, videoWidth: 3840 })).toBe(false); // the first part came late
 });
 
 /** A native player second by second (`wants`: playWhenReady): the logged events, and when the stall watch fired. */

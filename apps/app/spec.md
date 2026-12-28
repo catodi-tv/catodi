@@ -213,6 +213,9 @@ server applies the quirks and decides.
   AVPlayer's `timeControlStatus`), whoever paused it; `isPlaying` is false while it buffers too. A pause ends an
   open stall in the report (`stateEvents`), and Play/Pause during a wait does what its icon says: a stream that becomes ready follows the last
   press since it began to load (`viewerIntent`), else it plays unless it is held.
+  Safari on a Mac whose screen setup cannot show HDR hangs on an HDR playlist without an error, though it says
+  `dynamic-range: high`: 10 s with metadata but no picture (`hdrHang`) count as the error `hdr.hang`, and every start
+  until the page is loaded again asks for SDR (`sdrOnly`), so the server tone-maps.
   `playback.interrupted` (the conversion's worker restarted or went away) is one too: the player goes on by itself
   from the same budget; only `playback.failed` (the file) shows the error at once.
   "Before the first frame" below is about the stream that failed, not the playback: a stream has shown a picture once

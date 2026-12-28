@@ -4,7 +4,7 @@
 // twin is Video.tsx.
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { hlsConfig, hlsEngine, recovery, refreshOnShow, stallWatch, viewerIntent } from "./player.ts";
+import { hdrHang, hlsConfig, hlsEngine, recovery, refreshOnShow, sdrOnly, stallWatch, viewerIntent } from "./player.ts";
 import type { VideoHandle, VideoProps } from "./Video.tsx";
 
 export type { VideoHandle, VideoProps };
@@ -132,7 +132,18 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     // A picture that stands still while it should play (a server that forgot the session answers nothing, and no
     // error comes): the screen opens a new session at the position (W10b.1).
     const watch = stallWatch();
+    const hang = hdrHang();
     const watchdog = setInterval(() => {
+      if (engine === "native" && hlsUrl && hang(Date.now(), v))
+        fetch(p.url)
+          .then((r) => r.text())
+          .then((m) => {
+            // Asked again: a slow server may have answered meanwhile. SDR streams keep waiting.
+            if (gone || v.videoWidth > 0 || !/VIDEO-RANGE=(PQ|HLG)/.test(m)) return;
+            sdrOnly.on = true;
+            cb.current.onError("hdr.hang", "the browser loaded the HDR playlist and asked for no picture");
+          })
+          .catch(() => {});
       if (watch(Date.now(), v.currentTime * 1000, played && !v.paused && !v.ended)) {
         // A stalled seek: the screen reopens at the target, which no timeupdate has reported yet (W10b.4).
         cb.current.onTime(v.currentTime * 1000);

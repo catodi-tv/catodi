@@ -503,6 +503,28 @@ export function refreshOnShow(doc: Shown, v: { currentTime: number; ended: boole
   return () => doc.removeEventListener("visibilitychange", on);
 }
 
+/** Set once an HDR stream hung on this page (`hdrHang`): every later start asks for SDR (`deviceProfile`). */
+export const sdrOnly = { on: false };
+
+/**
+ * Safari's HLS on a Mac whose screen setup is not eligible for HDR loads an HDR master playlist, then asks for no
+ * segment and reports no error, though `dynamic-range: high` said yes (28 Dec 2026). True once, when the video knows
+ * its length but no picture size for `afterMs` while it should play.
+ */
+export function hdrHang(afterMs = 10_000) {
+  let since: number | null = null;
+  let fired = false;
+  return (now: number, v: { readyState: number; videoWidth: number; paused: boolean }): boolean => {
+    if (fired || v.paused || v.readyState !== 1 || v.videoWidth > 0) {
+      since = null;
+      return false;
+    }
+    since ??= now;
+    fired = now - since >= afterMs;
+    return fired;
+  };
+}
+
 const OFFSET_KEY = "catodi.audioOffset.";
 
 /**

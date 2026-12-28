@@ -146,6 +146,7 @@ import {
   refusedCodec,
   retryBudget,
   type Session,
+  sdrOnly,
   seekStep,
   skipKey,
   speedLabel,
@@ -209,7 +210,7 @@ export function deviceProfile(): DeviceProfile {
       ...webProfile({
         canPlay: (x) => v.canPlayType(x),
         mse: typeof MediaSource !== "undefined" ? (x) => MediaSource.isTypeSupported(x) : undefined,
-        hdr: typeof matchMedia !== "undefined" && matchMedia("(dynamic-range: high)").matches,
+        hdr: !sdrOnly.on && typeof matchMedia !== "undefined" && matchMedia("(dynamic-range: high)").matches,
         ua: navigator.userAgent,
       }),
       ...appBuild(null),
