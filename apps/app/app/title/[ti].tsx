@@ -34,13 +34,13 @@ import { AddTo } from "../../src/addto";
 import { api, call, errorKey, isWeb, serverBase } from "../../src/api";
 import { type DownloadOffer, DownloadSheet, mayDownload } from "../../src/downloads";
 import { lang, t } from "../../src/i18n";
-import { artUrl, langName } from "../../src/library";
+import { artUrl, langName, usePicked } from "../../src/library";
 import { Sheet } from "../../src/listparts";
 import { clock, rowParams, unplayable } from "../../src/player";
 import { QualityPick, qualityParam } from "../../src/quality-pick";
 import { useScope } from "../../src/query";
 import { PlayOnTvSheet, useTvs } from "../../src/remote";
-import { againProblems, canRequest, subjectOf, targetFor } from "../../src/requests";
+import { againLangs, canRequest, subjectOf, targetFor } from "../../src/requests";
 import { RequestAgain, RequestButtons, useTargets, WishButton } from "../../src/requests-ui";
 import { useSeasonItems, useTitleScreen } from "../../src/screens";
 import { useSession } from "../../src/session";
@@ -131,6 +131,7 @@ export default function Title() {
   const shown = s?.season;
   const rest = useSeasonItems(ti, shown?.number ?? 0, all && !!shown && shown.total > shown.items.length);
   const targets = useTargets(canRequest(me));
+  const picks = usePicked();
   // Play on TV: the button shows while one of the account's TVs is on.
   const tvs = useTvs(30_000);
   const refresh = useMutation({
@@ -184,7 +185,7 @@ export default function Title() {
   const movie = title.kind === "movie";
   const subject = subjectOf(title.kind, title.externalIds.tmdb);
   const may = (l: string) => !!subject && canRequest(me) && !!targetFor(targets.data?.items ?? [], title.kind, l);
-  const rows = languageRows(s, t, may);
+  const rows = languageRows(s, t, may, picks ?? []);
   const here = rows.filter((r) => !r.request);
   const current = shownRow(
     s,
@@ -220,12 +221,13 @@ export default function Title() {
   const seriesLang = movie ? null : current;
   const copyLang = movie ? (copy?.audioLanguage ?? null) : seriesLang;
   const partial = partialLang(s, seriesLang, may);
-  // "Request again" for what the library has, in the language shown (owner: requesting again is always possible).
+  // "Request again" for what the library has, in the language shown or another (owner: always possible).
+  const held = s.languages.filter((l) => l.items > 0).map((l) => l.lang);
   const againOk = (episodes: boolean) =>
     !!subject &&
     canRequest(me) &&
     here.length > 0 &&
-    againProblems(targets.data?.items ?? [], title.kind, copyLang, episodes).length > 0;
+    againLangs(targets.data?.items ?? [], title.kind, copyLang, episodes).length > 0;
   const episodes: Item[] = all && rest.data ? rest.data.items : (shown?.items ?? []);
   const next = s.nextUp;
   const played = new Map(((all && rest.data?.played) || shown?.played || []).map((p) => [p.itemId, p]));
@@ -459,6 +461,7 @@ export default function Title() {
         subject={subject}
         kind={title.kind}
         lang={copyLang}
+        have={held}
         season={movie ? undefined : shown?.number}
         onClose={closePanel}
       />
@@ -683,6 +686,7 @@ export default function Title() {
             subject={subject}
             kind="series"
             lang={copyLang}
+            have={episodes.find((e) => e.season === againEp.season && e.number === againEp.episode)?.langs ?? held}
             episode={againEp}
             onClose={() => setAgainEp(null)}
           />

@@ -4,6 +4,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { type Access, accessErrors } from "@catodi/access";
 import { type Audit, defineActivity } from "@catodi/audit";
 import { identity as contract } from "@catodi/contract";
+import { languages } from "@catodi/i18n";
 import { hashSecret, newId, newSecret, parseSecret } from "@catodi/ids";
 import { kernelErrors, type Logger, Problem, type Product } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
@@ -29,6 +30,9 @@ import {
   throttleKey,
 } from "./throttle.ts";
 import { createTotp, type Factor } from "./totp/totp.ts";
+
+/** The language the app shows right now, when it is not the person's saved one. */
+const LANGUAGE_HEADER = "x-catodi-language";
 
 export type Me = z.infer<typeof contract.Me>;
 export type Person = z.infer<typeof contract.Person>;
@@ -278,7 +282,9 @@ export async function createIdentity(deps: IdentityDeps) {
   async function requireMe(req: Request): Promise<Me> {
     const me = await resolveMe(req);
     if (!me) throw new Problem(identityErrors.signInRequired);
-    return me;
+    // The app shows another language than the saved one (one library language picked): this answer's texts follow.
+    const shown = req.headers.get(LANGUAGE_HEADER);
+    return shown && (languages as string[]).includes(shown) ? { ...me, person: { ...me.person, language: shown } } : me;
   }
 
   /**

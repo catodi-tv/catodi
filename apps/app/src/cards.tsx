@@ -26,7 +26,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { serverBase } from "./api.ts";
 import { chunk, gridCard } from "./home.ts";
 import { lang, t } from "./i18n.ts";
-import { artUrl, type Chips as ChipState, episodeBand, langName, toggleChip } from "./library.ts";
+import { artUrl, type Chips as ChipState, episodeBand, langName, toggleChip, usePicked } from "./library.ts";
 
 export type Card = Schemas["Card"];
 export type Art = Schemas["Image"] | null;
@@ -201,17 +201,15 @@ export const GridRow = ({
  * libraries in several languages as a rule, so the content below does not move when they land.
  */
 export function ChipBar({ chips, onChange }: { chips?: ChipState; onChange: (next: string[]) => void }) {
+  const picked = usePicked();
   if (!chips) return <Skeleton style={styles.chipsSkeleton} />;
   if (chips.langs.length < 2) return null;
+  // A tap counts at once: the server's answer comes later, and the next tap must build on this one.
+  const now = picked ? { ...chips, selected: picked } : chips;
   return (
     <Chips label={t("chipsLabel")}>
       {chips.langs.map((l) => (
-        <Chip
-          key={l}
-          label={langName(l)}
-          on={chips.selected.includes(l)}
-          onPress={() => onChange(toggleChip(chips, l))}
-        />
+        <Chip key={l} label={langName(l)} on={now.selected.includes(l)} onPress={() => onChange(toggleChip(now, l))} />
       ))}
     </Chips>
   );

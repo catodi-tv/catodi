@@ -121,7 +121,8 @@ a restart voids them, which is safe.
 
 ## Provides (`Identity`, see `index.ts`)
 
-- `resolveMe(req)`: the one way to learn the caller (auth spec §7). `requireMe(req)` throws `auth.sign-in-required`.
+- `resolveMe(req)`: the one way to learn the caller (auth spec §7). `requireMe(req)` throws `auth.sign-in-required`,
+  and takes the language of `X-Catodi-Language` (what the app shows right now) for this answer; `GET /me` keeps the saved one.
 - `stepUp(me, { totpCode? }, link?)`: the one step-up helper (auth spec §7); `link: true` is its link mode (§17).
 - `person(id)`, `revokeSessions(personId, { except? })`.
 - `setProfile(sessionId, profileId, kidsMaxAge)` and `refreshProfile(profileId, kidsMaxAge | "deleted")`: for

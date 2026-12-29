@@ -4,6 +4,7 @@ import { languages, translator } from "@catodi/i18n";
 import { droppedOut, persistable, slotPersister } from "./cache.ts";
 import {
   artUrl,
+  chipStore,
   episodeBand,
   langName,
   minutes,
@@ -12,6 +13,22 @@ import {
   type Version,
   versionFacts,
 } from "./library.ts";
+
+test("one picked library language is the app's language, until Settings says otherwise", () => {
+  const after = (picked: string[] | null) => {
+    chipStore.set(picked);
+    return chipStore.language();
+  };
+  expect(after(null)).toBeNull();
+  expect(after(["de"])).toBe("de");
+  expect(after(["de", "en"])).toBeNull();
+  expect(after(["ja"])).toBeNull(); // no app strings
+  after(["it"]);
+  chipStore.keepLanguage();
+  expect(chipStore.language()).toBeNull();
+  expect(after(["fr"])).toBe("fr");
+  chipStore.set(null);
+});
 
 test("toggleChip turns one chip on or off and never leaves none on", () => {
   const chips = { langs: ["en", "de", "it"], selected: ["de"] };

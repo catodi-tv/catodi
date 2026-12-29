@@ -136,9 +136,30 @@ export const requestAtOnce = (
   return !sheet && whole && offer.length === 1 && !target?.quality4k;
 };
 
-/** The sheet's first language: the first of find's targets (the profile's language first) that is offered. */
-export const sheetLang = (offer: readonly (string | null)[], fits: readonly { language: string | null }[]) =>
-  fits.find((f) => offer.includes(f.language))?.language ?? offer[0] ?? null;
+/**
+ * The sheet's first language: the first of find's targets (the profile's language first) that is offered; while the
+ * person picked library languages (`picked`), one of those where it can be.
+ */
+export const sheetLang = (
+  offer: readonly (string | null)[],
+  fits: readonly { language: string | null }[],
+  picked: readonly string[] | null = null,
+) => {
+  const mine = offer.filter((l) => l !== null && picked?.includes(l));
+  const from = mine.length ? mine : offer;
+  return fits.find((f) => from.includes(f.language))?.language ?? from[0] ?? null;
+};
+
+/**
+ * The languages "Request again" offers for something held in `held`: that one while a target takes it again, then
+ * every other language with a target of its own (single episodes: one that takes them).
+ */
+export const againLangs = (targets: readonly Target[], kind: Kind, held: string | null, episodes = false) => [
+  ...new Set([
+    ...(againProblems(targets, kind, held, episodes).length ? [held] : []),
+    ...requestLangs(targets, kind).filter((l) => l && againProblems(targets, kind, l, episodes).length),
+  ]),
+];
 
 export type SheetScope = "all" | "season" | "episodes";
 /** What the sheet sends: the language, then a series' scope (every season, one season, or the picked episodes). */

@@ -224,6 +224,18 @@ test("password sign-in: apps get a bearer token, web only an HttpOnly cookie; bo
   expect(JSON.stringify(rows)).not.toContain(t);
 });
 
+test("the language header changes a request's texts, never the saved language", async () => {
+  const p = await person();
+  const t = await token(p);
+  const saved = ((await json(await call("GET", "/api/v1/me", { token: t }))) as Me).person.language;
+  const asked = (l: string) =>
+    new Request("http://catodi.local/", { headers: { authorization: `Bearer ${t}`, "x-catodi-language": l } });
+  expect((await id.requireMe(asked("it"))).person.language).toBe("it");
+  expect((await id.requireMe(asked("xx"))).person.language).toBe(saved);
+  const me = await call("GET", "/api/v1/me", { token: t, headers: { "x-catodi-language": "it" } });
+  expect(((await json(me)) as Me).person.language).toBe(saved);
+});
+
 test("the session cookie is Secure only when the request came over https", async () => {
   const p = await person();
   const cookie = async (o: Call) => (await signIn(p, web, o)).headers.get("set-cookie") ?? "";

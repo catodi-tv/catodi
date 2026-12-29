@@ -97,14 +97,14 @@ try {
   // Unmatched, a title is named by its folder.
   const film = matched ? "Plötzlich Papa" : "Two Is a Family";
   await see("anna", film);
-  await ab("anna", "find", "text", film, "click");
+  await choose("anna", "link", film);
   await ab("anna", "wait", `[aria-label="${de.titleAudio}"]`); // the language list
   await shoot("anna", "library-title-movie");
 
   await ab("anna", "open", url("/browse/series"));
   const show = matched ? "Die Schlange von Essex" : "Andor";
   await see("anna", show);
-  await ab("anna", "find", "text", show, "click");
+  await choose("anna", "link", show);
   await ab("anna", "wait", `[aria-label="${de.titleSeasons}"]`);
   await shoot("anna", "library-title-series");
 
@@ -115,7 +115,7 @@ try {
   await shoot("anna", "library-search");
 
   await ab("anna", "open", url("/admin/libraries"));
-  await see("anna", "Filme · Deutsch");
+  await see("anna", de.scanNow);
   await shoot("anna", "library-admin-libraries");
   await ab("anna", "find", "role", "button", "click", "--name", de.scanNow);
   await see("anna", `${de.scanDone.split("{{")[0]}`, 60000);

@@ -78,9 +78,15 @@ export const requestLang = (key: string) => (key.startsWith("request:") ? key.sl
 /**
  * The LanguageTable rows. A film: one row per copy and edition (key: the copy id). A series: one row per language
  * with episodes (key: the language) and its coverage. Then a dashed request row per language that is not here at
- * all and that `canRequest` allows (a target serves it); a language nobody can request is left out.
+ * all and that `canRequest` allows (a target serves it); a language nobody can request is left out. `picked`: the
+ * library languages picked on this device, missing ones offered like the profile's.
  */
-export function languageRows(s: Screen, t: Tr, canRequest: (lang: string) => boolean): LanguageRow[] {
+export function languageRows(
+  s: Screen,
+  t: Tr,
+  canRequest: (lang: string) => boolean,
+  picked: readonly string[] = [],
+): LanguageRow[] {
   const original = s.title.originalLanguage;
   const here: LanguageRow[] =
     s.title.kind === "movie"
@@ -103,12 +109,13 @@ export function languageRows(s: Screen, t: Tr, canRequest: (lang: string) => boo
               .filter(Boolean)
               .join(" · "),
           }));
-  const missing = s.languages
-    .filter((l) => l.items === 0 && canRequest(l.lang))
+  const has = s.languages.filter((l) => l.items > 0).map((l) => l.lang);
+  const missing = [...new Set([...picked, ...s.languages.map((l) => l.lang)])]
+    .filter((l) => !has.includes(l) && canRequest(l))
     .map((l) => ({
-      key: requestKey(l.lang),
-      title: t("titleLangWish", { lang: langName(l.lang) }),
-      detail: t("titleLangNone", { lang: langName(l.lang) }),
+      key: requestKey(l),
+      title: t("titleLangWish", { lang: langName(l) }),
+      detail: t("titleLangNone", { lang: langName(l) }),
       request: true,
     }));
   return [...here, ...missing];

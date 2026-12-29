@@ -24,7 +24,7 @@ if (!ffmpeg) {
   console.log("skipped: no ffmpeg");
   process.exit(0);
 }
-const en = strings.en;
+const { en, de } = strings;
 const out = resolve(process.argv[2] ?? ".shots");
 const fill = (s: string, vars: Record<string, string | number>) =>
   s.replace(/{{(\w+)}}/g, (_, k: string) => String(vars[k]));
@@ -119,7 +119,7 @@ make(media, matrix("filme-de", "ger"));
 const later = mkdtempSync(join(tmpdir(), "catodi-requests-later-"));
 make(media, matrix("films-en", "eng"), later);
 
-const { ab, see, press, tap, type, fetchJson, shoot, problems } = browser(`w44-e2e-${process.pid}`, out);
+const { ab, see, press, tap, type, js, fetchJson, shoot, problems } = browser(`w44-e2e-${process.pid}`, out);
 async function until<T>(get: () => Promise<T>, ok: (v: T) => boolean, what: string, ms = 120_000): Promise<T> {
   for (const end = Date.now() + ms; ; await Bun.sleep(1000)) {
     const v = await get();
@@ -304,6 +304,52 @@ try {
   await see("bruno", en.requestAvailable, 20000);
   await shoot("bruno", "requests-available");
   console.log("✓ the English copy arrived: available in Bruno's requests");
+
+  // 7. Only German picked in the library: the app speaks it, and "Request again" starts on it and offers the others.
+  for (const [name, language] of [
+    ["Films DE", "de"],
+    ["Films IT", "it"],
+  ]) {
+    const made = await fetchJson("anna", "POST", "/api/v1/request-targets", {
+      name,
+      kind: "movie",
+      language,
+      url: SERVICE,
+    });
+    await ab("anna", "open", url(`/admin/requests/targets/${made.id}`));
+    await press("anna", en.targetSetKey);
+    await see("anna", fill(en.targetSecretFor, { name: name as string, url: SERVICE }));
+    await ab("anna", "fill", "input[type=password]", KEY);
+    await press("anna", en.secretStore);
+    await see("anna", en.targetKeySet);
+  }
+  await ab("bruno", "open", url("/browse/movie"));
+  await see("bruno", "The Matrix");
+  await press("bruno", "Deutsch");
+  await press("bruno", "English");
+  await see("bruno", de.navMovies);
+  await shoot("bruno", "library-german");
+  await ab("bruno", "wait", "--url", "**/browse/movie*");
+  await tap("bruno", "Matrix");
+  await press("bruno", de.titleMore);
+  await ab("bruno", "find", "role", "menuitem", "click", "--name", de.requestAgain);
+  await see("bruno", "Italiano");
+  const first = await js(
+    "bruno",
+    `[...document.querySelectorAll('[role=dialog] [role=radio][aria-checked=true]')].map((x) => x.textContent)`,
+  );
+  if (first[0] !== "Deutsch") throw new Error(`Request again starts on ${JSON.stringify(first)}`);
+  await shoot("bruno", "request-again-german");
+  await ab("bruno", "find", "role", "radio", "click", "--name", "Italiano");
+  await see("bruno", fill(de.requestIn, { lang: "Italiano" }));
+  await shoot("bruno", "request-again-other");
+  await press("bruno", fill(de.requestIn, { lang: "Italiano" }));
+  await see("bruno", fill(de.requestMade, { status: de.requestPending }));
+  const asked = (await fetchJson("bruno", "GET", "/api/v1/requests")).items[0];
+  if (asked.scope.language !== "it" || asked.again) throw new Error(`wrong request: ${JSON.stringify(asked)}`);
+  if ((await fetchJson("bruno", "GET", "/api/v1/me")).person.language !== "en")
+    throw new Error("saved language changed");
+  console.log("✓ German library: German app, and the film requested in another language from Request again");
 } catch (e) {
   failed = e;
   for (const who of ["anna", "bruno"])

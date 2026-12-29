@@ -5,6 +5,7 @@ import { createAccount, TIMEOUT_MS, timed } from "@catodi/account";
 import { createCatodiClient, type Schemas } from "@catodi/client";
 import { Platform } from "react-native";
 import { config } from "./config.ts";
+import { languageHeader } from "./i18n.ts";
 
 export type Me = Schemas["Me"];
 export type SignedIn = Schemas["SignedIn"];
@@ -108,7 +109,7 @@ export const watched =
 export const api = (limit = TIMEOUT_MS) =>
   createCatodiClient({
     baseUrl: state.base,
-    headers: authHeaders(),
+    headers: { ...authHeaders(), ...languageHeader() },
     fetch: watched(limit ? timed(limit) : undefined),
   });
 

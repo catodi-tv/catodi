@@ -133,7 +133,7 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
 - **Create** (`createRequest`), in order:
   1. The caller has the `request` flag and is not on a kids profile (`request.not-allowed`, 403).
   2. Target: `targetId`; else the enabled target of the kind for `language`; with no language, the profile's
-     audio languages in order, then the language-null target, then the only one (`request.no-target`, 400).
+     audio languages in order (those it shows first, then the other `chips`, `wanted`), then the language-null target, then the only one (`request.no-target`, 400).
   3. Scope: a movie takes no seasons (`request.invalid-scope`). A series without seasons asks for the seasons
      missing in the target's language (aired episodes only, specials only when asked); with seasons, each must be
      listed by TMDB (`request.invalid-scope`, `params.season`). **Single episodes** (`episodes`, not

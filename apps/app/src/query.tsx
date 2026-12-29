@@ -9,7 +9,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { isWeb, serverBase } from "./api.ts";
 import { persistable, type Store, slotPersister } from "./cache.ts";
-import { chipStore } from "./library.ts";
+import { chipStore, usePickedLanguage } from "./library.ts";
 import { batcher, LIVE_TYPES, staleFor } from "./live.ts";
 import { useSession } from "./session.tsx";
 
@@ -96,6 +96,13 @@ function Forget() {
   }, [out]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: resets when the profile changes
   useEffect(() => chipStore.set(null), [profile]);
+  // Another app language: the names and texts kept are in the old one.
+  const shown = usePickedLanguage() ?? me?.person.language;
+  const before = useRef(shown);
+  useEffect(() => {
+    if (before.current && shown && before.current !== shown) void queryClient.invalidateQueries();
+    before.current = shown;
+  }, [shown]);
   return null;
 }
 

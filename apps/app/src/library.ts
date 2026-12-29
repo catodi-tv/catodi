@@ -1,7 +1,7 @@
 // Pure helpers of the library screens (bun test covers them): chips, language labels, art URLs, version facts.
 
 import type { Schemas } from "@catodi/client";
-import type { Key } from "@catodi/i18n";
+import { type Key, type Lang, languages } from "@catodi/i18n";
 import { languageName, qualityName, rangeName } from "@catodi/lang/streams";
 import type { EpisodeBand } from "@catodi/ui-core";
 import { useSyncExternalStore } from "react";
@@ -20,11 +20,20 @@ export function toggleChip(chips: Chips, lang: string): string[] {
 
 // The chips the person picked on this device this session; null: the profile's own selection (the server's default).
 let picked: string[] | null = null;
+let ownLanguage = false; // the app's language was set in Settings since: it wins over the chips
 const listeners = new Set<() => void>();
 export const chipStore = {
   get: () => picked,
   set(next: string[] | null) {
     picked = next;
+    ownLanguage = false;
+    for (const l of listeners) l();
+  },
+  /** The app's language while the person picked exactly one library language that it speaks; else null. */
+  language: (): Lang | null =>
+    !ownLanguage && picked?.length === 1 ? (languages.find((l) => l === picked?.[0]) ?? null) : null,
+  keepLanguage() {
+    ownLanguage = true;
     for (const l of listeners) l();
   },
   subscribe(l: () => void) {
@@ -34,9 +43,13 @@ export const chipStore = {
 };
 /** `?lang=` for the screen routes: absent until the person changed the chips (spec: the server then uses the profile's). */
 export function useChipParam(): string | undefined {
-  const p = useSyncExternalStore(chipStore.subscribe, chipStore.get, chipStore.get);
+  const p = usePicked();
   return p ? p.join(",") : undefined;
 }
+
+export const usePicked = () => useSyncExternalStore(chipStore.subscribe, chipStore.get, chipStore.get);
+export const usePickedLanguage = () =>
+  useSyncExternalStore(chipStore.subscribe, chipStore.language, chipStore.language);
 
 /** A content language's own name ("Deutsch", "Italiano") from packages/lang's table, on every platform (no Intl.DisplayNames). */
 export const langName = languageName;

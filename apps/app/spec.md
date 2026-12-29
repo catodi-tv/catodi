@@ -117,7 +117,9 @@ open screens poll every 30 s.
 - **Request again** (always possible for what the library has): "More" on a title page and an
   episode's ⋯ menu open a small panel: what is wrong ("broken", and "better quality (4K)" only where the language's
   target has a 4K profile), an optional note, for a series every season or the one shown (an episode: that one, where
-  the target takes episodes). A plain request answered `request.already-available` offers the same panel. Request
+  the target takes episodes). It starts with the language where there is a choice (`againLangs`: the one shown, then
+  every other with a target); one the library lacks is asked for as a new request, with HD or 4K instead of what is
+  wrong. A plain request answered `request.already-available` offers the same panel. Request
   rows say "Asked again: …", and a broken one on its way adds that the download app replaces only with a better release.
 - **`/requests`**: find a film or series outside the library (TMDB through the server), request it, and my requests
   with status and phase ("Downloading · 40 %", "Declined: reason"); pending ones can be cancelled.
@@ -373,7 +375,12 @@ sees another's answers. Screen and search answers are persisted (web: localStora
 folder via expo-file-system), at most a day old because their art URLs expire after 24-48 h; the home paints from
 there and refetches after 30 s or when the app returns to the foreground (native: AppState; web: visibility).
 Signing out clears the cache. The chips a person taps hold for the session and the profile; untouched, the screens
-send no `lang` and the server uses the profile's. Admin pages still use `useLoad` and are never persisted.
+send no `lang` and the server uses the profile's. The tapped languages also come first in the request sheets
+(`sheetLang`) and are offered on a title that lacks them. Exactly one tapped language that the app speaks is the
+app's language too while it lasts (`chipStore.language`; owner, 29 Dec 2026): the app sends it as
+`X-Catodi-Language`, so names and texts follow, and the saved language stays; a language set in Settings wins until
+the next tap. In Settings, leaving one language under "Languages shown" of the profile in use saves it as the
+person's language. Admin pages still use `useLoad` and are never persisted.
 
 ## Loading, errors and live refresh
 

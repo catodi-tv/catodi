@@ -1368,7 +1368,7 @@ test("MCP requests and request_decide: the agent's rights come from its owner's 
 });
 
 test("VAPP-21: a session without a picked profile asks in the first profile's audio languages", async () => {
-  const first = { id: "pr_first", audioLanguages: ["en", "it"] };
+  const first = { id: "pr_first", audioLanguages: ["en", "it"], chips: [] as string[] };
   const active = async (me: Me) => (me.profile?.id === "pr_kids" ? { ...first, audioLanguages: ["de"] } : first);
   const profiles = { active } as unknown as Parameters<typeof callerOf>[1];
   const me = {
@@ -1381,4 +1381,9 @@ test("VAPP-21: a session without a picked profile asks in the first profile's au
   expect((await callerOf(me, profiles)).audio).toEqual(["en", "it"]);
   const kids = { ...me, profile: { id: "pr_kids", kidsMaxAge: 10 } } as unknown as Me;
   expect(await callerOf(kids, profiles)).toMatchObject({ audio: ["de"], kids: true });
+  // The languages the profile shows come first; an audio language among them stays the first choice.
+  const shows = async (chips: string[]) =>
+    (await callerOf(me, { active: async () => ({ ...first, chips }) } as unknown as typeof profiles)).audio;
+  expect(await shows(["de"])).toEqual(["de", "en", "it"]);
+  expect(await shows(["de", "it"])).toEqual(["it", "de", "en"]);
 });

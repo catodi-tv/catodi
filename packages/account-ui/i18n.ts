@@ -38,10 +38,15 @@ export const t: ReturnType<typeof translator> = (key, vars) => {
 export const tIn = (l: string | undefined): typeof t =>
   l && (languages as string[]).includes(l) ? translator(l as Lang) : t;
 
-/** Follow the person's language; returns the language now in force. */
-export function useLanguage(personLang: string | null): Lang {
+let override: Lang | null = null;
+/** Tells the server the language shown when it is not the person's saved one, so names and texts match the app. */
+export const languageHeader = (): Record<string, string> => (override ? { "x-catodi-language": override } : {});
+
+/** Follow the person's language, or `instead` while it is set; returns the language now in force. */
+export function useLanguage(personLang: string | null, instead: Lang | null = null): Lang {
+  override = instead;
   const chosen = useSyncExternalStore(chosenLanguage.subscribe, chosenLanguage.get, () => null);
-  const next = languageFor({ person: personLang, chosen, device: config().locales() });
+  const next = languageFor({ person: instead ?? personLang, chosen, device: config().locales() });
   if (next !== current) {
     current = next;
     tr = translator(next);

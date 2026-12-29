@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { longDay } from "@catodi/i18n";
 import type { Me } from "./api.ts";
 import {
+  againLangs,
   againProblems,
   ago,
   canManage,
@@ -205,6 +206,20 @@ test("request again: broken wherever a target takes it, 4K only with a 4K profil
   expect(againProblems([target("tg_off", "movie", null, false, [], true)], "movie", null)).toEqual([]);
 });
 
+test("a request again offers the held language first, then every other one with a target", () => {
+  const ts = [
+    target("tg_de", "movie", "de"),
+    target("tg_en", "movie", "en"),
+    target("tg_off", "movie", "it", false),
+    target("tg_sde", "series", "de", true, ["seasons", "episodes"]),
+    target("tg_sen", "series", "en"),
+  ];
+  expect(againLangs(ts, "movie", "en")).toEqual(["en", "de"]);
+  expect(againLangs(ts, "movie", "fr")).toEqual(["de", "en"]); // held in a language nobody takes
+  expect(againLangs(ts, "series", "en", true)).toEqual(["de"]); // English takes no single episodes
+  expect(againLangs([], "movie", "en")).toEqual([]);
+});
+
 test("showRequests: managers always; a requester only once an enabled target is known", () => {
   const tg = (enabled: boolean) => [{ enabled } as Target];
   expect(showRequests(me("admin", false), undefined)).toBe(true);
@@ -237,6 +252,10 @@ test("the sheet starts on the profile's language (find's first target) and sends
   expect(sheetLang(["de", "en", "it"], fits)).toBe("en");
   expect(sheetLang(["de", "it"], fits)).toBe("de");
   expect(sheetLang(["it"], fits)).toBe("it");
+  // The library languages picked on this device come first, the profile's among them before the others.
+  expect(sheetLang(["de", "en", "it"], fits, ["it"])).toBe("it");
+  expect(sheetLang(["de", "en", "it"], fits, ["it", "de"])).toBe("de");
+  expect(sheetLang(["en"], fits, ["it"])).toBe("en");
   const base = { language: "en", season: 2, episodes: [{ season: 2, episode: 3 }], quality4k: false };
   expect(sheetBody("tmdb:tv:1", { ...base, scope: "all" })).toEqual({ subject: "tmdb:tv:1", language: "en" });
   expect(sheetBody("tmdb:tv:1", { ...base, scope: "season" })).toEqual({

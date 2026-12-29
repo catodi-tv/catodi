@@ -67,7 +67,11 @@ export function mountIdentityRoutes(app: App, id: IdentityCore, admin: (me: Me) 
     return c.body(null, 204);
   });
 
-  app.openapi(contract.getMe, async (c) => c.json(await me(c), 200));
+  app.openapi(contract.getMe, async (c) => {
+    const m = await id.resolveMe(c.req.raw); // not requireMe: the saved language, whatever the app shows
+    if (!m) throw new Problem(identityErrors.signInRequired);
+    return c.json(m, 200);
+  });
 
   app.openapi(contract.updateMe, async (c) => {
     const m = await me(c);

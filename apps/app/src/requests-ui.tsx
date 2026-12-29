@@ -30,13 +30,14 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-n
 import { ApiError, api, call, errorKey } from "./api.ts";
 import { Pills } from "./cards.tsx";
 import { lang, t } from "./i18n.ts";
-import { langName } from "./library.ts";
+import { langName, usePicked } from "./library.ts";
 import { Sheet, useOpen } from "./listparts.tsx";
 import { openDiscover } from "./open-subject.ts";
 import { useScope } from "./query.tsx";
 import {
   AGAIN,
   type AgainProblem,
+  againLangs,
   againProblems,
   ago,
   canManage,
@@ -68,6 +69,17 @@ export function useTargets(enabled: boolean) {
     queryFn: () => call(api().GET("/api/v1/request-targets")),
     enabled,
     staleTime: 5 * 60_000,
+  });
+}
+
+/** What the library and each target have of a subject. */
+function useFind(subject: string, enabled = true) {
+  const scope = useScope();
+  return useQuery({
+    queryKey: [...scope, "requests", "find", subject],
+    queryFn: () => call(api().GET("/api/v1/requests/find", { params: { query: { subject } } })),
+    staleTime: 60_000,
+    ...(enabled ? {} : { enabled: false }),
   });
 }
 
@@ -125,8 +137,15 @@ export function WishButton({
 }) {
   const { me } = useSession();
   const targets = useTargets(canRequest(me));
+  const picked = usePicked();
+  // Without a language the server takes the profile's.
+  const language = picked?.find((l) => targetOfLang(targets.data?.items ?? [], kind, l));
   const create = useRequestAction(() =>
-    call(api().POST("/api/v1/requests", { body: { subject, ...(season == null ? {} : { seasons: [season] }) } })),
+    call(
+      api().POST("/api/v1/requests", {
+        body: { subject, ...(language ? { language } : {}), ...(season == null ? {} : { seasons: [season] }) },
+      }),
+    ),
   );
   if (!canRequest(me) || !targets.data?.items.some((x) => x.enabled && x.kind === kind)) return null;
   return (
@@ -423,12 +442,14 @@ export function SubjectActions({
 /**
  * "Request again" for something the library has (owner: it must always be possible to request media again): what is
  * wrong (better quality only where the target has a 4K profile), a note, then the request with `again`. A series asks
- * for every season or the one shown; `episode` asks for that one only. Nothing when no target fits.
+ * for every season or the one shown; `episode` asks for that one only. With `have` the language can be changed: one
+ * the library lacks is asked for as new (HD or 4K instead of what is wrong). Nothing when no target fits.
  */
 export function RequestAgain({
   subject,
   kind,
-  lang,
+  lang: held,
+  have,
   season,
   episode,
   onClose,
@@ -437,6 +458,8 @@ export function RequestAgain({
   kind: "movie" | "series";
   /** The language held (the copy's, the series' row); null: the profile's decides. */
   lang: string | null;
+  /** The languages the library holds it in; given: the sheet offers every language a target takes. */
+  have?: readonly string[];
   season?: number;
   episode?: { season: number; episode: number };
   /** Given: a sheet of its own, which closes with a toast once it is sent. */
@@ -444,10 +467,22 @@ export function RequestAgain({
 }) {
   const { me } = useSession();
   const targets = useTargets(canRequest(me));
-  const problems = againProblems(targets.data?.items ?? [], kind, lang, !!episode);
-  const [problem, setProblem] = useState<AgainProblem>("broken");
+  const all = targets.data?.items ?? [];
+  const langs = have ? againLangs(all, kind, held, !!episode) : [held];
+  const chips = usePicked();
+  const [tapped, setLang] = useState<string | null | undefined>(undefined);
+  const lang = tapped === undefined ? sheetLang(langs, [{ language: held }], chips) : tapped;
+  const fresh = !!have && !!lang && lang !== held && !have.includes(lang);
+  const find = useFind(subject, fresh);
+  const choose =
+    fresh && find.data?.targets.find((x) => x.id === targetOfLang(all, kind, lang)?.id)?.quality === "choose";
+  const [quality, setQuality] = useState<"hd" | "4k">("hd");
+  const [picked, setProblem] = useState<AgainProblem>("broken");
+  const problems = againProblems(all, kind, lang, !!episode);
+  // The other language's target may have no 4K profile.
+  const why = problems.includes(picked) ? picked : "broken";
   const [note, setNote] = useState("");
-  const [all, setAll] = useState<"all" | "season">(season == null ? "all" : "season");
+  const [span, setSpan] = useState<"all" | "season">(season == null ? "all" : "season");
   const open = useOpen();
   const create = useRequestAction(() =>
     call(
@@ -455,8 +490,12 @@ export function RequestAgain({
         body: {
           subject,
           ...(lang ? { language: lang } : {}),
-          ...(episode ? { episodes: [episode] } : season != null && all === "season" ? { seasons: [season] } : {}),
-          again: { problem, ...(note.trim() ? { note: note.trim() } : {}) },
+          ...(episode ? { episodes: [episode] } : season != null && span === "season" ? { seasons: [season] } : {}),
+          ...(fresh
+            ? choose && quality === "4k"
+              ? { quality }
+              : {}
+            : { again: { problem: why, ...(note.trim() ? { note: note.trim() } : {}) } }),
         },
       }),
     ),
@@ -481,7 +520,7 @@ export function RequestAgain({
         danger={!!create.error}
       />
       <Button
-        label={t("requestAgain")}
+        label={fresh && lang ? t("requestIn", { lang: langName(lang) }) : t("requestAgain")}
         primary
         large
         disabled={create.isPending || create.isSuccess}
@@ -493,6 +532,14 @@ export function RequestAgain({
   const form = (
     <View style={styles.again} testID="request-again">
       {episode ? <Text style={type.meta}>{episodeList([episode])}</Text> : null}
+      {langs.length > 1 ? (
+        <Choice
+          label={t("requestEpisodesLang")}
+          options={langs.map((l) => ({ value: l, label: l ? langName(l) : t("targetAnyLanguage") }))}
+          value={lang}
+          onChange={setLang}
+        />
+      ) : null}
       {kind === "series" && !episode && season != null ? (
         <Choice
           label={t("requestEpisodesSeason")}
@@ -503,20 +550,31 @@ export function RequestAgain({
               label: season === 0 ? t("requestEpisodesSpecials") : t("requestSeasonN", { n: season }),
             },
           ]}
-          value={all}
-          onChange={setAll}
+          value={span}
+          onChange={setSpan}
         />
       ) : null}
-      {problems.length > 1 ? (
+      {choose ? (
+        <Choice
+          label={t("requestQuality")}
+          options={[
+            { value: "hd" as const, label: "HD" },
+            { value: "4k" as const, label: "4K" },
+          ]}
+          value={quality}
+          onChange={setQuality}
+        />
+      ) : null}
+      {!fresh && problems.length > 1 ? (
         <LanguageTable
           label={t("contentProblem")}
           rows={problems.map((p) => ({ key: p, title: t(AGAIN[p]) }))}
-          value={problem}
+          value={why}
           onSelect={(p) => setProblem(p as AgainProblem)}
           onRequest={() => {}}
         />
       ) : null}
-      <Field label={t("contentNote")} value={note} onChangeText={setNote} maxLength={500} />
+      {fresh ? null : <Field label={t("contentNote")} value={note} onChangeText={setNote} maxLength={500} />}
       {onClose ? null : foot}
     </View>
   );
@@ -546,20 +604,16 @@ export function RequestSheet({
   langs?: (string | null)[];
   onClose: () => void;
 }) {
-  const scope = useScope();
   const { me } = useSession();
   const targets = useTargets(canRequest(me));
-  const find = useQuery({
-    queryKey: [...scope, "requests", "find", subject],
-    queryFn: () => call(api().GET("/api/v1/requests/find", { params: { query: { subject } } })),
-    staleTime: 60_000,
-  });
+  const find = useFind(subject);
+  const chips = usePicked();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const f = find.data;
   const all = targets.data?.items ?? [];
   const langs = only ?? [...new Set(requestLangs(all, kind))];
   const [picked, setLang] = useState<string | null | undefined>(undefined);
-  const language = picked === undefined ? sheetLang(langs, f?.targets ?? []) : picked;
+  const language = picked === undefined ? sheetLang(langs, f?.targets ?? [], chips) : picked;
   const tg = targetOfLang(all, kind, language);
   const fit = f?.targets.find((x) => x.id === tg?.id);
   const seasons = (f?.seasons ?? []).filter((x) => x.episodes > 0);

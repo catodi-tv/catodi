@@ -53,12 +53,17 @@ const started = () => {
   return core;
 };
 
+/** The languages to ask in, in order: the audio languages the profile shows, then the others it shows, then the rest. */
+const wanted = (p: { audioLanguages: string[]; chips: string[] }) => [
+  ...new Set([...p.audioLanguages.filter((l) => p.chips.includes(l)), ...p.chips, ...p.audioLanguages]),
+];
+
 /**
  * The request's caller from a session's Me: its role and flags, kids profile and audio languages (of the session's
  * profile, else the person's first, as playback does: a web session without a picked profile asked in German, VAPP-21).
  */
 export async function callerOf(me: Me, profiles: Pick<Profiles, "active">, actor = me.person.id): Promise<Caller> {
-  const audio = (await profiles.active(me)).audioLanguages;
+  const audio = wanted(await profiles.active(me));
   return {
     personId: me.person.id,
     actor,
@@ -82,7 +87,7 @@ async function agentCaller(identity: Identity, access: Access, profiles: Profile
     flags: { request: a.flags.request, autoApprove: a.flags.autoApprove },
     kids: false,
     language: p.language,
-    audio: list[0]?.audioLanguages ?? [],
+    audio: list[0] ? wanted(list[0]) : [],
     libraries: a.libraries,
   } satisfies Caller;
 }

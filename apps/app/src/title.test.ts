@@ -194,6 +194,12 @@ test("movie rows: one per copy and edition, then a dashed row only for languages
   expect(requestLang(req?.key ?? "")).toBe("en");
   expect(requestLang("cp_de")).toBeNull();
   expect(requestKey("fr")).toBe("request:fr");
+  // A library language picked on this device is offered too when it is missing, once.
+  expect(languageRows(s, de, () => true, ["es", "de", "en"]).flatMap((r) => (r.request ? [r.key] : []))).toEqual([
+    "request:es",
+    "request:en",
+    "request:fr",
+  ]);
   // Nobody may request (kids, no target): no dashed row at all.
   expect(languageRows(s, de, () => false).some((r) => r.request)).toBe(false);
 });

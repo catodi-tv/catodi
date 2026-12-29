@@ -1,6 +1,7 @@
 // A profile's languages and subtitles (SettingsDesk "Sprachen und Untertitel für das Profil …") and the profile
 // editor (Settings → Profile verwalten): what core/profiles' routes allow, nothing more. Changes save at once.
 import type { Schemas } from "@catodi/client";
+import { languages } from "@catodi/i18n";
 import {
   Badge,
   Button,
@@ -21,8 +22,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { moveLanguage } from "./admin.ts";
 import { api, call } from "./api.ts";
 import { useAction, useLoad } from "./hooks.ts";
-import { t } from "./i18n.ts";
-import { langName } from "./library.ts";
+import { t, tIn } from "./i18n.ts";
+import { chipStore, langName } from "./library.ts";
 import { useSuggestions } from "./screens.ts";
 import { useSession } from "./session.tsx";
 import { toast } from "./toast.ts";
@@ -54,11 +55,24 @@ const patch = (pr: string, body: Patch) =>
 /** The language controls of one profile: audio in order, subtitles, the languages shown first. */
 function LanguageControls({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
   const act = useAction();
+  const { me, refresh } = useSession();
   const library = useSuggestions(undefined).data?.chips.langs ?? [];
   const save = (body: Patch) =>
     act.run(async () => {
       onSaved(await patch(profile.id, body));
       toast(t("saved"));
+    });
+  // One language shown, in the profile in use: the app speaks it too (owner, 29 Dec 2026).
+  const saveShown = (chips: string[]) =>
+    act.run(async () => {
+      onSaved(await patch(profile.id, { chips }));
+      const only = chips.length === 1 ? languages.find((l) => l === chips[0]) : undefined;
+      if (only && profile.id === me?.profile?.id) {
+        await call(api().PATCH("/api/v1/me", { body: { language: only } }));
+        chipStore.set(null);
+        await refresh();
+      }
+      toast(tIn(only)("saved"));
     });
   const audio = profile.audioLanguages;
   const rest = offered(profile, library).filter((c) => !audio.includes(c));
@@ -144,7 +158,7 @@ function LanguageControls({ profile, onSaved }: { profile: Profile; onSaved: (p:
               key={c}
               label={langName(c)}
               on={on}
-              onPress={() => save({ chips: on ? profile.chips.filter((x) => x !== c) : [...profile.chips, c] })}
+              onPress={() => saveShown(on ? profile.chips.filter((x) => x !== c) : [...profile.chips, c])}
             />
           );
         })}

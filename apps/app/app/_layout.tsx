@@ -20,6 +20,7 @@ import { afterDone, afterWaiting, consentWaiting, rememberAfter } from "../src/c
 import { device } from "../src/device";
 import { DownloadRunner, useMySaved } from "../src/downloads";
 import { t, useLanguage } from "../src/i18n";
+import { usePickedLanguage } from "../src/library";
 import { backHome, barFor } from "../src/nav";
 import { QueryProvider } from "../src/query";
 import { QuickSearch } from "../src/quick-ui";
@@ -62,7 +63,7 @@ function Guard() {
   const session = useSession();
   const path = usePathname();
   const params = useGlobalSearchParams();
-  const lang = useLanguage(session.me?.person.language ?? null);
+  const lang = useLanguage(session.me?.person.language ?? null, usePickedLanguage());
   const downloads = useMySaved().some((d) => d.state === "saved");
   // The component gallery (app/gallery.tsx) needs no session; it is only built in development or on request.
   const after = afterWaiting();

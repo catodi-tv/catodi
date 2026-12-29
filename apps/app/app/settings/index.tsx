@@ -3,7 +3,7 @@
 // subtitles, password, signed-in devices, your problem reports, sign out. Two-step sign-in, share links and agents
 // have their own pages (sidebar; the phone's block links them), so this page does not repeat them (VAPP-23).
 import { canDeleteAccount, DeleteAccount, SourceLinks } from "@catodi/account-ui";
-import { type Lang, languages } from "@catodi/i18n";
+import { languages } from "@catodi/i18n";
 import {
   Avatar,
   Badge,
@@ -27,7 +27,8 @@ import { SidePage } from "../../src/admin-ui";
 import { account, api, call } from "../../src/api";
 import { useAction, useLoad } from "../../src/hooks";
 import { problemKey, reportStateKey } from "../../src/household";
-import { languageNames, platformName, t, tIn, when } from "../../src/i18n";
+import { lang, languageNames, platformName, t, tIn, when } from "../../src/i18n";
+import { chipStore } from "../../src/library";
 import { settingsSections } from "../../src/nav";
 import { ProfileLanguages } from "../../src/profile-ui";
 import { DeviceProfile } from "../../src/profiles-ui";
@@ -61,6 +62,7 @@ export default function Settings() {
   const save = (body: { language: string }) =>
     act.run(async () => {
       await call(api().PATCH("/api/v1/me", { body }));
+      chipStore.keepLanguage();
       await refresh();
       toast(tIn(body.language)("saved"));
     });
@@ -113,7 +115,7 @@ export default function Settings() {
             <Choice
               label={t("language")}
               options={languages.map((l) => ({ value: l, label: languageNames[l] }))}
-              value={me.person.language as Lang}
+              value={lang()}
               onChange={(language) => save({ language })}
             />
           </View>

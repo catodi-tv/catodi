@@ -1531,7 +1531,8 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
       const of = t.kind === "movie" ? 1 : items.filter(counted).length;
       const rows = await d.select().from(titleLanguage).where(eq(titleLanguage.titleId, titleId));
       const out = rows.map((r) => ({ lang: r.lang, items: Math.min(r.items, of), of }));
-      for (const l of v.audioLangs) if (!out.some((o) => o.lang === l)) out.push({ lang: l, items: 0, of });
+      for (const l of uniq([...v.audioLangs, ...v.chips]))
+        if (!out.some((o) => o.lang === l)) out.push({ lang: l, items: 0, of });
       const order = (l: string) => {
         const i = v.audioLangs.indexOf(l);
         return i < 0 ? v.audioLangs.length : i;
