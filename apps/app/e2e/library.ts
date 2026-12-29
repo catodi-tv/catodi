@@ -133,7 +133,7 @@ try {
     "/api/v1/unmatched-titles",
   );
   const first = unmatched.items[0]?.title.name ?? "(no unmatched title)";
-  await choose("anna", "link", de.identifyListTitle);
+  await ab("anna", "open", url("/admin/identify"));
   await see("anna", first);
   await shoot("anna", "library-identify");
   await ab("anna", "find", "text", first, "click");
