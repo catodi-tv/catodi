@@ -468,7 +468,7 @@ export function createCleanup(deps: {
         if (!only) throw new Problem(cleanupErrors.noOwnFolder);
         const dir = join(root, only);
         next = join(dirname(dir), named(c.name));
-        for (const f of p.files) step(f, join(next, f.path.slice(dir.length + 1)), next);
+        for (const f of p.files) if (inside(f.path, dir)) step(f, join(next, f.path.slice(dir.length + 1)), next);
         clear(dir, next);
       } else if (c.action === "tidy") {
         if (!p.title.matched) {

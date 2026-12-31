@@ -110,6 +110,19 @@ beforeEach(async () => {
   for (const x of [told, followed]) x.length = 0;
 });
 
+test("rename with a season renames the folder that season lies in, and touches no other", async () => {
+  k.write("tv/Friends.S02.720p-ABC/friends.s02e01.720p.web.h264-abc.mkv");
+  rmSync(at(`${SHOW}/Season 2`), { recursive: true });
+  await k.scan(shows.id);
+  await k.refreshAll();
+  const ti = await titleAt("tv/Friends.S02.720p-ABC/friends.s02e01.720p.web.h264-abc.mkv");
+  const p = await plan({ action: "rename", title: ti, season: 2, name: "Friends 2" });
+  expect(moves(p)).toEqual({
+    "tv/Friends.S02.720p-ABC/friends.s02e01.720p.web.h264-abc.mkv":
+      "tv/Friends 2/friends.s02e01.720p.web.h264-abc.mkv",
+  });
+});
+
 test("tidy a film: folder, file, subtitle and poster; the ID, the item and its state stay, and a second time does nothing", async () => {
   const from = `${FILM}/the.godfather.1972.german.dl.1080p.bluray.x264-grp.mkv`;
   const before = await row(from);
