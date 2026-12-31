@@ -18,6 +18,8 @@ export type Tidied = {
   kind: "movie" | "episode" | "extra";
   /** The names of the episodes it holds, in order; null: the catalog has none. */
   titles: (string | null)[];
+  /** Every name of these episodes, in any language; else `titles`. */
+  known?: string[];
 };
 
 const MAX_BYTES = 200;
@@ -82,9 +84,9 @@ function folderFits(t: Named, dir: string): boolean {
 }
 /** `Name (Year)`. */
 export const folderName = (t: Named) => clean(t.year === null ? t.name : `${t.name} (${t.year})`);
-/** A title's names, also as a release writes them (`Hütte` → `Huette`). */
-const namesOf = (t: Named) =>
-  [t.name, ...t.known].flatMap((k) => [
+/** Names, also as a release writes them (`Hütte` → `Huette`). */
+const namesOf = (...names: string[]) =>
+  names.flatMap((k) => [
     k,
     k.replace(/[äöüß]/gi, (c) => ({ ä: "ae", ö: "oe", ü: "ue", ß: "ss" })[c.toLowerCase()] ?? c),
   ]);
@@ -97,7 +99,7 @@ const wordsOf = (s: string) =>
 function related(t: Named, dir: string): boolean {
   if (starts(t, bare(dir))) return true;
   const words = wordsOf(bare(dir));
-  const known = namesOf(t).map((k) => wordsOf(k).join(""));
+  const known = namesOf(t.name, ...t.known).map((k) => wordsOf(k).join(""));
   return words.some((_, i) => known.includes(words.slice(0, i + 1).join("")));
 }
 
@@ -176,13 +178,15 @@ function abbreviates(w: string, of: string): boolean {
   return at > 0 && w[0] === of[0];
 }
 
+const times = (words: string[], w: string) => words.filter((x) => x === w).length;
+
 /**
  * Whether all that `said` holds is still in the new name `to`. `scene`: a release folder says it all, and its files'
- * names may be shortened. `named`: the episode's name comes from the catalog, so the file's own may go.
+ * names may be shortened. `episode`: what the catalog calls the episode, so these words may go for its name there.
  */
-function keeps(t: Named, said: Release, to: string, o: { scene?: boolean; named?: boolean } = {}): boolean {
+function keeps(t: Named, said: Release, to: string, o: { scene?: boolean; episode?: string[] } = {}): boolean {
   const now = new Set(wordsOf(to));
-  const names = namesOf(t);
+  const names = namesOf(t.name, ...t.known);
   const whole = new Set(names.flatMap(wordsOf));
   const letters = names.map((n) => wordsOf(n).join(""));
   const plain = (w: string) => !SAYS.test(w) && !/\d/.test(w);
@@ -194,11 +198,14 @@ function keeps(t: Named, said: Release, to: string, o: { scene?: boolean; named?
   const every = (words: string[], ok: (w: string) => boolean = () => false) =>
     words.flatMap(wordsOf).every((w) => now.has(w) || ok(w));
   const copy = release(to).words;
+  // `The.German.Woman.German`: said twice, the second one is not the name's.
+  const episode = said.episode.flatMap(wordsOf);
+  const called = [to, ...namesOf(...(o.episode ?? [])).flatMap((n) => [n, n.replace(/['’]/g, " ")])].map(wordsOf);
   return (
     said.words.every((w) => copy.includes(w)) &&
     every([...said.rest, said.group ?? ""]) &&
     every(said.title, (w) => title(w) || (YEAR.test(w) && !o.scene)) &&
-    every(said.episode, (w) => !!o.named && plain(w))
+    episode.every((w) => called.some((n) => times(n, w) >= times(episode, w)))
   );
 }
 
@@ -207,6 +214,9 @@ function fileName(t: Named, f: Tidied, file: string, was: Parsed, dir: string, g
   const said = release(file, ...gone);
   // `S01E01.E02`, `S01E01_02`: another episode, which the parser does not read.
   if (/^(?:s\d+)?e?p?\d{1,4}$/.test(said.episode[0] ?? "")) return null;
+  const year = parse(file).year ?? was.year ?? t.year;
+  // `Film.a.avi`, `Film.b.avi`: two halves. Another year than the title's: perhaps another film's.
+  if (/[^\p{L}\p{N}][a-d]$/iu.test(stem(file)) || Math.abs((year ?? 0) - (t.year ?? 0)) > 1) return null;
   const from = [was, ...gone.map((g) => parse(g))];
   const all = {
     ...was,
@@ -218,7 +228,7 @@ function fileName(t: Named, f: Tidied, file: string, was: Parsed, dir: string, g
   const { words, group } = said;
   const tag = words.length ? ` [${words.join(" ")}]${group ? `-${group}` : ""}` : "";
   const part = all.part === null ? "" : ` - ${said.rest.find((w) => PART.test(w)) ?? `cd${all.part}`}`;
-  const heads: { head: string; named?: boolean }[] = [];
+  const heads: { head: string; episode?: string[] }[] = [];
   if (f.kind === "movie") {
     const head = `${clean(t.name)} (${t.year})${idTags(file)}`;
     for (const e of all.edition ? [` - ${clean(all.edition)}`, ` {edition-${all.edition}}`] : [""])
@@ -232,12 +242,12 @@ function fileName(t: Named, f: Tidied, file: string, was: Parsed, dir: string, g
     if (names.length)
       heads.push({
         head: `${head} - ${clean([...new Set(names)].join(" + "))}${edition}${part}`,
-        named: known[0] !== null,
+        episode: known[0] === null ? [] : (f.known ?? f.titles.filter((n) => n !== null)),
       });
     heads.push({ head: `${head}${edition}${part}` });
   }
   const scene = gone.some((g) => release(g).words.length > 0);
-  for (const { head, named } of heads) {
+  for (const { head, episode } of heads) {
     const name = `${head}${tag}${ending(file)}`;
     if (Buffer.byteLength(name) > MAX_BYTES) continue;
     const p = parse(`${dir}/${name}`);
@@ -246,7 +256,7 @@ function fileName(t: Named, f: Tidied, file: string, was: Parsed, dir: string, g
       says(p) === says(all) &&
       p.year === t.year &&
       fold(p.title ?? "") === fold(clean(t.name)) &&
-      keeps(t, said, name, { scene, named })
+      keeps(t, said, name, { scene, episode })
     )
       return name;
   }

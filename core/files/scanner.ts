@@ -65,8 +65,11 @@ export type Located = {
   size: number;
   edition: string | null;
 };
-/** `quiet`: part of a bigger change that writes its own activity and event. `by`: who asked. */
-export type ChangeOptions = CopyOptions & { quiet?: boolean };
+/**
+ * `quiet`: part of a bigger change that writes its own activity and event. `by`: who asked. `look`: a move only says
+ * whether it would work.
+ */
+export type ChangeOptions = CopyOptions & { quiet?: boolean; look?: boolean };
 /** A file behind a health count (video.health spec): `path` relative to its library folder. */
 export type FileIssue = {
   fileId: string;
@@ -1051,9 +1054,11 @@ export function createScanner(deps: {
     const film = f && (from === f.path || to === f.path) ? f : null;
     if (!(await isThere(from)))
       return !film || (await holds(film, to)) ? { done: async () => {}, undo: () => move(to, from) } : null;
-    // A copy to another disk whose source did not go yet. Two names of one file are two files.
+    // A copy to another disk whose source did not go yet. Two names of one file are two files, and what a link points
+    // at may be the very file at the other end.
     const [a, b] = await Promise.all([lstat(from), lstat(to)]);
-    if ((a.dev === b.dev && a.ino === b.ino) || !(await sameBytes(from, to))) return null;
+    if (a.isSymbolicLink() || b.isSymbolicLink() || (a.dev === b.dev && a.ino === b.ino)) return null;
+    if (!(await sameBytes(from, to))) return null;
     if (film) {
       const [row] = await db.db
         .select({ id: mediaFile.id })
@@ -1155,6 +1160,31 @@ export function createScanner(deps: {
       if (!(await isThere(trashDir(folder, l.id))))
         for (const p of [l.path, ...(await belongings(l)).sidecars]) claimed.add(p);
     return moves.filter((p) => !claimed.has(p)).map((p) => copy(join(folder, ".catodi-trash"), p));
+  }
+
+  /** What a restore brings back: the film, what goes with it (`back`), and of that what is there again (`doubles`). */
+  async function wayBack(f: FileRow) {
+    if (!f.trashedAt) throw new Problem(scanErrors.fileNotFound, { id: f.id });
+    const { folder, sidecars } = await belongings(f);
+    const copies = await trashCopies(f);
+    const film = copies.find((c) => c.to === f.path) ?? {
+      from: join(trashDir(folder, f.id), f.path.slice(folder.length + 1)),
+      to: f.path,
+    };
+    const back = [];
+    for (const c of copies) if (c !== film && (await isThere(c.from))) back.push(c);
+    const conflict = async (c: typeof film) => (await isThere(c.to)) && !(await brought(c, f));
+    if (await conflict(film)) throw new Problem(scanErrors.restoreConflict, { id: f.id });
+    if (!(await isThere(film.from)) && !(await isThere(film.to)))
+      throw new Problem(scanErrors.fileNotFound, { id: f.id });
+    // A poster or .nfo that is there again meanwhile stays, and the trashed one goes; a subtitle is the film's own.
+    const doubles: typeof back = [];
+    for (const c of back) {
+      if (!(await conflict(c))) continue;
+      if (sidecars.includes(c.to)) throw new Problem(scanErrors.restoreConflict, { id: f.id });
+      doubles.push(c);
+    }
+    return { folder, film, back, doubles };
   }
 
   /** Deletes a trashed file's trash copies and its row; never while its folder is unmounted, or the copies would stay. */
@@ -1402,6 +1432,7 @@ export function createScanner(deps: {
       for (const p of pairs)
         if ((await taken(p.from, p.to).catch(() => true)) && !(await brought(p, f)))
           throw new Problem(diskErrors.exists, { path: p.to });
+      if (o.look) return { from: f.path, to: to.path };
       const { done, undo } = await bringAll(pairs, f, o);
       try {
         const st = await stat(to.path, { bigint: true });
@@ -1489,6 +1520,11 @@ export function createScanner(deps: {
       await done();
     },
 
+    /** Whether `restore` would do it; else it throws what stands in the way. */
+    async restorable(fileId: string): Promise<void> {
+      await wayBack(await fileRow(fileId));
+    },
+
     /** Puts a trashed file and all that went with it back where they were: same `mf_`, same item. */
     async restore(
       fileId: string,
@@ -1496,26 +1532,7 @@ export function createScanner(deps: {
       o: ChangeOptions = {},
     ): Promise<{ itemId: string | null; libraryId: string }> {
       const f = await fileRow(fileId);
-      if (!f.trashedAt) throw new Problem(scanErrors.fileNotFound, { id: fileId });
-      const { folder, sidecars } = await belongings(f);
-      const copies = await trashCopies(f);
-      const film = copies.find((c) => c.to === f.path) ?? {
-        from: join(trashDir(folder, f.id), f.path.slice(folder.length + 1)),
-        to: f.path,
-      };
-      const back = [];
-      for (const c of copies) if (c !== film && (await isThere(c.from))) back.push(c);
-      const conflict = async (c: typeof film) => (await isThere(c.to)) && !(await brought(c, f));
-      if (await conflict(film)) throw new Problem(scanErrors.restoreConflict, { id: fileId });
-      if (!(await isThere(film.from)) && !(await isThere(film.to)))
-        throw new Problem(scanErrors.fileNotFound, { id: fileId });
-      // A poster or .nfo that is there again meanwhile stays, and the trashed one goes; a subtitle is the film's own.
-      const doubles: typeof back = [];
-      for (const c of back) {
-        if (!(await conflict(c))) continue;
-        if (sidecars.includes(c.to)) throw new Problem(scanErrors.restoreConflict, { id: fileId });
-        doubles.push(c);
-      }
+      const { folder, film, back, doubles } = await wayBack(f);
       const { done, undo } = await bringAll([...back.filter((c) => !doubles.includes(c)), film], f, o);
       try {
         await db.db.transaction(async (tx) => {

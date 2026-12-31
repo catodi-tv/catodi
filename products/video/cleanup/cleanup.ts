@@ -12,7 +12,6 @@ import {
   type Files,
   freeBytes,
   GRACE_MS,
-  isThere,
   type Located,
   mediaFile,
   mountOf,
@@ -130,6 +129,7 @@ type Work = {
   total: number;
   groups: Group[];
 };
+type EpisodeNames = Map<string, { name: string | null; known: string[] }>;
 type Outcome = { done: number; failed: number; failures: { path: string; code: string }[] };
 type Problems = Map<string, string>;
 
@@ -303,12 +303,16 @@ export function createCleanup(deps: {
 
   const rel = (f: Placed) => f.path.slice(f.root.length + 1);
   const kindOf = (f: Placed) => f.item?.kind ?? "extra";
-  const forNames = (f: Placed, names?: Map<string, string | null>, later?: Map<string, string[]>): Tidied => ({
-    id: f.id,
-    rel: rel(f),
-    kind: kindOf(f),
-    titles: f.item ? [f.item.id, ...(later?.get(f.item.id) ?? [])].map((i) => names?.get(i) ?? null) : [],
-  });
+  const forNames = (f: Placed, names?: EpisodeNames, later?: Map<string, string[]>): Tidied => {
+    const its = f.item ? [f.item.id, ...(later?.get(f.item.id) ?? [])].map((i) => names?.get(i)) : [];
+    return {
+      id: f.id,
+      rel: rel(f),
+      kind: kindOf(f),
+      titles: its.map((n) => n?.name ?? null),
+      known: its.flatMap((n) => n?.known ?? []),
+    };
+  };
   /** The folder that is a title's own in this library folder, for each file; `any`: whatever its name. */
   function foldersOf(p: Part, any = false): Map<string, string | null> {
     const of = p.files.map((f) => forNames(f));
@@ -329,7 +333,7 @@ export function createCleanup(deps: {
     );
   }
 
-  /** The names of these titles' episodes, in the library's language, else English. */
+  /** The names of these titles' episodes: in the library's language, else English, and in every one. */
   async function episodeNames(where: SQL, language: string | null) {
     const lang = language ? baseCode(language) : null;
     const rows = await d
@@ -337,7 +341,6 @@ export function createCleanup(deps: {
       .from(textI18n)
       .where(
         and(
-          inArray(textI18n.lang, uniq([lang ?? "en", "en"])),
           isNotNull(textI18n.name),
           inArray(
             textI18n.owner,
@@ -345,9 +348,12 @@ export function createCleanup(deps: {
           ),
         ),
       );
-    const names = new Map<string, string | null>();
-    for (const r of rows) if (r.lang === lang || !names.has(r.id)) names.set(r.id, r.name);
-    return names;
+    return new Map(
+      [...Map.groupBy(rows, (r) => r.id)].map(([id, of]) => {
+        const name = (of.find((r) => r.lang === lang) ?? of.find((r) => r.lang === "en"))?.name ?? null;
+        return [id, { name, known: of.map((r) => r.name as string) }];
+      }),
+    );
   }
 
   // --- The plan -----------------------------------------------------------------------------------------------
@@ -424,7 +430,7 @@ export function createCleanup(deps: {
     const parts = seen.parts.filter((p) => !c.library || p.library === c.library);
     const itemIds = Map.groupBy(seen.items, (i) => i.titleId);
     const where = titleId ? eq(title.id, titleId) : (sql`${title.libraries} ? ${c.library}` as SQL);
-    const names = new Map<string, Map<string, string | null>>();
+    const names = new Map<string, EpisodeNames>();
     if (c.action === "tidy")
       for (const library of uniq(parts.map((p) => p.library)))
         names.set(library, await episodeNames(where, libs.find((l) => l.id === library)?.language ?? null));
@@ -589,8 +595,8 @@ export function createCleanup(deps: {
     }
     await each(ends, async (s) => {
       const to = s.to as string;
-      if (back ? await isThere(to) : await taken(s.from, to).catch(() => true))
-        problems.set(s.id, back ? scanErrors.restoreConflict.code : diskErrors.exists.code);
+      if (back) await files.restorable(s.id).catch((err) => problems.set(s.id, codeOf(err, to)));
+      else if (await taken(s.from, to).catch(() => true)) problems.set(s.id, diskErrors.exists.code);
     });
     // A title's folder never takes another title in: the two would read as one.
     const holders = new Map<string, string | null>();
@@ -740,8 +746,8 @@ export function createCleanup(deps: {
     return state(id);
   }
 
-  /** One file. What an earlier attempt did already is done. */
-  async function carry(w: Work, g: Group, s: Step, ctx: Parameters<JobHandler>[1], share: (x: number) => void) {
+  /** One file. What an earlier attempt did already is done. Without `share`: only whether a move would work. */
+  async function carry(w: Work, g: Group, s: Step, ctx: Parameters<JobHandler>[1], share?: (x: number) => void) {
     const [now] = await d
       .select({ path: mediaFile.path, trashedAt: mediaFile.trashedAt })
       .from(mediaFile)
@@ -759,7 +765,7 @@ export function createCleanup(deps: {
     };
     // A copy never runs against a film someone watches from the same disk.
     const pause = () => until(async () => !(await deps.playback.playing()));
-    const o = { quiet: true, signal: ctx.signal, pause, onShare: share };
+    const o = { quiet: true, signal: ctx.signal, pause, onShare: share, look: !share };
     if (action === "restore") {
       if (!now || now.trashedAt) await files.restore(s.id, w.by, o);
       return;
@@ -767,16 +773,30 @@ export function createCleanup(deps: {
     // Another file took the name since the person said yes.
     const there = await stat(s.from).catch(() => null);
     if (there && there.size !== s.size) throw new Problem(cleanupErrors.changed);
+    // Somebody just started an episode of a series on its way to its new folder: the rest waits with it. After a
+    // restart nobody is there to try a file again.
+    if (wholly(g) || ctx.attempt > 1) await until(async () => !(await inUse([s.id])).size);
     if (s.to === null) {
       if (!now?.trashedAt) await files.trash(s.id, w.by, o);
       return;
     }
     if (now?.path === s.to) return;
     if (now?.path !== s.from) throw new Problem(cleanupErrors.changed);
-    // Somebody just started an episode of a series on its way to its new folder: the rest waits with it.
-    if (wholly(g)) await until(async () => !(await inUse([s.id])).size);
     await files.relocate(s.id, { libraryId: g.toLibrary, path: s.to }, w.by, o);
-    deps.playback.moved(s.from, s.to);
+    if (share) deps.playback.moved(s.from, s.to);
+  }
+
+  /** What stops a whole folder before its first file goes; empty once an earlier attempt began with it. */
+  async function stopped(w: Work, g: Group, ctx: Parameters<JobHandler>[1]): Promise<Problems> {
+    const bad: Problems = new Map();
+    if (!wholly(g)) return bad;
+    const at = new Map((await files.located({ ids: g.steps.map((s) => s.id) })).map((f) => [f.id, f.path]));
+    if (g.steps.some((s) => at.get(s.id) === s.to)) return bad;
+    for (const s of g.steps) {
+      if (ctx.signal.aborted) break;
+      await carry(w, g, s, ctx).catch((err) => ctx.signal.aborted || bad.set(s.id, codeOf(err, s.from)));
+    }
+    return bad;
   }
 
   /** After a group's files: its leftovers, the catalog's languages, and the request service. */
@@ -858,16 +878,22 @@ export function createCleanup(deps: {
     let n = 0;
     for (const g of w.groups) {
       const done: Step[] = [];
+      const fail = (s: Step, code: string) => {
+        failed++;
+        if (failures.length < 50) failures.push({ path: show(s.from), code });
+      };
+      const bad = await stopped(w, g, ctx);
       for (const s of g.steps) {
         if (ctx.signal.aborted) break;
-        try {
-          await carry(w, g, s, ctx, (x) => ctx.progress(Math.floor((n + x) * 100), w.total * 100));
-          done.push(s);
-        } catch (err) {
-          if (ctx.signal.aborted) break;
-          failed++;
-          if (failures.length < 50) failures.push({ path: show(s.from), code: codeOf(err, s.from) });
-        }
+        if (bad.size) fail(s, bad.get(s.id) ?? cleanupErrors.held.code);
+        else
+          try {
+            await carry(w, g, s, ctx, (x) => ctx.progress(Math.floor((n + x) * 100), w.total * 100));
+            done.push(s);
+          } catch (err) {
+            if (ctx.signal.aborted) break;
+            fail(s, codeOf(err, s.from));
+          }
         ctx.progress(++n * 100, w.total * 100);
       }
       // The server stops: the next start goes on here. Cancelled: what is done is done, and everyone has to know.

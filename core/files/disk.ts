@@ -22,6 +22,7 @@ import {
 } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { defineError, Problem } from "@catodi/kernel";
+import { parseSidecar } from "@catodi/parse-name";
 
 /** Our own ending: `.part` may be a download someone else is making. A scan does not see it. */
 export const PART = ".catodi-part";
@@ -211,26 +212,43 @@ export async function prune(dir: string): Promise<void> {
 
 const stemOf = (p: string) => basename(p, extname(p));
 const endOf = (p: string) => extname(p).slice(1).toLowerCase();
+const PICTURES = "jpg jpeg png webp gif bmp tbn".split(" ");
 /** What says nothing without its film. Any other file may be somebody's: another film, music, a download. */
-const AROUND = new Set(
-  "nfo xml txt jpg jpeg png webp gif bmp tbn srt ass ssa vtt sup sub idx smi url sfv md5".split(" "),
-);
+const ALONG = "nfo xml srt ass ssa vtt sup sub idx smi url sfv md5".split(" ");
+/** What goes with a film when it carries the film's name. */
+const AROUND = new Set([...ALONG, ...PICTURES, "txt"]);
+/** A picture that media apps make or look for; any other one may be a photo of somebody's. */
+const ARTWORK =
+  /^(?:(?:.*[-.])?(?:poster|fanart|banner|landscape|(?:clear)?logo|clearart|discart|cdart|backdrop|background|thumb|keyart|characterart)|folder|cover|disc|movie|show|default|season[ -]?(?:\d+|all|specials)(?:-\w+)?)[-_ ]?\d*$/i;
+const ARTWORK_DIR = /(?:^|\/)(?:extrafanart|extrathumbs|\.actors|metadata)\//i;
 /** A download or copy that is still being written. */
 export const unfinished = (p: string) => /\.(?:part|partial~?|!qb|!ut|crdownload|aria2|tmp|catodi-part)$/i.test(p);
 /** Whether a file in a title's folder (path below it) may go to the trash with the title's last film, unasked. */
 export const leftover = (rel: string) =>
-  AROUND.has(endOf(rel)) ||
+  ALONG.includes(endOf(rel)) ||
+  (PICTURES.includes(endOf(rel)) && (ARTWORK.test(stemOf(rel)) || ARTWORK_DIR.test(rel))) ||
   /(?:^|\/)(?:samples?\/.*|[^/]*(?<![^/.-])sample\.\w+|theme\.\w+|\._[^/]*|\.DS_Store|Thumbs\.db|desktop\.ini|@eaDir\/.*)$/i.test(
     rel,
   );
 
+/** A language or a flag, not the next word of a longer name (`Film II`: a number, no language). */
+const marks = (word: string) => {
+  const s = parseSidecar(word);
+  return (!!s.language && !/^[ivx]+$/i.test(word)) || s.forced || s.hearingImpaired || s.default;
+};
 /**
- * Whether a name is the stem alone or the stem and something set apart from it (`Film.nfo`, `Film-thumb.jpg`). Among
- * other films a year after it names one of them (`Film Two (2003).srt` is not `Film`'s).
+ * Whether a name is the stem alone or the stem and something set apart from it (`Film.nfo`, `Film-thumb.jpg`,
+ * `Film 2019.de.srt`, `S01E02v2.ass`), not a longer name of another film: a word after a space together with a year,
+ * and among other films each of the two alone (`Film Two.srt`, `Film.Two.2003.srt` are not `Film`'s).
  */
 export const belongs = (name: string, stem: string, among = false) => {
-  const rest = name.slice(stem.length);
-  return name.startsWith(stem) && !/^[\p{L}\p{N}]/u.test(rest) && !(among && /(?<!\d)(?:19|20)\d\d(?!\d)/.test(rest));
+  const rest = name.slice(stem.length).replace(/^v\d(?![\p{L}\p{N}])/iu, "");
+  if (!name.startsWith(stem) || /^[\p{L}\p{N}]/u.test(rest)) return false;
+  const after = rest.replace(/^[ ._([-]+(?:19|20)\d\d(?!\d)[)\]]?/, "");
+  const year = /(?<!\d)(?:19|20)\d\d(?!\d)/.test(after);
+  const word = /^\s+([\p{L}\p{N}]+)/u.exec(after)?.[1];
+  const longer = !!word && !marks(word);
+  return among ? !year && !longer : !(year && longer);
 };
 
 /** Whether another film next to it has the same name but for its ending: what carries the name is that one's, too. */

@@ -118,6 +118,8 @@ export type Files = {
     items: Trashed[];
     nextCursor: string | null;
   }>;
+  /** Throws what a restore of this file would. */
+  restorable(fileId: string): Promise<void>;
   /** Puts a trashed file back (`files.restore-conflict` when its path is taken); returns its item and library. */
   restore(fileId: string, by: string, o?: ChangeOptions): Promise<{ itemId: string | null; libraryId: string }>;
   /** Deletes a trashed file for good now. */
@@ -249,6 +251,7 @@ export const filesModule = defineModule<OpenAPIHono, Files>({
       relocate: sc.relocate,
       clear: sc.clear,
       trashList: sc.trashList,
+      restorable: sc.restorable,
       restore: sc.restore,
       purge: sc.purge,
       health: sc.health,

@@ -369,6 +369,43 @@ test("a folder with anything but a film's own extras stays when its film is dele
   }
 });
 
+test("photos and notes in a film's folder are somebody's: they stay, artwork goes", async () => {
+  const l = await lib("photos");
+  const art = ["poster.jpg", "fanart2.png", "Old.Name-thumb.jpg", "season01-poster.jpg", "Season 2.jpg", "logo.png"];
+  const more = ["x.nfo", "extrafanart/a.jpg", ".actors/Some_One.tbn"];
+  for (const f of ["Film.mkv", ...art, ...more]) put(`photos/A/${f}`);
+  for (const f of ["Film.mkv", "poster.jpg", "IMG_0412.jpg", "Our holiday movie.jpg", "notes.txt"])
+    put(`photos/B/${f}`);
+  await sc.run(l);
+  for (const [dir, left] of [
+    ["A", []],
+    ["B", ["IMG_0412.jpg", "Our holiday movie.jpg", "notes.txt", "poster.jpg"]],
+  ] as const) {
+    const id = await idAt(`photos/${dir}/Film.mkv`);
+    await sc.trash(id, "us_x");
+    await sc.clear(l, at(`photos/${dir}`), { trashed: id });
+    expect([dir, tree(`photos/${dir}`)]).toEqual([dir, [...left]]);
+  }
+});
+
+test("a link at the new name is another file, also when it points at the film: nothing goes", async () => {
+  const l = await lib("linked");
+  for (const f of ["Film.mkv", "Film.de.srt", "z.mkv"]) put(`linked/${f}`);
+  await sc.run(l);
+  const id = await idAt("linked/Film.mkv");
+  const go = () => code(sc.relocate(id, { libraryId: l, path: at("linked/New.mkv") }, "us_x"));
+  for (const [from, to] of [
+    ["Film.mkv", "New.mkv"],
+    ["Film.de.srt", "New.de.srt"],
+  ] as const) {
+    symlinkSync(from, at(`linked/${to}`));
+    expect(await go()).toBe("files.exists");
+    expect([read("linked/Film.mkv"), read("linked/Film.de.srt")]).toEqual(["linked/Film.mkv", "linked/Film.de.srt"]);
+    rmSync(at(`linked/${to}`));
+  }
+  expect(await go()).toBe("ok");
+});
+
 test("two films with one name: a subtitle stays with the one that is left", async () => {
   const l = await lib("twins");
   for (const f of ["Film.mkv", "Film.mp4", "Film.de.srt", "Film.nfo"]) put(`twins/${f}`);

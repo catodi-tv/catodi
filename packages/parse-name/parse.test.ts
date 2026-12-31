@@ -89,6 +89,7 @@ describe("release", () => {
     ["Show.S01E02.Title.1080p.NF.WEB-DL.DDP5.1.ITA.ENG.SUBS.H264-Two.mkv", "Italian English 1080p WEB-DL", "Two"],
     ["Show.S01E02.1080p.WEB-DL.mkv", "1080p WEB-DL", null],
     ["Film.2010.3D.HSBS.1080p.BluRay.x264-GRP.mkv", "3D HSBS 1080p BluRay", "GRP"],
+    ["Film.2010.3D.H-SBS.German.DTSHD.DL.1080p.BluRay.x264-GRP.mkv", "German DL 3D HSBS 1080p BluRay", "GRP"],
     ["Show - S01E02 - German Lessons.mkv", "", null],
     ["Film (2019).mkv", "", null],
     ["Film.2019.Ita.Eng.5.1.1080p.BDRip.Sub.Ita.Eng.x265-Two.mkv", "Italian English 1080p BDRip Sub Ita Eng", "Two"],

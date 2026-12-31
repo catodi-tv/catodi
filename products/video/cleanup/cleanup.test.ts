@@ -1,7 +1,7 @@
 // Cleaning up a library with real files on a temp media root and the fake TMDB (spec.md): plans, tidy names, moves,
 // the trash, what the request service hears, and a job that a restart or a cancel cuts short.
 import { afterAll, beforeEach, expect, test } from "bun:test";
-import { chmodSync, existsSync, linkSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, linkSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { activity, createAudit } from "@catodi/audit";
 import { mediaFile } from "@catodi/files";
@@ -416,14 +416,24 @@ test("a series' folder gets its new name with all its files or not at all; one s
 test("someone starts an episode while its series moves: the rest waits; a tidy that was stopped goes on from the old folder", async () => {
   const ti = await titleAt(`${SHOW}/Season 2/Friends - S02E01 - Name.mkv`);
   const last = await row(`${SHOW}/friends.s01e02e03.720p.web.h264-abc.mkv`);
-  const s = await c.start({ action: "tidy", title: ti }, "us_1");
+  const before = tree("tv");
   watched.add(last?.id as string);
-  const run = jobs.runDue();
-  await Bun.sleep(400);
-  expect(await c.state(s.id)).toMatchObject({ state: "running" });
-  expect(existsSync(at(`${SHOW}/friends.s01e02e03.720p.web.h264-abc.mkv`))).toBe(true);
-  await c.cancel(s.id);
-  await run;
+  // Before its first file, and after an earlier try had moved one.
+  for (const begun of [false, true]) {
+    watched.clear();
+    const s = await c.start({ action: "tidy", title: ti }, "us_1");
+    const work = (await jobs.row(s.id))?.payload as { groups: { steps: { id: string; to: string }[] }[] };
+    const first = work.groups[0]?.steps.find((x) => x.id !== last?.id);
+    if (begun) await k.files.relocate(first?.id as string, { libraryId: shows.id, path: first?.to as string }, "us_1");
+    watched.add(last?.id as string);
+    const run = jobs.runDue();
+    await Bun.sleep(400);
+    expect(await c.state(s.id)).toMatchObject({ state: "running" });
+    expect(existsSync(at(`${SHOW}/friends.s01e02e03.720p.web.h264-abc.mkv`))).toBe(true);
+    if (!begun) expect(tree("tv")).toEqual(before);
+    await c.cancel(s.id);
+    await run;
+  }
   expect(tree("tv").filter((x) => x.startsWith("Friends [tvdbid"))).not.toEqual([]);
   told.length = 0;
   watched = new Set();
@@ -441,6 +451,35 @@ test("purge and restore take only the season and library asked for; a file wins 
   expect(await code(plan({ action: "purge", title: ti, library: films.id }))).toBe("files.nothing-to-do");
   const [f] = await k.files.located({ library: shows.id, trashed: true });
   expect(await go({ action: "restore", file: f?.id, title: film })).toMatchObject({ title: ti, done: 1 });
+});
+
+test("one file of a series changed since the yes: the job leaves all of them where they are", async () => {
+  const ti = await titleAt(`${SHOW}/Season 2/Friends - S02E01 - Name.mkv`);
+  const before = tree("tv");
+  const s = await c.start({ action: "tidy", title: ti }, "us_1");
+  writeFileSync(at(`${SHOW}/Season 2/Friends - S02E01 - Name.mkv`), "a better copy, with another size than before");
+  await jobs.runDue();
+  const end = await c.state(s.id);
+  expect(end).toMatchObject({ state: "done", done: 0, failed: 3 });
+  expect(end.failures.map((f) => f.code).sort()).toEqual(["files.held", "files.held", "files.plan-changed"]);
+  expect([tree("tv"), told]).toEqual([before, []]);
+});
+
+test("a film somebody put back by hand can be restored, with what went with it", async () => {
+  const p = `${FILM}/the.godfather.1972.german.dl.1080p.bluray.x264-grp.mkv`;
+  const f = await row(p);
+  const before = tree("movies");
+  await go({ action: "trash", file: f?.id });
+  const back = () => plan({ action: "restore", file: f?.id });
+  k.write("movies/z.mkv");
+  mkdirSync(dirname(at(p)), { recursive: true });
+  writeFileSync(at(p), "another film");
+  expect(await back()).toMatchObject({ files: 0, items: [{ code: "files.restore-conflict" }] });
+  k.write(p);
+  expect(await back()).toMatchObject({ files: 1, problems: 0 });
+  await go({ action: "restore", file: f?.id });
+  expect(tree("movies")).toEqual([...before, "z.mkv"]);
+  expect((await row(p))?.trashedAt).toBeNull();
 });
 
 test("another file under the same name since the yes is not the one that was meant", async () => {

@@ -168,7 +168,9 @@ the folders, so `scanSummary` keeps showing the last full scan.
 ## Sidecar subtitles
 
 A subtitle file belongs to the video in the same folder whose base name it starts with (longest match wins), e.g.
-`Movie (2001).ita.forced.srt` → `Movie (2001).mkv`. Release folders often keep them in a `Subs` (or `Sub`,
+`Movie (2001).ita.forced.srt` → `Movie (2001).mkv`; a year right after that name or a `v2` changes nothing. A longer name
+is another film's: `Movie Two (2003).srt` never belongs to `Movie.mkv`, and next to other videos neither does
+`Movie Two.srt` (a word after a space that is no language or flag) nor `Movie.Two.2003.srt`. Release folders often keep them in a `Subs` (or `Sub`,
 `Subtitles`) folder next to the video: there a file prefixed with a video's base name goes to that video, a file
 in `Subs/<video base name>/` (`Subs/Show.S01E01/2_English.srt`) goes to that video, and any other file goes to the
 video when it is the only one in the folder; the whole file name is then the rest (`2_English`). The rest of its name is read by `packages/parse-name`
@@ -215,13 +217,15 @@ the same bytes on two items are a wrong match to fix before anything is trashed.
   row trashed from it (it overwrote the others, whose copies are gone). It never deletes a file. The row stays, with
   `trashed_at` set (the scanner skips trashed rows, and the item no longer counts the version), so it can come back.
 - What carries the film's name goes along ("Changing files"), and with a title's last film what its folder still holds
-  (`clear`), when all of it is a film's own extras: posters, `.nfo` files, subtitles, samples. One file of any other
-  kind (a film in a format Catodi does not know, music, a download) and the folder stays as it is.
+  (`clear`), when all of it is a film's own extras: artwork by its usual names (`poster.jpg`, `Film-thumb.jpg`,
+  `extrafanart/`), `.nfo` files, subtitles, samples. One other file (a photo, a note, music, a download, a film in a
+  format Catodi does not know) and the folder stays as it is.
 - Activity `file.trashed` (subject the `mf_`, params: none; the path never goes into the activity log). Event
   `library.changed`.
 - `restore(mf)` moves everything back to its path and clears `trashed_at`: same `mf_` ID, same item. Something else at
   the path of the film or a subtitle → `409 files.restore-conflict`, nothing moved; a poster or `.nfo` that is there
-  again meanwhile stays, and the trashed one goes. The row of a file that went missing there holds no path: it goes.
+  again meanwhile stays, and the trashed one goes. The same film put back by hand is no conflict. `restorable(mf)` says
+  beforehand what would stand in the way. The row of a file that went missing there holds no path: it goes.
 - The daily job `files.purge-trash` deletes files trashed more than **30 days** ago (fixed, like the missing grace) and
   their rows; `purge(mf)` does it now, when a person asked. Activities `file.restored`, `file.purged`. A trashed file
   whose trash copy is not there waits the 30 days, too: one disk of a pool may be off. An unmounted or emptied folder
@@ -244,13 +248,14 @@ Scans, probes and jobs only read. A file changes when an admin or an agent with 
   (2003).nfo`. With a second film of the same name there (`Film.mkv`, `Film.mp4`) all of it stays with that one.
 - **The server may stop at any point:** what goes along goes first, the film last and its row right after it. The next try
   takes what lies at its new place already as done (the film by size and fingerprint), so a job that starts again
-  finishes, also when a scan in between called the film missing. Between a copy's new row and the end of its source a
+  finishes, also when a scan in between called the film missing. A symbolic link there is never such a one: it may point at
+  the film. Between a copy's new row and the end of its source a
   stop leaves both; Duplicates lists them.
 - **Where it may go** (`destination`): an absolute path inside one of the library's folders, on a mounted disk, with a
   name a scan would find there (no hidden or skipped folder, no control characters, 255 bytes a part), and not out of
   the library through a symbolic link. Else `files.no-folder` or `files.bad-name`. The ending stays.
 - **Nothing is overwritten:** every target is looked at first, for all files of the move, and again before each one;
-  `files.exists`. Only the case of a name may change on a disk that ignores it. (What
+  `files.exists`. `look: true` stops there: it says whether the move would work. Only the case of a name may change on a disk that ignores it. (What
   another program puts there in that same instant would be replaced: Bun has no rename that refuses.)
 - **Another disk** (the rename answers `EXDEV`, which two mounts of one disk also do): the file is copied to
   `<name>.catodi-part` next to its new name, written out every 256 MB, compared by size and fingerprint, given its time,

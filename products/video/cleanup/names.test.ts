@@ -142,7 +142,9 @@ test("half episodes, and second ones the parser does not read, keep their names"
     expect([no, once(show, [ep("a", `${dir}/nordlicht.hafen.${no}.720p.web-grp.mkv`, "Nebel")])]).toEqual([no, {}]);
   // The episode's name in another language goes, a part of it does not.
   const fog = (rest: string, title: string) =>
-    once(show, [ep("a", `${dir}/nordlicht.hafen.s01e01.${rest}.720p.web-grp.mkv`, title)]);
+    once(show, [
+      { ...ep("a", `${dir}/nordlicht.hafen.s01e01.${rest}.720p.web-grp.mkv`, title), known: [title, "Fog", "L'épais"] },
+    ]);
   expect(fog("fog", "Nebel")).toEqual({ a: `${dir}/Nordlicht - Hafen - S01E01 - Nebel [720p WEB]-grp.mkv` });
   expect(fog("fog.part.1", "Nebel")).toEqual({});
   // The catalog knows only its number: the file's own name for it stays.
@@ -153,6 +155,16 @@ test("half episodes, and second ones the parser does not read, keep their names"
     a: `${dir}/Nordlicht - Hafen - S01E01 - 416 - Nebel [720p WEB]-grp.mkv`,
   });
   expect(fog("GerJapDub", "Nebel")).toEqual({});
+  // Only words of the episode's own names may go: a language before a word the parser does not know is none.
+  for (const words of ["fog.German.NOW", "German.XYZHD", "fog.VOSTFR", "UNCENSORED", "fog.German.Fassung.XY"])
+    expect([words, fog(words, "Nebel")]).toEqual([words, {}]);
+  expect(fog("L.Epais.German.DTSHD.DL", "Nebel")).toEqual({
+    a: `${dir}/Nordlicht - Hafen - S01E01 - Nebel [German DL 720p WEB]-grp.mkv`,
+  });
+  const woman = (rest: string) =>
+    once(show, [ep("a", `${dir}/nordlicht.hafen.s01e01.the.german.woman${rest}.720p-grp.mkv`, "The German Woman")]);
+  expect(Object.keys(woman(""))).toEqual(["a"]);
+  expect(woman(".German.XYZHD")).toEqual({});
   // One that keeps its name still goes to its season, but not out of a release folder that says more.
   expect(once(show, [ep("a", "Nordlicht.Hafen.S01E07a.German.720p-GRP.mkv", "Nebel")])).toEqual({
     a: "Nordlicht - Hafen (2011)/Season 01/Nordlicht.Hafen.S01E07a.German.720p-GRP.mkv",
@@ -163,6 +175,17 @@ test("half episodes, and second ones the parser does not read, keep their names"
   expect(
     once(show, [ep("a", "Nordlicht.Hafen.S01.German.720p.WEB-GRP/Nordlicht Hafen - S01E01.mkv", "Nebel")]),
   ).toEqual({ a: "Nordlicht - Hafen (2011)/Season 01/Nordlicht - Hafen - S01E01 - Nebel [German 720p WEB]-GRP.mkv" });
+});
+
+test("two halves, and a year that is another film's, keep their names", () => {
+  const dir = "Die Hütte am See (2010)";
+  for (const file of ["the.lake.hut.a.avi", "The.Lake.Hut.2010-b.avi", "the.lake.hut.1998.dvdrip.avi"])
+    expect([file, once(huette, [movie("a", `${dir}/${file}`)])]).toEqual([file, {}]);
+  // One year off is the same film's in another country.
+  expect(once(huette, [movie("a", `${dir}/the.lake.hut.2011.dvdrip.avi`)])).toEqual({
+    a: `${dir}/${dir} [DVDRip].avi`,
+  });
+  expect(once(show, [ep("a", "Nordlicht - Hafen (2011)/Season 1/nordlicht.hafen.s01e01.a.avi", "A Day")])).toEqual({});
 });
 
 test("a disc's folders are never touched", () => {

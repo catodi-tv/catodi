@@ -90,7 +90,7 @@ const TAGS = new Set(
   (
     "bluray bdrip brrip bdremux remux bd bdmux web webdl webrip webmux webhd hdtv hdtvrip dvdrip dvd hdrip dlrip " +
     "tvrip satrip amazonhd amzn nf nfhd atvp dsnp hmax hulu uhd fhd 4k 8k hdr hdr10 hdr10+ hdr10plus dv dovi sdr " +
-    "x264 x265 h264 h265 hevc avc xvid divx av1 vc1 mpeg2 hi10 hi10p aac ac3 ac3d eac3 eac3d dts dtsd truehd atmos " +
+    "x264 x265 h264 h265 hevc avc xvid divx av1 vc1 mpeg2 hi10 hi10p aac ac3 ac3d eac3 eac3d dts dtsd dtshd truehd atmos " +
     "flac opus mp3 dd ddp dd+ lpcm pcm proper repack internal complete multi multisub dl dual ml dubbed dub " +
     "subbed sub subs regraded mux rip pseudo nordic untouched doku sdtv dlmux sample"
   ).split(" "),
@@ -137,7 +137,7 @@ function tokenize(s: string): Tok[] {
     .replace(/&#0?39;/g, "'")
     .replace(/blu-ray/gi, "BluRay")
     .replace(/\b([hx])\.(26[45])\b/gi, "$1$2")
-    .replace(/half-(sbs|ou)/gi, "h$1")
+    .replace(/(?<![a-z\d])h(?:alf)?-(sbs|ou)/gi, "h$1")
     .replace(/(?<!\d)(\d)\.(\d)(?!\d|\.\d)/g, "$1\ue000$2")
     .replace(/[._]/g, " ")
     .replace(/\ue000/g, ".");
@@ -523,7 +523,7 @@ const MARKS: Record<string, string> = { proper: "Proper", repack: "Repack", reri
 const TECHNICAL = new Set(
   (
     "amazonhd amzn nf nfhd atvp dsnp hmax hulu max hbo pcok pmtp cr x264 x265 h264 h265 h 264 265 hevc avc xvid divx av1 vc1 mpeg2 hi10 hi10p aac " +
-    "ac3 ac3d eac3 eac3d dts dtsd truehd atmos flac opus mp3 dd ddp dd+ lpcm pcm hd ma hra audio internal complete " +
+    "ac3 ac3d eac3 eac3d dts dtsd dtshd truehd atmos flac opus mp3 dd ddp dd+ lpcm pcm hd ma hra audio internal complete " +
     "dubbed dub mux rip untouched doku uhd 4k fhd sdr"
   ).split(" "),
 );

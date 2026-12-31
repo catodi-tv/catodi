@@ -94,6 +94,7 @@ export async function videoKit(
     relocate: sc.relocate,
     clear: sc.clear,
     trashList: sc.trashList,
+    restorable: sc.restorable,
     restore: sc.restore,
     purge: sc.purge,
     health: sc.health,

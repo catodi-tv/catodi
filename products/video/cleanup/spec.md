@@ -23,7 +23,9 @@ change covers, what they will be called, and who has to hear of it.
 - **A title's folder** is the folder that holds only its files and is named for it. It goes with the title: renamed,
   moved, or into the trash with what is left in it once the last film left. A title's folder never takes in another
   title's files (`files.exists`): the two would read as one. When its name or place changes, all its files go or none does
-  (`files.held`): a series over two folders is half a series to Radarr, Sonarr and people. Tidy names for one file or
+  (`files.held`): a series over two folders is half a series to Radarr, Sonarr and people. The job looks at all of them
+  once more before the first one goes. shortcut: a disk that fails halfway still leaves two folders; doing it again goes
+  on from the old one. Tidy names for one file or
   season therefore keeps the folder and changes the names in it.
 
 ## The changes
@@ -58,8 +60,9 @@ Series (2012)/Specials/Series - S00E01 - Episode name.mkv
 - **No word goes missing.** Nothing brings an old name back, so a file whose tidy name would drop a word keeps the old
   one, in the title's folder and its season's: a cut without an edition of its own (`Kinofassung`), two editions, parts
   (`Teil 2`, `1of2`), `CAM`, `MD`, `Subbed`, half episodes (`S01E07a`), a second episode the parser does not read, any
-  word it does not know. Only codecs, channels, services and the like may go, other names of the title, and an
-  episode's name where the catalogue has one. A release folder that says more than its files keeps its name, too.
+  word it does not know. Only codecs, channels, services and the like may go, other names of the title, and where the
+  catalogue has the episode's name, words of its names in any language. So `Fog.German.XYZ` stays when nothing says what
+  `XYZ` is. Two halves (`Film.a.avi`, `Film.b.avi`) and a name with a year two or more off the title's stay, too. A release folder that says more than its files keeps its name, too.
 - **Numbers are the file's own**, never the catalogue's: a file that is numbered another way keeps its match. Three
   digits stay three. A file numbered only through the whole series (`Show - 0416`) keeps its name.
 - **Folders:** a film and a series each get one of their own. An ID tag in the old name stays. Seasons go into a folder
@@ -78,7 +81,7 @@ One job per change (`files.change`), which holds its steps: a server restart goe
 done already is done. `startFileChange` answers after 2 s at the latest, with the finished change or the running one;
 `listFileChanges` shows the last 20 with their progress. A file that fails is listed with its code (the first 50) and
 the next one goes on. A stop leaves done what is done; a tidy goes on from the old folder when asked again. A copy to
-another disk waits while anyone plays, and a folder on its way to its new name waits for a file someone just started.
+another disk waits while anyone plays, and a folder on its way to its new name waits for a file someone just started, as every file does after a restart.
 
 After a title's files: what their folders still hold (`files.clear`), the catalogue's languages and availability
 (`relanguage`), and the request service. A restored file whose title went away meanwhile is placed anew by a scan.

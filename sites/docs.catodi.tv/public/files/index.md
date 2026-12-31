@@ -25,7 +25,7 @@ To another library, or to another folder of the same one. Between two disks, or 
 
 ## Delete and restore
 
-Deleted files wait 30 days in Admin → Trash. Until then Restore puts them back where they were. Subtitles, posters and info files go along; if anything else lies in the title's folder, the folder stays. Delete for good frees the space right away and can't be undone. The trash lies on the same disk, in the library's folder .catodi-trash.
+Deleted files wait 30 days in Admin → Trash. Until then Restore puts them back where they were. Subtitles, posters and info files go along; if anything else lies in the title's folder, such as your own photos, the folder stays. Delete for good frees the space right away and can't be undone. The trash lies on the same disk, in the library's folder .catodi-trash.
 
 ## What stays
 

@@ -216,7 +216,27 @@ test("sidecars: prefix in the same folder (longest wins), Subs folders, .sub onl
   // A name that only begins alike is another film's; a year after it too, once there are other films.
   expect(matchSidecars(["/m/Up.mkv"], ["/m/Upstream.de.srt"])).toEqual([]);
   expect(matchSidecars(["/m/Up.mkv", "/m/X.mkv"], ["/m/Up Again (2003).srt"])).toEqual([]);
-  expect(matchSidecars(["/m/D/Up.mkv"], ["/m/D/Up.2009.German.srt"])).toHaveLength(1);
+  // [the subtitle, whether it is Up's: alone in its folder, next to another film]
+  for (const [name, alone, among] of [
+    ["Up.2009.German", true, true],
+    ["Up (2009).de", true, true],
+    ["Up de forced", true, true],
+    ["Up.2", true, true],
+    ["Upv2.de", true, true],
+    ["Up Full", true, false],
+    ["Up Again.de", true, false],
+    ["Up II", true, false],
+    ["Up Again (2003).de", false, false],
+    ["Up.Again.2003.de", true, false],
+  ] as const)
+    for (const [others, own] of [
+      [[], alone],
+      [["/m/D/X.mkv"], among],
+    ] as const)
+      expect([name, matchSidecars(["/m/D/Up.mkv", ...others], [`/m/D/${name}.srt`]).length]).toEqual([
+        name,
+        Number(own),
+      ]);
 });
 
 test("identity: L0 rescan changes nothing; rename, move across folders (L1) and copy-then-delete (L2) keep the ID", async () => {
