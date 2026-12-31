@@ -330,15 +330,18 @@ test("Tier 1: nothing runs without the token; the identical call runs once; repl
   const old = (await call("wipe", { what: "cache" })).confirmToken as string;
   plan = "2 files";
   expect((await call("wipe", { what: "cache", confirmToken: old })).code).toBe("mcp.confirmation-invalid");
-  // The tool runs on the plan of the yes.
-  await call("wipe", { what: "cache", confirmToken: (await call("wipe", { what: "cache" })).confirmToken });
-  expect(ranOn).toBe("2 files");
   plan = undefined;
 
   const late = (await call("wipe", { what: "cache" })).confirmToken as string;
   clock += 301_000;
   expect((await call("wipe", { what: "cache", confirmToken: late })).code).toBe("mcp.confirmation-invalid");
   expect(runs).toBe(1);
+
+  // The tool runs on the plan of the yes.
+  plan = "2 files";
+  await call("wipe", { what: "cache", confirmToken: (await call("wipe", { what: "cache" })).confirmToken });
+  expect(ranOn).toBe("2 files");
+  plan = undefined;
 });
 
 test("dryRun previews and runs nothing", async () => {
