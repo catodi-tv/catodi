@@ -22,7 +22,15 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import { callerOf, requestsModule } from "./index.ts";
-import { type Caller, createRequests, heldIn, mountRequestHook, phaseMoved, type RequestCatalog } from "./requests.ts";
+import {
+  type Caller,
+  CHANGED,
+  createRequests,
+  heldIn,
+  mountRequestHook,
+  phaseMoved,
+  type RequestCatalog,
+} from "./requests.ts";
 import { request, requestKind, requestStatus, requestTarget } from "./schema.ts";
 
 const KEY = "planted-arr-key-7f3c9e1b";
@@ -54,7 +62,7 @@ const jobs = createJobs({
   db,
   events,
   log,
-  kinds: new Map(["files.scan", "transcode.probe"].map((k) => [k, {}])),
+  kinds: new Map(["files.scan", "transcode.probe", CHANGED].map((k) => [k, {}])),
   now,
 });
 const emitted: { type: string; audience: string; subject: string }[] = [];
@@ -75,6 +83,8 @@ let submitError: CrpError | null = null;
 /** What the fake target was asked to withdraw, and an error to answer it with. */
 const withdrawn: { externalRef: string; scope: unknown }[] = [];
 let withdrawError: CrpError | null = null;
+/** What the fake target was told about changed files. */
+const changed: unknown[] = [];
 /** What the fake target already has (lookup's externalRef), and the last submit it got. */
 let lookupRef: string | null = null;
 let submitted: SubmitInput | null = null;
@@ -93,7 +103,7 @@ const fake: Connector = {
     kinds: ["movie", "series", "album"],
     subjectSchemes: ["tmdb:movie", "tmdb:tv", "mbid:release-group"],
     scopes: ["seasons"],
-    capabilities: { phases: ["queued", "downloading"], webhooks: true, withdraw: true },
+    capabilities: { phases: ["queued", "downloading"], webhooks: true, withdraw: true, changed: true },
   }),
   async test(conn) {
     calls.push({ url: conn.url, call: "test", secret: conn.secret });
@@ -123,6 +133,10 @@ const fake: Connector = {
   async withdraw(conn, input) {
     calls.push({ url: conn.url, call: "withdraw", secret: conn.secret });
     withdrawn.push(input);
+    if (withdrawError) throw withdrawError;
+  },
+  async changed(conn, input) {
+    changed.push({ at: conn.url, ...input });
     if (withdrawError) throw withdrawError;
   },
   // The fake's webhook body is already a list of signals.
@@ -190,6 +204,7 @@ const deps: Parameters<typeof createRequests>[0] = {
   audit,
   tokenbox,
   files: { rescanFolder: sc.rescanFolder, moved: sc.moved, scan: sc.scan, libraries: lib.libraries },
+  jobs,
   log,
   publicUrl: () => "https://catodi.example",
   now,
@@ -244,6 +259,7 @@ function asService(c: Connector, url: string): Service {
     submit: (i) => c.submit(conn, { ...i, options: OPTS }),
     status: (i) => c.status(conn, i),
     withdraw: async (i) => c.withdraw?.(conn, i),
+    changed: async (i) => c.changed?.(conn, i),
     ingest: async ({ hook }) => (await c.ingest?.(conn, hook)) ?? [],
     connectHook: async ({ url: to }) => c.connectHook?.(conn, to),
     disconnectHook: async () => c.disconnectHook?.(conn),
@@ -955,6 +971,65 @@ test("removing a target fails its active requests and keeps them", async () => {
   const next = await target("Radarr DE 2", "movie", "de");
   const [ra, rp] = [await r.decide(manager, a.id, "retry"), await r.decide(manager, p.id, "approve")];
   expect([ra.status, ra.target?.id, rp.status, rp.target?.id]).toEqual(["processing", next, "processing", next]);
+});
+
+test("changed files: every target that fills the library is told once, the one a title left stops looking for it", async () => {
+  mkdirSync(join(media, "films-de"), { recursive: true });
+  mkdirSync(join(media, "films-en"), { recursive: true });
+  const de = await lib.add({ name: "Filme changed", language: "de", paths: ["films-de"] }, "system");
+  const en = await lib.add({ name: "Films changed", language: "en", paths: ["films-en"] }, "system");
+  const tg = await target("Radarr DE", "movie", "de", "http://de.test");
+  const other = await target("Radarr EN", "movie", "en", "http://en.test");
+  const told = async (c: Omit<Parameters<typeof r.filesChanged>[0], "kind" | "subjects">) => {
+    await db.db.delete(job);
+    changed.length = 0;
+    await r.filesChanged({ kind: "movie", subjects: [MOVIE, "imdb:tt9900001"], ...c });
+    const rows = await db.db.select().from(job).where(eq(job.kind, CHANGED));
+    for (const j of rows) await r.tellChanged(j.payload as Parameters<typeof r.tellChanged>[0]);
+    return (changed as { at: string }[]).sort((a, b) => a.at.localeCompare(b.at));
+  };
+  const subjects = [MOVIE, "imdb:tt9900001"];
+  const [at, from, to] = ["http://de.test", "/m/films-de/Old", "/m/films-de/New"];
+  expect(await r.toldOf("movie", de.id)).toBe("told");
+  expect(await r.toldOf("series", de.id)).toBeNull();
+  // Deleted, renamed, moved to the other language's library.
+  expect(await told({ library: de.id, folder: from, gone: {} })).toEqual([
+    { at, subjects, language: "de", folder: { from, to: from }, unwanted: {} },
+  ] as never);
+  expect(await told({ library: de.id, folder: from, to: { library: de.id, folder: to } })).toEqual([
+    { at, subjects, language: "de", folder: { from, to } },
+  ] as never);
+  const there = "/m/films-en/Old";
+  expect(await told({ library: de.id, folder: from, to: { library: en.id, folder: there } })).toEqual([
+    { at, subjects, language: "de", folder: { from, to: from }, unwanted: {} },
+    { at: "http://en.test", subjects, language: "en", folder: { from: there, to: there } },
+  ] as never);
+  // A title without a folder of its own cannot be followed: no longer looked for.
+  expect(await told({ library: de.id, folder: null, to: { library: de.id, folder: to } })).toEqual([
+    { at, subjects, language: "de", unwanted: {} },
+  ] as never);
+  // The service is down: tried again. It refuses: not again.
+  const again = () =>
+    r.tellChanged({ target: tg, body: { subjects: [MOVIE], unwanted: {} } }).then(
+      () => null,
+      (e) => [e.code, e.retryable],
+    );
+  withdrawError = new CrpError("unreachable", "down");
+  expect(await again()).toEqual(["request.target-unreachable", true]);
+  withdrawError = new CrpError("invalid", "no");
+  expect(await again()).toEqual(["request.target-invalid", false]);
+  // A service from before `changed`, a library no language tells the target of, and no target at all.
+  await db.db
+    .update(requestTarget)
+    .set({ described: { ...fake.describe(), capabilities: { phases: [], webhooks: true, withdraw: true } } })
+    .where(eq(requestTarget.id, other));
+  expect(await r.toldOf("movie", en.id)).toBe("cannot");
+  expect(await told({ library: en.id, folder: from, gone: {} })).toEqual([]);
+  await lib.update(de.id, { language: null }, M);
+  expect(await r.toldOf("movie", de.id)).toBe("cannot");
+  await r.targets.remove(tg, M);
+  await r.targets.remove(other, M);
+  expect(await r.toldOf("movie", de.id)).toBeNull();
 });
 
 test("a disabled target gets nothing: approve re-picks, a stuck send fails", async () => {

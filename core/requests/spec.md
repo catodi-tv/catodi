@@ -264,6 +264,25 @@ paths): both queue a scoped `files.scan` job (payload `folders`, and `moves` for
 with every other scan (the kind's lock), and only under a library folder (core/files spec, "Folder rescans"). The
 scanner's matcher places the file from its path; arr folder names match well.
 
+## 7a. Files an admin changed
+
+When an admin renames, moves or deletes a title's files in Catodi (`products/video/cleanup`), the download app behind
+the target would miss them and fetch them again. `filesChanged({ kind, subjects, library, folder, to?, gone? })` queues
+one `requests.changed` job per enabled target that fills the library: one that lists it, or lists none and asks for its
+language (or any language, or is the kind's only one). Each calls the service's `changed` (CRP §3) with the target's
+language; a service without `capabilities.changed` is not called.
+
+| What happened | The call |
+|---|---|
+| Files changed inside the title's folder | `folder { from = to }`, `unwanted` = what is gone and nobody wants again |
+| The title's folder was renamed or moved, the same target | `folder { from, to }` |
+| The title went to a library another target fills | the old one: `unwanted: {}`; the new one: `folder` there, so it reads it |
+| The title has no folder of its own | `unwanted: {}`: the entry cannot follow it |
+
+The job tries for some days (half a minute to an hour apart); a refusal (`invalid`) ends it. `toldOf(kind, library)`
+says before a change whether that works: `told`; `cannot` (an older service, or a library without a language between
+several targets: the download app may fetch again what it misses); null (nothing downloads for it).
+
 ## 8. The catalog hook
 
 Core may not import a product, so the product registers what requests need from the catalogue:
@@ -343,7 +362,8 @@ in `hookUrl`, for admins).
 
 `useCatalog(hook)`,
 `recheck(subjects?)` (the availability check; video.scan calls it after placing), `targetsHealth()` (for
-`video.health`), `activeFor(subject)` (for the title screen's request state later), `arrived(personId, since)` (the titles a person's requests brought since then, newest first: video's Home arrivals).
+`video.health`), `activeFor(subject)` (for the title screen's request state later), `arrived(personId, since)` (the titles a person's requests brought since then, newest first: video's Home arrivals), `toldOf` and
+`filesChanged` (§7a).
 
 What a person may do needs no new field on `/me`: `flags.request` and the role say it, and `listRequestTargets`
 says which kinds have a request button.

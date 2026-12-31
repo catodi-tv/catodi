@@ -4,6 +4,7 @@ import { auditModule } from "@catodi/audit";
 import { requests as contract } from "@catodi/contract";
 import { filesModule } from "@catodi/files";
 import { type Identity, identityModule, type Me } from "@catodi/identity";
+import { jobsModule } from "@catodi/jobs";
 import { defineModule, kernelErrors, Problem } from "@catodi/kernel";
 import { dbModule } from "@catodi/kernel/db";
 import { eventsModule } from "@catodi/kernel/events";
@@ -14,6 +15,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
 import {
   type Caller,
+  CHANGED,
   createRequests,
   mountRequestHook,
   type RequestCatalog,
@@ -36,6 +38,9 @@ export type Requests = {
   targetsHealth: RequestsCore["targetsHealth"];
   activeFor: RequestsCore["activeFor"];
   arrived: RequestsCore["arrived"];
+  toldOf: RequestsCore["toldOf"];
+  /** An admin changed a title's files: the services that fill its library are told, so none fetches it again. */
+  filesChanged: RequestsCore["filesChanged"];
   /** The kinds an enabled target takes: lists of titles the library lacks show only for those, to everyone. */
   wishKinds(): Promise<Set<z.infer<typeof Kind>>>;
 };
@@ -115,6 +120,11 @@ export const requestsModule = defineModule<OpenAPIHono, Requests>({
   jobs: {
     // Every 5 minutes (and once at start, the schedule's first run): phases, resends, availability.
     [SYNC]: { everyMs: SYNC_MS, run: async () => started().sync() },
+    // Half a minute to an hour between tries: a service that is off for some days still learns of it.
+    [CHANGED]: {
+      maxAttempts: 100,
+      run: async (payload) => started().tellChanged(payload as Parameters<RequestsCore["tellChanged"]>[0]),
+    },
   },
   start: (ctx) => {
     const identity = ctx.need(identityModule);
@@ -127,6 +137,7 @@ export const requestsModule = defineModule<OpenAPIHono, Requests>({
       audit: ctx.need(auditModule),
       tokenbox: ctx.need(tokenboxModule),
       files: ctx.need(filesModule),
+      jobs: ctx.need(jobsModule),
       log: ctx.log,
       publicUrl: () => settings.get<string>("server.publicUrl"),
     });
@@ -141,6 +152,8 @@ export const requestsModule = defineModule<OpenAPIHono, Requests>({
       targetsHealth: r.targetsHealth,
       activeFor: r.activeFor,
       arrived: r.arrived,
+      toldOf: r.toldOf,
+      filesChanged: r.filesChanged,
       wishKinds: r.targets.wishKinds,
     };
   },

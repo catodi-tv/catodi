@@ -165,6 +165,8 @@ export const Describe = z.object({
     webhooks: z.boolean(),
     /** It answers `withdraw` (unmonitors what a cancelled request asked for). */
     withdraw: z.boolean(),
+    /** It answers `changed` (the host changed a title's files itself); absent: it does not. */
+    changed: z.boolean().optional(),
   }),
   /** The scope fields it honours; the host sends no other. */
   scopes: known(ScopeKey),
@@ -228,6 +230,20 @@ export type SubmitResult = z.infer<typeof SubmitResult>;
 
 export const StatusInput = z.strictObject({ externalRef: z.string().min(1).max(200), scope: Scope });
 export type StatusInput = z.infer<typeof StatusInput>;
+
+const Folder = z.string().min(1).max(4096);
+/**
+ * HTTP `changed`: the host renamed, moved or deleted files of a title itself. `folder`: the title's folder there, before
+ * and after (host paths, the same when it stayed; absent: the title has none of its own). `unwanted`: what that folder
+ * no longer has and nobody wants again (`{}`: all of it; absent: nothing).
+ */
+export const ChangedCall = z.strictObject({
+  subjects: Subjects,
+  language: Language.optional(),
+  folder: z.strictObject({ from: Folder, to: Folder }).optional(),
+  unwanted: Scope.optional(),
+});
+export type ChangedCall = z.infer<typeof ChangedCall>;
 
 export const StatusResult = z.object({ phase: Phase, complete: z.boolean() });
 export type StatusResult = z.infer<typeof StatusResult>;
@@ -343,6 +359,13 @@ export interface Connector {
    * the item, never changes the backend's settings; a ref it no longer has is nothing to do.
    */
   withdraw?(conn: Connection, input: StatusInput): Promise<void>;
+  /**
+   * After the host changed a title's files: stops looking for what is `unwanted`, points the item at its new `folder`
+   * (backend paths) and has the backend read its files again. An item it does not have, or keeps in another folder, is
+   * nothing to do. When it cannot see the new folder it stops looking for the title, so nothing is fetched twice.
+   * Never deletes or searches.
+   */
+  changed?(conn: Connection, input: Omit<ChangedCall, "language">): Promise<void>;
   /** Removes that "Catodi" entry only; nothing else the backend notifies. */
   disconnectHook?(conn: Connection): Promise<void>;
 }
@@ -367,6 +390,7 @@ export const SHAPES = {
   SubmitResult,
   StatusInput,
   StatusResult,
+  ChangedCall,
   Hook,
   Signal,
   Signals,

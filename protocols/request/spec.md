@@ -55,13 +55,14 @@ with `Problem { code, message }` (§6): `invalid` 400, `unauthorized` 401, `not-
 
 | Call | Body (strict) | Answer | Rules |
 |---|---|---|---|
-| `describe` | `{}` | `Describe { id, name, version, crp, kinds, subjectSchemes, scopes, capabilities { phases, webhooks, withdraw }, quality4k?, search? }` | What the service serves. Pairing: the host stores a token only once `describe` answers with it and lists the target's kind (no discovery, no OAuth, no handshake). The host refreshes it every 5 minutes |
+| `describe` | `{}` | `Describe { id, name, version, crp, kinds, subjectSchemes, scopes, capabilities { phases, webhooks, withdraw, changed? }, quality4k?, search? }` | What the service serves. Pairing: the host stores a token only once `describe` answers with it and lists the target's kind (no discovery, no OAuth, no handshake). The host refreshes it every 5 minutes |
 | `test` | `Route { kind, language? }` | `TestResult { app, version }` | The token is right, and the backend the route reaches (as `lookup` and `submit` would) answers with its key and has the config's names |
 | `lookup` | `LookupCall { subjects, language? }` | `LookupResult { externalRef }` | `not-found` when the backend's catalogue does not know it; `externalRef` non-null: already added there |
 | `search` | `SearchCall { kind, language?, q }` | `SearchResult { items: [{ subject, name, artist, year }] }` | Only for the kinds in `Describe.search`. Words to find in the routed backend's own catalogue, best first; each `subject` is one its `submit` takes. The host asks it when its own catalogue does not answer |
 | `submit` | `ServiceSubmit { subjects, scope, quality?, language? }` | `SubmitResult { externalRef }` | **Idempotent**: already added → monitor the scope's seasons, start a search, answer the same ref; never treated as done because the backend has a file (the host asks again for broken or better copies). Never removes or unmonitors anything, never deletes a file. `quality: "4k"` adds with the backend's 4K profile, and moves an existing entry to it; without one it is `invalid`, never an HD copy |
 | `status` | `StatusInput { externalRef, scope }` | `StatusResult { phase, complete }` | `complete`: every file the scope asks for is on disk at the backend (a watch for new releases: while it is set, since nothing is asked yet). `gone` when the ref no longer exists |
 | `withdraw` | `StatusInput { externalRef, scope }` | `{}` | Only with `capabilities.withdraw`. Unmonitors what `scope` asked for at the ref (a cancelled or declined request); never deletes a file, removes the item or changes the backend's settings. A ref the backend no longer has is nothing to do. `invalid` for a backend that cannot |
+| `changed` | `ChangedCall { subjects, language?, folder?, unwanted? }` | `{}` | Only with `capabilities.changed`. The host renamed, moved or deleted files of a title itself (an admin asked it to). `folder { from, to }`: the title's folder before and after, in host paths, which the service maps back (the same path when it stayed; absent when the title has no folder of its own). In this order: the backend stops looking for `unwanted` (a scope; `{}` = all of the title, absent = nothing), its entry follows the folder, and it reads the title's files again. An entry that keeps the title in another folder is only read again. When the backend cannot see the new folder, it stops looking for the title: nothing is fetched again because the host moved it. Never deletes a file or an entry, never starts a search. A title it does not have, or does not know, is nothing to do. Idempotent: the host repeats it until it is answered |
 | `ingest` | `IngestCall { kind, language?, hook: { body } }` | `Signal[]` | One webhook delivery (its JSON body; no header is forwarded) as signals, paths already the host's (§5); an unknown event type answers `[]` |
 | `connectHook` | `HookCall { kind, language?, url }` | `{}` | Makes or updates one webhook entry named `Catodi` at the routed backend pointing at `url` (POST, the events `ingest` reads), found by name, never a second one. `invalid` when that backend sends none |
 | `disconnectHook` | `Route` | `{}` | Removes only that `Catodi` entry |
@@ -88,7 +89,8 @@ with `Problem { code, message }` (§6): `invalid` 400, `unauthorized` 401, `not-
   `internal` (logged, never answered).
 - **Secrets** (the token, a backend's key) go only in a header; never in a URL, log line, error message or answer.
 - **No decisions:** the host decides approval, cancel and decline. Cancel and decline reach the backend only as
-  `withdraw`, for a request already sent, with the part no other open request there still wants.
+  `withdraw`, for a request already sent, with the part no other open request there still wants. Whether deleted files
+  stay wanted is the person's choice at the host; `changed` carries it as `unwanted`.
 
 ### 3.1 In process: connectors inside a request service
 
@@ -106,6 +108,7 @@ Radarr's `minimumAvailability`, Sonarr's `seriesType`), and calls that take the 
 | `submit(conn, input)` | `SubmitInput { subjects, scope, options, quality? }` | `SubmitResult`; `quality: "4k"` uses `options.qualityProfile4k` (Radarr, Sonarr; Tidarr ignores it) |
 | `status(conn, input)` | `StatusInput` | `StatusResult` |
 | `withdraw?(conn, input)` | `StatusInput` | –; Radarr unmonitors the movie; Sonarr the scope's episodes or seasons (absent: all), the series once none stays monitored; Tidarr has none (it can only remove items) |
+| `changed?(conn, input)` | `ChangedCall` without the language, paths as the backend sees them | –; Radarr and Sonarr: unmonitor, set the entry's path, rescan it; Tidarr has none |
 | `ingest?(conn, hook)` | `{ body }` | `Signal[]`, paths as the backend sees them |
 | `connectHook?(conn, url)`, `disconnectHook?(conn)` | – | Radarr and Sonarr (`/api/v3/notification`); Tidarr has no webhooks |
 
@@ -158,7 +161,7 @@ versioned with the host):
   does not know;
 - an unknown error code counts as `internal` (§6).
 
-Inputs (`Scope`, `Route`, `LookupCall`, `SearchCall`, `ServiceSubmit`, `StatusInput`, `IngestCall`, `HookCall`) stay strict: a host only
+Inputs (`Scope`, `Route`, `LookupCall`, `SearchCall`, `ServiceSubmit`, `StatusInput`, `ChangedCall`, `IngestCall`, `HookCall`) stay strict: a host only
 sends the fields of its version. The JSON Schema file renders answers without `additionalProperties: false` for the
 same reason. `request.test.ts` holds a newer service's answers to these rules. A breaking change raises the number
 and changes the host, the service, every connector, the fakes and the conformance suite in the same branch
@@ -168,7 +171,7 @@ Version 2 (12 Dec 2026) removed what no host or connector used: `found`, `name`,
 `lookup`; `requestId`; `detail` from `status`; `externalRef` and `subjects` from `file.imported`; `scope.language`
 and `variant`; `capabilities.seasons`, `variants` and `lookupFile`; `extraOptions` in `describe`; webhook headers;
 the `refused` code. `scopes` became required, `test` takes the route, and `withdraw` came with
-`capabilities.withdraw`.
+`capabilities.withdraw`. `changed` and `capabilities.changed` were added on 31 Dec 2026 (optional, so still version 2).
 
 ## 8. Conformance
 
@@ -181,7 +184,7 @@ turns the import, rename and delete webhooks into the three signals.
 With a backend fake behind the service (catodi-requests, `servers/requests/conformance.test.ts`: once per backend type,
 `tools/fake-arr` and `tools/fake-tidarr`) the harness also gives `adds`, `step`, `remove` and `urls`, and the suite
 checks one add at the backend for two submits, walks the fake's queue through the phases it lists to `complete`,
-answers `gone` for a removed ref, `withdraw` answers and leaves the ref there, and that no call put the backend's API key in a URL. Black-box (no fake, those
+answers `gone` for a removed ref, `withdraw` and `changed` answer and leave the ref there, and that no call put the backend's API key in a URL. Black-box (no fake, those
 left out) those checks are skipped: `request.test.ts` runs the suite that way against the reference fake.
 
 The harness may add `cases`: one more request per further kind and scope field the service lists (a track, an

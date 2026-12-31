@@ -237,6 +237,9 @@
             },
             "withdraw": {
               "type": "boolean"
+            },
+            "changed": {
+              "type": "boolean"
             }
           },
           "required": ["phases", "webhooks", "withdraw"]
@@ -737,6 +740,86 @@
         }
       },
       "required": ["phase", "complete"]
+    },
+    "ChangedCall": {
+      "type": "object",
+      "properties": {
+        "subjects": {
+          "minItems": 1,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$"
+          }
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+        },
+        "folder": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": ["from", "to"],
+          "additionalProperties": false
+        },
+        "unwanted": {
+          "type": "object",
+          "properties": {
+            "seasons": {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              }
+            },
+            "episodes": {
+              "minItems": 1,
+              "maxItems": 500,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "season": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "episode": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  }
+                },
+                "required": ["season", "episode"],
+                "additionalProperties": false
+              }
+            },
+            "releases": {
+              "type": "string",
+              "enum": ["all", "new"]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["subjects"],
+      "additionalProperties": false
     },
     "Hook": {
       "type": "object",

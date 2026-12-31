@@ -161,6 +161,14 @@ export function conformance({ name, start }: Harness) {
       StatusResult.parse(await call("status", { externalRef: ref, scope: b.scope }));
     });
 
+    test("changed answers and leaves the ref there; a title it does not have is nothing to do (with capabilities.changed)", async () => {
+      if (!d.capabilities.changed) return;
+      const folder = { from: "/media/a/Old Name", to: "/media/a/New Name" };
+      expect(await call("changed", { subjects: b.subjects, folder, unwanted: b.scope })).toEqual({});
+      expect(await call("changed", { subjects: b.unknown })).toEqual({});
+      StatusResult.parse(await call("status", { externalRef: ref, scope: b.scope }));
+    });
+
     test("a removed ref is gone", async () => {
       if (!b.remove) return;
       b.remove(ref);

@@ -49,6 +49,7 @@ export function createFakeService(opts: {
         phases: PhaseKind.options,
         webhooks,
         withdraw: true,
+        changed: true,
       },
       scopes: opts.kinds.includes("series") ? ["seasons"] : [],
       quality4k: [],
@@ -89,6 +90,9 @@ export function createFakeService(opts: {
     },
     async withdraw(input) {
       log("withdraw", input);
+    },
+    async changed(input) {
+      log("changed", input);
     },
     async ingest(input) {
       log("ingest", input);

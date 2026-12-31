@@ -8,10 +8,12 @@ import { requests as contract } from "@catodi/contract";
 import type { Files } from "@catodi/files";
 import { person } from "@catodi/identity";
 import { newId } from "@catodi/ids";
+import type { Jobs } from "@catodi/jobs";
 import { defineError, kernelErrors, type Logger, Problem } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
 import type { Events, Tx } from "@catodi/kernel/events";
 import {
+  type ChangedCall,
   Connection as CrpConnection,
   CrpError,
   Describe,
@@ -101,6 +103,19 @@ export type RequestCatalog = {
   }>;
 };
 
+/**
+ * An admin changed a title's files (spec §7a). `folder`: the title's own folder in `library` (null: it has none).
+ * `to`: where all of it is now. `gone`: what `library` no longer has there and nobody wants again (`{}`: all of it).
+ */
+export type FilesChanged = {
+  kind: "movie" | "series";
+  subjects: string[];
+  library: string;
+  folder: string | null;
+  to?: { library: string; folder: string | null };
+  gone?: Scope;
+};
+
 /** Who asks: the person (with role, flags, profile) and the actor the activity log names (`us_…` or `ag_…`). */
 export type Caller = {
   personId: string;
@@ -122,6 +137,8 @@ const mayRequest = (c: Caller) => !c.kids && c.flags.request;
 
 export const SYNC_MS = 5 * 60_000;
 export const SYNC_BATCH = 200;
+/** The job that tells one target's service about changed files. */
+export const CHANGED = "requests.changed";
 export const MAX_TARGETS = 20;
 export const HOOK_BYTES = 1024 * 1024;
 export const HOOKS_PER_MINUTE = 60;
@@ -286,6 +303,7 @@ export function createRequests(deps: {
   audit: Pick<Audit, "record">;
   tokenbox: Tokenbox;
   files: Pick<Files, "rescanFolder" | "moved" | "scan" | "libraries">;
+  jobs: Pick<Jobs, "enqueue">;
   log: Logger;
   /** `server.publicUrl`, read on every call. */
   publicUrl: () => string;
@@ -293,7 +311,7 @@ export function createRequests(deps: {
   /** Reaches the request services (tests route it to an in-process one). */
   fetch?: typeof fetch;
 }) {
-  const { db, events, audit, tokenbox, files, log } = deps;
+  const { db, events, audit, tokenbox, files, jobs, log } = deps;
   const now = deps.now ?? Date.now;
   const at = () => new Date(now());
   let catalog: RequestCatalog | null = null;
@@ -993,6 +1011,70 @@ export function createRequests(deps: {
     await call(t, "withdraw", { externalRef: r.externalRef, scope }, z.unknown()).catch(() => {});
   }
 
+  // --- Files an admin changed ---------------------------------------------------------------------------------
+
+  /**
+   * The targets that fill a library: those that list it, else the ones that list none and ask for its language (or
+   * any), or the kind's only one. `unsure`: a target may fill it, but which one its language does not tell.
+   */
+  async function filling(kind: Kind, library: string) {
+    const all = await enabledTargets(kind);
+    const lang = (await files.libraries()).find((l) => l.id === library)?.language ?? null;
+    const open = all.filter((t) => !t.libraries.length);
+    const ts = all.filter((t) =>
+      t.libraries.length ? t.libraries.includes(library) : !t.language || t.language === lang || all.length === 1,
+    );
+    return { ts, unsure: !ts.length && open.length > 0 && !lang };
+  }
+
+  /**
+   * Whether the service behind a library learns of changed files: `told`; `cannot` (it does not take them yet, or no
+   * target can be picked), so it may download again what it misses; null: nothing downloads for it.
+   */
+  async function toldOf(kind: Kind, library: string): Promise<"told" | "cannot" | null> {
+    const { ts, unsure } = await filling(kind, library);
+    if (unsure || ts.some((t) => !t.described?.capabilities.changed)) return "cannot";
+    return ts.length ? "told" : null;
+  }
+
+  /** Queues one call per target that fills the library (or the one the title went to). */
+  async function filesChanged(c: FilesChanged): Promise<void> {
+    const src = (await filling(c.kind, c.library)).ts;
+    const dst = c.to ? (await filling(c.kind, c.to.library)).ts : [];
+    const both = (x: TargetRow) => dst.some((t) => t.id === x.id);
+    const stay = (folder: string | null) => (folder ? { folder: { from: folder, to: folder } } : {});
+    const calls: [TargetRow, Omit<ChangedCall, "subjects" | "language">][] = [
+      ...src.map((t): [TargetRow, Omit<ChangedCall, "subjects" | "language">] => {
+        if (!c.to) return [t, { ...stay(c.folder), ...(c.gone ? { unwanted: c.gone } : {}) }];
+        // The target the title left, or one that cannot be told which folder to follow, has nothing to look for.
+        if (!both(t) || !c.folder || !c.to.folder) return [t, { ...stay(c.folder), unwanted: {} }];
+        return [t, { folder: { from: c.folder, to: c.to.folder } }];
+      }),
+      ...dst
+        .filter((t) => !src.some((s) => s.id === t.id))
+        .map((t): [TargetRow, Omit<ChangedCall, "subjects" | "language">] => [t, stay(c.to?.folder ?? null)]),
+    ];
+    for (const [t, body] of calls)
+      if (t.described?.capabilities.changed)
+        await jobs.enqueue(CHANGED, { target: t.id, body: { subjects: uniq(c.subjects).slice(0, 5), ...body } });
+  }
+
+  /**
+   * One queued call; the job retries until the service answered. A refusal (`invalid`) would be refused again.
+   * shortcut: two renames of one title while the service is down may be told in the wrong order, the title is then no
+   * longer followed there; queue them per title if a household hits it.
+   */
+  async function tellChanged({ target, body }: { target: string; body: ChangedCall }): Promise<void> {
+    const t = await targetRow(target).catch(() => null);
+    if (!t?.enabled || !t.secret) return;
+    try {
+      await call(t, "changed", { ...body, ...lang(t) }, z.unknown());
+    } catch (err) {
+      const { code, message } = err as CrpError;
+      throw Object.assign(new Error(message), { code: failCode(code), retryable: code !== "invalid" });
+    }
+  }
+
   // --- Availability -------------------------------------------------------------------------------------------
 
   /** Whether the library now holds a request in its language, inside its target's libraries (spec §6). */
@@ -1547,6 +1629,9 @@ export function createRequests(deps: {
     send,
     recheck,
     sync,
+    toldOf,
+    filesChanged,
+    tellChanged,
     hook,
     signal,
     find,

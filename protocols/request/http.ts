@@ -4,6 +4,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import {
+  ChangedCall,
   type Connection,
   CrpError,
   type Describe,
@@ -33,6 +34,7 @@ export const CALLS = {
   submit: ServiceSubmit,
   status: StatusInput,
   withdraw: StatusInput,
+  changed: ChangedCall,
   ingest: IngestCall,
   connectHook: HookCall,
   disconnectHook: Route,
@@ -51,6 +53,8 @@ export type Service = {
   status(input: StatusInput): Promise<StatusResult>;
   /** Unmonitors what a cancelled request asked for (`capabilities.withdraw`); never deletes or removes anything. */
   withdraw(input: StatusInput): Promise<void>;
+  /** Only with `capabilities.changed`: the host changed a title's files itself. */
+  changed?(input: ChangedCall): Promise<void>;
   ingest(input: IngestCall): Promise<Signal[]>;
   connectHook(input: HookCall): Promise<void>;
   disconnectHook(input: Route): Promise<void>;
@@ -177,6 +181,10 @@ export function serveCrp(opts: { token: string; service: Service; log?: (msg: st
         submit: () => s.submit(i),
         status: () => s.status(i),
         withdraw: () => s.withdraw(i).then(() => ({})),
+        changed: () => {
+          if (!s.changed) throw new CrpError("invalid", "takes no file changes");
+          return s.changed(i).then(() => ({}));
+        },
         ingest: () => s.ingest(i),
         connectHook: () => s.connectHook(i).then(() => ({})),
         disconnectHook: () => s.disconnectHook(i).then(() => ({})),
