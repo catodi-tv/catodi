@@ -49,7 +49,7 @@ export const mcpErrors = {
     code: "mcp.confirmation-invalid",
     status: 409,
     title:
-      "The confirm token is unknown, used, expired, or was made for other arguments: call again without it for a new one.",
+      "The confirm token is unknown, used, expired, or was made for other arguments or files that changed since: call again without it for a new one.",
   }),
   approvalNotFound: defineError({ code: "mcp.approval-not-found", status: 404, title: "There is no such approval." }),
   unknownId: defineError({

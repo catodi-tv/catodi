@@ -116,6 +116,26 @@ export function createAnalysisCache(cache: string) {
       writeFileSync(tmp, JSON.stringify(entry));
       renameSync(tmp, join(r.dir, "analysis.json"));
     },
+
+    /** A file Catodi renamed or moved (`from` is gone, `to` the same bytes): its entry follows, nothing is read again. */
+    moved(from: string, to: string) {
+      const old = dirOf(from);
+      try {
+        const e = JSON.parse(readFileSync(join(old, "analysis.json"), "utf8")) as Entry;
+        const s = statSync(to);
+        if (e.path !== from || e.size !== s.size) return;
+        const kinds = Object.fromEntries(
+          Object.entries(e.kinds).map(([kind, k]) => {
+            const p = k.payload as { source: object };
+            return [kind, { ...k, payload: { ...p, source: { ...p.source, path: to } } }];
+          }),
+        );
+        const dir = dirOf(to);
+        rmSync(dir, { recursive: true, force: true });
+        renameSync(old, dir);
+        writeFileSync(join(dir, "analysis.json"), JSON.stringify({ ...e, path: to, mtimeMs: s.mtimeMs, kinds }));
+      } catch {} // no entry, or none that can be kept: the next question asks a worker
+    },
   };
 }
 

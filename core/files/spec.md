@@ -212,22 +212,56 @@ the same bytes on two items are a wrong match to fix before anything is trashed.
 - `trash(mf)` moves the file (and its sidecars) to `<library folder>/.catodi-trash/<mf>/<path relative to that
   folder>`, creating folders as needed; the ID keeps two files trashed from the same path apart. Version 1.0.0 left
   the ID out: a row without its ID folder is looked up at that old path, and what lies there belongs to the last such
-  row trashed from it (it overwrote the others, whose copies are gone). It never deletes a file. Agents only ever trash; it is Tier 1 in MCP. **From M4
-  (W4.8):** the row stays, with `trashed_at` set (the scanner skips trashed rows, and the item no longer counts the
-  version), so it can come back.
-- The media mount must be writable for trash. A read-only mount answers `409 files.read-only` and changes nothing;
-  the bundled compose file mounts media read-only, so trash is opt-in by mounting it read-write (no setting). The same
-  goes for repackaging a disc image (video.health), the only thing that adds a file to a library.
+  row trashed from it (it overwrote the others, whose copies are gone). It never deletes a file. The row stays, with
+  `trashed_at` set (the scanner skips trashed rows, and the item no longer counts the version), so it can come back.
+- What carries the film's name goes along ("Changing files"), and with a title's last film what its folder still holds
+  (`clear`): posters, `.nfo` files, samples.
 - Activity `file.trashed` (subject the `mf_`, params: none; the path never goes into the activity log). Event
   `library.changed`.
-- **Trash view, restore and purge (M4, W4.8; contract `listTrash`, `restoreTrash`, `purgeTrash`):** the trash lists
-  trashed rows, the next purge first. Restore moves the file (and sidecars) back to its path and clears
-  `trashed_at`: same `mf_` ID, same item. Something else at that path → `409 files.restore-conflict`, nothing
-  moved. The daily job `files.purge-trash` deletes files trashed more than **30 days** ago (fixed, like the missing
-  grace) and their rows; a person may purge one earlier in the app (`purgeTrash`, MCP-exempt: agents only ever
-  trash). Activities `file.restored`, `file.purged`. A trashed file whose trash copy vanished by hand is dropped by
-  the purge job at once, but only while its library folder is readable: an unmounted or emptied folder (the scan's
-  `files.folder-unavailable`) keeps its trashed rows untouched, and a person's purge there answers that error. W4.8 builds these in `core/files` (a named exception to its owner paths).
+- `restore(mf)` moves everything back to its path and clears `trashed_at`: same `mf_` ID, same item. Something else at
+  the path of the film or a subtitle → `409 files.restore-conflict`, nothing moved; a poster or `.nfo` that is there
+  again meanwhile stays, and the trashed one goes.
+- The daily job `files.purge-trash` deletes files trashed more than **30 days** ago (fixed, like the missing grace) and
+  their rows; `purge(mf)` does it now, when a person asked. Activities `file.restored`, `file.purged`. A trashed file
+  whose trash copy vanished by hand is dropped by the purge job at once, but only while its library folder is readable:
+  an unmounted or emptied folder (the scan's `files.folder-unavailable`) keeps its trashed rows untouched, and a
+  person's purge there answers that error.
+
+## Changing files
+
+Scans, probes and jobs only read. A file changes when an admin or an agent with `admin.write` asks, through
+`relocate`, `trash`, `restore`, `purge` and `clear`; what a person sees of it, the preview and the job are the product's
+([video.cleanup](../../products/video/cleanup/spec.md)). `disk.ts` holds the disk side, `scanner.ts` the rows.
+
+- **`relocate(mf, {libraryId, path})`** renames or moves one file, also to another library. The row keeps its `mf_`, so
+  everything known about the file stays: item, progress, chapters, keyframes, preview pictures. Path, library, inode,
+  the sidecars' paths and the source of waiting and running jobs (`jobs.sourceMoved`) change in one transaction; when it
+  fails, the files go back.
+- **What goes along:** the sidecar subtitles (also from a `Subs` folder, and the `.sub` of an `.idx`), and every file
+  next to the film whose name is the film's own followed by something set apart from it (`Film.nfo`, `Film-poster.jpg`).
+  Not one that another film's equal or longer name claims.
+- **Where it may go** (`destination`): an absolute path inside one of the library's folders, on a mounted disk, with a
+  name a scan would find there (no hidden or skipped folder, no control characters, 255 bytes a part), and not out of
+  the library through a symbolic link. Else `files.no-folder` or `files.bad-name`. The ending stays.
+- **Nothing is overwritten:** every target is looked at first, for all files of the move, and again before each one;
+  `files.exists`. Only the case of a name may change on a disk that ignores it. (What
+  another program puts there in that same instant would be replaced: Bun has no rename that refuses.)
+- **Another disk** (the rename answers `EXDEV`, which two mounts of one disk also do): the file is copied to
+  `<name>.catodi-part` next to its new name, written out every 256 MB, compared by size and fingerprint, given its time,
+  owner and rights, renamed, and only once the row points there is the source removed. A scan skips `.catodi-part`. It
+  needs the file's size plus 1 GB free (`files.no-space`). A failure or a stop deletes the part, and the source stays.
+- **In use:** the product says which files are (`guard`); those answer `files.in-use`.
+- **Links:** a symbolic link moves as a link and still points where it did; its target stays. A file that another
+  library file links to is refused (`files.linked`), or the link would break. A hardlink moves like any file; across
+  disks it becomes a copy, and the other name keeps the bytes. Trashing one frees no space, which the preview says.
+- **New folders** get the owner and rights of the folder they are made in. A title's folder that holds no film any more
+  goes with what is left in it (`clear`), to the trash or to the title's new folder; one that still holds a film, or
+  cannot be read, stays.
+- **Read-only mount:** `409 files.read-only`, nothing changes. The compose file mounts media writable for the server and
+  read-only for the worker; whoever wants no changes at all adds `:ro` (no setting). Repackaging a disc image
+  (video.health) is the only thing that adds a file to a library, under the same rule.
+- Activity `file.moved` (subject the `mf_`, params: the two library IDs); `quiet` leaves activity and event to the
+  caller, whose change covers many files.
 
 ## Provides (`Files`, see `index.ts`)
 
@@ -236,13 +270,15 @@ M2: `scan(lb, by)`, `scanSummary(lb)`, `onScanned(fn)` (after each scan or probe
 oldest first, probed or not), `setItem(tx, mf, item, edition)`, `versionsOf(items)`, `version(mf)` (each
 with `path` relative to its library folder and `folder`, that folder relative to the media root),
 `mint(tx, prefix, keys)` (ids §3 `resolveId` over `id_key`, appending `add` in `tx`), `duplicates(lb, class?)`,
-`dismissDuplicate(a, b, by)`, `trash(mf, by)`.
-M4 (W4.8): `trashList({libraryId?, cursor, limit})` (trashed rows, the next purge first, `cursor` an offset),
-`restore(mf, by)` (returns the item and library), `purge(mf, by)`, `health()` (per library and in total: present files, missing,
+`dismissDuplicate(a, b, by)`, `trash(mf, by, o?)`.
+Changing files: `guard(fn)`, `located({items?, ids?, library?, trashed?})` (absolute paths), `destination(lb, path)`,
+`relocate(mf, to, by, o?)`, `clear(lb, dir, {trashed} | {to})`.
+M4 (W4.8): `trashList({libraryId?, items?, cursor, limit})` (trashed rows, the next purge first, `cursor` an offset),
+`restore(mf, by, o?)` (returns the item and library), `purge(mf, by, o?)`, `health()` (per library and in total: present files, missing,
 failed probes, duplicate pairs to act on (`true-duplicate`, `possible-mismatch`) and items with more than one `version`, both by the same `classed` SQL as `duplicates`, trashed) and `issues({kind, ...})` (the
 missing files or failed probes behind a count, oldest first). Trashed rows keep their path; `media_file.path` is
 unique only among rows that are not trashed, so a new file may take the path meanwhile (restore then answers
-`files.restore-conflict`). The trash routes are mounted by video.health, which adds the title names.
+`files.restore-conflict`). The trash routes are mounted by video.cleanup, which knows the titles.
 
 ## Routes and tools
 
@@ -252,12 +288,12 @@ unique only among rows that are not trashed, so a new file may take the path mea
 | `POST /api/v1/libraries` (`createLibrary`), `PATCH /api/v1/libraries/{lb}` (`updateLibrary`), `DELETE /api/v1/libraries/{lb}` (`deleteLibrary`) | `library_manage` | `admin.write` | delete: 1 |
 | `POST /api/v1/libraries/{lb}/scans` (`startScan`), `GET /api/v1/libraries/{lb}/scan` (`getLibraryScan`) | `library_scan` | `admin.write` | – |
 | `GET /api/v1/libraries/{lb}/duplicates` (`listDuplicates`) | `duplicates` | `admin.read` | – |
-| `POST /api/v1/duplicates/dismiss` (`dismissDuplicate`), `POST /api/v1/versions/{mf}/trash` (`trashVersion`) | `duplicate_resolve` | `admin.write` | trash: 1 |
+| `POST /api/v1/duplicates/dismiss` (`dismissDuplicate`) | `duplicate_resolve` | `admin.write` | – |
 
 `GET /api/v1/versions/{mf}` for viewers is served by video.catalog (it checks library access through the item).
 
 Activities: `library.created`, `library.updated`, `library.deleted`, `library.scan-requested` (a person or agent
-asked; scheduled scans write none), `duplicate.dismissed`, `file.trashed`, `file.restored`, `file.purged` (actor
+asked; scheduled scans write none), `duplicate.dismissed`, `file.moved`, `file.trashed`, `file.restored`, `file.purged` (actor
 `system` for the daily job). Job `files.purge-trash` daily. Events: `library.changed`,
 `library.scanned`.
 
@@ -269,7 +305,13 @@ asked; scheduled scans write none), `duplicate.dismissed`, `file.trashed`, `file
 | `files.folder-outside-media`, `files.folder-missing`, `files.folder-taken`, `files.name-taken` | 400, 400, 409, 409 | M1, above |
 | `files.file-not-found` | 404 | No such `mf_` (or not in a library the caller may see) |
 | `files.folder-unavailable` | – (job error) | A library folder is gone or empty while files are known under it |
-| `files.read-only` | 409 | Trash on a read-only media mount |
+| `files.read-only` | 409 | A change on a read-only media mount |
+| `files.exists` | 409 | Something else has the new name; nothing is overwritten |
+| `files.bad-name` | 400 | A name a disk or a scan would not take, or another ending |
+| `files.no-folder` | 409 | The new path is not inside the library's folders |
+| `files.no-space` | 409 | The other disk has not the file's size plus 1 GB free |
+| `files.in-use` | 409 | Someone watches the file, or a new file is being made from it |
+| `files.linked` | 409 | Another file of the library is a symbolic link to it |
 | `files.same-file` | 400 | Dismiss with `a` equal to `b` |
 | `files.restore-conflict` | 409 | Restore while another file (on disk or a present row) holds the path |
 
@@ -294,5 +336,6 @@ asked; scheduled scans write none), `duplicate.dismissed`, `file.trashed`, `file
   `missingSince` and comes back under its ID; after 30 days (injected clock) the row goes; an unmounted folder marks
   nothing missing and fails with `files.folder-unavailable`; an interrupted scan marks nothing missing; hardlinks are
   never listed; the de/en copy is never listed; byte-identical files are `true-duplicate`; dismiss hides a pair;
-  trash moves the file into `.catodi-trash` and a read-only root answers `files.read-only`; sidecar association and
+  trash moves the file into `.catodi-trash` and a read-only root answers `files.read-only` (`change.test.ts`: every rule
+  of "Changing files" on real files, a real second disk where the machine has one); sidecar association and
   parse; the probe result lands in `media_stream`.

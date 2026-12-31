@@ -1,6 +1,6 @@
 // Library health (spec.md "Health"): untagged files, albums without a cover, duplicate files and imported playlist
-// entries that match no track, as a query over the scan's tables (and music.playlists' `skipped`) (the scan already read every tag). No trash here: the media stays read-only (D20); core.files'
-// inert trash and duplicate pairs are its own.
+// entries that match no track, as a query over the scan's tables (and music.playlists' `skipped`) (the scan already read
+// every tag). No trash here: Catodi Music changes no file yet.
 import { createHash } from "node:crypto";
 import type { Db } from "@catodi/kernel/db";
 import { sql } from "drizzle-orm";

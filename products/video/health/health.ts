@@ -124,19 +124,8 @@ export function createHealth(deps: {
   db: Db;
   files: Pick<
     Files,
-    | "libraries"
-    | "scanSummary"
-    | "health"
-    | "issues"
-    | "trashList"
-    | "versionsOf"
-    | "restore"
-    | "setItem"
-    | "scan"
-    | "retryUnreadable"
+    "libraries" | "scanSummary" | "health" | "issues" | "trashList" | "versionsOf" | "retryUnreadable"
   >;
-  /** video.catalog: recomputes the languages and availability of the restored version's item. */
-  relanguage: (itemIds: string[]) => Promise<unknown>;
   /** core/requests `targetsHealth()`; none until a requests module is enabled. */
   targets?: () => Promise<TargetHealth[]>;
   /** Where a disc image's repackaging stands (repack.ts). */
@@ -210,18 +199,6 @@ export function createHealth(deps: {
   return {
     /** Reads the unreadable files again (core/files clears their mark and scans). */
     retryUnreadable: (by: string) => files.retryUnreadable(by),
-
-    /**
-     * Puts a trashed file back. Its item counts again; when the title went away meanwhile (the catalog drops titles
-     * with no library), the file is unplaced again and a scan places it anew.
-     */
-    async restore(fileId: string, by: string) {
-      const { itemId, libraryId } = await files.restore(fileId, by);
-      const [live] = itemId ? await db.db.select({ id: item.id }).from(item).where(eq(item.id, itemId)) : [];
-      if (live) return void (await deps.relanguage([live.id]));
-      if (itemId) await db.db.transaction((tx) => files.setItem(tx, fileId, null, null));
-      await files.scan(libraryId, "system");
-    },
 
     async library(): Promise<LibraryHealth> {
       const [libs, h, perLib, [all], targets, analysis, [queue]] = await Promise.all([
@@ -341,8 +318,14 @@ export function createHealth(deps: {
     },
 
     /** The trash, the next purge first, with the title (and episode) each file was a version of. */
-    async trash(q: { library?: string; cursor?: string; limit: number }): Promise<Page<TrashEntry>> {
-      const p = await files.trashList({ libraryId: q.library, cursor: q.cursor, limit: q.limit });
+    async trash(q: { library?: string; title?: string; cursor?: string; limit: number }): Promise<Page<TrashEntry>> {
+      const of = q.title ? await db.db.select({ id: item.id }).from(item).where(eq(item.titleId, q.title)) : null;
+      const p = await files.trashList({
+        libraryId: q.library,
+        items: of?.map((i) => i.id),
+        cursor: q.cursor,
+        limit: q.limit,
+      });
       const names = await namesOf(db, { titleIds: [], itemIds: p.items.flatMap((f) => f.itemId ?? []) });
       return {
         items: p.items.map(({ itemId, ...f }) => {

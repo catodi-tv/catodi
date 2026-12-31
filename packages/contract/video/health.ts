@@ -87,7 +87,7 @@ export const DiscRepack = z
   .object({
     state: z.enum(["offer", "read-only", "waiting", "running", "failed", "done"]).openapi({
       description:
-        "offer: can be repackaged. read-only: its folder is mounted read-only. waiting: queued, or held back while someone plays. done: the .mkv file lies next to the image, which can go to the trash (trashVersion).",
+        "offer: can be repackaged. read-only: its folder is mounted read-only. waiting: queued, or held back while someone plays. done: the .mkv file lies next to the image, which can go to the trash (startFileChange).",
     }),
     progress: z.number().min(0).max(1).nullable().openapi({ description: "running: the share done." }),
     code: z.string().nullable().openapi({ description: "failed and read-only: why, as an error code." }),

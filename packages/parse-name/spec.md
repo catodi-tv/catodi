@@ -61,6 +61,12 @@ ignored. Unknown tokens and `und` are ignored; the first language wins; no langu
 The language words (release words such as `iTALiAN`, `LATINO`, `VFF`, and names) live in `index.ts`; codes the
 table lacks come from `baseCode`. The file-name reader still uses only the table.
 
+## `release(file)`
+
+What a file name says about the copy, for the tidy names of `products/video/cleanup`: languages and `DL`, 3D, resolution,
+HDR, source, `Remux`, `Proper` or `Repack` as words in that order, and the release group. A download app rates a file by
+these, so they stay in its name. Codecs, channels and streaming services are left out: the probe knows them.
+
 ## Corpus
 
 `parse.corpus.tsv`: one row per path with the expected fields. 886 rows are synthetic paths (relative to `movies/` or

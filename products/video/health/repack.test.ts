@@ -44,7 +44,7 @@ const discs = createRepack({
   disk: async (path) =>
     path === cache ? { free: free.cache, dev: free.devs[0] ?? 1 } : { free: free.media, dev: free.devs[1] ?? 1 },
 });
-const health = createHealth({ db: k.db, files: k.files, relanguage: async () => {}, disc: discs.state });
+const health = createHealth({ db: k.db, files: k.files, disc: discs.state });
 
 afterEach(async () => {
   await jobs.stop();

@@ -279,9 +279,11 @@ test("an open playback session is what holds the backfill back", async () => {
   clock = now + PAUSED_IDLE_MS - 1000;
   await hb(true);
   expect(await p.playing()).toBe(true);
+  expect([...(await p.inUse([matrix, "mf_x"]))]).toEqual([matrix]);
   clock = now + PAUSED_IDLE_MS;
   await hb(true);
   expect(await p.playing()).toBe(false);
+  expect(await p.inUse([matrix])).toEqual(new Set());
   // Played again: it holds the backfill back at once, and a new pause starts the clock over.
   await hb(false);
   expect(await p.playing()).toBe(true);

@@ -49,8 +49,8 @@ A query, no table, no job: `untagged` (a file with no title, artist or album tag
 track number and title of one album), `playlist-entry` (music.playlists' `skipped`: an imported playlist file's entries
 that match no track, one issue per file, `detail` the file then its entries; the admin page shows the count when
 there are some). IDs hash the kind and the files, so they stay while the issue does. Paths are
-relative to their library folder. No trash action (D20: the media stays read-only); fixes happen in the files, then a
-scan. The counts come with the free and total bytes of the disk under each library folder (core.files'
+relative to their library folder. No trash action: Catodi Music changes no file yet (only Catodi has video.cleanup); fixes happen in the
+files, then a scan. The counts come with the free and total bytes of the disk under each library folder (core.files'
 `folderSpace`, the same `statfs` line as video's Health; an unreadable folder is left out). Routes `getMusicHealth`,
 `listMusicHealthIssues`; tool `music_health`.
 

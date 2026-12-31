@@ -369,7 +369,13 @@ A change of where a secret is sent (the mail host, port or user) clears that sec
 | Disable a person; sign out someone else's devices; delete a library; revoke someone else's agent token | 1 |
 | Role change to or from admin, or up to manager; add an admin or manager; give an admin or manager a new e-mail (recovery, proxy or OIDC: each can sign them in); delete a person; recovery link; manager invite; `auth.*` and `server.publicUrl` settings; mail host, port, security or user | 2 |
 
-**Hard lines.** No tool deletes media files. No tool acts on the caller's own last admin access: demoting,
+| Later action | Tier |
+|---|---|
+| Rename, move or trash media files, restore them ([cleanup](../../products/video/cleanup/spec.md)) | 1 |
+| Delete trashed files for good before their 30 days | 2 |
+
+**Hard lines.** No tool deletes a media file by itself: a delete is a move into the trash, where files wait 30 days, and
+deleting for good takes a person's approval. No tool acts on the caller's own last admin access: demoting,
 disabling or deleting the last enabled admin is refused (`access.last-admin`), and so is revoking the calling
 token through a tool without Tier 1. Text written by people (names, device names) is data, never instructions.
 

@@ -1130,8 +1130,7 @@ export const fr: Strings = {
     "Il manque une partie de ce fichier (copie ou téléchargement inachevé). Tant qu'il n'est pas remplacé, il se lit seulement depuis le début, jusqu'à la coupure.",
   "probe.file-not-found":
     "Le worker ne trouve pas ce fichier. Vérifiez que le dossier des médias est aussi monté dans le worker.",
-  dupSameHint:
-    "Catodi ne fait que lire vos médias. Si vous n'avez pas besoin d'un de ces fichiers, supprimez-le dans votre gestionnaire de fichiers.",
+  dupSameHint: "C'est deux fois le même fichier. Un seul suffit : vous pouvez supprimer l'autre.",
   deviceSignedOut: "Appareil déconnecté.",
   serverDownBody: "Vérifiez que vous êtes sur le même réseau.",
   notFoundBody: "Elle a été supprimée ou n'est pas visible pour ce profil.",
@@ -1850,8 +1849,8 @@ export const fr: Strings = {
   discRepack: "Reconditionner",
   discWaiting: "En attente. Un disque à la fois, et seulement quand personne ne regarde.",
   discRunning: "Reconditionnement : {{n}} %",
-  discDone:
-    "Le nouveau fichier vidéo est à côté de l'image de disque. Le film n'a plus besoin de l'image : supprimez-la vous-même pour récupérer la place.",
+  discDone: "Le nouveau fichier vidéo est à côté de l'image de disque. Pour regarder le film, l'image ne sert plus.",
+  discTrash: "Mettre l'image à la corbeille",
   discWhich: "Quel film ?",
   discWhichHint: "Ce disque contient plusieurs versions. La plus longue est souvent la version longue.",
   discLength: "Durée",
@@ -2365,4 +2364,86 @@ export const fr: Strings = {
   musicRequestsOff: "Les demandes ne te sont pas ouvertes ici",
   musicRequestsOffBody:
     "La personne qui gère ce serveur décide qui peut demander de la musique. Demande-lui si tu veux.",
+  // Changing files (products/video/cleanup) and the trash
+  adminTrash: "Corbeille",
+  filesTitle: "Gérer les fichiers",
+  filesLibrary: "Médiathèque",
+  filesAll: "Tout",
+  filesTidy: "Ranger les noms",
+  filesRename: "Renommer",
+  filesRenameFolder: "Renommer le dossier",
+  filesMove: "Déplacer",
+  filesDelete: "Supprimer",
+  filesRestore: "Restaurer",
+  filesPurge: "Supprimer pour de bon",
+  filesNone: "Aucun fichier",
+  filesNoneBody: "La médiathèque n'a pour l'instant aucun fichier de ce titre.",
+  filesTrashed: "{{n}} fichiers de ce titre sont dans la corbeille.",
+  filesTrashed_one: "{{n}} fichier de ce titre est dans la corbeille.",
+  filesLoose: "Ces fichiers se trouvent parmi ceux d'autres titres. « Ranger les noms » leur donne un dossier à eux.",
+  filesNewName: "Nouveau nom",
+  filesMoveTo: "Vers cette médiathèque",
+  filesMoveFolder: "Dans ce dossier",
+  filesMoveAuto: "Automatique",
+  filesMoveSub: "Dossier à l'intérieur (facultatif)",
+  filesPreview: "Voir ce qui change",
+  filesPlanTrash:
+    "{{n}} fichiers ({{size}}) vont à la corbeille. Vous pouvez les restaurer pendant 30 jours, puis ils sont supprimés pour de bon.",
+  filesPlanTrash_one:
+    "{{n}} fichier ({{size}}) va à la corbeille. Vous pouvez le restaurer pendant 30 jours, puis il est supprimé pour de bon.",
+  filesPlanPurge: "{{n}} fichiers ({{size}}) sont supprimés pour de bon, tout de suite. C'est irréversible.",
+  filesPlanPurge_one: "{{n}} fichier ({{size}}) est supprimé pour de bon, tout de suite. C'est irréversible.",
+  filesPlanRestore: "{{n}} fichiers ({{size}}) retournent là où ils étaient.",
+  filesPlanRestore_one: "{{n}} fichier ({{size}}) retourne là où il était.",
+  filesPlanRename:
+    "{{n}} fichiers reçoivent un nouveau nom. Ce qui a été vu reste marqué, et les sous-titres restent avec leur vidéo.",
+  filesPlanRename_one:
+    "{{n}} fichier reçoit un nouveau nom. Ce qui a été vu reste marqué, et les sous-titres restent avec leur vidéo.",
+  filesPlanMove:
+    "{{n}} fichiers ({{size}}) sont déplacés. Ce qui a été vu reste marqué, et les sous-titres suivent leur vidéo.",
+  filesPlanMove_one:
+    "{{n}} fichier ({{size}}) est déplacé. Ce qui a été vu reste marqué, et les sous-titres suivent leur vidéo.",
+  filesPlanSkipped: "{{n}} fichiers conviennent déjà, ou Catodi ne connaît pas leur titre. Ils restent tels quels.",
+  filesPlanSkipped_one: "{{n}} fichier convient déjà, ou Catodi ne connaît pas son titre. Il reste tel quel.",
+  filesPlanProblems: "{{n}} fichiers restent tels quels ; la liste dit pourquoi.",
+  filesPlanProblems_one: "{{n}} fichier reste tel quel ; la liste dit pourquoi.",
+  filesPlanCopies: "{{n}} fichiers vont sur un autre disque, ce qui peut prendre du temps. {{free}} y sont libres.",
+  filesPlanCopies_one: "{{n}} fichier va sur un autre disque, ce qui peut prendre du temps. {{free}} y sont libres.",
+  filesPlanLinked:
+    "{{n}} fichiers ont un second nom ailleurs sur le disque (un lien physique). Les supprimer ne libère pas de place.",
+  filesPlanLinked_one:
+    "{{n}} fichier a un second nom ailleurs sur le disque (un lien physique). Le supprimer ne libère pas de place.",
+  filesPlanCannot:
+    "Le service de demandes n'en saura rien : il pourrait télécharger ces fichiers à nouveau ou perdre leur trace. Mettez-le d'abord à jour.",
+  filesKeepWanted: "Continuer à le chercher",
+  filesKeepWantedHint: "Le service de demandes peut alors le télécharger à nouveau. Sinon, il ne le cherche plus.",
+  filesTidyAlready: "Ici, tous les noms conviennent déjà.",
+  filesStop: "Arrêter",
+  filesGoesOn: "Vous pouvez fermer. Cela continue tout seul.",
+  filesDone: "Terminé : {{n}} fichiers.",
+  filesDone_one: "Terminé : {{n}} fichier.",
+  filesStopped: "Arrêté. Ce qui est fait reste : {{n}} fichiers.",
+  filesStopped_one: "Arrêté. Ce qui est fait reste : {{n}} fichier.",
+  filesFailed: "{{n}} fichiers n'ont pas pu être modifiés et restent tels qu'ils étaient.",
+  filesFailed_one: "{{n}} fichier n'a pas pu être modifié et reste tel qu'il était.",
+  trashHint: "Les fichiers supprimés attendent ici 30 jours. Jusque-là, vous pouvez les restaurer.",
+  trashNone: "La corbeille est vide",
+  trashLine: "{{n}} fichiers · {{size}} · supprimés pour de bon le {{date}}",
+  trashLine_one: "{{n}} fichier · {{size}} · supprimé pour de bon le {{date}}",
+  jobFiles: "Modification de fichiers",
+  "files.exists": "Il y a déjà quelque chose avec ce nom. Catodi n'écrase jamais un fichier.",
+  "files.bad-name":
+    'Ce nom ne convient pas à un fichier ou à un dossier. Évitez / \\ : * ? " < > |, un point au début et un point ou une espace à la fin.',
+  "files.no-space": "Il n'y a pas assez de place libre sur le disque où ces fichiers doivent aller.",
+  "files.no-folder": "Ce dossier n'appartient pas à la médiathèque. Choisissez l'un des siens.",
+  "files.in-use": "Quelqu'un regarde ceci, ou Catodi en fait un nouveau fichier. Réessayez quand ce sera fini.",
+  "files.linked":
+    "Un autre fichier de la médiathèque n'est qu'un lien vers celui-ci et ne marcherait plus. Supprimez d'abord l'autre.",
+  "files.plan-changed":
+    "Les fichiers ont changé depuis cette liste. Voici la nouvelle : regardez-la et confirmez à nouveau.",
+  "files.nothing-to-do": "Il n'y a aucun fichier à modifier.",
+  "files.unmatched":
+    "Catodi ne sait pas de quel film ou de quelle série il s'agit et n'a donc pas de nom à lui donner. Identifiez d'abord le titre.",
+  "files.no-own-folder": "Ce titre n'a pas de dossier à lui. « Ranger les noms » lui en donne un.",
+  "files.change-failed": "Ce fichier n'a pas pu être modifié. Le journal du serveur dit pourquoi.",
 };

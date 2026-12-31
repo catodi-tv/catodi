@@ -230,6 +230,7 @@ A reset database or a reinstall must not send the workers over every file again 
 - **Key**: path + size + mtime. A file whose size or mtime differs is a miss and its folder starts over. A path the
   server cannot `stat` (worker-only mount) is never cached. A different payload (other sprite spec) is a miss too.
 - **Write**: `jobFinished` stores a finished analysis job a worker ran (attempt above 0).
+- **Moved** (`playback.moved(from, to)`, from video.cleanup): a file an admin renamed or moved takes its entry along.
 - **Size**: the folder counts toward `playback.cacheSize` (`disk.ts` `evict`). Over the limit, entries whose file is
   gone (its nearest existing folder is not empty: an unmounted, empty mount point keeps them) go before job folders;
   entries of present files stay.

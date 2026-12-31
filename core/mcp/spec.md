@@ -126,9 +126,12 @@ run: async (input, ctx) => {
 },
 ```
 
-- `tier` returns `null` or `McpAsk` `{ tier: 1 | 2, summary, preview? }`. `summary` and `preview` are written by the
-  server from the input and the database: never free text the agent sent (a person's name read from the database
+- `tier` returns `null` or `McpAsk` `{ tier: 1 | 2, summary, preview?, plan? }`. `summary` and `preview` are written by
+  the server from the input and the database: never free text the agent sent (a person's name read from the database
   is fine; IDs go in `preview`).
+- `plan` names what the call would do right now (`library_files`: the hash of every file and its new path). It counts as
+  one more argument of the binding below, so a yes holds only for what was shown: when the files changed since, the
+  confirmation is invalid.
 - The call is bound by the SHA-256 of its canonical arguments (`argsHash`: keys sorted at every level, after
   parsing, so defaults count; `confirmToken`, `approvalId` and `dryRun` left out), the tool and the `ag_` ID.
 - **Tier 1**: without `confirmToken` the call changes nothing and returns `{ status: "confirmation-required",
@@ -152,7 +155,8 @@ Tools on tiers in M1: `agent_connections` (revoking someone else's token or the 
 (to or from admin, up to manager: 2; disabling: 1; your own access: `access.self`), `user_manage` (delete, a new
 admin or manager, a new e-mail of any kind on one: 2; someone else's device: 1), `user_recovery_link` (2, link to the approver only), `invites` (a manager
 invite: 2, link to the approver only), `library_manage` (delete: 1), `settings_update` (`settings.needsApproval`
-keys: 2), `secret_set` (`clear`: 2). Every tool that writes passes `ctx.agent` as the actor, so the activity log
+keys: 2), `secret_set` (`clear`: 2). Later: `library_files` (every change: 1), `trash` (restore: 1, delete for good: 2),
+`disc_repack` (start: 1). Every tool that writes passes `ctx.agent` as the actor, so the activity log
 shows the token's name.
 
 ## Errors

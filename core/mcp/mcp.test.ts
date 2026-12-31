@@ -117,6 +117,7 @@ test("a demotion or disabling revokes tokens the new access does not allow; a pr
 const log = createLogger("error", () => {});
 const busy = defineError({ code: "library.scan-running", status: 409, title: "A scan is running.", next: "jobs" });
 let runs = 0;
+let plan: string | undefined;
 const tools = new Map<string, McpTool>(
   [
     { name: "server_status", description: "Status.", scope: "admin.read", run: async () => ({ up: true }) },
@@ -136,7 +137,7 @@ const tools = new Map<string, McpTool>(
       scope: "admin.write",
       input: z.object({ what: z.string(), tier: z.number().default(1) }),
       tier: (i: { what: string; tier: number }) =>
-        i.tier ? { tier: i.tier as 1 | 2, summary: `Remove ${i.what}.`, preview: { what: i.what } } : null,
+        i.tier ? { tier: i.tier as 1 | 2, summary: `Remove ${i.what}.`, preview: { what: i.what }, plan } : null,
       run: async (i: { what: string }, ctx: { showToApprover?: (v: unknown) => Promise<void> }) => {
         runs++;
         if (i.what === "secret") await ctx.showToApprover?.({ link: "https://catodi.local/recover#k" });
@@ -322,6 +323,12 @@ test("Tier 1: nothing runs without the token; the identical call runs once; repl
 
   const foreign = (await call("wipe", { what: "cache" }, other.token)).confirmToken as string;
   expect((await call("wipe", { what: "cache", confirmToken: foreign })).code).toBe("mcp.confirmation-invalid");
+
+  // The yes was to another plan (files changed since): the person is asked again.
+  const old = (await call("wipe", { what: "cache" })).confirmToken as string;
+  plan = "2 files";
+  expect((await call("wipe", { what: "cache", confirmToken: old })).code).toBe("mcp.confirmation-invalid");
+  plan = undefined;
 
   const late = (await call("wipe", { what: "cache" })).confirmToken as string;
   clock += 301_000;

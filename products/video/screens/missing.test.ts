@@ -68,7 +68,7 @@ const screens = createScreens({
   nextUp: (v, p, limit, ti) => state.nextUp(v, p, limit, ti),
   now: () => Date.parse("2026-11-24T20:00:00Z"),
 });
-const health = createHealth({ db: k.db, files: k.files, relanguage: (ids) => k.catalog.relanguage(ids) });
+const health = createHealth({ db: k.db, files: k.files });
 
 /** Moves a file or folder out of its library (an unmounted disk) or back, then scans. */
 async function away(rel: string, gone: boolean) {

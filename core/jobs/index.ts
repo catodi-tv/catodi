@@ -396,6 +396,14 @@ export function createJobs(deps: {
       });
     },
 
+    /** A file has a new path: the jobs that wait or run read it there (a running one from its next attempt on). */
+    async sourceMoved(t: Tx, from: string, to: string): Promise<void> {
+      await t
+        .update(job)
+        .set({ payload: sql`jsonb_set(${job.payload}, '{source,path}', to_jsonb(${to}::text))` })
+        .where(and(inArray(job.state, ["queued", "running"]), sql`${job.payload} #>> '{source,path}' = ${from}`));
+    },
+
     /** Makes a queued job due now and first in line after live streams (`rank`). False when it is not queued. */
     async runNow(id: string, opts: { tx?: Tx } = {}): Promise<boolean> {
       const [row] = await (opts.tx ?? db.db)

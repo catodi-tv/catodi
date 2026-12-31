@@ -796,9 +796,15 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
           .values({ id, names: n })
           .onConflictDoUpdate({ target: genre.id, set: { names: n } });
     }
+    // A title whose files wait in the trash stays, so that they come back to it with its watch state.
+    const inTrash = d
+      .select({ x: sql`1` })
+      .from(item)
+      .innerJoin(mediaFile, eq(mediaFile.itemId, item.id))
+      .where(and(eq(item.titleId, title.id), isNotNull(mediaFile.trashedAt)));
     const gone = await d
       .delete(title)
-      .where(and(sql`${title.libraries} = '[]'::jsonb`, lt(title.addedAt, new Date(now() - DAY))))
+      .where(and(sql`${title.libraries} = '[]'::jsonb`, lt(title.addedAt, new Date(now() - DAY)), notExists(inTrash)))
       .returning({ id: title.id });
     for (const [prefix, table] of [
       ["ti_%", title],

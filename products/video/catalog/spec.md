@@ -64,7 +64,7 @@ files (`media_file`, `media_stream`), reached through the `Files` handle.
   episode (`virtual` while no file holds it; its `addedAt` moves to when the file comes, for Home's "Neue Folgen").
   An item placed by position that no TMDB episode claims yet becomes that
   episode; otherwise the D15 key decides. TMDB's made-up names for missing translations (`Folge 5`) are dropped.
-- Orphans: titles with no version (present or missing) for a day, and no watch state (M3), are deleted by
+- Orphans: titles with no version (present, missing or in the trash) for a day, and no watch state (M3), are deleted by
   `catalog.daily`; `text_i18n`, `image` and `external_id` rows of a gone owner too. `id_key` keeps their IDs.
 
 ## People

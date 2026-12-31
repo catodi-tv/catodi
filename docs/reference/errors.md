@@ -52,16 +52,27 @@ Every error is RFC 9457 `application/problem+json` with a stable `code`; clients
 | `download.not-ready` | 409 | This download is not ready yet. |  | `video.downloads` |
 | `download.too-many` | 409 | 100 downloads are still being prepared. Wait for some to finish, or remove some. |  | `video.downloads` |
 | `events.sign-in-required` | 401 | Sign in to follow live updates. |  | `core.events` |
+| `files.bad-name` | 400 | That name does not work for a file or folder: at most 200 bytes, no / \ : * ? " < > \|, no dot at the start, no dot or space at the end, and the same file ending as before. |  | `core.files` |
+| `files.change-failed` | 409 | This file could not be changed. The server's log says why. |  | `video.cleanup` |
+| `files.exists` | 409 | Another file already has that name. Catodi never overwrites a file. |  | `core.files` |
 | `files.file-not-found` | 404 | There is no such file. |  | `core.files` |
 | `files.folder-missing` | 400 | The folder does not exist. |  | `core.files` |
 | `files.folder-outside-media` | 400 | The folder is not under the media folder. | `libraries` | `core.files` |
 | `files.folder-taken` | 409 | Another library holds this folder or a folder around it. |  | `core.files` |
 | `files.folder-unavailable` | 503 | A library folder is missing or empty while files are known under it (an unmounted disk?). | `library_scan` | `core.files` |
+| `files.in-use` | 409 | Someone is watching this file, or Catodi is making a new file from it. Try again when that is over. |  | `core.files` |
 | `files.library-not-found` | 404 | There is no such library. |  | `core.files` |
+| `files.linked` | 409 | Another file in the library is only a link to this one and would stop working. Delete that one first. |  | `core.files` |
 | `files.name-taken` | 409 | Another library has this name. |  | `core.files` |
+| `files.no-folder` | 409 | That folder is not inside the library. |  | `core.files` |
+| `files.no-own-folder` | 409 | This title has no folder of its own: its files lie among others. Tidy names gives it one. |  | `video.cleanup` |
+| `files.no-space` | 409 | There is not enough free space on that disk. |  | `core.files` |
+| `files.nothing-to-do` | 409 | There is no file to change. |  | `video.cleanup` |
+| `files.plan-changed` | 409 | The files changed since this list was made. Look at the new one and confirm again. |  | `video.cleanup` |
 | `files.read-only` | 409 | This media folder is mounted read-only, so Catodi cannot move or add files in it. To allow it, take :ro off the folder's line under catodi in compose.yaml and run docker compose up -d. User 1000 must be able to write to it, too. |  | `core.files` |
 | `files.restore-conflict` | 409 | Something else now sits where the trashed file was, so it was not put back. |  | `core.files` |
 | `files.same-file` | 400 | A pair needs two different files. |  | `core.files` |
+| `files.unmatched` | 409 | Catodi does not know which film or series this is, so it has no tidy name for it. Match it first. | `title_identify` | `video.cleanup` |
 | `invite.invalid` | 404 | This invite is unknown, used, revoked or expired. | `invites` | `core.identity` |
 | `job.attempt-stale` | 409 | This attempt no longer holds the job: its lease expired and it was claimed again, or it ended. |  | `core.jobs` |
 | `job.not-found` | 404 | There is no such job. |  | `core.jobs` |
@@ -82,7 +93,7 @@ Every error is RFC 9457 `application/problem+json` with a stable `code`; clients
 | `mcp.approval-invalid` | 409 | This approval was made for another agent, tool or arguments: repeat the identical call. |  | `core.mcp` |
 | `mcp.approval-not-found` | 404 | There is no such approval. |  | `core.mcp` |
 | `mcp.approval-pending` | 409 | The person has not decided yet: wait, then repeat the identical call with the same approvalId. |  | `core.mcp` |
-| `mcp.confirmation-invalid` | 409 | The confirm token is unknown, used, expired, or was made for other arguments: call again without it for a new one. |  | `core.mcp` |
+| `mcp.confirmation-invalid` | 409 | The confirm token is unknown, used, expired, or was made for other arguments or files that changed since: call again without it for a new one. |  | `core.mcp` |
 | `mcp.origin-refused` | 403 | Requests from another web origin are refused. |  | `core.mcp` |
 | `mcp.scope-missing` | 403 | The agent token does not have the scope this tool needs. |  | `core.mcp` |
 | `mcp.scopes-not-allowed` | 403 | Your role allows none of the scopes asked for. |  | `core.mcp` |

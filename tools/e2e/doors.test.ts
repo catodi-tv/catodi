@@ -160,7 +160,6 @@ const ADMIN: Record<string, { path: string; body?: unknown }> = {
     path: "/api/v1/duplicates/dismiss",
     body: { a: "mf_0000000000000000", b: "mf_1111111111111111" },
   },
-  trashVersion: { path: "/api/v1/versions/mf_0000000000000000/trash" },
   getLibraryHealth: { path: "/api/v1/library-health" },
   listHealthIssues: { path: "/api/v1/library-health/issues?kind=missing" },
   retryUnreadable: { path: "/api/v1/library-health/retry-unreadable" },
@@ -168,8 +167,18 @@ const ADMIN: Record<string, { path: string; body?: unknown }> = {
   repackDisc: { path: "/api/v1/library-health/discs/mf_0000000000000000/repack", body: {} },
   cancelRepackDisc: { path: "/api/v1/library-health/discs/mf_0000000000000000/repack" },
   listTrash: { path: "/api/v1/trash" },
-  restoreTrash: { path: "/api/v1/trash/mf_0000000000000000/restore" },
-  purgeTrash: { path: "/api/v1/trash/mf_0000000000000000" },
+  listTrashTitles: { path: "/api/v1/trash/titles" },
+  getTitleFiles: { path: "/api/v1/titles/ti_0000000000000000/files" },
+  planFileChange: {
+    path: "/api/v1/library-files/plan",
+    body: { change: { action: "trash", file: "mf_0000000000000000" } },
+  },
+  startFileChange: {
+    path: "/api/v1/library-files/changes",
+    body: { change: { action: "trash", file: "mf_0000000000000000" }, plan: "x" },
+  },
+  listFileChanges: { path: "/api/v1/library-files/changes" },
+  cancelFileChange: { path: "/api/v1/library-files/changes/jb_00000000000000000000000000" },
   listContentReports: { path: "/api/v1/content-reports" },
   resolveContentReport: {
     path: "/api/v1/content-reports/cr_00000000000000000000000000/resolve",

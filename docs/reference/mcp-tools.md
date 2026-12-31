@@ -64,7 +64,7 @@ Content problems people reported from a title, episode or copy (wrong match, wro
 - Input: `{"type":"object","properties":{"action":{"type":"string","enum":["look","start","cancel"],"description":"look: the films on the disc and where its repackaging stands; start: make the file; cancel: stop it."},"file":{"type":"string","pattern":"^mf_[0-9a-hjkmnp-tv-z]{16}$","description":"The disc image: fileId of a row with a disc state in library_health (issues: probe-failed)."},"playlist":{"description":"start: which film, when look lists more than one.","type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","file"],"additionalProperties":false}`
 - Covers: `getDiscFilms`, `repackDisc`, `cancelRepackDisc`
 
-A Blu-ray disc image (.iso) does not play. This makes a normal .mkv file from it, next to it, without re-encoding: every sound track and picture subtitle, checked before it appears. The image stays (duplicate_resolve can trash it afterwards). look first: it lists the films on the disc; when there is more than one, ask the person which (playlist). start needs confirmation, a writable media folder and free space for the film twice; follow it with library_health (issues: probe-failed). DVD images and copy-protected discs are refused.
+A Blu-ray disc image (.iso) does not play. This makes a normal .mkv file from it, next to it, without re-encoding: every sound track and picture subtitle, checked before it appears. The image stays (library_files can trash it afterwards). look first: it lists the films on the disc; when there is more than one, ask the person which (playlist). start needs confirmation, a writable media folder and free space for the film twice; follow it with library_health (issues: probe-failed). DVD images and copy-protected discs are refused.
 
 ## `discover`
 
@@ -76,10 +76,10 @@ Films, series or anime beyond the library, by release, availability, IMDb score,
 ## `duplicate_resolve`
 
 - Scope: `admin.write`
-- Input: `{"oneOf":[{"type":"object","properties":{"action":{"type":"string","const":"dismiss"},"a":{"type":"string","pattern":"^mf_[0-9a-hjkmnp-tv-z]{16}$"},"b":{"type":"string","pattern":"^mf_[0-9a-hjkmnp-tv-z]{16}$"}},"required":["action","a","b"],"additionalProperties":false},{"type":"object","properties":{"action":{"type":"string","const":"trash"},"file":{"type":"string","pattern":"^mf_[0-9a-hjkmnp-tv-z]{16}$"}},"required":["action","file"],"additionalProperties":false}]}`
-- Covers: `dismissDuplicate`, `trashVersion`
+- Input: `{"type":"object","properties":{"a":{"type":"string","pattern":"^mf_[0-9a-hjkmnp-tv-z]{16}$"},"b":{"type":"string","pattern":"^mf_[0-9a-hjkmnp-tv-z]{16}$"}},"required":["a","b"],"additionalProperties":false}`
+- Covers: `dismissDuplicate`
 
-Settle a duplicate pair: keep both (dismiss; never reported again) or trash one file (moved to the library's .catodi-trash folder, never deleted; needs confirmation).
+Keep both files of a duplicate pair: it is never reported again. To delete one of them use library_files.
 
 ## `duplicates`
 
@@ -120,6 +120,14 @@ Background jobs (scans, probes, transcodes, maintenance). Without arguments: how
 - Covers: `listLibraries`, `listFolders`
 
 The libraries with their folders and content language; with folders: true, the folders under the media root that could become one (guessed language, the library holding each) and suggested libraries (same kind and language across roots) ready for library_manage create.
+
+## `library_files`
+
+- Scope: `admin.write`
+- Input: `{"type":"object","properties":{"action":{"type":"string","enum":["look","trash","rename","tidy","move","status","cancel"],"description":"look: a title's files and where they lie. trash, rename, tidy, move: change files (dryRun lists every file with its new path). status: the last changes, or one with job. cancel: stop one."},"title":{"description":"The title (search_library finds it).","type":"string","pattern":"^ti_[0-9a-hjkmnp-tv-z]{16}$"},"season":{"description":"With title: only this season.","type":"integer","minimum":0,"maximum":9007199254740991},"file":{"description":"One file (look and library_health give the IDs).","type":"string","pattern":"^mf_[0-9a-hjkmnp-tv-z]{16}$"},"library":{"description":"tidy: the whole library. With title: only its files there.","type":"string","pattern":"^lb_[0-7][0-9a-hjkmnp-tv-z]{25}$"},"name":{"description":"rename: the file's new name (its ending stays), or with title that of its folder.","type":"string","minLength":1,"maxLength":200},"toLibrary":{"description":"move: where it goes.","type":"string","pattern":"^lb_[0-7][0-9a-hjkmnp-tv-z]{25}$"},"toFolder":{"description":"move: a folder of that library or one below it, absolute (see libraries).","type":"string","minLength":1,"maxLength":1000},"keepWanted":{"description":"trash: true lets the request service download it again.","type":"boolean"},"job":{"description":"status, cancel: the change's id.","type":"string","pattern":"^jb_[0-7][0-9a-hjkmnp-tv-z]{25}$"},"cursor":{"description":"dryRun: the next page of files.","type":"string"}},"required":["action"],"additionalProperties":false}`
+- Covers: `getTitleFiles`, `planFileChange`, `startFileChange`, `listFileChanges`, `cancelFileChange`
+
+Clean up the library's files, only when the person asks: delete (trash) one file, a season or a title into the trash for 30 days, rename a file or a title's folder, give a title, season or library Catodi's tidy names, or move files to another library or folder. IDs, watch state, chapters and subtitles stay with the file; nothing is ever overwritten; a file someone watches is refused. Start with look (or dryRun): the preview lists each file with its new path and what is in the way. A wrong match is fixed with title_identify first, a better copy comes with request_create.
 
 ## `library_health`
 
@@ -388,10 +396,10 @@ Fix what a title is: list titles known by file name only (unmatched), find TMDB 
 ## `trash`
 
 - Scope: `admin.write`
-- Input: `{"type":"object","properties":{"action":{"type":"string","enum":["list","restore"],"description":"list: the next purge first; restore: put one file back."},"file":{"description":"restore: the file's ID from list.","type":"string","pattern":"^mf_[0-9a-hjkmnp-tv-z]{16}$"},"library":{"description":"list: only this library.","type":"string","pattern":"^lb_[0-7][0-9a-hjkmnp-tv-z]{25}$"},"cursor":{"type":"string"},"limit":{"default":50,"type":"integer","minimum":1,"maximum":200}},"required":["action","limit"],"additionalProperties":false}`
-- Covers: `listTrash`, `restoreTrash`
+- Input: `{"type":"object","properties":{"action":{"type":"string","enum":["list","restore","purge"],"description":"list: by title, the next purge first; with title: its files. restore: put a file or all of a title back. purge: delete for good now, which a person approves by link."},"title":{"type":"string","pattern":"^ti_[0-9a-hjkmnp-tv-z]{16}$"},"file":{"type":"string","pattern":"^mf_[0-9a-hjkmnp-tv-z]{16}$"},"cursor":{"type":"string"},"limit":{"default":50,"type":"integer","minimum":1,"maximum":200}},"required":["action","limit"],"additionalProperties":false}`
+- Covers: `listTrash`, `listTrashTitles`
 
-The trash: files moved to their library's .catodi-trash folder (by duplicate_resolve or in the app), each deleted for good 30 days after. list (the next purge first, with the title it was a version of) or restore one (back where it was, same ID and title; files.restore-conflict when something else sits there now). Agents never purge.
+The trash: deleted files wait 30 days in their library's .catodi-trash folder. list them by title, restore a file or all of a title (back where it was, same IDs and watch state), or purge: delete for good now, which a person has to approve by link.
 
 ## `user_access`
 

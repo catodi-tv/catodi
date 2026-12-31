@@ -65,6 +65,9 @@ A cancelled or lost attempt is aborted (`ctx.signal`). `stop()` (the server's cl
 running attempts; they fail as retryable `job.interrupted`, whatever they threw, and run again after the backoff. One
 that does not end in time keeps its lease and is claimed again when it runs out, as after a crash.
 
+`sourceMoved(tx, from, to)`: core.files renamed or moved a media file; the waiting and running jobs that read it
+(`payload.source.path`) read it at its new path, a running one from its next attempt on.
+
 ## Schedules
 
 For a kind with `everyMs`, each tick enqueues it with the dedupe key `schedule` and `runAt` = the last scheduled

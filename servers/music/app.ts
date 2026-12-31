@@ -140,18 +140,16 @@ export const MODULES: Module<App>[] = [
   ...MUSIC_MODULES,
 ];
 
-/** Core MCP tools Music does not serve: its media stays read-only to agents (duplicate_resolve can trash a file). */
+/** Core MCP tools Music does not serve: its duplicates are music_health's, not the pairs duplicate_resolve settles. */
 export const HIDDEN_TOOLS = ["duplicate_resolve"];
-/** The admin routes only a hidden tool covers: people still use them in the app. */
-const AGENT_READ_ONLY = new Set(["dismissDuplicate", "trashVersion"]);
 
 /** The OpenAPI document of the mounted routes. */
 export function document(app: App) {
   const doc = app.getOpenAPI31Document({ openapi: "3.1.0", info: { title: "Catodi Music", version: VERSION } });
   for (const item of Object.values(doc.paths ?? {}))
     for (const op of Object.values(item ?? {}) as { operationId?: string; [MCP_EXEMPT]?: string }[])
-      if (op?.operationId && AGENT_READ_ONLY.has(op.operationId))
-        op[MCP_EXEMPT] = "Music's media stays read-only to agents; a person settles duplicates in the app.";
+      if (op?.operationId === "dismissDuplicate")
+        op[MCP_EXEMPT] = "Music's duplicates are music_health's; these pairs mean nothing there.";
   return doc;
 }
 

@@ -87,9 +87,10 @@ export type McpToolContext = {
 /**
  * A person's yes that a call needs before it runs (docs/specs/auth.md §13). Tier 1: the agent confirms with the
  * person and repeats the call with a confirm token. Tier 2: the person approves on a Catodi page. `summary` and
- * `preview` are written by the tool from the parsed input and the database, never copied from free text.
+ * `preview` are written by the tool from the parsed input and the database, never copied from free text. `plan` names
+ * exactly what they saw: when the repeated call would do something else, their yes no longer counts.
  */
-export type McpAsk = { tier: 1 | 2; summary: string; preview?: Record<string, unknown> };
+export type McpAsk = { tier: 1 | 2; summary: string; preview?: Record<string, unknown>; plan?: string };
 
 /** An MCP tool, served by core/mcp on `/mcp`. Every admin route needs one (tools/mcp-coverage). */
 /** The app a server is: the MCP layer picks a tool's description by it. */

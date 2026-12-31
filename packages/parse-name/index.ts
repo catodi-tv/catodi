@@ -37,6 +37,8 @@ export type Sidecar = {
 // ponytail: own language table until @catodi/lang (W2.2) lands; release names need their own words anyway (`iTALiAN`,
 // `LATINO`). Three-letter codes that are everyday words (`may`, `dan`, `fin`, `nor`, `chi`, `per`) are left out.
 const LANGS: Record<string, string> = {};
+/** Each language's word in release names (`German`). */
+const LANG_WORDS: Record<string, string> = {};
 for (const row of [
   "en english eng",
   "de german ger deu deutsch",
@@ -72,12 +74,13 @@ for (const row of [
 ]) {
   const [code, ...words] = row.split(" ") as [string, ...string[]];
   for (const w of words) LANGS[w] = code;
+  LANG_WORDS[code] = `${words[0]?.[0]?.toUpperCase()}${words[0]?.slice(1)}`;
 }
 
 const VIDEO_EXT = /\.(mkv|mp4|m4v|avi|iso|mov|wmv|ts|m2ts|mpe?g|webm|flv|vob|ogm|divx|3gp)$/i;
-const SEASON_DIR = /^(?:season|staffel|stagione|saison|temporada|series|serie)[ ._-]*(\d{1,4})$/i;
-const SPECIALS_DIR = /^(?:specials?|speciali|ova|oad|oav)$/i;
-const EXTRAS_DIR =
+export const SEASON_DIR = /^(?:season|staffel|stagione|saison|temporada|series|serie)[ ._-]*(\d{1,4})$/i;
+export const SPECIALS_DIR = /^(?:specials?|speciali|ova|oad|oav)$/i;
+export const EXTRAS_DIR =
   /^(?:extras|featurettes|behind the scenes|deleted scenes|interviews|scenes|shorts|trailers|other|samples?)$/i;
 const EXTRA_SUFFIX = /\s*-\s*(?:trailer|featurette|behindthescenes|deleted|interview|scene|short|other|sample)$/i;
 const EXTRA_WORDS = new Set(["menu", "ncop", "nced", "extras", "trailer"]);
@@ -470,4 +473,95 @@ export function parseSidecar(rest: string): Sidecar {
     }
   }
   return out;
+}
+
+/** The release words of a file name, for a tidy one (`Film (2020) [German DL 1080p BluRay]-GROUP.mkv`). */
+export type Release = {
+  /** Languages and `DL`, 3D, resolution, HDR, source, then `Remux`, `Proper` or `Repack`; codecs left out. */
+  words: string[];
+  resolution: string | null;
+  group: string | null;
+};
+const SOURCES: Record<string, string> = {};
+for (const [name, words] of [
+  ["BluRay", "bluray bd bdmux"],
+  ["BDRip", "bdrip brrip"],
+  ["WEB-DL", "webdl webmux webhd dlmux"],
+  ["WEBRip", "webrip dlrip"],
+  ["WEB", "web"],
+  ["HDTV", "hdtv hdtvrip"],
+  ["DVDRip", "dvdrip"],
+  ["DVD", "dvd"],
+  ["HDRip", "hdrip"],
+  ["TVRip", "tvrip"],
+  ["SATRip", "satrip"],
+  ["SDTV", "sdtv"],
+] as const)
+  for (const w of words.split(" ")) SOURCES[w] = name;
+const DUAL: Record<string, string> = { dl: "DL", dual: "DL", ml: "ML", multi: "MULTi" };
+const HDR: Record<string, string> = {
+  hdr: "HDR",
+  hdr10: "HDR10",
+  "hdr10+": "HDR10+",
+  hdr10plus: "HDR10+",
+  dv: "DV",
+  dovi: "DV",
+};
+const MARKS: Record<string, string> = { proper: "Proper", repack: "Repack", rerip: "Repack" };
+
+/** What a name says about the copy: what a download app rates it by, so it still reads the same after a rename. */
+export function release(file: string): Release {
+  let base = stripIds(file);
+  while (VIDEO_EXT.test(base)) base = base.replace(VIDEO_EXT, "");
+  const toks = tokenize(base.replace(/^\s*\[[^\]]*\][\s._-]*/, ""));
+  const marker = findMarker(toks, true, false);
+  const { end } = titleEnd(toks, marker ? marker.at : toks.length);
+  let from = end;
+  if (marker) for (from = marker.next; from < toks.length && !isCut(toks, from); ) from++;
+  const langs: string[] = [];
+  const three: string[] = [];
+  const hdr: string[] = [];
+  let dual: string | null = null;
+  let resolution: string | null = null;
+  let source: string | null = null;
+  let remux = false;
+  let mark: string | null = null;
+  let subs = false;
+  for (let i = from; i < toks.length; i++) {
+    const { t, low, sep } = toks[i] as Tok;
+    const prev = toks[i - 1];
+    if (SUB_MARKS.has(low)) subs = true;
+    else if (isTag(toks[i] as Tok) && !DUAL[low]) subs = false;
+    // `WEB-DL`, `WEB DL`: the source, not two languages.
+    if (low === "dl" && prev?.low === "web") source = "WEB-DL";
+    else if (DUAL[low]) dual ??= DUAL[low] as string;
+    else if (/^\d{3,4}[pi]$/.test(low)) resolution ??= low;
+    else if ((low === "4k" || low === "uhd") && !resolution) resolution = "2160p";
+    else if (low === "remux" || low === "bdremux") remux = true;
+    else if (THREE_D.has(low)) three.push(t.toUpperCase());
+    else if (HDR[low]) hdr.push(HDR[low] as string);
+    else if (SOURCES[low]) source ??= SOURCES[low] as string;
+    else if (MARKS[low.replace(/\d$/, "")]) mark ??= MARKS[low.replace(/\d$/, "")] as string;
+    else if (LANGS[low] && !subs && !(i === toks.length - 1 && sep === "-" && low.length < 4)) {
+      const word = LANG_WORDS[LANGS[low] as string] as string;
+      const sub = toks[i + 1]?.sep === "-" && SUB_MARKS.has(toks[i + 1]?.low ?? "");
+      if (!sub && !langs.includes(word)) langs.push(word);
+    }
+  }
+  // A real resolution word wins over UHD (`UHD.BluRay.1080p` is a downscale).
+  const real = toks.slice(from).find((t) => /^\d{3,4}[pi]$/.test(t.low));
+  if (real) resolution = real.low;
+  // The group ends the name: `x264-GROUP`, or `[1080p BluRay]-GROUP` as a tidy name has it.
+  const last = toks.at(-1);
+  const before = toks.findLast((t, i) => i < toks.length - 1 && /\w/.test(t.low));
+  const grouped =
+    last && before && toks.indexOf(before) >= from && last.depth === 0 && /^[a-z0-9]{2,20}$/i.test(last.t);
+  const known = (low: string) =>
+    TAGS.has(low) || TAG_RE.some((r) => r.test(low)) || LANGS[low] !== undefined || THREE_D.has(low);
+  if (remux) source = source && source !== "BluRay" ? `${source} Remux` : "BluRay Remux";
+  return {
+    words: [...langs, dual, ...three, resolution, ...new Set(hdr), source, mark].filter((w): w is string => !!w),
+    resolution,
+    group: grouped && /[\w)\]]-\w+$/.test(base) && known(before.low) && !known(last.low) ? last.t : null,
+  };
 }

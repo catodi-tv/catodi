@@ -2,7 +2,7 @@
 // real job queue, a fake worker that answers probes, keyframes and sprites, then a "reset" (every row gone) and a
 // rescan that no worker sees; a changed file is analysed again; Play hurries the file's and the next episode's jobs.
 import { afterAll, expect, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Audit } from "@catodi/audit";
 import { createScanner, mediaFile, mediaStream } from "@catodi/files";
@@ -229,6 +229,17 @@ test("the cache misses on another payload, a missing file and lost sprites", () 
   expect(c.lookup("transcode.trickplay", keyed, join(out, "c"))).toEqual(sprites);
   expect(c.lookup("transcode.probe", { kind: "probe", source: { path } }, out)).toBeUndefined();
   expect(c.lookup("transcode.probe", { kind: "probe", source: { path: "/nope.mkv" } }, out)).toBeUndefined();
+  // Renamed by Catodi: the entry follows the file, for the same bytes only.
+  const to = join(k.media, "de/Serie (2020)/Season 1/Serie - S01E01.mkv");
+  renameSync(path, to);
+  c.moved(path, to);
+  const asked = { kind: "trickplay", source: { path: to }, width: 320 };
+  expect(c.lookup("transcode.trickplay", asked, join(out, "d"))).toEqual(sprites);
+  expect(readdirSync(join(out, "d"))).toEqual(["sprite_00000.jpg"]);
+  c.moved("/nope.mkv", to);
+  expect(c.lookup("transcode.trickplay", asked, join(out, "e"))).toEqual(sprites);
+  renameSync(to, path);
+  c.moved(to, path);
   rmSync(join(c.root), { recursive: true, force: true });
   expect(existsSync(c.root)).toBe(false);
   expect(c.lookup("transcode.trickplay", { kind: "trickplay", source: { path }, width: 320 }, out)).toBeUndefined();

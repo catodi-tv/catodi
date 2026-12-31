@@ -2,11 +2,11 @@
 // cache, then the copy next to the image. One server job (`disc.repack`) per image leads both, so its row is the
 // state, a restart goes on where it stopped, and only one runs at a time. The image itself is only ever read.
 import { constants } from "node:fs";
-import { access, chmod, chown, open, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
+import { access, chmod, chown, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import { type Audit, defineActivity } from "@catodi/audit";
 import type { health as contract } from "@catodi/contract";
-import { type Files, scanErrors, type Version } from "@catodi/files";
+import { copyPart, type Files, PART, SPARE, scanErrors, type Version } from "@catodi/files";
 import { type Jobs, job } from "@catodi/jobs";
 import { defineError, type JobHandler, Problem } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
@@ -19,11 +19,6 @@ export const REPACK = "disc.repack";
 /** The worker's half. */
 const MAKE = "transcode.repack";
 const live = (j: { state: string }) => j.state === "queued" || j.state === "running";
-const CHUNK = 8 * 1024 ** 2;
-/** The copy is written out this often: a film's worth of unwritten data would hold up everything else on the disk. */
-const SYNC_EVERY = 256 * 1024 ** 2;
-/** Kept free on both disks beyond the file. */
-const SPARE = 1024 ** 3;
 
 export const repackErrors = {
   choose: defineError({
@@ -59,8 +54,7 @@ type Payload = { fileId: string; path: string; film: DiscTitle };
 
 export const isDisc = (path: string) => /\.iso$/i.test(path);
 const targetOf = (iso: string) => `${iso.slice(0, -extname(iso).length)}.mkv`;
-/** Our own ending: `.part` may be a download someone else is making. */
-const partOf = (iso: string) => `${targetOf(iso)}.catodi-part`;
+const partOf = (iso: string) => `${targetOf(iso)}${PART}`;
 const there = (path: string) =>
   stat(path).then(
     () => true,
@@ -218,38 +212,17 @@ export function createRepack(deps: {
     copied: (share: number) => void,
   ) {
     const part = partOf(iso);
-    const [{ size }, image] = await Promise.all([stat(made), stat(iso)]);
-    const from = await open(made, "r");
-    try {
-      const to = await open(part, "w");
-      try {
-        const buf = Buffer.allocUnsafe(CHUNK);
-        let looked = 0;
-        for (let at = 0, unsynced = 0; at < size; ) {
-          signal.throwIfAborted();
-          if (Date.now() - looked >= pollMs) {
-            // Never against a film someone watches from the same disk.
-            while (await deps.playback.playing()) await wait(pollMs, signal);
-            await mine();
-            looked = Date.now();
-          }
-          const { bytesRead } = await from.read(buf, 0, CHUNK, at);
-          if (!bytesRead) throw new Error("the worker's file ends too early");
-          for (let w = 0; w < bytesRead; ) w += (await to.write(buf, w, bytesRead - w)).bytesWritten;
-          at += bytesRead;
-          unsynced += bytesRead;
-          if (unsynced >= SYNC_EVERY || at >= size) {
-            await to.sync();
-            unsynced = 0;
-          }
-          copied(at / size);
-        }
-      } finally {
-        await to.close();
-      }
-    } finally {
-      await from.close();
-    }
+    const image = await stat(iso);
+    await copyPart(made, part, {
+      signal,
+      pauseMs: pollMs,
+      pause: async () => {
+        // Never against a film someone watches from the same disk.
+        while (await deps.playback.playing()) await wait(pollMs, signal);
+        await mine();
+      },
+      onShare: copied,
+    });
     // Whoever may change the image may change the new file.
     await chown(part, image.uid, image.gid).catch(() => {});
     await chmod(part, image.mode & 0o777).catch(() => {});

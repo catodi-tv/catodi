@@ -2346,6 +2346,23 @@ export function createPlayback(deps: PlaybackDeps) {
       return open.some((r) => !r.paused || now() - (pausedSince.get(r.id) ?? now()) < PAUSED_IDLE_MS);
     },
 
+    /** core.files `guard`: which of these files someone is watching (as `playing` counts it). */
+    async inUse(fileIds: string[]): Promise<Set<string>> {
+      const open = await d
+        .select({ id: playbackSession.id, paused: playbackSession.paused, file: playbackSession.versionId })
+        .from(playbackSession)
+        .where(isNull(playbackSession.endedAt));
+      const asked = new Set(fileIds);
+      return new Set(
+        open
+          .filter((r) => asked.has(r.file) && (!r.paused || now() - (pausedSince.get(r.id) ?? now()) < PAUSED_IDLE_MS))
+          .map((r) => r.file),
+      );
+    },
+
+    /** An admin renamed or moved a file: its cached analysis follows it. */
+    moved: (from: string, to: string) => analysis.moved(from, to),
+
     /** core.jobs `answerFrom` for the analysis kinds: a cached result, its sprites linked into the job's folder. */
     answer: async (kind: string, payload: unknown, jobId: string) =>
       analysis.lookup(kind, payload, outputDir(deps.cache, jobId, 0)),

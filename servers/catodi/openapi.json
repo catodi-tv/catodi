@@ -10762,7 +10762,7 @@
               "failed",
               "done"
             ],
-            "description": "offer: can be repackaged. read-only: its folder is mounted read-only. waiting: queued, or held back while someone plays. done: the .mkv file lies next to the image, which can go to the trash (trashVersion)."
+            "description": "offer: can be repackaged. read-only: its folder is mounted read-only. waiting: queued, or held back while someone plays. done: the .mkv file lies next to the image, which can go to the trash (startFileChange)."
           },
           "progress": {
             "type": [
@@ -10831,6 +10831,479 @@
           "bytes",
           "audio",
           "subtitles"
+        ]
+      },
+      "TitleFiles": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "pattern": "^ti_[0-9a-hjkmnp-tv-z]{16}$",
+            "example": "ti_vqcpgmb1ewsq2bbd"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "series"
+            ]
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "trashed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "library": {
+                  "type": "string",
+                  "pattern": "^lb_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+                  "example": "lb_01jdx3k7m9q2r4s6t8v0w2y4z6"
+                },
+                "libraryName": {
+                  "type": "string"
+                },
+                "root": {
+                  "type": "string",
+                  "description": "The library folder, absolute."
+                },
+                "folder": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The title's own folder there, relative to it; null: its files lie among others."
+                },
+                "writable": {
+                  "type": "boolean"
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
+                        "example": "mf_vqcpgmb1ewsq2bbd"
+                      },
+                      "path": {
+                        "type": "string",
+                        "description": "Relative to the library folder."
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "season": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 0
+                      },
+                      "episode": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "path",
+                      "size",
+                      "season",
+                      "episode"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "library",
+                "libraryName",
+                "root",
+                "folder",
+                "writable",
+                "files"
+              ]
+            }
+          }
+        },
+        "required": [
+          "title",
+          "name",
+          "kind",
+          "seasons",
+          "trashed",
+          "folders"
+        ]
+      },
+      "FilePlan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Names this exact plan; startFileChange takes it."
+          },
+          "files": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Files that change."
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "tidy: files whose names fit already."
+          },
+          "problems": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Files that stay as they are, each with its code."
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why nothing of it can be done now (files.read-only, files.no-space and the like)."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
+                  "example": "mf_vqcpgmb1ewsq2bbd"
+                },
+                "from": {
+                  "type": "string",
+                  "description": "Relative to the media folder, as every path of a change."
+                },
+                "to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "null: into the trash, or deleted for good."
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "file",
+                "from",
+                "to",
+                "bytes",
+                "code"
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "copies": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Files that go to another disk, so they are copied first."
+          },
+          "freeBytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Free on the disk they go to; null: no copies."
+          },
+          "linked": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "trash: files with a second name on the disk (hardlinks): deleting them frees no space."
+          },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "told",
+              "cannot",
+              null
+            ],
+            "description": "Whether the request service that fills the library learns of the change. cannot: update it, or it may download again what it misses. null: none does."
+          }
+        },
+        "required": [
+          "id",
+          "files",
+          "bytes",
+          "skipped",
+          "problems",
+          "code",
+          "items",
+          "nextCursor",
+          "copies",
+          "freeBytes",
+          "linked",
+          "service"
+        ]
+      },
+      "FileChange": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/FileAction"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
+            "example": "mf_vqcpgmb1ewsq2bbd",
+            "description": "One file. Or title (with season), or library (tidy only)."
+          },
+          "title": {
+            "type": "string",
+            "pattern": "^ti_[0-9a-hjkmnp-tv-z]{16}$",
+            "example": "ti_vqcpgmb1ewsq2bbd"
+          },
+          "season": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "library": {
+            "type": "string",
+            "pattern": "^lb_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "example": "lb_01jdx3k7m9q2r4s6t8v0w2y4z6",
+            "description": "tidy: every title in it. With title: only the title's files in this library."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "rename: the new name of the file (its ending stays) or of the title's folder.",
+            "example": "Paper Lanterns (2019)"
+          },
+          "toLibrary": {
+            "type": "string",
+            "pattern": "^lb_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "example": "lb_01jdx3k7m9q2r4s6t8v0w2y4z6",
+            "description": "move: the library it goes to (may be the same one)."
+          },
+          "toFolder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "move: one of that library's folders, or a folder below one (made when missing), as an absolute path. Absent: its folder on the file's disk, else its first."
+          },
+          "keepWanted": {
+            "type": "boolean",
+            "description": "trash: the request service goes on looking for it and may download it again. Absent: it stops looking."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "FileAction": {
+        "type": "string",
+        "enum": [
+          "trash",
+          "rename",
+          "tidy",
+          "move",
+          "restore",
+          "purge"
+        ],
+        "description": "trash: into the trash for 30 days. rename: one file, or a title's folder. tidy: Catodi's own clean names. move: to another library or folder, on another disk by copying. restore: back from the trash. purge: a trashed file for good, at once."
+      },
+      "FileChangeState": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^jb_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "example": "jb_01jdx3k7m9q2r4s6t8v0w2y4z6"
+          },
+          "action": {
+            "$ref": "#/components/schemas/FileAction"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^ti_[0-9a-hjkmnp-tv-z]{16}$",
+            "example": "ti_vqcpgmb1ewsq2bbd"
+          },
+          "library": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^lb_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "example": "lb_01jdx3k7m9q2r4s6t8v0w2y4z6"
+          },
+          "name": {
+            "type": "string",
+            "description": "The title, library or file it is about."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "progress": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "done": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "code"
+              ]
+            },
+            "description": "The first 50."
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "failed: why, as an error code."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-24T20:15:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "title",
+          "library",
+          "name",
+          "state",
+          "progress",
+          "done",
+          "total",
+          "failed",
+          "failures",
+          "code",
+          "createdAt"
+        ]
+      },
+      "TrashTitle": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^ti_[0-9a-hjkmnp-tv-z]{16}$",
+            "example": "ti_vqcpgmb1ewsq2bbd"
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
+            "example": "mf_vqcpgmb1ewsq2bbd",
+            "description": "Set when the file belongs to no title."
+          },
+          "name": {
+            "type": "string",
+            "description": "The title, or the file's name."
+          },
+          "files": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "trashedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-24T20:15:00Z",
+            "description": "The file trashed first."
+          },
+          "purgeAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-24T20:15:00Z"
+          }
+        },
+        "required": [
+          "title",
+          "file",
+          "name",
+          "files",
+          "bytes",
+          "trashedAt",
+          "purgeAt"
         ]
       },
       "TrashEntry": {
@@ -12469,33 +12942,6 @@
         "responses": {
           "204": {
             "description": "Dismissed."
-          }
-        }
-      }
-    },
-    "/api/v1/versions/{mf}/trash": {
-      "post": {
-        "operationId": "trashVersion",
-        "tags": [
-          "libraries"
-        ],
-        "summary": "Move a file into its library's .catodi-trash folder (never a delete)",
-        "x-catodi-admin": true,
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
-              "example": "mf_vqcpgmb1ewsq2bbd"
-            },
-            "required": true,
-            "name": "mf",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Moved to the trash."
           }
         }
       }
@@ -20030,6 +20476,262 @@
         }
       }
     },
+    "/api/v1/titles/{ti}/files": {
+      "get": {
+        "operationId": "getTitleFiles",
+        "tags": [
+          "library files"
+        ],
+        "summary": "A title's files with where they lie, per library folder",
+        "x-catodi-admin": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^ti_[0-9a-hjkmnp-tv-z]{16}$",
+              "example": "ti_vqcpgmb1ewsq2bbd"
+            },
+            "required": true,
+            "name": "ti",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its present files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleFiles"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library-files/plan": {
+      "post": {
+        "operationId": "planFileChange",
+        "tags": [
+          "library files"
+        ],
+        "summary": "What a change of files would do, file by file; changes nothing",
+        "x-catodi-admin": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "change": {
+                    "$ref": "#/components/schemas/FileChange"
+                  },
+                  "cursor": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 50
+                  }
+                },
+                "required": [
+                  "change"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The plan, a page of its files at a time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilePlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library-files/changes": {
+      "post": {
+        "operationId": "startFileChange",
+        "tags": [
+          "library files"
+        ],
+        "summary": "Carry out a plan",
+        "description": "files.plan-changed (409) when it would no longer do exactly what the plan said. Answers when it is done, or after some seconds with the running change.",
+        "x-catodi-admin": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "change": {
+                    "$ref": "#/components/schemas/FileChange"
+                  },
+                  "plan": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "change",
+                  "plan"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done, or on its way.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileChangeState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listFileChanges",
+        "tags": [
+          "library files"
+        ],
+        "summary": "Changes of files under way and the last ones, newest first",
+        "x-catodi-admin": true,
+        "responses": {
+          "200": {
+            "description": "At most 20.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FileChangeState"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library-files/changes/{jb}": {
+      "delete": {
+        "operationId": "cancelFileChange",
+        "tags": [
+          "library files"
+        ],
+        "summary": "Stop a change; what it did so far stays",
+        "x-catodi-admin": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^jb_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+              "example": "jb_01jdx3k7m9q2r4s6t8v0w2y4z6"
+            },
+            "required": true,
+            "name": "jb",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stopped, or how it ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileChangeState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trash/titles": {
+      "get": {
+        "operationId": "listTrashTitles",
+        "tags": [
+          "library files"
+        ],
+        "summary": "The trash by title, the next to be purged first",
+        "x-catodi-admin": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TrashTitle"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/trash": {
       "get": {
         "operationId": "listTrash",
@@ -20067,6 +20769,16 @@
             "required": false,
             "name": "library",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^ti_[0-9a-hjkmnp-tv-z]{16}$",
+              "example": "ti_vqcpgmb1ewsq2bbd"
+            },
+            "required": false,
+            "name": "title",
+            "in": "query"
           }
         ],
         "responses": {
@@ -20097,62 +20809,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/v1/trash/{mf}/restore": {
-      "post": {
-        "operationId": "restoreTrash",
-        "tags": [
-          "libraries"
-        ],
-        "summary": "Put a trashed file back where it was; it keeps its ID and its item",
-        "description": "files.restore-conflict (409) when something else now sits at that path.",
-        "x-catodi-admin": true,
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
-              "example": "mf_vqcpgmb1ewsq2bbd"
-            },
-            "required": true,
-            "name": "mf",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Restored."
-          }
-        }
-      }
-    },
-    "/api/v1/trash/{mf}": {
-      "delete": {
-        "operationId": "purgeTrash",
-        "tags": [
-          "libraries"
-        ],
-        "summary": "Delete a trashed file for good now, instead of after 30 days",
-        "x-catodi-admin": true,
-        "x-catodi-mcp-exempt": "Agents only ever trash (architecture §7); deleting a file for good is a person's choice in the app.",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
-              "example": "mf_vqcpgmb1ewsq2bbd"
-            },
-            "required": true,
-            "name": "mf",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted."
           }
         }
       }

@@ -1,5 +1,5 @@
-// Libraries and the folders that could become one (spec.md). Media is read-only: nothing here writes, moves or
-// deletes anything under the media root; deleting a library drops rows only.
+// Libraries and the folders that could become one (spec.md). Nothing here writes, moves or deletes anything under the
+// media root (that is scanner.ts and disk.ts, only when asked); deleting a library drops rows only.
 import { readdir, realpath, stat, statfs } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { type Audit, defineActivity } from "@catodi/audit";

@@ -1,8 +1,9 @@
 // The scanner (spec.md "Scanner" to "Trash"): library walk, file identity L0–L2, moves, the missing grace, sidecar
 // subtitles, probes as worker jobs, versions, duplicates, trash, restore and the purge. Reading the media is all a scan
-// does; only trash and restore move a file, and only the purge (30 days after trash, or a person's purge) deletes one.
+// does. Files change only when an admin or an agent with admin.write asks (spec.md "Changing files"): `relocate` renames
+// or moves one, trash and restore move it, and only the purge (30 days after trash, or a person's) deletes one.
 import { createHash } from "node:crypto";
-import { mkdir, open, readdir, realpath, rename, stat, unlink } from "node:fs/promises";
+import { lstat, open, readdir, realpath, rename, stat, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join, relative as relativePath, resolve, sep } from "node:path";
 import { type Audit, defineActivity } from "@catodi/audit";
 import type { files as contract } from "@catodi/contract";
@@ -18,6 +19,20 @@ import { ProbeResult } from "@catodi/transcode";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CUT_OFF, cutOff } from "./cutoff.ts";
+import {
+  bring,
+  type CopyOptions,
+  companions,
+  diskErrors,
+  filesBelow,
+  followTo,
+  isThere,
+  type Moved,
+  mkdirs,
+  prune,
+  SUBS_DIR,
+  taken,
+} from "./disk.ts";
 import { filesErrors, VIDEO } from "./files.ts";
 import { duplicateDecision, idKey, library, libraryPath, mediaChapter, mediaFile, mediaStream } from "./schema.ts";
 
@@ -35,6 +50,19 @@ export type Trashed = {
   trashedAt: string;
   purgeAt: string;
 };
+/** Where a file lies on disk, for whoever plans a change of it. */
+export type Located = {
+  id: string;
+  libraryId: string;
+  itemId: string | null;
+  /** Its library folder and its own path, both absolute. */
+  root: string;
+  path: string;
+  size: number;
+  edition: string | null;
+};
+/** `quiet`: part of a bigger change that writes its own activity and event. `by`: who asked. */
+export type ChangeOptions = CopyOptions & { quiet?: boolean };
 /** A file behind a health count (video.health spec): `path` relative to its library folder. */
 export type FileIssue = {
   fileId: string;
@@ -89,12 +117,24 @@ export const scanErrors = {
     status: 409,
     title: "Something else now sits where the trashed file was, so it was not put back.",
   }),
+  inUse: defineError({
+    code: "files.in-use",
+    status: 409,
+    title: "Someone is watching this file, or Catodi is making a new file from it. Try again when that is over.",
+  }),
+  linked: defineError({
+    code: "files.linked",
+    status: 409,
+    title: "Another file in the library is only a link to this one and would stop working. Delete that one first.",
+  }),
 };
 
 export const scanActivities = {
   scanRequested: defineActivity("library.scan-requested", z.object({})),
   dismissed: defineActivity("duplicate.dismissed", z.object({ other: z.string() })),
   trashed: defineActivity("file.trashed", z.object({})),
+  /** The libraries; never a path (core/audit). */
+  moved: defineActivity("file.moved", z.object({ from: z.string(), to: z.string() })),
   restored: defineActivity("file.restored", z.object({})),
   purged: defineActivity("file.purged", z.object({})),
 };
@@ -114,7 +154,6 @@ const SKIP_DIRS = new Set(
     "samples",
   ].map((s) => s.toLowerCase()),
 );
-const SUBS_DIR = /^(subs?|subtitles?)$/i;
 const CODEC: Record<string, string> = {
   srt: "subrip",
   ass: "ass",
@@ -142,7 +181,6 @@ const relative = (f: { libraryId: string; path: string }, paths: { libraryId: st
 const trashDir = (folder: string, id: string) => join(folder, ".catodi-trash", id);
 /** What a file whose content changed loses until its next probe. */
 const UNPROBED = { container: null, durationMs: null, bitrateKbps: null, probedAt: null, probeError: null };
-const isThere = async (p: string) => !!(await stat(p).catch(() => null));
 
 /** `fp_quick` (spec.md): SHA-256 of the size as 8 bytes big-endian and up to 1 MiB at the start, middle and end. */
 export async function fpQuick(path: string, size: number): Promise<string> {
@@ -273,13 +311,15 @@ export function createScanner(deps: {
   db: Db;
   events: Events;
   audit: Audit;
-  jobs: Pick<Jobs, "enqueue">;
+  jobs: Pick<Jobs, "enqueue" | "sourceMoved">;
   mediaRoot: string;
   log?: Logger;
   now?: () => number;
   /** packages/lang and packages/parse-name, injectable while those packages are built in parallel (W2.2, W2.3). */
   baseCode?: (tag: string | null | undefined) => string | null;
   parseSidecar?: (rest: string) => names.Sidecar;
+  /** Renames on disk; tests answer EXDEV as a second disk does. */
+  move?: typeof rename;
 }) {
   const { db, events, audit, jobs } = deps;
   const now = deps.now ?? Date.now;
@@ -287,6 +327,9 @@ export function createScanner(deps: {
   const parseSidecar = deps.parseSidecar ?? names.parseSidecar;
   const handlers: ((libraryId: string) => Promise<void>)[] = [];
   let media = VIDEO;
+  /** Who uses files right now; the product tells (`guard`). */
+  let busy: (ids: string[]) => Promise<Set<string>> = async () => new Set();
+  const move = deps.move ?? rename;
   const lastPlaced = new Map<string, number>();
   const pending = new Map<string, ReturnType<typeof setTimeout>>();
   const at = () => new Date(now());
@@ -587,19 +630,24 @@ export function createScanner(deps: {
             continue;
           }
           const id = await mintFile(tx, v.fp);
-          await tx.insert(mediaFile).values({
-            id,
-            libraryId,
-            path: v.path,
-            size: v.size,
-            mtime: new Date(v.mtime),
-            dev: v.dev,
-            inode: v.inode,
-            fpQuick: v.fp,
-            addedAt: at(),
-            seenAt: at(),
-          });
-          counts.added++;
+          // A file moved here while this scan ran has its row already (`relocate`).
+          const made = await tx
+            .insert(mediaFile)
+            .values({
+              id,
+              libraryId,
+              path: v.path,
+              size: v.size,
+              mtime: new Date(v.mtime),
+              dev: v.dev,
+              inode: v.inode,
+              fpQuick: v.fp,
+              addedAt: at(),
+              seenAt: at(),
+            })
+            .onConflictDoNothing()
+            .returning({ id: mediaFile.id });
+          counts.added += made.length;
         }
       });
     }
@@ -612,7 +660,11 @@ export function createScanner(deps: {
           await tx.delete(mediaFile).where(eq(mediaFile.id, r.id));
           counts.removed++;
         } else if (!r.missingSince)
-          await tx.update(mediaFile).set({ missingSince: at() }).where(eq(mediaFile.id, r.id));
+          // Not when it was moved or trashed while this scan ran.
+          await tx
+            .update(mediaFile)
+            .set({ missingSince: at() })
+            .where(and(eq(mediaFile.id, r.id), eq(mediaFile.path, r.path), isNull(mediaFile.trashedAt)));
       }
     });
     await syncSidecars(libraryId, found, scope ? inScope : () => true, downAt);
@@ -955,8 +1007,8 @@ export function createScanner(deps: {
     return f;
   }
 
-  /** The file's library folder and the paths trash moves: the file, its sidecars, the `.sub` of an `.idx`. */
-  async function trashMoves(f: FileRow) {
+  /** The library folder that holds a file, and its other files: the sidecars and the `.sub` of an `.idx`. */
+  async function belongings(f: FileRow) {
     const folder = folderOf(f, await db.db.select().from(libraryPath).where(eq(libraryPath.libraryId, f.libraryId)));
     if (!folder) throw new Problem(scanErrors.fileNotFound, { id: f.id });
     const sidecars = (
@@ -966,15 +1018,77 @@ export function createScanner(deps: {
         .where(and(eq(mediaStream.fileId, f.id), isNotNull(mediaStream.externalPath)))
     ).flatMap((r) => (r.path ? [r.path] : []));
     const extra = sidecars.filter((p) => ext(p) === "idx").map((p) => join(dirname(p), `${stem(p)}.sub`));
-    return { folder, moves: [f.path, ...sidecars, ...extra] };
+    return { folder, sidecars: [...sidecars, ...extra] };
   }
 
-  /** Where a trashed file's copies lie (`from`) and belong (`to`), the file itself first. */
+  /** Everything that goes where the file goes, itself first: its sidecars and what lies next to it with its name. */
+  async function together(f: FileRow) {
+    const { folder, sidecars } = await belongings(f);
+    const next = await companions(f.path, (name) => media.has(ext(name)));
+    const extras: string[] = [];
+    for (const p of new Set([...sidecars, ...next])) if (await isThere(p)) extras.push(p);
+    return { folder, paths: [f.path, ...extras] };
+  }
+
+  /** A present file nobody uses and no other library file links to, or the reason it stays as it is. */
+  async function changeable(fileId: string): Promise<FileRow> {
+    const f = await fileRow(fileId);
+    if (f.trashedAt || f.missingSince) throw new Problem(scanErrors.fileNotFound, { id: fileId });
+    if ((await busy([fileId])).has(fileId)) throw new Problem(scanErrors.inUse, { id: fileId });
+    const twins = await db.db
+      .select({ path: mediaFile.path })
+      .from(mediaFile)
+      .where(
+        and(
+          eq(mediaFile.dev, f.dev),
+          eq(mediaFile.inode, f.inode),
+          ne(mediaFile.id, f.id),
+          isNull(mediaFile.trashedAt),
+        ),
+      );
+    for (const t of twins)
+      if ((await lstat(t.path).catch(() => null))?.isSymbolicLink() && !(await lstat(f.path)).isSymbolicLink())
+        throw new Problem(scanErrors.linked, { id: fileId, path: t.path });
+    return f;
+  }
+
+  /** Runs `bring` over the pairs, the first one first; when one fails, those before it go back. */
+  async function bringAll(pairs: { from: string; to: string }[], fileId: string, o: CopyOptions = {}) {
+    const moved: Moved[] = [];
+    const made: string[] = [];
+    const undo = async () => {
+      for (const m of moved.reverse())
+        await m.undo().catch((err) => deps.log?.("error", "a moved file did not go back", { file: fileId, err }));
+      for (const dir of made) await prune(dir);
+    };
+    try {
+      for (const { from, to } of pairs) {
+        const first = await mkdirs(dirname(to));
+        if (first) made.push(first);
+        moved.push(await bring(from, to, sameBytes, o, move));
+      }
+    } catch (err) {
+      await undo();
+      throw fsProblem(err, fileId);
+    }
+    // The new places are on record: a copy's source goes. One that does not is a second file the next scan lists.
+    const done = async () => {
+      for (const m of moved)
+        await m.done().catch((err) => deps.log?.("warn", "a moved file's source stays", { file: fileId, err }));
+    };
+    return { done, undo };
+  }
+
+  /** Where a trashed file's copies lie (`from`) and belong (`to`), the file itself first when it is there. */
   async function trashCopies(f: FileRow) {
-    const { folder, moves } = await trashMoves(f);
+    const { folder, sidecars } = await belongings(f);
+    const moves = [f.path, ...sidecars];
     const own = trashDir(folder, f.id);
+    if (await isThere(own)) {
+      const all = (await filesBelow(own)).map((p) => ({ from: p, to: join(folder, p.slice(own.length + 1)) }));
+      return all.sort((a, b) => Number(b.to === f.path) - Number(a.to === f.path));
+    }
     const copy = (dir: string, p: string) => ({ from: join(dir, p.slice(folder.length + 1)), to: p });
-    if (await isThere(own)) return moves.map((p) => copy(own, p));
     // 1.0.0 trashed without the ID folder, so a later file from the same path overwrote the earlier copy: what lies
     // there belongs to the last one trashed.
     const later = await db.db
@@ -990,14 +1104,15 @@ export function createScanner(deps: {
           ),
         ),
       );
-    const taken = new Set<string>();
+    const claimed = new Set<string>();
     for (const l of later)
-      if (!(await isThere(trashDir(folder, l.id)))) for (const p of (await trashMoves(l)).moves) taken.add(p);
-    return moves.filter((p) => !taken.has(p)).map((p) => copy(join(folder, ".catodi-trash"), p));
+      if (!(await isThere(trashDir(folder, l.id))))
+        for (const p of [l.path, ...(await belongings(l)).sidecars]) claimed.add(p);
+    return moves.filter((p) => !claimed.has(p)).map((p) => copy(join(folder, ".catodi-trash"), p));
   }
 
   /** Deletes a trashed file's trash copies and its row; never while its folder is unmounted, or the copies would stay. */
-  async function purgeRow(f: FileRow, by: string) {
+  async function purgeRow(f: FileRow, by: string, quiet = false) {
     const folder = folderOf(f, await db.db.select().from(libraryPath).where(eq(libraryPath.libraryId, f.libraryId)));
     if (!folder || (await folderState(folder, [f])) === "unavailable")
       throw new Problem(scanErrors.unavailable, { paths: folder ? [folder] : [] });
@@ -1005,9 +1120,10 @@ export function createScanner(deps: {
       await unlink(from).catch((err) => {
         if ((err as { code?: string }).code !== "ENOENT") throw fsProblem(err, f.id);
       });
+    await prune(trashDir(folder, f.id));
     await db.db.transaction(async (tx) => {
       await tx.delete(mediaFile).where(eq(mediaFile.id, f.id));
-      await audit.record(tx, { kind: scanActivities.purged, actor: by, subject: f.id });
+      if (!quiet) await audit.record(tx, { kind: scanActivities.purged, actor: by, subject: f.id });
     });
   }
 
@@ -1015,7 +1131,46 @@ export function createScanner(deps: {
     const code = (err as { code?: string }).code;
     if (code === "EROFS" || code === "EACCES" || code === "EPERM") return new Problem(scanErrors.readOnly);
     if (code === "ENOENT") return new Problem(scanErrors.fileNotFound, { id: fileId });
+    if (code === "ENOSPC" || code === "EDQUOT") return new Problem(diskErrors.noSpace);
+    if (code === "ENAMETOOLONG" || code === "EINVAL") return new Problem(diskErrors.badName);
+    if (code === "ENOTDIR" || code === "EEXIST") return new Problem(diskErrors.exists);
     return err;
+  }
+
+  /** The same size and the same fingerprint. */
+  const sameBytes = async (a: string, b: string) => {
+    const { size } = await stat(a);
+    return (await stat(b)).size === size && (await fpQuick(a, size)) === (await fpQuick(b, size));
+  };
+
+  /**
+   * The library folder a new path lies in, once it is one a scan would find there: no hidden or skipped folder, no
+   * way out of the library folder (also not through a link), and the disk mounted.
+   */
+  async function destination(libraryId: string, path: string): Promise<string> {
+    const lps = await db.db.select().from(libraryPath).where(eq(libraryPath.libraryId, libraryId));
+    const root = resolve(path) === path ? lps.find((p) => path.startsWith(p.path + sep))?.path : undefined;
+    if (!root) throw new Problem(diskErrors.noFolder);
+    const parts = path.slice(root.length + 1).split(sep);
+    for (const [i, s] of parts.entries()) {
+      const last = i === parts.length - 1;
+      const lost = last ? /(^|[-.])sample$/i.test(stem(s)) : SKIP_DIRS.has(s.toLowerCase());
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: a name with one cannot be typed or shown
+      if (s.startsWith(".") || lost || /[\x00-\x1f]/.test(s) || Buffer.byteLength(s) > 255)
+        throw new Problem(diskErrors.badName);
+    }
+    if (parts.length > 1 && parts[0]?.toLowerCase() === "trash") throw new Problem(diskErrors.badName);
+    const known = await db.db
+      .select()
+      .from(mediaFile)
+      .where(and(eq(mediaFile.libraryId, libraryId), sql`starts_with(${mediaFile.path}, ${root + sep})`))
+      .limit(1);
+    if (!(await isThere(root)) || (await folderState(root, known)) === "unavailable")
+      throw new Problem(scanErrors.unavailable, { paths: [root] });
+    let there = dirname(path);
+    while (!(await isThere(there))) there = dirname(there);
+    if (!inside(await realpath(there), await realpath(root))) throw new Problem(diskErrors.noFolder);
+    return root;
   }
 
   return {
@@ -1146,62 +1301,191 @@ export function createScanner(deps: {
       });
     },
 
-    /** Moves the file and its sidecars to `<library folder>/.catodi-trash/<mf>/<relative path>`; the row keeps them. */
-    async trash(fileId: string, by: string) {
-      const f = await fileRow(fileId);
-      if (f.trashedAt) throw new Problem(scanErrors.fileNotFound, { id: fileId });
-      const { folder, moves } = await trashMoves(f);
-      try {
-        for (const p of moves) {
-          if (p !== f.path && !(await isThere(p))) continue;
-          const to = join(trashDir(folder, f.id), p.slice(folder.length + 1));
-          await mkdir(dirname(to), { recursive: true });
-          await rename(p, to);
-        }
-      } catch (err) {
-        throw fsProblem(err, fileId);
-      }
-      await db.db.transaction(async (tx) => {
-        await tx.update(mediaFile).set({ trashedAt: at() }).where(eq(mediaFile.id, fileId));
-        await audit.record(tx, { kind: scanActivities.trashed, actor: by, subject: fileId });
-        await events.emit(tx, { type: "library.changed", subject: f.libraryId, audience: "everyone" });
+    /** The product says which of these files are in use (watched, or a new file is being made from them). */
+    guard(fn: (ids: string[]) => Promise<Set<string>>) {
+      busy = fn;
+    },
+
+    /**
+     * Present files with where they lie, by path: of these items, these files or a whole library. `trashed`: the
+     * ones in the trash instead, with where they were.
+     */
+    async located(q: { items?: string[]; ids?: string[]; library?: string; trashed?: boolean }): Promise<Located[]> {
+      const paths = await db.db.select().from(libraryPath);
+      const rows = await db.db
+        .select()
+        .from(mediaFile)
+        .where(
+          and(
+            q.trashed ? isNotNull(mediaFile.trashedAt) : isNull(mediaFile.trashedAt),
+            isNull(mediaFile.missingSince),
+            q.items ? inArray(mediaFile.itemId, q.items) : undefined,
+            q.ids ? inArray(mediaFile.id, q.ids) : undefined,
+            q.library ? eq(mediaFile.libraryId, q.library) : undefined,
+          ),
+        )
+        .orderBy(asc(mediaFile.path));
+      return rows.flatMap((f) => {
+        const root = folderOf(f, paths);
+        const { id, libraryId, itemId, path, size, edition } = f;
+        return root ? [{ id, libraryId, itemId, root, path, size, edition }] : [];
       });
     },
 
-    /** Puts a trashed file and its sidecars back where they were: same `mf_`, same item. */
-    async restore(fileId: string, by: string): Promise<{ itemId: string | null; libraryId: string }> {
+    destination,
+
+    /**
+     * Gives a file a new path, in its library or another (spec.md "Changing files"): with its sidecars and what
+     * carries its name, never over anything, also to another disk. The row keeps its `mf_`, so what is known about
+     * the file (its item, progress, chapters, pictures) stays with it.
+     */
+    async relocate(
+      fileId: string,
+      to: { libraryId: string; path: string },
+      by: string,
+      o: ChangeOptions = {},
+    ): Promise<{ from: string; to: string }> {
+      const f = await changeable(fileId);
+      if (f.path === to.path) return { from: f.path, to: f.path };
+      if (ext(f.path) !== ext(to.path)) throw new Problem(diskErrors.badName);
+      await destination(to.libraryId, to.path);
+      const { paths } = await together(f);
+      const pairs = paths
+        .map((p) => ({ from: p, to: p === f.path ? to.path : followTo(f.path, to.path, p) }))
+        .filter((p) => p.from !== p.to);
+      // All of it is looked at before anything moves.
+      for (const p of pairs)
+        if (await taken(p.from, p.to).catch(() => true)) throw new Problem(diskErrors.exists, { path: p.to });
+      const { done, undo } = await bringAll(pairs, fileId, o);
+      try {
+        const st = await stat(to.path, { bigint: true });
+        await db.db.transaction(async (tx) => {
+          await tx
+            .update(mediaFile)
+            .set({
+              libraryId: to.libraryId,
+              path: to.path,
+              mtime: new Date(Number(st.mtimeMs)),
+              dev: Number(st.dev),
+              inode: st.ino.toString(),
+              seenAt: at(),
+            })
+            .where(eq(mediaFile.id, fileId));
+          for (const p of pairs)
+            await tx
+              .update(mediaStream)
+              .set({ externalPath: p.to })
+              .where(and(eq(mediaStream.fileId, fileId), eq(mediaStream.externalPath, p.from)));
+          await jobs.sourceMoved(tx, f.path, to.path);
+          if (o.quiet) return;
+          const params = { from: f.libraryId, to: to.libraryId };
+          await audit.record(tx, { kind: scanActivities.moved, actor: by, subject: fileId, params });
+          for (const lb of new Set([f.libraryId, to.libraryId]))
+            await events.emit(tx, { type: "library.changed", subject: lb, audience: "everyone" });
+        });
+      } catch (err) {
+        await undo();
+        throw err;
+      }
+      await done();
+      return { from: f.path, to: to.path };
+    },
+
+    /**
+     * What a title's folder still holds once its last film left it (posters, `.nfo`, samples): into the trash with
+     * file `trashed`, or below `to`, where nothing is overwritten. Then its empty folders go, and it. A folder that
+     * still has a film, or a part that cannot be read, stays as it is.
+     */
+    async clear(libraryId: string, dir: string, where: { trashed: string } | { to: string }): Promise<void> {
+      const lps = await db.db.select().from(libraryPath).where(eq(libraryPath.libraryId, libraryId));
+      const root = lps.find((p) => dir.startsWith(p.path + sep))?.path;
+      if (!root || !(await isThere(dir))) return;
+      const left = await walk(dir, await realpath(deps.mediaRoot), undefined, media, root).catch(() => null);
+      if (!left || left.videos.length || left.unreadable) return;
+      const base = "to" in where ? where.to : join(trashDir(root, where.trashed), dir.slice(root.length + 1));
+      // The folder keeps its name: only the empty folders in it go.
+      if (inside(base, dir)) return prune(dir);
+      for (const p of await filesBelow(dir)) {
+        const to = join(base, p.slice(dir.length + 1));
+        if (!(await isThere(to))) await bringAll([{ from: p, to }], "").then((m) => m.done());
+      }
+      await prune(dir);
+    },
+
+    /**
+     * Moves the file, its sidecars and what carries its name to `<library folder>/.catodi-trash/<mf>/<relative
+     * path>`; the row stays.
+     */
+    async trash(fileId: string, by: string, o: ChangeOptions = {}) {
+      const f = await changeable(fileId);
+      const { folder, paths } = await together(f);
+      const own = trashDir(folder, f.id);
+      const pairs = paths.map((from) => ({ from, to: join(own, from.slice(folder.length + 1)) }));
+      const { done, undo } = await bringAll(pairs, fileId);
+      try {
+        await db.db.transaction(async (tx) => {
+          await tx.update(mediaFile).set({ trashedAt: at() }).where(eq(mediaFile.id, fileId));
+          if (o.quiet) return;
+          await audit.record(tx, { kind: scanActivities.trashed, actor: by, subject: fileId });
+          await events.emit(tx, { type: "library.changed", subject: f.libraryId, audience: "everyone" });
+        });
+      } catch (err) {
+        await undo();
+        throw err;
+      }
+      await done();
+    },
+
+    /** Puts a trashed file and all that went with it back where they were: same `mf_`, same item. */
+    async restore(
+      fileId: string,
+      by: string,
+      o: ChangeOptions = {},
+    ): Promise<{ itemId: string | null; libraryId: string }> {
       const f = await fileRow(fileId);
       if (!f.trashedAt) throw new Problem(scanErrors.fileNotFound, { id: fileId });
+      const { folder, sidecars } = await belongings(f);
       const back = [];
       for (const c of await trashCopies(f)) if (await isThere(c.from)) back.push(c);
       if (back[0]?.to !== f.path) throw new Problem(scanErrors.fileNotFound, { id: fileId });
-      const [taken] = await db.db
+      const [row] = await db.db
         .select({ id: mediaFile.id })
         .from(mediaFile)
         .where(and(eq(mediaFile.path, f.path), isNull(mediaFile.trashedAt)));
-      for (const { to } of back)
-        if (taken || (await isThere(to))) throw new Problem(scanErrors.restoreConflict, { id: fileId });
-      try {
-        for (const { from, to } of back) {
-          await mkdir(dirname(to), { recursive: true });
-          await rename(from, to);
-        }
-      } catch (err) {
-        throw fsProblem(err, fileId);
+      if (row) throw new Problem(scanErrors.restoreConflict, { id: fileId });
+      // A poster or .nfo that is there again meanwhile stays, and the trashed one goes; a subtitle is the film's own.
+      const doubles: typeof back = [];
+      for (const c of back) {
+        if (!(await isThere(c.to))) continue;
+        if (c.to === f.path || sidecars.includes(c.to)) throw new Problem(scanErrors.restoreConflict, { id: fileId });
+        doubles.push(c);
       }
-      await db.db.transaction(async (tx) => {
-        await tx.update(mediaFile).set({ trashedAt: null, seenAt: at() }).where(eq(mediaFile.id, fileId));
-        await audit.record(tx, { kind: scanActivities.restored, actor: by, subject: fileId });
-        await events.emit(tx, { type: "library.changed", subject: f.libraryId, audience: "everyone" });
-      });
+      const { done, undo } = await bringAll(
+        back.filter((c) => !doubles.includes(c)),
+        fileId,
+      );
+      try {
+        await db.db.transaction(async (tx) => {
+          await tx.update(mediaFile).set({ trashedAt: null, seenAt: at() }).where(eq(mediaFile.id, fileId));
+          if (o.quiet) return;
+          await audit.record(tx, { kind: scanActivities.restored, actor: by, subject: fileId });
+          await events.emit(tx, { type: "library.changed", subject: f.libraryId, audience: "everyone" });
+        });
+      } catch (err) {
+        await undo();
+        throw err;
+      }
+      await done();
+      for (const { from } of doubles) await unlink(from).catch(() => {});
+      await prune(trashDir(folder, f.id));
       return { itemId: f.itemId, libraryId: f.libraryId };
     },
 
-    /** Deletes a trashed file (and its sidecars) for good, and its row. */
-    async purge(fileId: string, by: string) {
+    /** Deletes a trashed file and all that went with it for good, and its row. */
+    async purge(fileId: string, by: string, o: ChangeOptions = {}) {
       const f = await fileRow(fileId);
       if (!f.trashedAt) throw new Problem(scanErrors.fileNotFound, { id: fileId });
-      await purgeRow(f, by);
+      await purgeRow(f, by, o.quiet);
     },
 
     /** The daily `files.purge-trash` job: files trashed over 30 days ago, and those whose trash copy is gone. */
@@ -1227,12 +1511,18 @@ export function createScanner(deps: {
     },
 
     /** Trashed files, the next purge first. `cursor` is an offset. */
-    async trashList(q: { libraryId?: string; cursor?: string; limit: number }) {
+    async trashList(q: { libraryId?: string; items?: string[]; cursor?: string; limit: number }) {
       const offset = Number(q.cursor ?? 0) || 0;
       const rows = await db.db
         .select()
         .from(mediaFile)
-        .where(and(isNotNull(mediaFile.trashedAt), q.libraryId ? eq(mediaFile.libraryId, q.libraryId) : undefined))
+        .where(
+          and(
+            isNotNull(mediaFile.trashedAt),
+            q.libraryId ? eq(mediaFile.libraryId, q.libraryId) : undefined,
+            q.items ? inArray(mediaFile.itemId, q.items) : undefined,
+          ),
+        )
         .orderBy(asc(mediaFile.trashedAt), asc(mediaFile.id))
         .limit(q.limit + 1)
         .offset(offset);

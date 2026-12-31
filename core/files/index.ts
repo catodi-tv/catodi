@@ -8,6 +8,7 @@ import { dbModule } from "@catodi/kernel/db";
 import { eventsModule, type Tx } from "@catodi/kernel/events";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
+import { diskErrors } from "./disk.ts";
 import {
   createFiles,
   type FilesCore,
@@ -19,11 +20,13 @@ import {
   type Suggestion,
 } from "./files.ts";
 import {
+  type ChangeOptions,
   createScanner,
   type Duplicate,
   type DuplicateClass,
   type FileHealth,
   type FileIssue,
+  type Located,
   PURGE,
   SCAN,
   SCAN_ALL,
@@ -36,10 +39,12 @@ import {
 import * as schema from "./schema.ts";
 
 export { CUT_OFF, cutOff } from "./cutoff.ts";
+export { belongs, copyPart, diskErrors, freeBytes, isThere, mountOf, PART, SPARE, taken } from "./disk.ts";
 export { createFiles, filesErrors, folderSpace, guessLanguage, kindOfName, suggest } from "./files.ts";
-export { AUDIO, createScanner, fpQuick, matchSidecars, scanErrors, walk } from "./scanner.ts";
+export { AUDIO, createScanner, fpQuick, GRACE_MS, matchSidecars, scanErrors, walk } from "./scanner.ts";
 export * from "./schema.ts";
 export type {
+  ChangeOptions,
   Duplicate,
   DuplicateClass,
   FileHealth,
@@ -48,6 +53,7 @@ export type {
   FolderSpace,
   Library,
   LibraryInput,
+  Located,
   ScanSummary,
   Suggestion,
   Trashed,
@@ -87,18 +93,35 @@ export type Files = {
   duplicates(libraryId: string, cls?: DuplicateClass): Promise<Duplicate[]>;
   dismissDuplicate(a: string, b: string, by: string): Promise<void>;
   /** Moves the file to `<library folder>/.catodi-trash/<mf>/`; the row stays (trashed) so it can come back. */
-  trash(fileId: string, by: string): Promise<void>;
+  trash(fileId: string, by: string, o?: ChangeOptions): Promise<void>;
+
+  // --- spec.md "Changing files" ------------------------------------------------------------------------------
+  /** The product says which of these files are in use: those are neither moved nor trashed (`files.in-use`). */
+  guard(fn: (ids: string[]) => Promise<Set<string>>): void;
+  /** Present files with where they lie on disk, by path. */
+  located(q: { items?: string[]; ids?: string[]; library?: string; trashed?: boolean }): Promise<Located[]>;
+  /** The library folder a new path would lie in, or why nothing can be put there. */
+  destination(libraryId: string, path: string): Promise<string>;
+  /** Renames or moves a file with all that belongs to it; it keeps its `mf_` and never overwrites anything. */
+  relocate(
+    fileId: string,
+    to: { libraryId: string; path: string },
+    by: string,
+    o?: ChangeOptions,
+  ): Promise<{ from: string; to: string }>;
+  /** What a folder without films still holds goes to the trash with a file, or to another folder; then it goes. */
+  clear(libraryId: string, dir: string, where: { trashed: string } | { to: string }): Promise<void>;
 
   // --- M4 (W4.8), spec.md "Trash" and video.health ---------------------------------------------------------
   /** Trashed files, the next purge first. */
-  trashList(q: { libraryId?: string; cursor?: string; limit: number }): Promise<{
+  trashList(q: { libraryId?: string; items?: string[]; cursor?: string; limit: number }): Promise<{
     items: Trashed[];
     nextCursor: string | null;
   }>;
   /** Puts a trashed file back (`files.restore-conflict` when its path is taken); returns its item and library. */
-  restore(fileId: string, by: string): Promise<{ itemId: string | null; libraryId: string }>;
+  restore(fileId: string, by: string, o?: ChangeOptions): Promise<{ itemId: string | null; libraryId: string }>;
   /** Deletes a trashed file for good now. */
-  purge(fileId: string, by: string): Promise<void>;
+  purge(fileId: string, by: string, o?: ChangeOptions): Promise<void>;
   /** Health counts per library (present files only, except `missing` and `trashed`) and in total. */
   health(): Promise<{ libraries: Map<string, FileHealth>; totals: FileHealth }>;
   /** The files behind the `missing` or `probeFailed` count, oldest first. */
@@ -117,7 +140,8 @@ export const CATODI_MEDIA = defineEnv({
   name: "CATODI_MEDIA",
   default: "/media",
   reason: "Only when the media is mounted somewhere else; the bundled compose file mounts it at /media.",
-  effect: "The folder whose subfolders are offered as libraries. Catodi never writes there. Read once at start.",
+  effect:
+    "The folder whose subfolders are offered as libraries. Catodi changes files there only when an admin or an agent asks. Read once at start.",
 });
 
 let started: (FilesCore & { scanner: Scanner }) | undefined;
@@ -158,7 +182,7 @@ export const filesModule = defineModule<OpenAPIHono, Files>({
   needs: ["core.db", "core.events", "core.audit", "core.jobs"],
   env: [CATODI_MEDIA],
   schema,
-  errors: [...Object.values(filesErrors), ...Object.values(scanErrors)],
+  errors: [...Object.values(filesErrors), ...Object.values(scanErrors), ...Object.values(diskErrors)],
   // A scan runs in the server (walking and hashing need no ffmpeg); one at a time keeps the disks calm.
   jobs: {
     [SCAN]: {
@@ -219,6 +243,11 @@ export const filesModule = defineModule<OpenAPIHono, Files>({
       duplicates: sc.duplicates,
       dismissDuplicate: sc.dismissDuplicate,
       trash: sc.trash,
+      guard: sc.guard,
+      located: sc.located,
+      destination: sc.destination,
+      relocate: sc.relocate,
+      clear: sc.clear,
       trashList: sc.trashList,
       restore: sc.restore,
       purge: sc.purge,
@@ -271,11 +300,6 @@ export const filesModule = defineModule<OpenAPIHono, Files>({
       const by = await admin(c.req.raw);
       const { a, b } = c.req.valid("json");
       await scanner().dismissDuplicate(a, b, by);
-      return c.body(null, 204);
-    });
-    app.openapi(contract.trashVersion, async (c) => {
-      const by = await admin(c.req.raw);
-      await scanner().trash(c.req.valid("param").mf, by);
       return c.body(null, 204);
     });
   },
@@ -356,31 +380,13 @@ export const filesModule = defineModule<OpenAPIHono, Files>({
     {
       name: "duplicate_resolve",
       description:
-        "Settle a duplicate pair: keep both (dismiss; never reported again) or trash one file (moved to the library's .catodi-trash folder, never deleted; needs confirmation).",
+        "Keep both files of a duplicate pair: it is never reported again. To delete one of them use library_files.",
       scope: "admin.write",
-      input: z.discriminatedUnion("action", [
-        z.object({
-          action: z.literal("dismiss"),
-          a: contract.MediaVersion.shape.id,
-          b: contract.MediaVersion.shape.id,
-        }),
-        z.object({ action: z.literal("trash"), file: contract.MediaVersion.shape.id }),
-      ]),
-      covers: ["dismissDuplicate", "trashVersion"],
-      // Trash is Tier 1 (spec.md "Trash"): the person confirms which file moves first.
-      tier: async (input: { action: string; file?: string }) => {
-        if (input.action !== "trash") return null;
-        const v = await scanner().version(input.file ?? "");
-        if (!v) throw new Problem(scanErrors.fileNotFound);
-        return { tier: 1, summary: `Move "${v.path}" to the library's .catodi-trash folder.`, preview: v };
-      },
-      run: async (input: { action: string; a?: string; b?: string; file?: string }, ctx) => {
-        if (input.action === "dismiss") {
-          await scanner().dismissDuplicate(input.a ?? "", input.b ?? "", ctx.agent);
-          return { dismissed: [input.a, input.b] };
-        }
-        await scanner().trash(input.file ?? "", ctx.agent);
-        return { trashed: input.file };
+      input: contract.DuplicatePair,
+      covers: ["dismissDuplicate"],
+      run: async (input: { a: string; b: string }, ctx) => {
+        await scanner().dismissDuplicate(input.a, input.b, ctx.agent);
+        return { dismissed: [input.a, input.b] };
       },
     },
   ],

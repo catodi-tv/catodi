@@ -2,8 +2,8 @@
 
 `video.health` (needs `core.db`, `core.audit`, `core.jobs`, `core.workers`, `core.files`, `core.requests`,
 `video.catalog`, `video.playback`). **Builder: W4.8.**
-Contract: `packages/contract/video/health.ts` (health part). Trash is core.files' ([core/files/spec.md](../../../core/files/spec.md),
-"Trash"); its routes and the `trash` tool are built by W4.8 too.
+Contract: `packages/contract/video/health.ts` (health part). The trash is core.files' ([core/files/spec.md](../../../core/files/spec.md),
+"Trash"); its routes and the `trash` tool are video.cleanup's.
 
 ## Rules
 
@@ -31,9 +31,6 @@ Contract: `packages/contract/video/health.ts` (health part). Trash is core.files
 - A file that goes missing shows at once after the scan that missed it; when the folder comes back (remount) the
   next scan clears it (core.files keeps its `mf_` ID).
 - Pages use an offset as `cursor` (counts change between pages; a household's lists are short).
-- Restore recomputes the item's languages and availability (`catalog.relanguage`) at once. When the item is gone (its
-  title was dropped while the file sat in the trash), restore clears the file's item and queues a scan, whose place
-  job matches it anew.
 - Computed on each call (one grouped query per kind); no table. Duplicates are counted by the same SQL view
   core.files lists them from (W4.8 adds a count to the files handle).
 
@@ -44,8 +41,6 @@ Contract: `packages/contract/video/health.ts` (health part). Trash is core.files
 | `getLibraryHealth`, `listHealthIssues` | `library_health` | `admin.read` | – |
 | `retryUnreadable` | `library_retry_unreadable` | `admin.write` | – |
 | `getDiscFilms`, `repackDisc`, `cancelRepackDisc` | `disc_repack` (`look`, `start`, `cancel`) | `admin.write` | `start` 1 (a new file as large as the disc) |
-| `listTrash`, `restoreTrash` | `trash` (`list`, `restore`) | `admin.write` (a tool has one scope; restore moves files) | – |
-| `purgeTrash` | – (MCP-exempt: agents only ever trash) | – | – |
 
 ## Errors and limits
 
@@ -65,7 +60,7 @@ re-encoded, the image is only read, and the new file becomes a second version of
   with the disc's languages; the first sound track is the default one, no subtitle is. Not in it: chapters, the second
   picture of a 3D or Dolby Vision profile 7 disc (it stays HDR10), menus and extras.
 - **Checks before it starts:** the folder is writable (a real write; else `files.read-only`, and the row says which line of
-  compose.yaml to change: there is no setting, and setup keeps recommending `:ro`), no `.mkv` of that name
+  compose.yaml to change: there is no setting), no `.mkv` of that name
   (`disc.exists`), a same-host worker (`disc.no-worker`), room for the film plus 1 GB on the cache's disk and on the
   image's, twice when they are one (`disc.no-space`), not a DVD (`disc.dvd`), not copy-protected (`disc.protected`: the
   packets in the middle of the film lack their sync bytes), readable at all (`disc.unreadable`).
@@ -78,16 +73,14 @@ re-encoded, the image is only read, and the new file becomes a second version of
   an `.mkv` of that name lies next to the image). A server restart goes on with the worker's job or its finished
   file, which the cache's LRU leaves alone meanwhile (`playback.hold`). A failure or a cancel deletes the worker's
   file and the half copy; a failure is never tried again by itself.
-- Afterwards the row says the image may go. The apps have no trash (a person deletes it by hand); an agent can move it
-  there with `duplicate_resolve`. Never by itself.
+- Afterwards the row says the image may go, with a button that moves it to the trash (agents: `library_files`). Never by
+  itself. While an image is being repackaged it is neither moved nor trashed (`files.in-use`).
 - Activities `disc.repack-started`, `disc.repack-cancelled` (subject the `mf_`).
 
 ## Tests (acceptance W4.8)
 
 On a temp media root: a removed file shows as missing in health and returns on remount (same ID, count back to 0);
-an unreadable file counts as a probe failure; trash then restore works on a temp copy (same ID and item); restore
-onto a taken path is `files.restore-conflict`; the purge job deletes only entries older than 30 days (injected
-clock). `disc.test.ts` and `repack.test.ts` run on generated images (`disc-fixture.ts`) with a fake worker. W10.6: an `.iso` says `probe.bluray-iso`, unmatched rows show the parsed name, and `cd1`/`cd2` of one film
+an unreadable file counts as a probe failure; the trash is `cleanup.test.ts`'. `disc.test.ts` and `repack.test.ts` run on generated images (`disc-fixture.ts`) with a fake worker. W10.6: an `.iso` says `probe.bluray-iso`, unmatched rows show the parsed name, and `cd1`/`cd2` of one film
 are no duplicate pair.
 
 ## Free space and one action per count (W14.8)

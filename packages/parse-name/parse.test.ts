@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { type Parsed, parse, parseSidecar } from "./index.ts";
+import { type Parsed, parse, parseSidecar, release } from "./index.ts";
 import { full, libraryRelative, testMediaPaths } from "./report.ts";
 
 const corpus = (await Bun.file(new URL("./parse.corpus.tsv", import.meta.url)).text())
@@ -79,6 +79,22 @@ describe("parseSidecar", () => {
     [".und", { language: null, forced: false, hearingImpaired: false, default: false }],
     [".x.whatever.2", { language: null, forced: false, hearingImpaired: false, default: false }],
   ])("%s", (rest, want) => expect(parseSidecar(rest)).toEqual(want));
+});
+
+describe("release", () => {
+  test.each([
+    ["Film.2019.German.DL.1080p.BluRay.x264-BREEZE.mkv", "German DL 1080p BluRay", "BREEZE"],
+    ["Film.2019.2160p.UHD.BluRay.REMUX.DV.HDR10.HEVC-GRP.mkv", "2160p DV HDR10 BluRay Remux", "GRP"],
+    ["Film (2019) [German DL 1080p BluRay Proper]-BREEZE.mkv", "German DL 1080p BluRay Proper", "BREEZE"],
+    ["Show.S01E02.Title.1080p.NF.WEB-DL.DDP5.1.ITA.ENG.SUBS.H264-Two.mkv", "Italian English 1080p WEB-DL", "Two"],
+    ["Show.S01E02.1080p.WEB-DL.mkv", "1080p WEB-DL", null],
+    ["Film.2010.3D.HSBS.1080p.BluRay.x264-GRP.mkv", "3D HSBS 1080p BluRay", "GRP"],
+    ["Show - S01E02 - German Lessons.mkv", "", null],
+    ["Film (2019).mkv", "", null],
+  ])("%s", (file, words, group) => {
+    const r = release(file);
+    expect([r.words.join(" "), r.group]).toEqual([words, group]);
+  });
 });
 
 // The real 16,394 paths live in `.local/test-media` (gitignored); skip when they are not here.

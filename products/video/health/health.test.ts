@@ -16,7 +16,7 @@ import { createHealth, fileRowName, parsedName } from "./health.ts";
 
 const k = await videoKit({ schema: { playbackKeyframes, playbackExtract, audioFingerprint } });
 afterAll(() => k.close());
-const health = createHealth({ db: k.db, files: k.files, relanguage: (ids) => k.catalog.relanguage(ids) });
+const health = createHealth({ db: k.db, files: k.files });
 
 const fileAt = async (rel: string) =>
   (
@@ -90,25 +90,6 @@ test("missing on unmount and back on remount, probe failures, unmatched titles, 
   });
   expect((await health.library()).libraries[0]).toMatchObject({ files: 3, trashed: 0 });
   expect(await k.scan(lb.id)).toMatchObject({ placed: 0 });
-
-  // The title goes away while its only file is in the trash: the restored file is placed anew, not left dangling.
-  await k.files.trash(friends.id, "us_x");
-  const [gone] = await k.db.db
-    .select({ titleId: item.titleId })
-    .from(item)
-    .where(eq(item.id, friends.itemId ?? ""));
-  await k.db.db.delete(title).where(eq(title.id, gone?.titleId ?? ""));
-  await health.restore(friends.id, "us_x");
-  expect((await fileAt("movies/Ziemlich beste Freunde (2011)/Ziemlich beste Freunde 2011.mkv"))?.itemId).toBeNull();
-  expect(await k.scan(lb.id)).toMatchObject({ placed: 1 });
-  const again = await fileAt("movies/Ziemlich beste Freunde (2011)/Ziemlich beste Freunde 2011.mkv");
-  expect(again?.id).toBe(friends.id);
-  expect(
-    await k.db.db
-      .select()
-      .from(item)
-      .where(eq(item.id, again?.itemId ?? "")),
-  ).toHaveLength(1);
 });
 
 test("a Blu-ray image says so, unmatched rows show the parsed name, two parts of a film are no duplicate", async () => {
@@ -231,7 +212,6 @@ test("request targets: the last call's result and time survive the contract", as
   const withTargets = createHealth({
     db: k.db,
     files: k.files,
-    relanguage: async () => {},
     targets: async () => [
       {
         id: "tg_01jdq3m8x2v7c4n6p0r5s9t1w3",

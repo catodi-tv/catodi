@@ -186,7 +186,7 @@ export function mcpHandler(opts: McpOptions): (req: Request) => Promise<Response
     const ctx: McpToolContext = { log, agent: agent.id, person: agent.personId, scopes: agent.scopes };
     try {
       const ask = tool.tier ? await tool.tier(input, ctx) : null;
-      const hash = argsHash(input);
+      const hash = argsHash(ask?.plan ? { input, plan: ask.plan } : input);
       if (tool.tier && dryRun === true) {
         if (ask?.tier === 1) return ok(confirmation(agent, tool, hash, ask));
         return ok({

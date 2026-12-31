@@ -1045,6 +1045,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library-files/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Changes of files under way and the last ones, newest first */
+        get: operations["listFileChanges"];
+        put?: never;
+        /**
+         * Carry out a plan
+         * @description files.plan-changed (409) when it would no longer do exactly what the plan said. Answers when it is done, or after some seconds with the running change.
+         */
+        post: operations["startFileChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-files/changes/{jb}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop a change; what it did so far stays */
+        delete: operations["cancelFileChange"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-files/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a change of files would do, file by file; changes nothing */
+        post: operations["planFileChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library-health": {
         parameters: {
             query?: never;
@@ -2735,6 +2790,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/titles/{ti}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A title's files with where they lie, per library folder */
+        get: operations["getTitleFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/titles/{ti}/identify": {
         parameters: {
             query?: never;
@@ -2820,37 +2892,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/trash/{mf}": {
+    "/api/v1/trash/titles": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The trash by title, the next to be purged first */
+        get: operations["listTrashTitles"];
         put?: never;
         post?: never;
-        /** Delete a trashed file for good now, instead of after 30 days */
-        delete: operations["purgeTrash"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/trash/{mf}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Put a trashed file back where it was; it keeps its ID and its item
-         * @description files.restore-conflict (409) when something else now sits at that path.
-         */
-        post: operations["restoreTrash"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3050,23 +3102,6 @@ export interface paths {
         /** Put one file of a series on another season and episode of its title (a file on the wrong number) */
         put: operations["fixEpisode"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/versions/{mf}/trash": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Move a file into its library's .catodi-trash folder (never a delete) */
-        post: operations["trashVersion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3875,7 +3910,7 @@ export interface components {
             /** @description running: the share done. */
             progress: number | null;
             /**
-             * @description offer: can be repackaged. read-only: its folder is mounted read-only. waiting: queued, or held back while someone plays. done: the .mkv file lies next to the image, which can go to the trash (trashVersion).
+             * @description offer: can be repackaged. read-only: its folder is mounted read-only. waiting: queued, or held back while someone plays. done: the .mkv file lies next to the image, which can go to the trash (startFileChange).
              * @enum {string}
              */
             state: "offer" | "read-only" | "waiting" | "running" | "failed" | "done";
@@ -3995,6 +4030,105 @@ export interface components {
             imdb: string | null;
             tmdb: number | null;
             tvdb: number | null;
+        };
+        /**
+         * @description trash: into the trash for 30 days. rename: one file, or a title's folder. tidy: Catodi's own clean names. move: to another library or folder, on another disk by copying. restore: back from the trash. purge: a trashed file for good, at once.
+         * @enum {string}
+         */
+        FileAction: "trash" | "rename" | "tidy" | "move" | "restore" | "purge";
+        FileChange: {
+            action: components["schemas"]["FileAction"];
+            /**
+             * @description One file. Or title (with season), or library (tidy only).
+             * @example mf_vqcpgmb1ewsq2bbd
+             */
+            file?: string;
+            /** @description trash: the request service goes on looking for it and may download it again. Absent: it stops looking. */
+            keepWanted?: boolean;
+            /**
+             * @description tidy: every title in it. With title: only the title's files in this library.
+             * @example lb_01jdx3k7m9q2r4s6t8v0w2y4z6
+             */
+            library?: string;
+            /**
+             * @description rename: the new name of the file (its ending stays) or of the title's folder.
+             * @example Paper Lanterns (2019)
+             */
+            name?: string;
+            season?: number;
+            /** @example ti_vqcpgmb1ewsq2bbd */
+            title?: string;
+            /** @description move: one of that library's folders, or a folder below one (made when missing), as an absolute path. Absent: its folder on the file's disk, else its first. */
+            toFolder?: string;
+            /**
+             * @description move: the library it goes to (may be the same one).
+             * @example lb_01jdx3k7m9q2r4s6t8v0w2y4z6
+             */
+            toLibrary?: string;
+        };
+        FileChangeState: {
+            action: components["schemas"]["FileAction"];
+            /** @description failed: why, as an error code. */
+            code: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-11-24T20:15:00Z
+             */
+            createdAt: string;
+            done: number;
+            failed: number;
+            /** @description The first 50. */
+            failures: {
+                code: string;
+                path: string;
+            }[];
+            /** @example jb_01jdx3k7m9q2r4s6t8v0w2y4z6 */
+            id: string;
+            /** @example lb_01jdx3k7m9q2r4s6t8v0w2y4z6 */
+            library: string | null;
+            /** @description The title, library or file it is about. */
+            name: string;
+            progress: number;
+            /** @enum {string} */
+            state: "queued" | "running" | "done" | "failed" | "cancelled";
+            /** @example ti_vqcpgmb1ewsq2bbd */
+            title: string | null;
+            total: number;
+        };
+        FilePlan: {
+            bytes: number;
+            /** @description Why nothing of it can be done now (files.read-only, files.no-space and the like). */
+            code: string | null;
+            /** @description Files that go to another disk, so they are copied first. */
+            copies: number;
+            /** @description Files that change. */
+            files: number;
+            /** @description Free on the disk they go to; null: no copies. */
+            freeBytes: number | null;
+            /** @description Names this exact plan; startFileChange takes it. */
+            id: string;
+            items: {
+                bytes: number;
+                code: string | null;
+                /** @example mf_vqcpgmb1ewsq2bbd */
+                file: string;
+                /** @description Relative to the media folder, as every path of a change. */
+                from: string;
+                /** @description null: into the trash, or deleted for good. */
+                to: string | null;
+            }[];
+            /** @description trash: files with a second name on the disk (hardlinks): deleting them frees no space. */
+            linked: number;
+            nextCursor: string | null;
+            /** @description Files that stay as they are, each with its code. */
+            problems: number;
+            /**
+             * @description Whether the request service that fills the library learns of the change. cannot: update it, or it may download again what it misses. null: none does.
+             * @enum {string|null}
+             */
+            service: "told" | "cannot" | null;
+            /** @description tidy: files whose names fit already. */
+            skipped: number;
         };
         /** @description Implied flags (a manager's autoApprove, every flag of an admin) read true. */
         Flags: {
@@ -6141,6 +6275,34 @@ export interface components {
             /** @description Fields to give back to TMDB; the next refresh fills them again. */
             unlock?: components["schemas"]["TextField"][];
         };
+        TitleFiles: {
+            folders: {
+                files: {
+                    episode: number | null;
+                    /** @example mf_vqcpgmb1ewsq2bbd */
+                    id: string;
+                    /** @description Relative to the library folder. */
+                    path: string;
+                    season: number | null;
+                    size: number;
+                }[];
+                /** @description The title's own folder there, relative to it; null: its files lie among others. */
+                folder: string | null;
+                /** @example lb_01jdx3k7m9q2r4s6t8v0w2y4z6 */
+                library: string;
+                libraryName: string;
+                /** @description The library folder, absolute. */
+                root: string;
+                writable: boolean;
+            }[];
+            /** @enum {string} */
+            kind: "movie" | "series";
+            name: string;
+            seasons: number[];
+            /** @example ti_vqcpgmb1ewsq2bbd */
+            title: string;
+            trashed: number;
+        };
         /** @enum {string} */
         TitleKind: "movie" | "series";
         TitleScreen: {
@@ -6279,6 +6441,30 @@ export interface components {
             titleId: string | null;
             /**
              * Format: date-time
+             * @example 2026-11-24T20:15:00Z
+             */
+            trashedAt: string;
+        };
+        TrashTitle: {
+            bytes: number;
+            /**
+             * @description Set when the file belongs to no title.
+             * @example mf_vqcpgmb1ewsq2bbd
+             */
+            file: string | null;
+            files: number;
+            /** @description The title, or the file's name. */
+            name: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-24T20:15:00Z
+             */
+            purgeAt: string;
+            /** @example ti_vqcpgmb1ewsq2bbd */
+            title: string | null;
+            /**
+             * Format: date-time
+             * @description The file trashed first.
              * @example 2026-11-24T20:15:00Z
              */
             trashedAt: string;
@@ -8316,6 +8502,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Folders"];
+                };
+            };
+        };
+    };
+    listFileChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description At most 20. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["FileChangeState"][];
+                    };
+                };
+            };
+        };
+    };
+    startFileChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    change: components["schemas"]["FileChange"];
+                    plan: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done, or on its way. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileChangeState"];
+                };
+            };
+        };
+    };
+    cancelFileChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jb: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stopped, or how it ended. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileChangeState"];
+                };
+            };
+        };
+    };
+    planFileChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    change: components["schemas"]["FileChange"];
+                    cursor?: string;
+                    /** @default 50 */
+                    limit?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The plan, a page of its files at a time. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilePlan"];
                 };
             };
         };
@@ -11346,6 +11632,28 @@ export interface operations {
             };
         };
     };
+    getTitleFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ti: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Its present files. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleFiles"];
+                };
+            };
+        };
+    };
     identifyTitle: {
         parameters: {
             query?: never;
@@ -11466,6 +11774,7 @@ export interface operations {
                 cursor?: string;
                 library?: string;
                 limit?: number;
+                title?: string;
             };
             header?: never;
             path?: never;
@@ -11487,43 +11796,29 @@ export interface operations {
             };
         };
     };
-    purgeTrash: {
+    listTrashTitles: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                mf: string;
+            query?: {
+                cursor?: string;
+                limit?: number;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
-            204: {
+            /** @description A page. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
-            };
-        };
-    };
-    restoreTrash: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                mf: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Restored. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["TrashTitle"][];
+                        nextCursor: string | null;
+                    };
                 };
-                content?: never;
             };
         };
     };
@@ -11898,26 +12193,6 @@ export interface operations {
                         titleId: string;
                     };
                 };
-            };
-        };
-    };
-    trashVersion: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                mf: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Moved to the trash. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

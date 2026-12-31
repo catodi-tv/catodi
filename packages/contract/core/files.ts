@@ -1,6 +1,6 @@
 // core/files (core/files/spec.md): libraries (M1), then the scanner, versions, duplicates and trash (M2).
 import { createRoute, z } from "@hono/zod-openapi";
-import { admin, body, cid, id, json, lang, MCP_EXEMPT, noContent, page, pageQuery, time } from "./common.ts";
+import { admin, body, cid, id, json, lang, noContent, page, pageQuery, time } from "./common.ts";
 
 const tags = ["libraries"];
 
@@ -198,7 +198,6 @@ export const Duplicate = z
   .openapi("Duplicate");
 
 const lbParam = z.object({ lb: id("lb") });
-const mf = z.object({ mf: cid("mf") });
 
 export const startScan = createRoute({
   method: "post",
@@ -233,29 +232,20 @@ export const listDuplicates = createRoute({
   ...admin,
 });
 
+export const DuplicatePair = z.object({ a: cid("mf"), b: cid("mf") });
+
 export const dismissDuplicate = createRoute({
   method: "post",
   path: "/api/v1/duplicates/dismiss",
   operationId: "dismissDuplicate",
   tags,
   summary: "Keep both files of a pair; the pair is not reported again",
-  request: { body: body(z.object({ a: cid("mf"), b: cid("mf") })) },
+  request: { body: body(DuplicatePair) },
   responses: noContent("Dismissed."),
   ...admin,
 });
 
-export const trashVersion = createRoute({
-  method: "post",
-  path: "/api/v1/versions/{mf}/trash",
-  operationId: "trashVersion",
-  tags,
-  summary: "Move a file into its library's .catodi-trash folder (never a delete)",
-  request: { params: mf },
-  responses: noContent("Moved to the trash."),
-  ...admin,
-});
-
-// --- Trash (W4.1 contract; W4.8 mounts and builds it, core/files/spec.md "Trash") ----------------------------------
+// --- Trash (core/files/spec.md "Trash"); products/video/cleanup trashes, restores and purges --------------------------
 
 export const TrashEntry = z
   .object({
@@ -278,31 +268,7 @@ export const listTrash = createRoute({
   operationId: "listTrash",
   tags,
   summary: "Files in the trash, the next to be purged first",
-  request: { query: pageQuery.extend({ library: id("lb").optional() }) },
+  request: { query: pageQuery.extend({ library: id("lb").optional(), title: cid("ti").optional() }) },
   responses: { 200: json(page(TrashEntry), "A page.") },
   ...admin,
-});
-
-export const restoreTrash = createRoute({
-  method: "post",
-  path: "/api/v1/trash/{mf}/restore",
-  operationId: "restoreTrash",
-  tags,
-  summary: "Put a trashed file back where it was; it keeps its ID and its item",
-  description: "files.restore-conflict (409) when something else now sits at that path.",
-  request: { params: mf },
-  responses: noContent("Restored."),
-  ...admin,
-});
-
-export const purgeTrash = createRoute({
-  method: "delete",
-  path: "/api/v1/trash/{mf}",
-  operationId: "purgeTrash",
-  tags,
-  summary: "Delete a trashed file for good now, instead of after 30 days",
-  request: { params: mf },
-  responses: noContent("Deleted."),
-  ...admin,
-  [MCP_EXEMPT]: "Agents only ever trash (architecture §7); deleting a file for good is a person's choice in the app.",
 });

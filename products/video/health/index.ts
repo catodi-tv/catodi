@@ -1,5 +1,4 @@
-// video.health (spec.md): the library health routes, the trash routes over core/files, and the MCP tools
-// `library_health`, `disc_repack` and `trash`. Purging a file for good is a person's choice in the app (no tool).
+// video.health (spec.md): the library health routes and the MCP tools `library_health` and `disc_repack`.
 import { basename } from "node:path";
 import { auditModule } from "@catodi/audit";
 import { files as fRoutes, health as routes } from "@catodi/contract";
@@ -7,13 +6,12 @@ import { filesModule } from "@catodi/files";
 import { idPattern } from "@catodi/ids";
 import { jobsModule } from "@catodi/jobs";
 import { workersModule } from "@catodi/jobs/workers";
-import { defineModule, kernelErrors, Problem } from "@catodi/kernel";
+import { defineModule } from "@catodi/kernel";
 import { dbModule } from "@catodi/kernel/db";
 import { baseCode } from "@catodi/lang";
 import { requestsModule } from "@catodi/requests";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
-import { type Catalog, catalogModule } from "../catalog/index.ts";
 import { playbackModule } from "../playback/index.ts";
 import { type DiscTitle, discErrors } from "./disc.ts";
 import { createHealth, type Health } from "./health.ts";
@@ -21,7 +19,7 @@ import { createRepack, REPACK, type Repack, repackErrors } from "./repack.ts";
 
 export * from "./health.ts";
 
-let core: (Health & { discs: Repack; purge(mf: string, by: string): Promise<void> }) | undefined;
+let core: (Health & { discs: Repack }) | undefined;
 const started = () => {
   if (!core) throw new Error("video.health has not started");
   return core;
@@ -39,15 +37,6 @@ const HealthInput = z.object({
   limit: z.int().min(1).max(200).default(50),
 });
 type HealthInput = z.infer<typeof HealthInput>;
-
-const TrashInput = z.object({
-  action: z.enum(["list", "restore"]).describe("list: the next purge first; restore: put one file back."),
-  file: mf.optional().describe("restore: the file's ID from list."),
-  library: lb.optional().describe("list: only this library."),
-  cursor: z.string().optional(),
-  limit: z.int().min(1).max(200).default(50),
-});
-type TrashInput = z.infer<typeof TrashInput>;
 
 const DiscInput = z.object({
   action: z
@@ -100,16 +89,14 @@ export const healthModule = defineModule<OpenAPIHono, Health>({
       cache: ctx.env.CATODI_CACHE ?? "/cache",
     });
     playback.hold(() => discs.held());
-    const catalog: Catalog = ctx.need(catalogModule);
     const requests = ctx.need(requestsModule);
     const h = createHealth({
       db: ctx.need(dbModule),
       files,
-      relanguage: (ids) => catalog.relanguage(ids),
       targets: () => requests.targetsHealth(),
       disc: (id) => discs.state(id),
     });
-    core = { ...h, discs, purge: (id, by) => files.purge(id, by) };
+    core = { ...h, discs };
     return h;
   },
   routes: (app, ctx) => {
@@ -138,20 +125,6 @@ export const healthModule = defineModule<OpenAPIHono, Health>({
       const by = await gate(c.req.raw);
       return c.json(await started().discs.cancel(c.req.valid("param").mf, by), 200);
     });
-    app.openapi(fRoutes.listTrash, async (c) => {
-      await gate(c.req.raw);
-      return c.json(await started().trash(c.req.valid("query")), 200);
-    });
-    app.openapi(fRoutes.restoreTrash, async (c) => {
-      const by = await gate(c.req.raw);
-      await started().restore(c.req.valid("param").mf, by);
-      return c.body(null, 204);
-    });
-    app.openapi(fRoutes.purgeTrash, async (c) => {
-      const by = await gate(c.req.raw);
-      await started().purge(c.req.valid("param").mf, by);
-      return c.body(null, 204);
-    });
   },
   mcpTools: [
     {
@@ -175,7 +148,7 @@ export const healthModule = defineModule<OpenAPIHono, Health>({
     {
       name: "disc_repack",
       description:
-        "A Blu-ray disc image (.iso) does not play. This makes a normal .mkv file from it, next to it, without re-encoding: every sound track and picture subtitle, checked before it appears. The image stays (duplicate_resolve can trash it afterwards). look first: it lists the films on the disc; when there is more than one, ask the person which (playlist). start needs confirmation, a writable media folder and free space for the film twice; follow it with library_health (issues: probe-failed). DVD images and copy-protected discs are refused.",
+        "A Blu-ray disc image (.iso) does not play. This makes a normal .mkv file from it, next to it, without re-encoding: every sound track and picture subtitle, checked before it appears. The image stays (library_files can trash it afterwards). look first: it lists the films on the disc; when there is more than one, ask the person which (playlist). start needs confirmation, a writable media folder and free space for the film twice; follow it with library_health (issues: probe-failed). DVD images and copy-protected discs are refused.",
       scope: "admin.write",
       input: DiscInput,
       covers: ["getDiscFilms", "repackDisc", "cancelRepackDisc"],
@@ -199,20 +172,6 @@ export const healthModule = defineModule<OpenAPIHono, Health>({
         return now.state === "offer" || now.state === "failed"
           ? { ...now, films: (await discs.films(input.file)).map(film) }
           : now;
-      },
-    },
-    {
-      name: "trash",
-      description:
-        "The trash: files moved to their library's .catodi-trash folder (by duplicate_resolve or in the app), each deleted for good 30 days after. list (the next purge first, with the title it was a version of) or restore one (back where it was, same ID and title; files.restore-conflict when something else sits there now). Agents never purge.",
-      scope: "admin.write",
-      input: TrashInput,
-      covers: ["listTrash", "restoreTrash"],
-      run: async (input: TrashInput, tctx) => {
-        if (input.action === "list") return started().trash(input);
-        if (!input.file) throw new Problem(kernelErrors.invalidInput, { field: "file" });
-        await started().restore(input.file, tctx.agent);
-        return { restored: input.file };
       },
     },
   ],

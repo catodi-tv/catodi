@@ -20,7 +20,8 @@ offline downloads (wave 5 contract: W5.1).
 | `video.smartlists` | `smartlists/` | W4.6 | none (smart rows live in `list`) | saved filters read as cards |
 | `video.ratings` | `ratings/` | W4.7 | `rating` | IMDb ratings from the daily dataset, also of well-known titles the library lacks |
 | `video.discover` | `discover/` | | `discover_ref` | films and series beyond the library: rows, the filtered list, the details page |
-| `video.health` | `health/` | W4.8 | none | library health counts and issues; core.files' trash routes |
+| `video.health` | `health/` | W4.8 | none | library health counts and issues, repackaging disc images |
+| `video.cleanup` | `cleanup/` | | none | rename, tidy, move, delete and restore files; the trash |
 | `video.content-reports` | `reports-content/` | W4.8 | `content_report` | content problems people report, the admin inbox |
 | `video.guest` | `guest/` | W4.5 | none | the guest player's calls over core.share links |
 | `video.downloads` | `downloads/` | W5.5 | `download`, `download_file` | offline downloads with presets, the prepared MP4s, range serving |
