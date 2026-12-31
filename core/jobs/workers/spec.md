@@ -53,6 +53,9 @@ finds that job lost (handed back as a new attempt, or failed as `job.lost` on it
 running job it claims again (`job claimed again`, reason `lease-expired` or `lost by its claimer`) and every job it
 fails that way.
 
+`transcode.repack` (a disc image, video.health) goes to same-host workers only, whatever a worker's kinds say, and has
+the priority `BACKGROUND`: no worker claims it while someone plays.
+
 Every attempt call checks that the token owns the worker (`404 worker.not-found` otherwise) and that the worker
 holds that attempt (`409 job.attempt-stale` otherwise, also for an upload). A killed worker simply stops
 heartbeating: after the lease the job is claimed again as a new attempt, and anything the old attempt still sends

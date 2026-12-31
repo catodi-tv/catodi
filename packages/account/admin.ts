@@ -47,6 +47,8 @@ const JOB_NAMES: Record<string, Key> = {
   "transcode.fingerprint": "jobAnalyse",
   "transcode.prepare": "jobConvert",
   "transcode.live": "jobConvert",
+  "disc.repack": "jobRepack",
+  "transcode.repack": "jobRepack",
   "transcode.frame": "jobFrame",
   "transcode.subtitles": "jobSubtitles",
   "transcode.selftest": "jobSelftest",

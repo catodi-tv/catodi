@@ -109,6 +109,7 @@ const PRIORITY: Record<JobKind, number> = {
   fingerprint: 2,
   frame: 1,
   prepare: 2,
+  repack: BACKGROUND,
 };
 
 /**
@@ -653,6 +654,8 @@ export function createWorkers(deps: {
             );
           if (n >= caps.sessionCap) kinds = kinds.filter((k) => k !== "transcode.live" && k !== "transcode.prepare");
         }
+        // A disc image is read from a local path into a file as large as the film: never on a worker elsewhere.
+        if (!w.sameHost) kinds = kinds.filter((k) => k !== "transcode.repack");
         if (body.freeUnits < 1 || !kinds.length) return null;
         const fits = canEncode(caps);
         const deadline = Date.now() + longPollMs;

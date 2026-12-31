@@ -1000,6 +1000,27 @@ test("a claim's memory share shows on the worker list, the newest one kept", asy
   expect((await claim({ memoryPct: -1 })).status).toBe(400);
 });
 
+test("a disc image is repackaged next to the server only, and not while someone plays", async () => {
+  await t.db.delete(job);
+  const { id } = await jobs.enqueue("transcode.repack", {
+    ...{ kind: "repack", source: { path: "/media/disc.iso" }, playlist: 800, durationS: 60 },
+    tracks: [{ pid: 0x1011, kind: "video", lang: null, pcm: false }],
+  });
+  const claims = async (token: string, sameHost: boolean) => {
+    const body = { version: "0.1.0", protocol: PROTOCOL, name: "discs", sameHost };
+    const capabilities = { ...caps, kinds: ["repack"] };
+    const wk = (await call("POST", "/api/v1/workers", { ...body, capabilities }, token)).body.workerId as string;
+    return call("POST", `/api/v1/workers/${wk}/claims`, { freeUnits: 1, kinds: ["repack"] }, token);
+  };
+  const near = readFileSync(await workers.ensureJoinToken(), "utf8").trim();
+  expect((await claims(await enrolled("discs"), false)).status).toBe(204);
+  workers.busy(async () => true);
+  expect((await claims(near, true)).status).toBe(204);
+  workers.busy(async () => false);
+  expect((await claims(near, true)).body).toMatchObject({ jobId: id, spec: { playlist: 800 } });
+  await jobs.cancel(id);
+});
+
 test("a worker on another machine gets a URL per file of its job, open only while it holds the attempt", async () => {
   await t.db.delete(job);
   const film = join(dir, "Film.mkv");

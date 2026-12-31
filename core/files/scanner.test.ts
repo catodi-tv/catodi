@@ -211,6 +211,8 @@ test("sidecars: prefix in the same folder (longest wins), Subs folders, .sub onl
     ["/m/C/Subs/Film/3_Italian.srt", "/m/C/Film.mkv", ".3_Italian"],
     ["/m/A/Movie.idx", "/m/A/Movie.mkv", ""],
   ]);
+  // Next to a file made from it, a disc image owns no subtitles: in the trash it would take them along.
+  expect(matchSidecars(["/m/D/Movie.iso", "/m/D/Movie.mkv"], ["/m/D/Movie.de.srt"])[0]?.video).toBe("/m/D/Movie.mkv");
 });
 
 test("identity: L0 rescan changes nothing; rename, move across folders (L1) and copy-then-delete (L2) keep the ID", async () => {

@@ -10,7 +10,7 @@ ffmpeg-codecs, the VAAPI and QSV wiki pages) and the vendors' guides (NVIDIA Vid
 | `main.ts` | Reads the environment, probes the machine, runs the supervisor until SIGTERM or SIGINT. `catodi-worker selftest [case[=source] …]` prints a `SelftestResult` as JSON instead |
 | `caps.ts` | The capability probe: backend (one per render node), codecs it encodes, NVENC's session cap, units |
 | `supervisor.ts` | Token, registration, claims, up to `units` attempts at once with a heartbeat each, preemption, steering, outputs |
-| `jobs.ts` | What each kind does: probe, keyframes, live, prepare, subtitles, trickplay, selftest |
+| `jobs.ts` | What each kind does: probe, keyframes, live, prepare, repack, subtitles, trickplay, selftest |
 | `argv.ts` | `buildArgv(backend, spec, io)`: the only code that knows each backend's ffmpeg arguments, snapshot-tested; plus the subtitle and trickplay argv |
 | `selftest.ts` | The golden set (`protocols/transcode/golden.ts`) through `buildArgv`, with its checks |
 | `pgs.ts` | A minimal PGS writer: ffmpeg decodes PGS but cannot encode it, and the burn-in case needs one |
@@ -139,7 +139,7 @@ says `reconnected to the server` (a claim alone could wait out a 25 s long poll 
   `ffmpeg-failed`, and `decode: "every"` when every frame is decoded (open-GOP H.264). Keyframes: `source` (`index` or `scan`, the
   latter meaning a `keyframes-scan` follows), index `bytes`, `keyframes`. Keyframes-scan: `keyframes`, `csvBytes`.
   Fingerprint: `headS`, `tailS`, `tailFromS`, `durationMs`. No paths, no URLs. Nothing is logged per tick.
-- **Per kind** (`PER_KIND`), whatever the units: `keyframes-scan` 1, `subtitles` 2; `trickplay`, `keyframes` and
+- **Per kind** (`PER_KIND`), whatever the units: `keyframes-scan` 1, `repack` 1, `subtitles` 2; `trickplay`, `keyframes` and
   `fingerprint` are self-tuned (below), starting at 2, 8 and 3. Staging's iGPU worker (16 units, 4 CPUs) took 16
   keyframe scans and 12 subtitle demuxes at once, and a live copy beside them ran at 1.1x: 15 s to its first
   segment (El Dorado, 27 Nov); 16 sprite runs went over its 2 GB.
@@ -173,6 +173,7 @@ says `reconnected to the server` (a claim alone could wait out a 25 s long poll 
 | `keyframes-scan` | ffprobe of the first video stream's packets over the whole file (no decoding) → `KeyframesResult` | `keyframes.unreadable` (retryable only when killed) |
 | `live` | `buildArgv` → CMAF/fMP4 (or TS) HLS segments, `init.mp4` | `transcode.unsupported` (the backend refuses on purpose), `transcode.ffmpeg-failed`; neither retryable. An ffmpeg that breaks after it wrote segments is started again (below) |
 | `prepare` | `prepareArgv` → one `prepared.mp4` (`+faststart`, the first audio track default), handed over when ffmpeg ends | as `live`, retryable when macOS took the encoder away (below); `transcode.source-unreadable` (retryable) |
+| `repack` | `repackArgv` from ffmpeg's `bluray:` input, always with the playlist, tracks picked by PID → `repacked.mkv`; then checked: as long as the playlist (5 s or 0.2 %), every track there, pictures decode at five spots. Same host only, one at a time, batch work | `disc.not-mounted`, `disc.failed` (ffmpeg), `disc.incomplete` (a check); none retryable, and the file is deleted at once |
 | `subtitles` | `sub_<track>.vtt` per track and sidecar (below: from the Matroska index, else one whole-file read for all tracks); `SubtitlesResult` with cues per track | A bad track is listed in `failed` as `subtitles.unreadable`; the job completes |
 | `trickplay` | Keyframes only (below), `tpad,fps=1/interval,trim,scale,tile` (HDR10 and HLG tone-mapped) → `sprite_00000.jpg` …; `TrickplayResult` | `trickplay.failed` |
 | `selftest` | The golden set; `SelftestResult` | never fails as a job: each case has its outcome |

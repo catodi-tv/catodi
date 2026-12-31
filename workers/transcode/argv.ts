@@ -2,7 +2,15 @@
 // how"). Pure and snapshot-tested. Arguments come from the upstream ffmpeg docs (ffmpeg-filters, ffmpeg-codecs, the
 // VAAPI and QSV wiki pages) and the vendors' guides (NVIDIA Video Codec SDK, Apple VideoToolbox). Never scale_npp,
 // libfdk_aac or anything nonfree.
-import type { Backend, FrameSpec, PrepareSpec, SourceVideo, TranscodeSpec, TrickplaySpec } from "@catodi/transcode";
+import type {
+  Backend,
+  FrameSpec,
+  PrepareSpec,
+  RepackSpec,
+  SourceVideo,
+  TranscodeSpec,
+  TrickplaySpec,
+} from "@catodi/transcode";
 
 export class Unsupported extends Error {
   readonly code = "transcode.unsupported";
@@ -29,7 +37,7 @@ export type Io = {
 };
 
 /** `-threads n` for the next input (decoder) or the output (encoders); nothing without a cap. */
-const threads = (io: Io) => (io.threads ? ["-threads", String(io.threads)] : []);
+const threads = (io: Pick<Io, "threads">) => (io.threads ? ["-threads", String(io.threads)] : []);
 
 type Codec = "h264" | "hevc" | "av1";
 
@@ -462,6 +470,48 @@ export function prepareArgv(backend: Backend, spec: PrepareSpec, io: Io): string
     `${io.outDir}/prepared.mp4`,
   ];
 }
+
+/**
+ * A film of a disc image as ffmpeg's (and ffprobe's) input. Always with its playlist: ffmpeg's own pick was a
+ * 13-minute extra on a real disc. The long look at the start finds sound tracks that begin late.
+ */
+export const discInput = (path: string, playlist: number) => [
+  ...["-analyzeduration", "30M", "-probesize", "200M"],
+  ...["-playlist", String(playlist), "-i", `bluray:${path}`],
+];
+
+/** ffmpeg argv for a repack job: `tracks` name the input's streams by index, in the order they go into the file. */
+export function repackArgv(
+  playlist: number,
+  tracks: (RepackSpec["tracks"][number] & { index: number })[],
+  out: string,
+  io: Pick<Io, "ffmpeg" | "input" | "threads">,
+): string[] {
+  const nth = { video: 0, audio: 0, subtitle: 0 };
+  return [
+    ...[io.ffmpeg, "-hide_banner", "-y", "-stats_period", "2", "-fflags", "+genpts"],
+    ...discInput(io.input, playlist),
+    ...tracks.flatMap((t) => ["-map", `0:${t.index}`]),
+    ...["-c", "copy"],
+    ...tracks.flatMap((t) => {
+      const n = nth[t.kind]++;
+      const spec = `${t.kind[0]}:${n}`;
+      return [
+        // The disc's first sound track plays first; no subtitle comes up by itself.
+        ...[`-disposition:${spec}`, n === 0 && t.kind !== "subtitle" ? "default" : "0"],
+        ...(t.pcm ? [`-c:${spec}`, "flac"] : []),
+        ...(t.lang ? [`-metadata:s:${spec}`, `language=${t.lang}`] : []),
+      ];
+    }),
+    ...["-max_muxing_queue_size", "4096", "-default_mode", "passthrough", "-f", "matroska", out],
+  ];
+}
+
+/** ffmpeg argv that decodes a few pictures at `atS` and prints how many it got (`frame=`). */
+export const lookArgv = (file: string, atS: number, io: Pick<Io, "ffmpeg" | "threads">) => [
+  ...[io.ffmpeg, "-hide_banner", "-nostdin", ...threads(io), "-ss", atS.toFixed(3), "-i", file],
+  ...["-map", "0:v:0", "-frames:v", "10", "-f", "null", "-"],
+];
 
 /** ffmpeg argv for a live job: CMAF/fMP4 HLS segments `seg_00000.m4s` plus `init.mp4` in `outDir`. */
 export function buildArgv(backend: Backend, spec: TranscodeSpec, io: Io): string[] {

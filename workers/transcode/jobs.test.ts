@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type ClaimedJob, PrepareSpec, TranscodeSpec, TrickplaySpec } from "@catodi/transcode";
+import { type ClaimedJob, PrepareSpec, RepackSpec, TranscodeSpec, TrickplaySpec } from "@catodi/transcode";
 import {
   type Attempt,
   countCues,
@@ -494,6 +494,90 @@ test.skipIf(!ffmpeg || !ffprobe)("a frame job writes one JPEG at the position; a
   const late = attempt({ kind: "frame", source: { path: src }, atS: 600, width: 320 }, join(dir, "frame-late"));
   expect(await runJob(env, late)).toMatchObject({ ok: false, code: "frame.failed" });
 });
+
+// The tools with the disc protocol swapped for a plain clip: everything but reading the image itself is the real thing.
+function discTools(plain: string) {
+  const wrap = (tool: string) => {
+    const p = join(dir, `disc-${Math.random()}`);
+    writeFileSync(
+      p,
+      `#!/bin/bash\nargs=(); while [ $# -gt 0 ]; do case "$1" in -playlist) shift;; bluray:*) args+=("${plain}");; *) args+=("$1");; esac; shift; done\nexec "${tool}" "\${args[@]}"\n`,
+    );
+    chmodSync(p, 0o755);
+    return p;
+  };
+  return { ffmpeg: wrap(ffmpeg as string), ffprobe: wrap(ffprobe as string) };
+}
+
+test.skipIf(!ffmpeg || !ffprobe)(
+  "a repack job copies every track with its language, and keeps no bad file",
+  async () => {
+    const iso = join(dir, "disc.iso");
+    writeFileSync(iso, "");
+    const src = join(dir, "disc.m2ts");
+    const gen = Bun.spawnSync([
+      ffmpeg as string,
+      ...["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=24:duration=8"],
+      ...["-f", "lavfi", "-i", "sine=frequency=440:duration=8", "-f", "lavfi", "-i", "sine=frequency=660:duration=8"],
+      ...["-map", "0", "-map", "1", "-map", "2", "-c:v", "libx264", "-preset", "ultrafast", "-g", "24"],
+      ...["-c:a:0", "ac3", "-c:a:1", "pcm_bluray", "-ar:a:1", "48000", "-mpegts_m2ts_mode", "1", "-f", "mpegts", src],
+    ]);
+    expect(gen.exitCode).toBe(0);
+    const spec = RepackSpec.parse({
+      kind: "repack",
+      source: { path: iso },
+      playlist: 800,
+      durationS: 8,
+      // The disc's order, not the clip's: the Italian PCM track plays first.
+      tracks: [
+        { pid: 0x1011, kind: "video", lang: null, pcm: false },
+        { pid: 0x1101, kind: "audio", lang: "ita", pcm: true },
+        { pid: 0x1100, kind: "audio", lang: "deu", pcm: false },
+      ],
+    });
+    const env = { backend: "cpu" as const, ...discTools(src), scratch: dir };
+    const att = attempt(spec, join(dir, "repack"));
+    expect(await runJob(env, att)).toMatchObject({ ok: true });
+    expect(att.published).toEqual(["repacked.mkv"]);
+    const probe = Bun.spawnSync([
+      ffprobe as string,
+      ...["-v", "error", "-show_entries", "stream=codec_name:stream_tags=language:stream_disposition=default"],
+      ...["-of", "json", join(dir, "repack", "repacked.mkv")],
+    ]);
+    expect(
+      JSON.parse(probe.stdout.toString()).streams.map(
+        (s: { codec_name: string; tags?: { language?: string }; disposition: { default: number } }) => [
+          s.codec_name,
+          s.tags?.language ?? null,
+          s.disposition.default,
+        ],
+      ),
+    ).toEqual([
+      ["h264", null, 1],
+      ["flac", "ita", 1],
+      ["ac3", "deu", 0],
+    ]);
+
+    // Shorter than the playlist, a track the disc promised but does not have, no image at all: no file is left.
+    for (const [n, bad, code] of [
+      [1, { ...spec, durationS: 60 }, "disc.incomplete"],
+      [
+        2,
+        { ...spec, tracks: [...spec.tracks, { pid: 0x1200, kind: "subtitle", lang: "deu", pcm: false }] },
+        "disc.incomplete",
+      ],
+      [3, { ...spec, source: { path: join(dir, "gone.iso") } }, "disc.not-mounted"],
+    ] as const) {
+      const out = join(dir, `repack-${n}`);
+      expect(await runJob(env, attempt(RepackSpec.parse(bad), out))).toMatchObject({
+        ok: false,
+        code,
+        retryable: false,
+      });
+      expect(readdirSync(out)).toEqual([]);
+    }
+  },
+);
 
 // W6.10: the TV-safe prepared version of a DTS 5.1 film: the video copied bit for bit, DTS to E-AC-3 5.1, the AC-3
 // track copied, both in the source's order (what video.playback's `preparedOf` asks for).

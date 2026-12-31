@@ -427,7 +427,8 @@ export const de: Strings = {
   "catalog.not-found": "Diesen Titel gibt es nicht mehr.",
   "catalog.tmdb-unavailable": "TMDB antwortet nicht. Versuche es später noch einmal.",
   "match.no-token": "Catodi hat keinen TMDB-Token und kann Titel nicht nachschlagen.",
-  "files.read-only": "Der Medienordner ist schreibgeschützt; nichts kann in den Papierkorb.",
+  "files.read-only":
+    "Catodi darf diesen Medienordner nur lesen und kann dort nichts verschieben oder anlegen. Um es zu erlauben, nimm in compose.yaml unter „catodi“ das „:ro“ von der Zeile des Ordners weg und führe „docker compose up -d“ aus. Der Ordner muss außerdem für den Benutzer 1000 beschreibbar sein.",
   "files.file-not-found": "Diese Datei gibt es nicht mehr.",
   "files.library-not-found": "Diese Mediathek gibt es nicht mehr.",
   "playback.reason.container":
@@ -1831,7 +1832,32 @@ export const de: Strings = {
   playerMuted: "Ton aus",
   playerSubtitleDropped: "Die Bilduntertitel ließen sich nicht anzeigen, deshalb läuft es ohne sie.",
   "probe.bluray-iso":
-    "Blu-ray-Abbild: noch nicht unterstützt. Zum Abspielen den Hauptfilm in eine .mkv-Datei umpacken.",
+    "Disc-Abbild: So lässt es sich nicht abspielen. Aus einer Blu-ray kann Catodi daneben eine normale Videodatei machen, in voller Qualität. Das Abbild bleibt.",
+  "disc.unreadable": "Auf diesem Disc-Abbild hat Catodi keinen Film gefunden. Vielleicht ist es beschädigt.",
+  "disc.dvd":
+    "Das ist eine DVD. Catodi kann nur Blu-rays umpacken; mach daraus mit einem anderen Programm eine .mkv-Datei.",
+  "disc.protected": "Diese Disc ist kopiergeschützt, deshalb kann Catodi den Film darauf nicht lesen.",
+  "disc.choose": "Auf dieser Disc ist mehr als ein Film. Wähle zuerst einen aus.",
+  "disc.exists":
+    "Neben dem Disc-Abbild liegt schon eine .mkv-Datei mit diesem Namen. Catodi überschreibt nie eine Datei.",
+  "disc.no-space":
+    "Es ist zu wenig Platz frei. Die neue Datei ist etwa so groß wie der Film auf der Disc, und eine Zeit lang gibt es sie doppelt: neben dem Abbild und auf der Festplatte mit dem Cache von Catodi.",
+  "disc.no-worker":
+    "Der Worker neben dem Server läuft nicht oder braucht ein Update. Starte die ganze Compose-Datei neu.",
+  "disc.not-mounted": "Der Worker sieht das Disc-Abbild nicht. Prüfe, ob er dieselben Medienordner hat wie der Server.",
+  "disc.failed":
+    "Das Umpacken ist mit einem Fehler abgebrochen. Es blieb nichts zurück, und das Abbild ist unverändert.",
+  "disc.incomplete":
+    "Die neue Datei war nicht vollständig, deshalb hat Catodi sie gelöscht. Das Abbild ist unverändert; vielleicht ist es beschädigt.",
+  discRepack: "Umpacken",
+  discWaiting: "Wartet. Es läuft eine Disc nach der anderen, und nur wenn niemand schaut.",
+  discRunning: "Wird umgepackt: {{n}} %",
+  discDone:
+    "Die neue Videodatei liegt neben dem Disc-Abbild. Der Film braucht das Abbild nicht mehr: Lösch es selbst, wenn du den Platz zurückhaben willst.",
+  discWhich: "Welcher Film?",
+  discWhichHint: "Auf dieser Disc ist mehr als eine Fassung. Die längste ist oft die erweiterte.",
+  discLength: "Länge",
+  discSound: "Ton: {{langs}}",
   healthShow: "Anzeigen",
   musicSetupTitle: "Catodi Music einrichten",
   musicSetupIntro: "Drei Fragen, dann ist dein Musikserver bereit. Du wirst sein Admin.",
@@ -2142,6 +2168,7 @@ export const de: Strings = {
   jobRequests: "Wünsche prüfen",
   jobAnalyse: "Videodatei lesen",
   jobConvert: "Für die Wiedergabe umwandeln",
+  jobRepack: "Disc-Abbild umpacken",
   jobFrame: "Bild für Weiterschauen",
   jobSubtitles: "Untertitel für einen Download",
   jobSelftest: "Worker testen",

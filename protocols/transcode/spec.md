@@ -33,7 +33,7 @@ in `Ms` or `S`. Errors are problem+json with a stable `code`.
 - **Parallelism.** `parallel` (`{ trickplay: 5, keyframes: 8, fingerprint: 3 }`): how many attempts of each
   self-tuned kind the worker runs at once now (workers/transcode/spec.md "Self-tuning"). The server keeps it in
   memory per worker, shows it on the worker list and sizes the sprite backfill by it (video.playback).
-- **Kinds.** `live`, `prepare`, `trickplay`, `subtitles`, `probe`, `keyframes`, `fingerprint`, `selftest`; the server queues them
+- **Kinds.** `live`, `prepare`, `trickplay`, `subtitles`, `probe`, `keyframes`, `fingerprint`, `selftest`, `repack`; the server queues them
   as `transcode.<kind>`. A worker claims only kinds it listed in its capabilities.
 - **Specs say what, workers decide how.** `JobSpec` is one of:
   - `ProbeSpec`: the file to probe.
@@ -63,6 +63,10 @@ in `Ms` or `S`. Errors are problem+json with a stable `code`.
     files (`sidecars`, each `{ track, source }`, `track` its index among the version's subtitle streams, PLAY-14)
     to `sub_<track>.vtt`; completes with `SubtitlesResult` (cues per track, failed tracks by
     code). Image subtitles are never extracted; they are burned in.
+  - `RepackSpec`: one film of a Blu-ray disc image as `repacked.mkv`, nothing re-encoded: the image (`source`), the
+    disc's `playlist`, how long it runs (`durationS`) and its `tracks` in order (`pid`, `kind`, `lang` in ISO 639-2,
+    `pcm`: Blu-ray PCM, which becomes FLAC). The server reads those off the disc (video.health): ffmpeg gives no
+    languages. Only a same-host worker gets one. Heartbeats carry `progress`; it completes without a result.
   - `SelftestSpec`: golden-set case IDs, each with an optional `source`; completes with `SelftestResult`.
 - **Source.** `path` is the server's absolute path; a worker whose media mount differs maps it (W3.3). `url` is
   for a worker on another machine without that mount (protocol 3): a path on the server, `/s/<signature>/job/<jb>/<a>/<n>.<ext>`,

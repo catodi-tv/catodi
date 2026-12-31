@@ -424,7 +424,8 @@ export const fr: Strings = {
   "catalog.not-found": "Ce titre n'existe plus.",
   "catalog.tmdb-unavailable": "TMDB ne répond pas. Réessayez plus tard.",
   "match.no-token": "Catodi n'a pas de jeton TMDB et ne peut pas rechercher de titres.",
-  "files.read-only": "Le dossier des médias est en lecture seule : rien ne peut aller à la corbeille.",
+  "files.read-only":
+    "Catodi peut seulement lire ce dossier de médias : il ne peut rien y déplacer ni ajouter. Pour l'autoriser, retire « :ro » de la ligne du dossier sous « catodi » dans compose.yaml, puis lance « docker compose up -d ». Le dossier doit aussi être accessible en écriture pour l'utilisateur 1000.",
   "files.file-not-found": "Ce fichier n'existe plus.",
   "files.library-not-found": "Cette médiathèque n'existe plus.",
   "playback.reason.container":
@@ -1829,7 +1830,32 @@ export const fr: Strings = {
   playerMuted: "Son coupé",
   playerSubtitleDropped: "Les sous-titres en image n’ont pas pu s’afficher, la lecture continue donc sans eux.",
   "probe.bluray-iso":
-    "Image de disque Blu-ray : pas encore prise en charge. Pour la lire, remuxe le film principal en fichier .mkv.",
+    "Image de disque : elle ne se lit pas telle quelle. À partir d'un Blu-ray, Catodi peut créer à côté un fichier vidéo normal, en pleine qualité. L'image reste.",
+  "disc.unreadable": "Catodi n'a trouvé aucun film sur cette image de disque. Elle est peut-être abîmée.",
+  "disc.dvd":
+    "C'est un DVD. Catodi ne peut reconditionner que les Blu-ray ; fais-en un fichier .mkv avec un autre outil.",
+  "disc.protected": "Ce disque est protégé contre la copie : Catodi ne peut pas lire le film.",
+  "disc.choose": "Ce disque contient plusieurs films. Choisis-en un d'abord.",
+  "disc.exists":
+    "Il y a déjà un fichier .mkv de ce nom à côté de l'image de disque. Catodi n'écrase jamais un fichier.",
+  "disc.no-space":
+    "Il n'y a pas assez d'espace libre. Le nouveau fichier est à peu près aussi gros que le film du disque, et il existe un moment en double : à côté de l'image et sur le disque du cache de Catodi.",
+  "disc.no-worker":
+    "Le worker à côté du serveur ne tourne pas ou doit être mis à jour. Relance tout le fichier compose.",
+  "disc.not-mounted":
+    "Le worker ne voit pas l'image de disque. Vérifie qu'il a les mêmes dossiers de médias que le serveur.",
+  "disc.failed": "Le reconditionnement s'est arrêté sur une erreur. Il ne reste rien, et l'image est inchangée.",
+  "disc.incomplete":
+    "Le nouveau fichier n'était pas complet : Catodi l'a supprimé. L'image est inchangée ; elle est peut-être abîmée.",
+  discRepack: "Reconditionner",
+  discWaiting: "En attente. Un disque à la fois, et seulement quand personne ne regarde.",
+  discRunning: "Reconditionnement : {{n}} %",
+  discDone:
+    "Le nouveau fichier vidéo est à côté de l'image de disque. Le film n'a plus besoin de l'image : supprimez-la vous-même pour récupérer la place.",
+  discWhich: "Quel film ?",
+  discWhichHint: "Ce disque contient plusieurs versions. La plus longue est souvent la version longue.",
+  discLength: "Durée",
+  discSound: "Son : {{langs}}",
   healthShow: "Afficher",
   musicSetupTitle: "Configurer Catodi Music",
   musicSetupIntro: "Trois questions et votre serveur de musique est prêt. Vous en devenez l'administrateur.",
@@ -2142,6 +2168,7 @@ export const fr: Strings = {
   jobRequests: "Vérification des demandes",
   jobAnalyse: "Lecture d'un fichier vidéo",
   jobConvert: "Conversion pour la lecture",
+  jobRepack: "Reconditionnement d'un disque",
   jobFrame: "Image pour Reprendre",
   jobSubtitles: "Sous-titres pour un téléchargement",
   jobSelftest: "Test d'un worker",

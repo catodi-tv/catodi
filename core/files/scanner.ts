@@ -80,7 +80,8 @@ export const scanErrors = {
   readOnly: defineError({
     code: "files.read-only",
     status: 409,
-    title: "The media folder is mounted read-only, so files cannot be moved to the trash.",
+    title:
+      "This media folder is mounted read-only, so Catodi cannot move or add files in it. To allow it, take :ro off the folder's line under catodi in compose.yaml and run docker compose up -d. User 1000 must be able to write to it, too.",
   }),
   sameFile: defineError({ code: "files.same-file", status: 400, title: "A pair needs two different files." }),
   restoreConflict: defineError({
@@ -225,8 +226,12 @@ export function matchSidecars(videos: string[], subs: string[]): SidecarMatch[] 
   for (const v of videos) byDir.set(dirname(v), [...(byDir.get(dirname(v)) ?? []), v]);
   const subSet = new Set(subs);
   const out: SidecarMatch[] = [];
+  // A disc image and the file made from it share a name: the subtitles belong to the one that plays.
+  const iso = (v: string) => Number(ext(v) === "iso");
   const prefixed = (dir: string, base: string) =>
-    (byDir.get(dir) ?? []).filter((v) => base.startsWith(stem(v))).sort((a, b) => stem(b).length - stem(a).length)[0];
+    (byDir.get(dir) ?? [])
+      .filter((v) => base.startsWith(stem(v)))
+      .sort((a, b) => stem(b).length - stem(a).length || iso(a) - iso(b))[0];
   for (const s of subs) {
     const x = ext(s);
     const base = stem(s);

@@ -1062,6 +1062,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library-health/discs/{mf}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The films on a Blu-ray disc image, the longest first: mostly one; several when their lengths are close */
+        get: operations["getDiscFilms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-health/discs/{mf}/repack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make an .mkv file from a Blu-ray disc image, next to it and without re-encoding; the image stays */
+        post: operations["repackDisc"];
+        /** Stop repackaging a disc image and delete what was made so far */
+        delete: operations["cancelRepackDisc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library-health/issues": {
         parameters: {
             query?: never;
@@ -3766,6 +3801,16 @@ export interface components {
             modelYear?: number;
             platform?: components["schemas"]["Platform"];
         };
+        DiscFilm: {
+            /** @description Languages of the sound tracks, in the disc's order. */
+            audio: (string | null)[];
+            /** @description About how large the new file gets. */
+            bytes: number;
+            durationMs: number;
+            /** @description Names the film on the disc; repackDisc takes it. */
+            playlist: number;
+            subtitles: (string | null)[];
+        };
         DiscoverCard: {
             /**
              * Format: date
@@ -3823,6 +3868,18 @@ export interface components {
         };
         /** @enum {string} */
         DiscoverType: "movie" | "series" | "anime";
+        /** @description A disc image Catodi can repackage; null for any other row. */
+        DiscRepack: {
+            /** @description failed and read-only: why, as an error code. */
+            code: string | null;
+            /** @description running: the share done. */
+            progress: number | null;
+            /**
+             * @description offer: can be repackaged. read-only: its folder is mounted read-only. waiting: queued, or held back while someone plays. done: the .mkv file lies next to the image, which can go to the trash (trashVersion).
+             * @enum {string}
+             */
+            state: "offer" | "read-only" | "waiting" | "running" | "failed" | "done";
+        } | null;
         Download: {
             audio: {
                 default: boolean;
@@ -4014,6 +4071,7 @@ export interface components {
         HealthIssue: {
             /** @description probe-failed: the probe's error code. */
             code: string | null;
+            disc: components["schemas"]["DiscRepack"];
             /** @example mf_vqcpgmb1ewsq2bbd */
             fileId: string | null;
             kind: components["schemas"]["HealthIssueKind"];
@@ -8278,6 +8336,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LibraryHealth"];
+                };
+            };
+        };
+    };
+    getDiscFilms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mf: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read from the image now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        films: components["schemas"]["DiscFilm"][];
+                    };
+                };
+            };
+        };
+    };
+    repackDisc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mf: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Needed when the disc has more than one film. */
+                    playlist?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Queued; one already running stays as it is. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscRepack"];
+                };
+            };
+        };
+    };
+    cancelRepackDisc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mf: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Where it stands now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscRepack"];
                 };
             };
         };

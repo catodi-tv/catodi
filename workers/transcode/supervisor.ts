@@ -63,7 +63,9 @@ export const MEMORY_EVERY_MS = 5000;
 class Lost extends Error {}
 
 /** Batch kinds: paused while live work needs their units (preemption). */
-const BATCH = new Set<JobKind>(["prepare", "trickplay", "selftest", "keyframes", "keyframes-scan", "fingerprint"]);
+const BATCH = new Set<JobKind>([
+  ...(["prepare", "trickplay", "selftest", "keyframes", "keyframes-scan", "fingerprint", "repack"] as const),
+]);
 /**
  * Light kinds read little and need no encoder or GPU (ffprobe of the header, a demux to WebVTT, the container's
  * keyframe index and 10 s). They run beside the units, as many as the units but at least `LIGHT_MIN`, so a one-unit
@@ -105,7 +107,7 @@ type Running = {
  * `fingerprint` are tuned instead (tune.ts: they start at these and follow what the machine takes); trickplay's
  * whole-file fallback is one at a time on top (`heavyRead`).
  */
-export const PER_KIND: Partial<Record<JobKind, number>> = { ...TUNED, "keyframes-scan": 1, subtitles: 2 };
+export const PER_KIND: Partial<Record<JobKind, number>> = { ...TUNED, "keyframes-scan": 1, subtitles: 2, repack: 1 };
 
 /**
  * Batch attempts at most while a live attempt runs a minute ahead (throttled). Paused batch ffmpegs cost nothing, but

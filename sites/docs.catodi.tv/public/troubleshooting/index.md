@@ -36,6 +36,22 @@ The player says why:
 
 For anything else, choose Report a problem in the player. The admin finds the report in Admin → Playback.
 
+## A Blu-ray disc image (.iso)
+
+A disc image does not play as it is. Catodi can make a normal video file from it, with every sound track and subtitle and without losing quality. Choose Admin → Health, then Unreadable files, then Repackage. The new file goes next to the image. The image stays; delete it yourself once you no longer want it.
+
+For this, Catodi must be allowed to write to the folder. In compose.yaml, take `:ro` off the folder's line, then start it again:
+
+```
+- /srv/films:/media/films
+```
+
+```
+docker compose up -d
+```
+
+User 1000 needs write access to the folder. The film also needs free space twice for a while: next to the image and in Catodi's cache. DVD images and copy-protected discs don't work.
+
 <a id="worker"></a>
 
 ## The worker is missing

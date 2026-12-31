@@ -12,6 +12,7 @@ import { externalId, item, season, textI18n, title } from "../catalog/schema.ts"
 import { audioFingerprint } from "../markers/schema.ts";
 import { wantsSprites } from "../playback/order.ts";
 import { playbackExtract, playbackKeyframes } from "../playback/schema.ts";
+import type { DiscRepack } from "./repack.ts";
 
 const ANALYSIS_JOBS = [
   "transcode.probe",
@@ -78,7 +79,7 @@ export const fileRowName = (n: { name: string; title: string; episode: boolean }
     : n.name;
 };
 
-/** A Blu-ray disc image fails the probe like a broken file; say what it is (playing them is a later decision). */
+/** A disc image fails the probe like a broken file; say what it is, so it can be repackaged (repack.ts). */
 const reason = (code: string | null, path: string) =>
   code?.startsWith("probe.") && code !== "probe.file-not-found" && /\.iso$/i.test(path) ? "probe.bluray-iso" : code;
 
@@ -138,6 +139,8 @@ export function createHealth(deps: {
   relanguage: (itemIds: string[]) => Promise<unknown>;
   /** core/requests `targetsHealth()`; none until a requests module is enabled. */
   targets?: () => Promise<TargetHealth[]>;
+  /** Where a disc image's repackaging stands (repack.ts). */
+  disc?: (fileId: string) => Promise<DiscRepack>;
 }) {
   const { db, files } = deps;
   const tmdbMatched = (t: typeof title) =>
@@ -281,22 +284,23 @@ export function createHealth(deps: {
       if (q.kind !== "unmatched") {
         const p = await files.issues({ kind: q.kind, libraryId: q.library, cursor: q.cursor, limit: q.limit });
         const names = await namesOf(db, { titleIds: [], itemIds: p.items.flatMap((f) => f.itemId ?? []) });
-        return {
-          items: p.items.map((f) => {
-            const n = f.itemId ? names.get(f.itemId) : undefined;
-            return {
-              kind: q.kind,
-              libraryId: f.libraryId,
-              fileId: f.fileId,
-              titleId: n?.titleId ?? null,
-              name: (n && fileRowName(n, f.path)) || parsedName(f.path),
-              path: f.path,
-              since: f.since,
-              code: reason(f.code, f.path),
-            };
-          }),
-          nextCursor: p.nextCursor,
-        };
+        const items = p.items.map(async (f) => {
+          const n = f.itemId ? names.get(f.itemId) : undefined;
+          const code = reason(f.code, f.path);
+          return {
+            kind: q.kind,
+            libraryId: f.libraryId,
+            fileId: f.fileId,
+            titleId: n?.titleId ?? null,
+            name: (n && fileRowName(n, f.path)) || parsedName(f.path),
+            path: f.path,
+            since: f.since,
+            code,
+            // An image that went away since the scan has no state: the row stays as it is.
+            disc: code === "probe.bluray-iso" ? ((await deps.disc?.(f.fileId).catch(() => null)) ?? null) : null,
+          };
+        });
+        return { items: await Promise.all(items), nextCursor: p.nextCursor };
       }
       const offset = Number(q.cursor ?? 0) || 0;
       const rows = await db.db
@@ -329,6 +333,7 @@ export function createHealth(deps: {
             path: v?.path ?? "",
             since: t.addedAt.toISOString(),
             code: null,
+            disc: null,
           };
         }),
         nextCursor: rows.length > q.limit ? String(offset + q.limit) : null,

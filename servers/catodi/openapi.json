@@ -10721,6 +10721,9 @@
               "null"
             ],
             "description": "probe-failed: the probe's error code."
+          },
+          "disc": {
+            "$ref": "#/components/schemas/DiscRepack"
           }
         },
         "required": [
@@ -10731,7 +10734,8 @@
           "name",
           "path",
           "since",
-          "code"
+          "code",
+          "disc"
         ]
       },
       "HealthIssueKind": {
@@ -10740,6 +10744,93 @@
           "missing",
           "unmatched",
           "probe-failed"
+        ]
+      },
+      "DiscRepack": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "read-only",
+              "waiting",
+              "running",
+              "failed",
+              "done"
+            ],
+            "description": "offer: can be repackaged. read-only: its folder is mounted read-only. waiting: queued, or held back while someone plays. done: the .mkv file lies next to the image, which can go to the trash (trashVersion)."
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "running: the share done."
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "failed and read-only: why, as an error code."
+          }
+        },
+        "required": [
+          "state",
+          "progress",
+          "code"
+        ],
+        "description": "A disc image Catodi can repackage; null for any other row."
+      },
+      "DiscFilm": {
+        "type": "object",
+        "properties": {
+          "playlist": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Names the film on the disc; repackDisc takes it."
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "About how large the new file gets."
+          },
+          "audio": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": "Languages of the sound tracks, in the disc's order."
+          },
+          "subtitles": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "required": [
+          "playlist",
+          "durationMs",
+          "bytes",
+          "audio",
+          "subtitles"
         ]
       },
       "TrashEntry": {
@@ -19804,6 +19895,134 @@
                   "required": [
                     "files"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library-health/discs/{mf}": {
+      "get": {
+        "operationId": "getDiscFilms",
+        "tags": [
+          "health"
+        ],
+        "summary": "The films on a Blu-ray disc image, the longest first: mostly one; several when their lengths are close",
+        "x-catodi-admin": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
+              "example": "mf_vqcpgmb1ewsq2bbd"
+            },
+            "required": true,
+            "name": "mf",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read from the image now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "films": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DiscFilm"
+                      }
+                    }
+                  },
+                  "required": [
+                    "films"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library-health/discs/{mf}/repack": {
+      "post": {
+        "operationId": "repackDisc",
+        "tags": [
+          "health"
+        ],
+        "summary": "Make an .mkv file from a Blu-ray disc image, next to it and without re-encoding; the image stays",
+        "x-catodi-admin": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
+              "example": "mf_vqcpgmb1ewsq2bbd"
+            },
+            "required": true,
+            "name": "mf",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "playlist": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Needed when the disc has more than one film."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Queued; one already running stays as it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscRepack"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelRepackDisc",
+        "tags": [
+          "health"
+        ],
+        "summary": "Stop repackaging a disc image and delete what was made so far",
+        "x-catodi-admin": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
+              "example": "mf_vqcpgmb1ewsq2bbd"
+            },
+            "required": true,
+            "name": "mf",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where it stands now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscRepack"
                 }
               }
             }

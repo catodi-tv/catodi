@@ -1,15 +1,17 @@
 // Admin → Health (products/video/health), board AdminHealth: four tiles (files, missing, unmatched, unreadable),
 // the problems of one kind as a table (unmatched titles open identify), each library's last scan, and the request
-// targets with a status word. Trash is left out of the apps (D20), so its count is not shown.
+// targets with a status word. Trash is left out of the apps (D20), so its count is not shown. A disc image's row
+// offers to repackage it (disc-repack.tsx).
 import { spaceLine, spaceLow } from "@catodi/account";
 import type { Schemas } from "@catodi/client";
 import { Button, Choice, color, Notice, Row, Section, space, type } from "@catodi/ui-core";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { codeKey } from "../../src/admin";
 import { AdminPage, Stat, Stats, Status, Table } from "../../src/admin-ui";
 import { api, call } from "../../src/api";
+import { DiscRepack } from "../../src/disc-repack";
 import { useAction, useLoad } from "../../src/hooks";
 import { issueKey } from "../../src/household";
 import { lang, t, when } from "../../src/i18n";
@@ -45,6 +47,12 @@ export default function Health() {
       setDone(t("healthRetried"));
       health.reload();
     });
+  const repacking = !!issues.data?.items.some((i) => i.disc?.state === "waiting" || i.disc?.state === "running");
+  useEffect(() => {
+    if (!repacking) return;
+    const id = setInterval(issues.reload, 5000);
+    return () => clearInterval(id);
+  }, [repacking, issues.reload]);
   const libName = (lb: string) => h?.libraries.find((l) => l.id === lb)?.name ?? "";
   const n = (v: number) => v.toLocaleString(lang());
   const codeText = (code: string | null) => {
@@ -141,7 +149,17 @@ export default function Health() {
                 </Text>,
                 <View key="w" style={{ gap: space[1] }}>
                   <Text style={[type.mono, { color: color.sand }]}>{`${libName(i.libraryId)} · ${i.path}`}</Text>
-                  {i.code ? <Text style={[type.caption, { color: color.danger }]}>{codeText(i.code)}</Text> : null}
+                  {i.disc ? (
+                    <DiscRepack
+                      issue={i}
+                      reload={() => {
+                        issues.reload();
+                        health.reload();
+                      }}
+                    />
+                  ) : i.code ? (
+                    <Text style={[type.caption, { color: color.danger }]}>{codeText(i.code)}</Text>
+                  ) : null}
                 </View>,
                 when(i.since),
               ],

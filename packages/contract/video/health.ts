@@ -82,6 +82,30 @@ export const LibraryHealth = z
 
 export const HealthIssueKind = z.enum(["missing", "unmatched", "probe-failed"]).openapi("HealthIssueKind");
 
+/** Repackaging a disc image as a normal .mkv file next to it (products/video/health/spec.md, "Disc images"). */
+export const DiscRepack = z
+  .object({
+    state: z.enum(["offer", "read-only", "waiting", "running", "failed", "done"]).openapi({
+      description:
+        "offer: can be repackaged. read-only: its folder is mounted read-only. waiting: queued, or held back while someone plays. done: the .mkv file lies next to the image, which can go to the trash (trashVersion).",
+    }),
+    progress: z.number().min(0).max(1).nullable().openapi({ description: "running: the share done." }),
+    code: z.string().nullable().openapi({ description: "failed and read-only: why, as an error code." }),
+  })
+  .openapi("DiscRepack");
+
+export const DiscFilm = z
+  .object({
+    playlist: z.int().min(0).openapi({ description: "Names the film on the disc; repackDisc takes it." }),
+    durationMs: z.int().min(0),
+    bytes: z.int().min(0).openapi({ description: "About how large the new file gets." }),
+    audio: z
+      .array(z.string().nullable())
+      .openapi({ description: "Languages of the sound tracks, in the disc's order." }),
+    subtitles: z.array(z.string().nullable()),
+  })
+  .openapi("DiscFilm");
+
 export const HealthIssue = z
   .object({
     kind: HealthIssueKind,
@@ -92,6 +116,7 @@ export const HealthIssue = z
     path: z.string().openapi({ description: "Relative to its library folder." }),
     since: time(),
     code: z.string().nullable().openapi({ description: "probe-failed: the probe's error code." }),
+    disc: DiscRepack.nullable().openapi({ description: "A disc image Catodi can repackage; null for any other row." }),
   })
   .openapi("HealthIssue");
 
@@ -113,6 +138,48 @@ export const listHealthIssues = createRoute({
   summary: "The files or titles behind one health count, oldest first",
   request: { query: pageQuery.extend({ kind: HealthIssueKind, library: id("lb").optional() }) },
   responses: { 200: json(page(HealthIssue), "A page.") },
+  ...admin,
+});
+
+const disc = z.object({ mf: cid("mf") });
+
+export const getDiscFilms = createRoute({
+  method: "get",
+  path: "/api/v1/library-health/discs/{mf}",
+  operationId: "getDiscFilms",
+  tags: ["health"],
+  summary: "The films on a Blu-ray disc image, the longest first: mostly one; several when their lengths are close",
+  request: { params: disc },
+  responses: { 200: json(z.object({ films: z.array(DiscFilm) }), "Read from the image now.") },
+  ...admin,
+});
+
+export const repackDisc = createRoute({
+  method: "post",
+  path: "/api/v1/library-health/discs/{mf}/repack",
+  operationId: "repackDisc",
+  tags: ["health"],
+  summary: "Make an .mkv file from a Blu-ray disc image, next to it and without re-encoding; the image stays",
+  request: {
+    params: disc,
+    body: body(
+      z.object({
+        playlist: z.int().min(0).optional().openapi({ description: "Needed when the disc has more than one film." }),
+      }),
+    ),
+  },
+  responses: { 200: json(DiscRepack, "Queued; one already running stays as it is.") },
+  ...admin,
+});
+
+export const cancelRepackDisc = createRoute({
+  method: "delete",
+  path: "/api/v1/library-health/discs/{mf}/repack",
+  operationId: "cancelRepackDisc",
+  tags: ["health"],
+  summary: "Stop repackaging a disc image and delete what was made so far",
+  request: { params: disc },
+  responses: { 200: json(DiscRepack, "Where it stands now.") },
   ...admin,
 });
 

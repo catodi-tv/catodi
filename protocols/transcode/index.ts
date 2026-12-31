@@ -25,6 +25,7 @@ export const JobKind = z.enum([
   "fingerprint",
   "frame",
   "selftest",
+  "repack",
 ]);
 export type JobKind = z.infer<typeof JobKind>;
 
@@ -331,6 +332,39 @@ export const FrameSpec = z.object({
 });
 export type FrameSpec = z.infer<typeof FrameSpec>;
 
+/**
+ * One film of a Blu-ray disc image as one MKV, `repacked.mkv`, nothing re-encoded (PCM sound becomes FLAC: Matroska
+ * cannot hold Blu-ray's). Only a same-host worker gets it: ffmpeg reads a disc from a local path, and the file is as
+ * large as the film.
+ */
+export const RepackSpec = z.object({
+  kind: z.literal("repack"),
+  source: Source,
+  /** The disc's playlist: `800` for `00800.mpls`. */
+  playlist: z.int().min(0).max(99_999),
+  /** How long the playlist runs; the file must come out as long. */
+  durationS: z.number().positive(),
+  /** The tracks to copy, in the order of the disc's own list, by their number in its streams (MPEG-TS PID). */
+  tracks: z
+    .array(
+      z.object({
+        pid: z.int().min(0).max(0x1fff),
+        kind: z.enum(["video", "audio", "subtitle"]),
+        /** ISO 639-2. */
+        lang: z
+          .string()
+          .regex(/^[a-z]{3}$/)
+          .nullable(),
+        pcm: z.boolean(),
+      }),
+    )
+    .min(1)
+    .max(100),
+});
+export type RepackSpec = z.infer<typeof RepackSpec>;
+/** The file a `repack` attempt leaves in its output folder. */
+export const REPACKED = "repacked.mkv";
+
 export const JobSpec = z.discriminatedUnion("kind", [
   ProbeSpec,
   KeyframesSpec,
@@ -340,6 +374,7 @@ export const JobSpec = z.discriminatedUnion("kind", [
   SubtitlesSpec,
   FingerprintSpec,
   FrameSpec,
+  RepackSpec,
   SelftestSpec,
 ]);
 export type JobSpec = z.infer<typeof JobSpec>;

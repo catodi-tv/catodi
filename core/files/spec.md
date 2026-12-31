@@ -175,7 +175,8 @@ video when it is the only one in the folder; the whole file name is then the res
 `parseSidecar` (language, `forced`, `sdh`/`cc`/`hi`, `default`, a numeric index like `.eng.0.srt`). It becomes a
 `media_stream` row of kind `subtitle` after the embedded streams, with `externalPath` set and `codec` from the
 extension (`srt` → subrip, `ass`/`ssa` → ass, `vtt` → webvtt, `sup` → hdmv_pgs_subtitle, `sub`+`idx` →
-dvd_subtitle). A sidecar without a matching video is ignored. Sidecars change with L0 like videos; a change rewrites
+dvd_subtitle). A sidecar without a matching video is ignored; one that matches a disc image and a video of the same
+  name belongs to the video (repackaging, video.health), so the image's trash leaves it. Sidecars change with L0 like videos; a change rewrites
 only the file's sidecar rows. A folder the scan could not look into (unavailable or unreadable) changes none.
 
 ## Duplicates
@@ -215,7 +216,8 @@ the same bytes on two items are a wrong match to fix before anything is trashed.
   (W4.8):** the row stays, with `trashed_at` set (the scanner skips trashed rows, and the item no longer counts the
   version), so it can come back.
 - The media mount must be writable for trash. A read-only mount answers `409 files.read-only` and changes nothing;
-  the bundled compose file mounts media read-only, so trash is opt-in by mounting it read-write (no setting).
+  the bundled compose file mounts media read-only, so trash is opt-in by mounting it read-write (no setting). The same
+  goes for repackaging a disc image (video.health), the only thing that adds a file to a library.
 - Activity `file.trashed` (subject the `mf_`, params: none; the path never goes into the activity log). Event
   `library.changed`.
 - **Trash view, restore and purge (M4, W4.8; contract `listTrash`, `restoreTrash`, `purgeTrash`):** the trash lists

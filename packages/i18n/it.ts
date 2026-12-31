@@ -420,7 +420,8 @@ export const it: Strings = {
   "catalog.not-found": "Questo titolo non c'è più.",
   "catalog.tmdb-unavailable": "TMDB non risponde. Riprova più tardi.",
   "match.no-token": "Catodi non ha un token TMDB e non può cercare i titoli.",
-  "files.read-only": "La cartella dei media è di sola lettura: non si può spostare nulla nel cestino.",
+  "files.read-only":
+    "Catodi può solo leggere questa cartella dei media, quindi non può spostarvi o aggiungervi file. Per permetterlo, togli «:ro» dalla riga della cartella sotto «catodi» in compose.yaml, poi esegui «docker compose up -d». La cartella dev'essere anche scrivibile per l'utente 1000.",
   "files.file-not-found": "Questo file non c'è più.",
   "files.library-not-found": "Questa libreria non c'è più.",
   "playback.reason.container":
@@ -1819,7 +1820,30 @@ export const it: Strings = {
   playerSubtitleDropped:
     "Non è stato possibile mostrare i sottotitoli in immagine, quindi la riproduzione continua senza.",
   "probe.bluray-iso":
-    "Immagine di un disco Blu-ray: non ancora supportata. Per guardarla, rimuxa il film principale in un file .mkv.",
+    "Immagine di un disco: così com'è non si può guardare. Da un Blu-ray Catodi può creare lì accanto un normale file video, a piena qualità. L'immagine resta.",
+  "disc.unreadable": "Catodi non ha trovato nessun film in questa immagine di disco. Potrebbe essere danneggiata.",
+  "disc.dvd": "Questo è un DVD. Catodi può riconfezionare solo i Blu-ray; crea un file .mkv con un altro programma.",
+  "disc.protected": "Questo disco è protetto dalla copia, quindi Catodi non può leggere il film.",
+  "disc.choose": "In questo disco c'è più di un film. Prima scegline uno.",
+  "disc.exists":
+    "Accanto all'immagine del disco c'è già un file .mkv con questo nome. Catodi non sovrascrive mai un file.",
+  "disc.no-space":
+    "Non c'è abbastanza spazio libero. Il nuovo file è grande più o meno come il film sul disco e per un po' occupa il doppio: accanto all'immagine e sul disco con la cache di Catodi.",
+  "disc.no-worker": "Il worker accanto al server non è attivo o va aggiornato. Riavvia tutto il file compose.",
+  "disc.not-mounted":
+    "Il worker non vede l'immagine del disco. Controlla che abbia le stesse cartelle dei media del server.",
+  "disc.failed": "Il riconfezionamento si è fermato per un errore. Non è rimasto nulla e l'immagine è invariata.",
+  "disc.incomplete":
+    "Il nuovo file non era completo, quindi Catodi l'ha eliminato. L'immagine è invariata; potrebbe essere danneggiata.",
+  discRepack: "Riconfeziona",
+  discWaiting: "In attesa. Un disco alla volta, e solo quando nessuno sta guardando.",
+  discRunning: "Riconfezionamento: {{n}} %",
+  discDone:
+    "Il nuovo file video è accanto all'immagine del disco. Il film non ha più bisogno dell'immagine: eliminala tu se vuoi recuperare lo spazio.",
+  discWhich: "Quale film?",
+  discWhichHint: "In questo disco c'è più di una versione. La più lunga è spesso quella estesa.",
+  discLength: "Durata",
+  discSound: "Audio: {{langs}}",
   healthShow: "Mostra",
   musicSetupTitle: "Configura Catodi Music",
   musicSetupIntro: "Tre domande e il tuo server musicale è pronto. Ne diventi l'amministratore.",
@@ -2130,6 +2154,7 @@ export const it: Strings = {
   jobRequests: "Controllo delle richieste",
   jobAnalyse: "Lettura di un file video",
   jobConvert: "Conversione per la riproduzione",
+  jobRepack: "Riconfezionamento di un disco",
   jobFrame: "Immagine per Continua a guardare",
   jobSubtitles: "Sottotitoli per un download",
   jobSelftest: "Test di un worker",

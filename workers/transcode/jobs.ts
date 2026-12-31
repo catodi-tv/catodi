@@ -13,19 +13,23 @@ import type {
   FrameSpec,
   KeyframesSpec,
   PrepareSpec,
+  RepackSpec,
   SubtitlesResult,
   SubtitlesSpec,
   TranscodeSpec,
   TrickplayResult,
   TrickplaySpec,
 } from "@catodi/transcode";
-import { CPU_MAX_HEIGHT, fingerprintWindows } from "@catodi/transcode";
+import { CPU_MAX_HEIGHT, fingerprintWindows, REPACKED } from "@catodi/transcode";
 import {
   buildArgv,
+  discInput,
   frameArgv,
   type Io,
   keyreadArgv,
+  lookArgv,
   prepareArgv,
+  repackArgv,
   subtitleArgv,
   subtitlesArgv,
   type TrickGpu,
@@ -172,6 +176,8 @@ export async function runJob(env: Env, att: Attempt): Promise<Outcome> {
       return trickplay(env, att, spec);
     case "frame":
       return frame(env, att, spec);
+    case "repack":
+      return repack(env, att, spec);
     case "fingerprint":
       return fingerprintJob(env, att, spec);
     case "selftest": {
@@ -588,6 +594,75 @@ export function utf8Copy(path: string, copy: string): string {
   const out = `${copy}${extname(path)}`;
   writeFileSync(out, new TextDecoder("windows-1252").decode(bytes));
   return out;
+}
+
+/** Where the finished file is looked at: shares of its length. */
+const LOOKS = [0.05, 0.25, 0.5, 0.75, 0.95];
+
+/**
+ * One film of a disc image as an MKV, checked before it counts: as long as the playlist, every track there, and
+ * pictures at several spots (a seek and a decode each). A file that fails is deleted at once: it is as large as the
+ * disc.
+ */
+async function repack(env: Env, att: Attempt, spec: RepackSpec): Promise<Outcome> {
+  const input = inputOf(env, spec.source);
+  const opts = { signal: att.signal, graceMs: env.graceMs };
+  const out = join(att.dir, REPACKED);
+  const failed = (code: string, message: string, capture?: Capture): Outcome => {
+    rmSync(out, { force: true });
+    return att.signal.aborted ? { ok: false, aborted: true } : { ok: false, code, message, retryable: false, capture };
+  };
+  if (!existsSync(input)) return failed("disc.not-mounted", "the disc image is not in this worker's media folder");
+
+  // The streams by their number on the disc: ffmpeg's own order is another one, and TrueHD sound is two streams with
+  // one number (its AC-3 core comes along).
+  const { stdout, ...probe } = await runTool(
+    [
+      ...[env.ffprobe, "-v", "error", ...discInput(input, spec.playlist)],
+      ...["-show_entries", "stream=index,id", "-of", "json"],
+    ],
+    opts,
+  );
+  if (probe.exitCode !== 0) return failed("disc.failed", whyFailed(probe), probe);
+  const found: { index: number; id?: string }[] = JSON.parse(stdout).streams ?? [];
+  const tracks = spec.tracks.flatMap((t) => {
+    const here = found.filter((s) => Number(s.id) === t.pid).map((s) => ({ ...t, index: s.index }));
+    return here.length ? here : [{ ...t, index: -1 }];
+  });
+  const lost = tracks.filter((t) => t.index < 0);
+  if (lost.length) return failed("disc.incomplete", `not found on the disc: ${lost.map((t) => t.pid).join(", ")}`);
+
+  const tool = startTool(
+    repackArgv(spec.playlist, tracks, out, { ffmpeg: env.ffmpeg, input, threads: env.threads }),
+    opts,
+  );
+  att.attach(tool);
+  const progress = setInterval(() => {
+    const done = writtenS(tool.capture().stderrTail);
+    if (done !== null) att.progress = { done: Math.min(done, spec.durationS), total: spec.durationS };
+  }, 1000);
+  const { stdout: _, ...capture } = await tool.done.finally(() => clearInterval(progress));
+  if (att.signal.aborted || capture.exitCode !== 0) return failed("disc.failed", whyFailed(capture), capture);
+
+  const [{ durationS: runs }, kinds] = await Promise.all([
+    formatOf(env, out),
+    runTool([env.ffprobe, "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", out], opts),
+  ]);
+  // Clips join at a picture, not at the playlist's exact time: a few seconds over a film are no loss.
+  if (Math.abs(runs - spec.durationS) > Math.max(5, spec.durationS * 0.002))
+    return failed("disc.incomplete", `${runs} s written of ${spec.durationS} s`, capture);
+  const wrote = kinds.stdout.trim().split(/\s+/).join();
+  if (wrote !== tracks.map((t) => t.kind).join()) return failed("disc.incomplete", `tracks written: ${wrote}`, capture);
+  for (const share of LOOKS) {
+    const at = runs * share;
+    const { stdout: _, ...look } = await runTool(lookArgv(out, at, env), opts);
+    if (look.exitCode !== 0 || !/frame=\s*[1-9]/.test(look.stderrTail))
+      return failed("disc.incomplete", `no picture at ${Math.round(at)} s: ${whyFailed(look)}`, look);
+  }
+  if (att.signal.aborted) return failed("", "");
+  att.facts = { seconds: Math.round(runs), tracks: tracks.length };
+  await att.publish(REPACKED);
+  return { ok: true, capture };
 }
 
 async function frame(env: Env, att: Attempt, spec: FrameSpec): Promise<Outcome> {

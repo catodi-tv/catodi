@@ -39,6 +39,13 @@ Every error is RFC 9457 `application/problem+json` with a stable `code`; clients
 | `content-report.too-many` | 409 | You have 20 open reports; wait until some are resolved. |  | `video.content-reports` |
 | `device-code.invalid` | 404 | This code is unknown, decided or expired. |  | `core.identity` |
 | `device.not-found` | 404 | There is no such device. | `users` | `core.identity` |
+| `disc.choose` | 409 | This disc has more than one film of about the same length. Choose the playlist to make a file from. |  | `video.health` |
+| `disc.dvd` | 422 | This is a DVD image. Catodi repackages Blu-ray images only; make an .mkv file from it with another tool. |  | `video.health` |
+| `disc.exists` | 409 | There is already an .mkv file with this name next to the disc image. Catodi never overwrites a file. |  | `video.health` |
+| `disc.no-space` | 409 | There is not enough free space. The new file is about as large as the film on the disc, and it needs that space twice for a while: on the disk with the cache and on the one with the disc image. |  | `video.health` |
+| `disc.no-worker` | 409 | No worker next to the server can do this now. Start or update the worker of the server's compose file. |  | `video.health` |
+| `disc.protected` | 422 | This disc image is copy-protected, so Catodi cannot read the film on it. |  | `video.health` |
+| `disc.unreadable` | 422 | Catodi found no film on this disc image. It is broken, not a disc, or made in a way Catodi cannot read. |  | `video.health` |
 | `download.no-audio` | 422 | This copy has no sound in the languages asked for. |  | `video.downloads` |
 | `download.not-allowed` | 403 | You may not download. An admin can allow it. |  | `video.downloads` |
 | `download.not-found` | 404 | There is no such download. |  | `video.downloads` |
@@ -52,7 +59,7 @@ Every error is RFC 9457 `application/problem+json` with a stable `code`; clients
 | `files.folder-unavailable` | 503 | A library folder is missing or empty while files are known under it (an unmounted disk?). | `library_scan` | `core.files` |
 | `files.library-not-found` | 404 | There is no such library. |  | `core.files` |
 | `files.name-taken` | 409 | Another library has this name. |  | `core.files` |
-| `files.read-only` | 409 | The media folder is mounted read-only, so files cannot be moved to the trash. |  | `core.files` |
+| `files.read-only` | 409 | This media folder is mounted read-only, so Catodi cannot move or add files in it. To allow it, take :ro off the folder's line under catodi in compose.yaml and run docker compose up -d. User 1000 must be able to write to it, too. |  | `core.files` |
 | `files.restore-conflict` | 409 | Something else now sits where the trashed file was, so it was not put back. |  | `core.files` |
 | `files.same-file` | 400 | A pair needs two different files. |  | `core.files` |
 | `invite.invalid` | 404 | This invite is unknown, used, revoked or expired. | `invites` | `core.identity` |
