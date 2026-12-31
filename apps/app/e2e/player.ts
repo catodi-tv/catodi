@@ -402,12 +402,16 @@ try {
   // The card (DeskPlayerEnd): 25 s before the end, so at once on a 4 s episode; its button counts down.
   await ab("anna", "wait", `[role="dialog"][aria-label="${en.playerNext}"]`);
   await see("anna", en.playerPlayIn.split("{{")[0] as string);
-  await js("anna", `(${VIDEO}.pause(), true)`); // the countdown waits while paused; the episode would end meanwhile
+  // The countdown waits while paused; the episode would end meanwhile. The mark: the next one plays in the same element.
+  await js("anna", `(${VIDEO}.pause(), ${VIDEO}.dataset.mark = "1", true)`);
   await shoot("anna", "player-next");
   await ab("anna", "set", "viewport", "1280", "720");
   const before = await js("anna", "location.pathname");
   await ab("anna", "find", "role", "button", "click", "--name", en.playerPlayIn.split("{{")[0] as string);
-  await waitFor(`location.pathname !== ${JSON.stringify(before)} && !!${VIDEO}`, "the next episode");
+  await waitFor(
+    `location.pathname !== ${JSON.stringify(before)} && ${VIDEO}?.dataset.mark === "1" && !${VIDEO}.paused`,
+    "the next episode, playing in the same <video> (Safari refuses sound in a new one)",
+  );
   console.log("✓ next episode");
 
   // 8. PG-9: the Episodes button lists the season (the one playing marked); a tap plays another one in the player.

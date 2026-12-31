@@ -651,7 +651,7 @@ export function Playing(p: {
     document.addEventListener("fullscreenchange", on);
     return () => document.removeEventListener("fullscreenchange", on);
   }, []);
-  /** The browser blocked the start without a tap: Play instead of "Starting…" (PLAY-3). */
+  /** The browser blocked the start without a tap: Play in the picture's middle (PLAY-3). */
   const [blocked, setBlocked] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [shown, setShown] = useState(true);
@@ -1345,10 +1345,10 @@ export function Playing(p: {
   useEffect(() => {
     if (!isWeb) video.current?.volume?.(vol.muted ? 0 : vol.volume);
   }, [vol, session?.url]);
-  // The speed follows `rate` whenever a picture opens (a new stream is a new element).
+  // The speed follows `rate` whenever a picture opens.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new stream URL needs the speed again
   useEffect(() => video.current?.rate(rate), [rate, session?.url]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new stream URL is a new <video> that needs the volume again
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the <video> comes with the picture
   useEffect(() => {
     if (!isWeb) return;
     const el = document.querySelector<HTMLVideoElement>('video[data-testid="video"]');
@@ -2014,10 +2014,18 @@ export function Playing(p: {
                 if (shownUrl.current === null) p.onPlays?.();
                 shownUrl.current = session.url;
               }
-              if (st.playing) setHold(false);
+              if (st.playing) {
+                setHold(false);
+                setBlocked(false);
+              }
             }}
             onError={failed}
-            onBlocked={() => setBlocked(true)}
+            onBlocked={() => {
+              setBlocked(true);
+              // Sent at once: who leaves a player that did not start leaves before the next heartbeat.
+              log.add("error", live.current.pos, "play.blocked");
+              void beat();
+            }}
             onEnded={() => {
               log.add("ended", live.current.pos);
               // An end long before the item's (ATV-12: a converted stream "ended" right after it opened) is a failure.
@@ -2080,7 +2088,7 @@ export function Playing(p: {
         </View>
       ) : null}
       {/* In the picture's middle; on a phone only while the controls hide: then their centre Play is this one. */}
-      {blocked && !began && !broken && !(compact && up) ? (
+      {blocked && session && !broken && !(compact && up) ? (
         <View pointerEvents="box-none" style={[tall ? windowBox : StyleSheet.absoluteFill, styles.center]}>
           <Button label={t("playerPlay")} icon="play" primary autoFocus onPress={() => video.current?.play()} />
         </View>

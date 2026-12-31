@@ -28,6 +28,7 @@ import { RemoteListener } from "../src/remote";
 import { afterPath, where } from "../src/route";
 import { SessionProvider, useSession } from "../src/session";
 import { LinkNotice, PageFrame, Shell, stackOptions, Toasts, useShownToast } from "../src/ui";
+import { unlockOnPress } from "../src/web-video";
 
 // AND-12: Android reopens the last page after it ended the app in the background (ui-core last-page.ts).
 const lastPages = Platform.OS === "android" ? device.kv : null;
@@ -36,7 +37,9 @@ const reopen = (to: string) => router.push(to as never);
 export default function RootLayout() {
   // The web build keeps its shell for offline use (public/sw.js); a browser without service workers just goes on.
   useEffect(() => {
-    if (isWeb) void navigator.serviceWorker?.register("/sw.js").catch(() => {});
+    if (!isWeb) return;
+    void navigator.serviceWorker?.register("/sw.js").catch(() => {});
+    unlockOnPress();
   }, []);
   const fonts = useUiFonts();
   // Native text measured in the system font stays clipped once the real font arrives ("Catod", "Hom" in the W12.5

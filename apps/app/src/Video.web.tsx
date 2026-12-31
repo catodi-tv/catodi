@@ -1,11 +1,20 @@
 // The picture on the web: a plain <video>. HLS goes through hls.js over MSE (loaded only then, so it stays out of the
 // first bundle) everywhere but Safari, which plays it natively; `hlsEngine` says why. Safari offers its AirPlay picker
-// (D9: AirPlay through the native player) through the handle's `airplay`, a row of the player's More menu. The native
-// twin is Video.tsx.
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+// (D9: AirPlay through the native player) through the handle's `airplay`, a row of the player's More menu. The element
+// is the app's one (web-video.ts). The native twin is Video.tsx.
+import {
+  type ComponentRef,
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { StyleSheet, View } from "react-native";
 import { hdrHang, hlsConfig, hlsEngine, recovery, refreshOnShow, sdrOnly, stallWatch, viewerIntent } from "./player.ts";
 import type { VideoHandle, VideoProps } from "./Video.tsx";
+import { webVideo } from "./web-video.ts";
 
 export type { VideoHandle, VideoProps };
 /** iOS only (Video.tsx); Safari's picker is the handle's `airplay`. */
@@ -20,9 +29,27 @@ type Safari = HTMLVideoElement & {
   webkitEnterFullscreen?: () => void;
 };
 type Tracks = { length: number; [i: number]: { enabled: boolean } };
+/** Longer than Safari takes to ask again for a segment that only comes slowly. */
+const QUIET_MS = 10_000;
+/** The element's own subtitle track (a <video> never lets go of one), for the iPhone's full screen player. */
+let line: TextTrack | null = null;
 
 export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) {
+  const host = useRef<ComponentRef<typeof View>>(null);
   const el = useRef<Safari | null>(null);
+  useLayoutEffect(() => {
+    const v = webVideo();
+    v.defaultPlaybackRate = v.playbackRate = 1;
+    (host.current as unknown as HTMLElement).append(v);
+    el.current = v;
+    return () => {
+      v.remove();
+      el.current = null;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (el.current) el.current.style.objectFit = p.fill ? "cover" : "contain";
+  }, [p.fill]);
   const cb = useRef(p);
   cb.current = p;
   const [airplay, setAirplay] = useState(false);
@@ -123,8 +150,10 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     };
     const onError = () => fatal(`media.${v.error?.code ?? 0}`, v.error?.message ?? "");
     let played = false;
+    let reloaded = false;
     const onPlaying = () => {
       played = true;
+      reloaded = false;
       rec.ok();
     };
     v.addEventListener("error", onError);
@@ -132,6 +161,9 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     // A picture that stands still while it should play (a server that forgot the session answers nothing, and no
     // error comes): the screen opens a new session at the position (W10b.1).
     const watch = stallWatch();
+    // Safari's own HLS asks for nothing more, and says nothing, once a segment's connection broke off (30 Dec 2026, a
+    // jump that stood still for 25 s): the same stream is loaded once more, so the conversion under way goes on.
+    const quiet = stallWatch(QUIET_MS);
     const hang = hdrHang();
     const watchdog = setInterval(() => {
       if (engine === "native" && hlsUrl && hang(Date.now(), v))
@@ -144,7 +176,12 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
             cb.current.onError("hdr.hang", "the browser loaded the HDR playlist and asked for no picture");
           })
           .catch(() => {});
-      if (watch(Date.now(), v.currentTime * 1000, played && !v.paused && !v.ended)) {
+      const should = played && !v.paused && !v.ended;
+      if (engine === "native" && hlsUrl && quiet(Date.now(), v.currentTime * 1000, should) && !reloaded) {
+        reloaded = true;
+        attach(v.currentTime * 1000);
+      }
+      if (watch(Date.now(), v.currentTime * 1000, should)) {
         // A stalled seek: the screen reopens at the target, which no timeupdate has reported yet (W10b.4).
         cb.current.onTime(v.currentTime * 1000);
         cb.current.onError("stall", "the picture stood still");
@@ -172,8 +209,9 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       const buffering = v.readyState < 3 && !v.paused;
       cb.current.onState({ playing: !v.paused, buffering, picture: v.paused || buffering ? null : "shown" });
     };
-    const on: [string, () => void][] = [
-      ["timeupdate", () => cb.current.onTime(v.currentTime * 1000)],
+    const on: [string, () => unknown][] = [
+      // An element that loads its stream again says 0 first: no position.
+      ["timeupdate", () => v.readyState > 0 && cb.current.onTime(v.currentTime * 1000)],
       ["play", state],
       ["pause", state],
       ["playing", state],
@@ -190,7 +228,6 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
   }, []);
 
   // In the iPhone's own full screen player the screen's subtitle line is covered: the same cues as a text track.
-  const line = useRef<TextTrack | null>(null);
   const [own, setOwn] = useState(false);
   useEffect(() => {
     const v = el.current;
@@ -205,8 +242,8 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
   }, []);
   useEffect(() => {
     if (!own || !p.cues?.length || !el.current) return;
-    line.current ??= el.current.addTextTrack("subtitles");
-    const track = line.current;
+    line ??= el.current.addTextTrack("subtitles");
+    const track = line;
     track.mode = "showing";
     const shown = p.cues.map((c) => new VTTCue(c.startMs / 1000, c.endMs / 1000, c.text));
     for (const c of shown) track.addCue(c);
@@ -216,19 +253,5 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     };
   }, [own, p.cues]);
 
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      {/* biome-ignore lint/a11y/useMediaCaption: the player draws the WebVTT cues itself (src/vtt.ts) */}
-      <video
-        ref={el}
-        playsInline
-        // Safari offers AirPlay for this element (WebKit's attribute; allowed by default, said here so no later
-        // switch-off of remote playback or wrapper drops it unnoticed). HLS plays natively there, so AirPlay hands
-        // the URL to the Apple TV.
-        x-webkit-airplay="allow"
-        style={{ width: "100%", height: "100%", background: "#000", objectFit: p.fill ? "cover" : "contain" }}
-        data-testid="video"
-      />
-    </View>
-  );
+  return <View ref={host} style={StyleSheet.absoluteFill} />;
 });

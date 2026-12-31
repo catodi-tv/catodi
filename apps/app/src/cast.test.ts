@@ -257,8 +257,9 @@ test("castLoad: the Default Media Receiver gets the request; the remote player i
 });
 
 test("AirPlay is the native element's: the web <video> allows it and nothing turns remote playback off", async () => {
-  const src = await Bun.file(new URL("./Video.web.tsx", import.meta.url)).text();
-  expect(src).toContain('x-webkit-airplay="allow"');
+  const text = (f: string) => Bun.file(new URL(f, import.meta.url)).text();
+  const src = (await text("./web-video.ts")) + (await text("./Video.web.tsx"));
+  expect(src).toContain('"x-webkit-airplay", "allow"');
   expect(src).not.toContain("disableRemotePlayback");
   expect(src).toContain("webkitShowPlaybackTargetPicker");
   // iOS and the native builds: expo-video's external playback and the system AirPlay button.

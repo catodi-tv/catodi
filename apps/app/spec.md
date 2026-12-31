@@ -172,6 +172,12 @@ server applies the quirks and decides.
   (`useFullscreen`): Android hides both system bars (a swipe from the edge shows them for a moment) and draws under
   the camera cutout, again after a rotation, picture in picture and a return from the background; iOS hides the
   status bar and fades the home indicator. Both come back when the player closes.
+  The web has one `<video>` for every player too (`src/web-video.ts`): Safari plays sound only on an element a press
+  has reached, and a stream takes longer to load than a press counts, so with an element per player the next episode
+  and every stream opened again by itself stood still at a picture. Each press on the page reaches the element while
+  it is empty (`unlockOnPress`, from the app's start: Play on a title page counts). A start that is refused all the
+  same (a page loaded at the player's address) shows Play in the picture's middle and leaves a report with the error
+  `play.blocked`.
   In a browser the Full screen button (key F, a double click) puts the whole page full screen. Safari on an iPhone
   cannot do that for a page, only for a video: there the button opens the iPhone's own player (`VideoHandle.fullscreen`),
   with the subtitles handed over as a text track; Done comes back here, paused.
@@ -215,6 +221,9 @@ server applies the quirks and decides.
   AVPlayer's `timeControlStatus`), whoever paused it; `isPlaying` is false while it buffers too. A pause ends an
   open stall in the report (`stateEvents`), and Play/Pause during a wait does what its icon says: a stream that becomes ready follows the last
   press since it began to load (`viewerIntent`), else it plays unless it is held.
+  Safari's own HLS asks for nothing more, without an error, once a segment's connection broke off right after a jump:
+  after 10 s without movement the web player loads the same stream once more at the position (the session and its
+  conversion go on); the 25 s watch stays behind it.
   Safari on a Mac whose screen setup cannot show HDR hangs on an HDR playlist without an error, though it says
   `dynamic-range: high`: 10 s with metadata but no picture (`hdrHang`) count as the error `hdr.hang`, and every start
   until the page is loaded again asks for SDR (`sdrOnly`), so the server tone-maps.
