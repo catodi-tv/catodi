@@ -41,11 +41,12 @@ FROM debian:trixie-slim
 # The Intel VAAPI driver (D18): iHD from Debian non-free, with libva and libdrm; vainfo for the VAAPI self-check and
 # reports. libvulkan1: the Vulkan loader for libplacebo (HDR tone mapping on NVIDIA). NVENC needs nothing more: the
 # NVIDIA runtime mounts the driver's libraries at run time, Vulkan's ICD included with the `graphics` capability.
+# The font and its config draw burned-in text subtitles (invisible without).
 # The Intel packages exist for amd64 only. Intel's Vulkan driver (Dolby Vision 5 and HLG) is one file of Debian's Mesa
 # package and comes alone: the rest brings 200 MB of LLVM and a software driver that would pass for a GPU.
 RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.list.d/debian.sources \
   && apt-get update -qq \
-  && apt-get install -y -qq --no-install-recommends libva2 libva-drm2 libdrm2 vainfo libvulkan1 \
+  && apt-get install -y -qq --no-install-recommends libva2 libva-drm2 libdrm2 vainfo libvulkan1 fonts-dejavu-core fontconfig-config \
     $([ "$(dpkg --print-architecture)" != amd64 ] || echo intel-media-va-driver-non-free libmfx-gen1.2 \
       libexpat1 libwayland-client0 libx11-xcb1 libxcb-dri3-0 libxcb-present0 libxcb-randr0 libxcb-shm0 libxcb-sync1 \
       libxcb-xfixes0 libxshmfence1) \
