@@ -398,7 +398,8 @@ export function MenuPopover({
     })),
   }));
   return (
-    <Modal transparent visible onRequestClose={onClose} animationType="none">
+    // The web's Modal is itself a role="dialog" (react-native-web): it takes the name too, or axe flags it.
+    <Modal transparent visible onRequestClose={onClose} animationType="none" {...({ "aria-label": label } as object)}>
       <View
         style={
           sheet

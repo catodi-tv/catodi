@@ -1,7 +1,7 @@
 // Admin → Health (products/video/health), board AdminHealth: four tiles (files, missing, unmatched, unreadable),
 // the problems of one kind as a table (unmatched titles open identify), each library's last scan, and the request
-// targets with a status word. Trash is left out of the apps (D20), so its count is not shown. A disc image's row
-// offers to repackage it (disc-repack.tsx).
+// targets with a status word. A disc image's row offers to repackage it (disc-repack.tsx); any other unreadable
+// file can go to the trash.
 import { spaceLine, spaceLow } from "@catodi/account";
 import type { Schemas } from "@catodi/client";
 import { Button, Choice, color, Notice, Row, Section, space, type } from "@catodi/ui-core";
@@ -12,6 +12,7 @@ import { codeKey } from "../../src/admin";
 import { AdminPage, Stat, Stats, Status, Table } from "../../src/admin-ui";
 import { api, call } from "../../src/api";
 import { DiscRepack } from "../../src/disc-repack";
+import { useFileChanges } from "../../src/file-change";
 import { useAction, useLoad } from "../../src/hooks";
 import { issueKey } from "../../src/household";
 import { lang, t, when } from "../../src/i18n";
@@ -32,6 +33,12 @@ export default function Health() {
     [kind],
   );
   const act = useAction();
+  const reload = () => {
+    issues.reload();
+    health.reload();
+  };
+  const files = useFileChanges(reload);
+  const trash = (file: string, path: string) => () => files.ask({ change: { action: "trash", file }, name: path });
   const [done, setDone] = useState<string | null>(null);
   const h = health.data;
   // One action per count (W14.8): scan what is missing again, identify what is unmatched, read what failed again.
@@ -108,6 +115,7 @@ export default function Health() {
         </Stats>
       ) : null}
       <Notice text={done} />
+      {files.view}
       {h ? (
         <Notice
           text={
@@ -150,15 +158,20 @@ export default function Health() {
                 <View key="w" style={{ gap: space[1] }}>
                   <Text style={[type.mono, { color: color.sand }]}>{`${libName(i.libraryId)} · ${i.path}`}</Text>
                   {i.disc ? (
-                    <DiscRepack
-                      issue={i}
-                      reload={() => {
-                        issues.reload();
-                        health.reload();
-                      }}
-                    />
+                    <DiscRepack issue={i} reload={reload} onTrash={trash(i.fileId ?? "", i.path)} />
                   ) : i.code ? (
                     <Text style={[type.caption, { color: color.danger }]}>{codeText(i.code)}</Text>
+                  ) : null}
+                  {i.kind === "probe-failed" && i.fileId && !i.disc ? (
+                    <View style={{ alignSelf: "flex-start" }}>
+                      <Button
+                        label={t("filesDelete")}
+                        name={`${t("filesDelete")}: ${i.path}`}
+                        variant="outline"
+                        danger
+                        onPress={trash(i.fileId, i.path)}
+                      />
+                    </View>
                   ) : null}
                 </View>,
                 when(i.since),

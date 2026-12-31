@@ -43,11 +43,14 @@ export function Sheet({
   title,
   onClose,
   foot,
+  wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
   foot?: ReactNode;
+  /** Room for file paths. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const phone = useWindowDimensions().width < 768 && !isTV;
@@ -57,7 +60,12 @@ export function Sheet({
     <Modal transparent visible onRequestClose={onClose} animationType="none" aria-label={title}>
       <KeyboardAvoidingView behavior="padding" style={[styles.scrim, phone ? styles.bottom : styles.centre]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} aria-hidden accessible={false} />
-        <View style={[styles.sheet, phone ? [styles.phone, { paddingBottom: space[8] + insets.bottom }] : styles.desk]}>
+        <View
+          style={[
+            styles.sheet,
+            phone ? [styles.phone, { paddingBottom: space[8] + insets.bottom }] : [styles.desk, wide && styles.wide],
+          ]}
+        >
           {phone ? <View aria-hidden style={styles.grab} /> : null}
           <View style={styles.head}>
             <Text role="heading" aria-level={2} style={[type.t2, styles.grow]}>
@@ -66,7 +74,13 @@ export function Sheet({
             {/* TV: the focus moves into the sheet, or OK pressed what was under it (ATV-9: the player's Back). */}
             <Button label={t("sheetClose")} icon="close" iconOnly variant="ghost" onPress={onClose} autoFocus={isTV} />
           </View>
-          <ScrollView style={styles.scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.body}
+            keyboardShouldPersistTaps="handled"
+            // A long list of paths has nothing to focus: the keyboard scrolls the list itself.
+            tabIndex={wide ? 0 : undefined}
+          >
             {children}
           </ScrollView>
           {foot ? <View style={styles.foot}>{foot}</View> : null}
@@ -172,6 +186,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
   },
   desk: { width: "100%", maxWidth: 520, borderRadius: radius.lg, padding: space[6] },
+  wide: { maxWidth: 820 },
   grab: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: color.dust },
   head: { flexDirection: "row", alignItems: "center", gap: space[3] },
   grow: { flex: 1 },

@@ -1,5 +1,5 @@
 // The navigation shell's rules (components/Navigation), pure so bun test covers them: which bar a page gets at a
-// width, the library's tabs and the grouped admin sidebar (D20: no trash).
+// width, the library's tabs and the grouped admin sidebar.
 
 import type { Key } from "@catodi/i18n";
 import type { IconName } from "@catodi/ui-core";
@@ -151,6 +151,7 @@ export type AdminHref =
   | "/admin/libraries"
   | "/admin/identify"
   | "/admin/health"
+  | "/admin/trash"
   | "/admin/content-reports"
   | "/admin/playback"
   | "/admin/workers"
@@ -159,7 +160,7 @@ export type AdminHref =
   | "/admin/backups"
   | "/admin/about";
 
-/** The admin sidebar of the boards: Haushalt, Mediathek, Wiedergabe. Trash is left out (D20). */
+/** The admin sidebar of the boards: Haushalt, Mediathek, Wiedergabe. */
 export const adminSections: readonly { title: Key; items: readonly { key: Key; href: AdminHref; icon: IconName }[] }[] =
   [
     {
@@ -177,6 +178,7 @@ export const adminSections: readonly { title: Key; items: readonly { key: Key; h
         { key: "adminLibraries", href: "/admin/libraries", icon: "folder" },
         { key: "identifyListTitle", href: "/admin/identify", icon: "search" },
         { key: "adminHealth", href: "/admin/health", icon: "pulse" },
+        { key: "adminTrash", href: "/admin/trash", icon: "trash" },
         { key: "adminContentReports", href: "/admin/content-reports", icon: "flag" },
       ],
     },
@@ -198,11 +200,12 @@ export const adminSections: readonly { title: Key; items: readonly { key: Key; h
     },
   ];
 
-/** Whether an admin link is the current page; people, reports and duplicates sit under their list. */
+/** Whether an admin link is the current page; people, reports, duplicates and a title's files sit under their list. */
 export function adminCurrent(path: string, href: AdminHref): boolean {
   if (href === "/admin") return path === "/admin" || under(path, "/admin/users");
   if (href === "/admin/playback") return under(path, href) || under(path, "/admin/reports");
-  if (href === "/admin/libraries") return under(path, href) || under(path, "/admin/duplicates");
+  if (href === "/admin/libraries")
+    return under(path, href) || under(path, "/admin/duplicates") || under(path, "/admin/files");
   return under(path, href);
 }
 

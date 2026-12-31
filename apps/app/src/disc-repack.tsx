@@ -1,5 +1,5 @@
 // A disc image's row in Admin → Health (products/video/health/spec.md, "Disc images"): the offer to repackage it, the
-// question which film when the disc has several, how far it is, and that the new file is there. No trash here (D20).
+// question which film when the disc has several, how far it is, and that the image may go once the new file is there.
 import type { Schemas } from "@catodi/client";
 import { Button, Choice, color, Dialog, Progress, space, type } from "@catodi/ui-core";
 import { useState } from "react";
@@ -14,7 +14,8 @@ import { clock } from "./player.ts";
 type Issue = Schemas["HealthIssue"];
 type Film = Schemas["DiscFilm"];
 
-export function DiscRepack({ issue, reload }: { issue: Issue; reload: () => void }) {
+/** `onTrash` asks to delete the image. */
+export function DiscRepack({ issue, reload, onTrash }: { issue: Issue; reload: () => void; onTrash: () => void }) {
   const act = useAction();
   const [films, setFilms] = useState<Film[] | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -75,6 +76,11 @@ export function DiscRepack({ issue, reload }: { issue: Issue; reload: () => void
       {disc.state === "waiting" || disc.state === "running" ? (
         <View style={styles.action}>
           <Button label={t("cancel")} variant="outline" onPress={cancel} disabled={act.busy} />
+        </View>
+      ) : null}
+      {disc.state === "done" ? (
+        <View style={styles.action}>
+          <Button label={t("discTrash")} variant="outline" icon="trash" onPress={onTrash} />
         </View>
       ) : null}
       {films ? (

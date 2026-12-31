@@ -284,6 +284,11 @@ export default function Title() {
             onPress: () => router.push({ pathname: "/admin/identify/[ti]", params: { ti } }),
           },
           { label: t("titleRefresh"), icon: "info" as const, onPress: () => refresh.mutate() },
+          {
+            label: t("filesTitle"),
+            icon: "folder" as const,
+            onPress: () => router.push({ pathname: "/admin/files/[ti]", params: { ti } }),
+          },
         ]
       : []),
   ];

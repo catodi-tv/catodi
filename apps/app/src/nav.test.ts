@@ -61,23 +61,22 @@ test("Home is current only on /, Lists also on collections", () => {
   expect(tabCurrent("/browse/movie", "/browse/series")).toBe(false);
 });
 
-test("the admin sidebar has no trash, and sub-pages light their list", () => {
-  const hrefs = adminSections.flatMap((s) => s.items.map((i) => i.href as string));
-  expect(hrefs.some((h) => h.includes("trash"))).toBe(false);
+test("admin sub-pages light their list in the sidebar", () => {
   expect(adminCurrent("/admin/users/us_1", "/admin")).toBe(true);
   expect(adminCurrent("/admin/devices", "/admin")).toBe(false);
   expect(adminCurrent("/admin/reports/rp_1", "/admin/playback")).toBe(true);
   expect(adminCurrent("/admin/duplicates/lb_1", "/admin/libraries")).toBe(true);
+  expect(adminCurrent("/admin/files/ti_1", "/admin/libraries")).toBe(true);
+  expect(adminCurrent("/admin/trash", "/admin/trash")).toBe(true);
   expect(adminCurrent("/admin/identify/ti_1", "/admin/identify")).toBe(true);
 });
 
-test("the settings sidebar: Verwaltung only for admins, sub-pages light their link, no trash anywhere", () => {
+test("the settings sidebar: Verwaltung only for admins, sub-pages light their link", () => {
   const hrefs = (admin: boolean) => settingsSections(admin).flatMap((s) => s.items.map((i) => i.href as string));
   // Startseite and Verlauf are the profile's own pages.
   expect(hrefs(false)).toEqual(expect.arrayContaining(["/settings/home", "/settings/history"]));
   expect(hrefs(true)).toContain("/admin");
   expect(hrefs(false)).not.toContain("/admin");
-  expect(hrefs(true).some((h) => h.includes("trash"))).toBe(false);
   expect(settingsCurrent("/settings", "/settings")).toBe(true);
   expect(settingsCurrent("/settings/agents", "/settings")).toBe(false);
   expect(settingsCurrent("/settings/secrets/auth.oidcClientSecret", "/settings/security")).toBe(true);

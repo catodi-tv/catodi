@@ -1,7 +1,7 @@
 // Admin → Libraries: every library with its folders and its running or last scan; add libraries with the same picker
 // as setup, change a library's name, language and folders, scan now (polled every two seconds while it runs, with its
-// progress), its background analysis (one bar per unfinished step, followed while jobs run), its duplicates, and
-// remove it after a confirmation. Files are never touched.
+// progress), its background analysis (one bar per unfinished step, followed while jobs run), its duplicates,
+// Tidy names for its files (file-change.tsx), and remove it after a confirmation, which leaves its files alone.
 import type { Schemas } from "@catodi/client";
 import { languages } from "@catodi/i18n";
 import {
@@ -25,6 +25,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { scanShare, scanTone } from "../../src/admin";
 import { AdminPage } from "../../src/admin-ui";
 import { api, call } from "../../src/api";
+import { useFileChanges } from "../../src/file-change";
 import { useAction, useLoad } from "../../src/hooks";
 import { lang, t, when } from "../../src/i18n";
 import { langName } from "../../src/library";
@@ -116,6 +117,7 @@ export default function Libraries() {
     }));
   }, []);
   const act = useAction();
+  const files = useFileChanges(list.reload);
   const [adding, setAdding] = useState<Pick[] | null>(null);
   const [editing, setEditing] = useState<{ lib: Library; folders: Folders } | null>(null);
   const names = (list.data ?? []).map((l) => l.name);
@@ -176,6 +178,7 @@ export default function Libraries() {
       }
     >
       <Notice text={list.error ?? act.error} danger />
+      {files.view}
       {adding ? (
         <Section title={t("libraryAdd")}>
           <Picker picks={adding} onChange={setAdding} />
@@ -229,6 +232,11 @@ export default function Libraries() {
                 label={t("duplicatesTitle")}
                 variant="ghost"
                 onPress={() => router.push({ pathname: "/admin/duplicates/[lb]", params: { lb: l.id } })}
+              />
+              <Button
+                label={t("filesTidy")}
+                variant="ghost"
+                onPress={() => files.ask({ change: { action: "tidy", library: l.id }, name: l.name })}
               />
               <Confirm
                 label={t("remove")}

@@ -3,13 +3,13 @@
 //   a rated film (IMDb, seeded into this run's schema) → My list → share a copy (link and QR) → report a content
 //   problem → lists: a playlist with the film, My list, a smart list by rating → a manual collection filled by search
 //   → settings: my reports and my share links (revoke) → admin: health with an unreadable file, content reports
-//   (resolve), a library's duplicates without a trash action (D20).
+//   (resolve), a duplicate deleted into the trash and restored.
 // Each screen is shot at five widths with axe.
 //
 //   (cd apps/app && bun run export:web) && bun apps/app/e2e/household.ts [out dir, default .shots]
 //
 // Needs ffmpeg 7 (.local/tools or PATH); skips without it.
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { strings } from "@catodi/i18n";
@@ -210,7 +210,7 @@ try {
   await see("anna", en.sharesNone);
   console.log("✓ share link revoked");
 
-  // 5. Admin: health (the unreadable file), content reports (resolve). No trash in the apps (D20).
+  // 5. Admin: health (the unreadable file), content reports (resolve), one copy into the trash and back.
   await ab("anna", "open", url("/admin/health"));
   await see("anna", en.healthFiles);
   await choose("anna", "radio", en.healthProbeFailed);
@@ -230,7 +230,21 @@ try {
   await ab("anna", "open", url(`/admin/duplicates/${lb}`));
   await see("anna", en.dupSameHint, 20000);
   await shoot("anna", "household-admin-duplicates");
-  console.log("✓ admin: health, content report resolved, duplicates without trash");
+  const copy = join(small, "Small Hours (2020) - Copy.mp4");
+  await press("anna", `${en.filesDelete}: Small Hours (2020)/Small Hours (2020) - Copy.mp4`);
+  await see("anna", copy.slice(media.length + 1));
+  await press("anna", en.filesDelete, true);
+  await see("anna", en.filesDone_one.replace("{{n}}", "1"), 20000);
+  if (existsSync(copy)) throw new Error("the deleted file is still there");
+  await ab("anna", "open", url("/admin/trash"));
+  await see("anna", en.trashHint);
+  await shoot("anna", "household-admin-trash");
+  await press("anna", `${en.filesRestore}: Small Hours`);
+  await see("anna", copy.slice(media.length + 1));
+  await press("anna", en.filesRestore, true);
+  await see("anna", en.filesDone_one.replace("{{n}}", "1"), 20000);
+  if (!existsSync(copy)) throw new Error("the restored file is not back");
+  console.log("✓ admin: health, content report resolved, a duplicate into the trash and back");
 } catch (e) {
   failed = e;
   await ab("anna", "screenshot", join(out, "household-failure.png")).catch(() => {});

@@ -1,6 +1,4 @@
 import { expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { strings } from "@catodi/i18n";
 import { codeKey, moveLanguage, parallelKeys, scanShare, scanTone, signInKeys } from "./admin.ts";
 
@@ -43,22 +41,6 @@ test("error codes become words when the strings have them, else stay codes", () 
   expect(strings.de["probe.unreadable"]).not.toContain("probe.");
   expect(codeKey("worker.something-new")).toBeNull();
   expect(codeKey(null)).toBeNull();
-});
-
-test("no app string offers the trash any more (D20)", () => {
-  for (const k of Object.keys(strings.en)) expect(k.toLowerCase().startsWith("trash"), k).toBe(false);
-  expect("adminTrash" in strings.en).toBe(false);
-});
-
-test("no route, link or call leads to the trash (D20)", () => {
-  const root = join(import.meta.dir, "..");
-  const files = ["app", "src"].flatMap((d) =>
-    (readdirSync(join(root, d), { recursive: true }) as string[])
-      .filter((f) => /\.tsx?$/.test(f) && !f.includes(".test."))
-      .map((f) => join(d, f)),
-  );
-  expect(files.some((f) => f.includes("trash"))).toBe(false);
-  for (const f of files) expect(readFileSync(join(root, f), "utf8"), f).not.toMatch(/\/trash\b|"trash"/);
 });
 
 test("a worker's analysis at once uses the page's words for each kind, never the raw kind; unknown kinds stay out", () => {
