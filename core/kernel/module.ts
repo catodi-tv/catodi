@@ -80,6 +80,8 @@ export type McpToolContext = {
   person: string;
   /** The calling token's scopes, for a tool that shows more to some (server_status: admins see more). */
   scopes?: readonly AgentScope[];
+  /** The `plan` of the yes this call runs on (McpAsk): the tool does exactly that, or refuses. */
+  plan?: string;
   /** Tier 2 only: keeps a value for the approver's page instead of the tool result (a link the agent must not see). */
   showToApprover?: (value: unknown) => Promise<void>;
 };

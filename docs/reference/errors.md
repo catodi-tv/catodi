@@ -60,6 +60,7 @@ Every error is RFC 9457 `application/problem+json` with a stable `code`; clients
 | `files.folder-outside-media` | 400 | The folder is not under the media folder. | `libraries` | `core.files` |
 | `files.folder-taken` | 409 | Another library holds this folder or a folder around it. |  | `core.files` |
 | `files.folder-unavailable` | 503 | A library folder is missing or empty while files are known under it (an unmounted disk?). | `library_scan` | `core.files` |
+| `files.held` | 409 | Its folder goes as a whole, and something is in the way of another file in it. |  | `video.cleanup` |
 | `files.in-use` | 409 | Someone is watching this file, or Catodi is making a new file from it. Try again when that is over. |  | `core.files` |
 | `files.library-not-found` | 404 | There is no such library. |  | `core.files` |
 | `files.linked` | 409 | Another file in the library is only a link to this one and would stop working. Delete that one first. |  | `core.files` |

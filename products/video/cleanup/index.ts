@@ -53,6 +53,8 @@ const TrashInput = z.object({
       "list: by title, the next purge first; with title: its files. restore: put a file or all of a title back. purge: delete for good now, which a person approves by link.",
     ),
   title: Change.title,
+  season: Change.season.describe("With title: only this season."),
+  library: Change.library.describe("With title: only its files from this library."),
   file: Change.file,
   cursor: z.string().optional(),
   limit: z.int().min(1).max(200).default(50),
@@ -89,6 +91,7 @@ function summary(c: Change, p: FilePlan): string {
   return [
     `${how}.`,
     first && `First: "${first.from}"${first.to && first.to !== first.from ? ` → "${first.to}"` : ""}.`,
+    (c.action === "trash" || c.action === "purge") && "Their subtitles, posters and .nfo files go along.",
     p.problems && `${p.problems} stay as they are because something is in the way.`,
     p.service === "cannot" && "The request service cannot be told and may download again what it misses.",
     c.action === "trash" && p.service === "told" && !c.keepWanted && "The request service stops looking for them.",
@@ -191,7 +194,7 @@ export const cleanupModule = defineModule<OpenAPIHono, Cleanup>({
         if (input.action === "status")
           return input.job ? started().state(input.job) : { items: await started().list() };
         if (input.action === "cancel") return started().cancel(need(input.job, "job"));
-        return started().start(changeOf(input), tctx.agent);
+        return started().start(changeOf(input), tctx.agent, tctx.plan);
       },
     },
     {
@@ -204,7 +207,7 @@ export const cleanupModule = defineModule<OpenAPIHono, Cleanup>({
       tier: async (input: TrashInput) =>
         input.action === "list" ? null : confirm(changeOf(input), input.action === "purge" ? 2 : 1),
       run: async (input: TrashInput, tctx) => {
-        if (input.action !== "list") return started().start(changeOf(input), tctx.agent);
+        if (input.action !== "list") return started().start(changeOf(input), tctx.agent, tctx.plan);
         return input.title ? started().files(input) : started().trash(input);
       },
     },

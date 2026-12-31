@@ -2412,6 +2412,7 @@ export const de: Strings = {
     "{{n}} Dateien haben anderswo auf der Festplatte einen zweiten Namen (Hardlink). Sie zu löschen schafft keinen Platz.",
   filesPlanLinked_one:
     "{{n}} Datei hat anderswo auf der Festplatte einen zweiten Namen (Hardlink). Sie zu löschen schafft keinen Platz.",
+  filesPlanAlong: "Untertitel, Poster und Infodateien gehen mit.",
   filesPlanCannot:
     "Der Wunsch-Dienst erfährt davon nichts: Er lädt diese Dateien vielleicht nochmals herunter oder findet sie nicht mehr. Aktualisiere ihn zuerst.",
   filesKeepWanted: "Weiter danach suchen",
@@ -2439,6 +2440,7 @@ export const de: Strings = {
     "Jemand schaut das gerade, oder Catodi macht daraus eine neue Datei. Versuch es nochmals, wenn das vorbei ist.",
   "files.linked":
     "Eine andere Datei der Mediathek ist nur eine Verknüpfung auf diese und ginge dann nicht mehr. Lösch zuerst jene.",
+  "files.held": "Der Ordner geht nur als Ganzes, und einer anderen Datei darin steht etwas im Weg.",
   "files.plan-changed":
     "Die Dateien haben sich seit dieser Liste geändert. Das ist die neue: Schau sie an und bestätige nochmals.",
   "files.nothing-to-do": "Es gibt keine Datei zu ändern.",

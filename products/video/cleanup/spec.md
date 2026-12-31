@@ -10,7 +10,8 @@ change covers, what they will be called, and who has to hear of it.
 
 - **Only when asked.** Nothing here starts by itself. A change is planned first: every file with its new path and what
   stands in the way. The app shows the plan and starts exactly that one (`plan` ID); when the files changed meanwhile,
-  `files.plan-changed` and the new list. An agent's confirmation is bound to the plan the same way.
+  `files.plan-changed` and the new list. An agent's confirmation is bound to the plan the same way. The plan knows each
+  file by path and size, and the job looks again: a better copy imported under the same name since is not touched.
 - **What a change covers:** one file, a title, one of its seasons, a title's files in one library, or (Tidy names only) a
   whole library.
 - **What stays:** a file keeps its `mf_`, so its item, watch state, progress, chapters, keyframes and preview pictures
@@ -21,14 +22,16 @@ change covers, what they will be called, and who has to hear of it.
   (`files.read-only`, which says which line of compose.yaml to change), too little space, a target outside the library.
 - **A title's folder** is the folder that holds only its files and is named for it. It goes with the title: renamed,
   moved, or into the trash with what is left in it once the last film left. A title's folder never takes in another
-  title's files (`files.exists`): the two would read as one.
+  title's files (`files.exists`): the two would read as one. When its name or place changes, all its files go or none does
+  (`files.held`): a series over two folders is half a series to Radarr, Sonarr and people. Tidy names for one file or
+  season therefore keeps the folder and changes the names in it.
 
 ## The changes
 
 | Action | Does |
 |---|---|
-| `trash` | Into the trash, for 30 days (core.files, "Trash"). A season takes its folder along, a title its own |
-| `restore`, `purge` | A file, or all of a title's: back where it was, or deleted for good now |
+| `trash` | Into the trash, for 30 days (core.files, "Trash"). A season takes its folder along, a title its own, unless something that is not a film's extra lies there |
+| `restore`, `purge` | A file, or all of a title's (of one season, of one library): back where it was, or deleted for good now |
 | `rename` | With `file` the file's name (its ending stays); with `title` the name of its folder |
 | `move` | To a library, by default its folder on the same mount, or a folder in it (`toFolder`). A title goes with its folder; files without one get `Name (Year)` when the title is matched |
 | `tidy` | Catodi's own names, below |
@@ -66,7 +69,8 @@ Series (2012)/Specials/Series - S00E01 - Episode name.mkv
 One job per change (`files.change`), which holds its steps: a server restart goes on where it stopped, and a file that is
 done already is done. `startFileChange` answers after 2 s at the latest, with the finished change or the running one;
 `listFileChanges` shows the last 20 with their progress. A file that fails is listed with its code (the first 50) and
-the next one goes on. A stop leaves done what is done. A copy to another disk waits while anyone plays.
+the next one goes on. A stop leaves done what is done; a tidy goes on from the old folder when asked again. A copy to
+another disk waits while anyone plays, and a folder on its way to its new name waits for a file someone just started.
 
 After a title's files: what their folders still hold (`files.clear`), the catalogue's languages and availability
 (`relanguage`), and the request service. A restored file whose title went away meanwhile is placed anew by a scan.
@@ -101,7 +105,7 @@ copy is `request_create`; the app has all of them in the title's More menu.
 
 ## Errors
 
-`files.plan-changed`, `files.nothing-to-do`, `files.unmatched` (next: `title_identify`), `files.no-own-folder`,
+`files.plan-changed`, `files.held`, `files.nothing-to-do`, `files.unmatched` (next: `title_identify`), `files.no-own-folder`,
 `files.change-failed` (the log has the reason), all 409; the rest is core.files'.
 
 ## Not here

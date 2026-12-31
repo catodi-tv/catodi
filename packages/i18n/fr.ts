@@ -2413,6 +2413,7 @@ export const fr: Strings = {
     "{{n}} fichiers ont un second nom ailleurs sur le disque (un lien physique). Les supprimer ne libère pas de place.",
   filesPlanLinked_one:
     "{{n}} fichier a un second nom ailleurs sur le disque (un lien physique). Le supprimer ne libère pas de place.",
+  filesPlanAlong: "Les sous-titres, affiches et fichiers d'infos les accompagnent.",
   filesPlanCannot:
     "Le service de demandes n'en saura rien : il pourrait télécharger ces fichiers à nouveau ou perdre leur trace. Mettez-le d'abord à jour.",
   filesKeepWanted: "Continuer à le chercher",
@@ -2439,6 +2440,7 @@ export const fr: Strings = {
   "files.in-use": "Quelqu'un regarde ceci, ou Catodi en fait un nouveau fichier. Réessayez quand ce sera fini.",
   "files.linked":
     "Un autre fichier de la médiathèque n'est qu'un lien vers celui-ci et ne marcherait plus. Supprimez d'abord l'autre.",
+  "files.held": "Le dossier part en entier, et quelque chose bloque un autre fichier qu'il contient.",
   "files.plan-changed":
     "Les fichiers ont changé depuis cette liste. Voici la nouvelle : regardez-la et confirmez à nouveau.",
   "files.nothing-to-do": "Il n'y a aucun fichier à modifier.",

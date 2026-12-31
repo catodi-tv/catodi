@@ -213,6 +213,10 @@ test("sidecars: prefix in the same folder (longest wins), Subs folders, .sub onl
   ]);
   // Next to a file made from it, a disc image owns no subtitles: in the trash it would take them along.
   expect(matchSidecars(["/m/D/Movie.iso", "/m/D/Movie.mkv"], ["/m/D/Movie.de.srt"])[0]?.video).toBe("/m/D/Movie.mkv");
+  // A name that only begins alike is another film's; a year after it too, once there are other films.
+  expect(matchSidecars(["/m/Up.mkv"], ["/m/Upstream.de.srt"])).toEqual([]);
+  expect(matchSidecars(["/m/Up.mkv", "/m/X.mkv"], ["/m/Up Again (2003).srt"])).toEqual([]);
+  expect(matchSidecars(["/m/D/Up.mkv"], ["/m/D/Up.2009.German.srt"])).toHaveLength(1);
 });
 
 test("identity: L0 rescan changes nothing; rename, move across folders (L1) and copy-then-delete (L2) keep the ID", async () => {
@@ -657,10 +661,7 @@ test("restore puts a trashed file and its sidecar back under the same ID and ite
   expect(existsSync(join(root, `rest/.catodi-trash/${id}/F/f.mkv`))).toBe(true);
   await scanner.run(l.id); // the newcomer takes the path as a new row while the old one waits in the trash
   unlinkSync(join(root, "rest/F/f.mkv"));
-  await scanner.run(l.id);
-  expect(await code(scanner.restore(id, "us_x"))).toBe("files.restore-conflict");
-  clock += GRACE_MS + 1; // the newcomer's row goes after its grace
-  await scanner.run(l.id);
+  await scanner.run(l.id); // it went again: its row waits out its grace, and holds no path meanwhile
 
   expect(await scanner.restore(id, "us_y")).toMatchObject({ itemId: "it_aaaaaaaaaaaaaaaa" });
   expect(existsSync(join(root, "rest/F/f.mkv"))).toBe(true);
@@ -671,7 +672,7 @@ test("restore puts a trashed file and its sidecar back under the same ID and ite
   expect(await code(scanner.restore(id, "us_x"))).toBe("files.file-not-found");
 });
 
-test("the purge job deletes only files trashed over 30 days ago, and at once those whose trash copy vanished", async () => {
+test("the purge job deletes only files trashed over 30 days ago, also when their trash copy is not there today", async () => {
   const l = await lib(["purge"]);
   put("purge/old.mkv", "old one");
   put("purge/new.mkv", "new one");
@@ -685,13 +686,13 @@ test("the purge job deletes only files trashed over 30 days ago, and at once tho
   await scanner.trash(goneId ?? "", "us_x");
   unlinkSync(join(root, `purge/.catodi-trash/${goneId}/gone.mkv`));
   clock += 10 * 24 * 3600_000 + 1;
-  expect((await scanner.purgeExpired()).purged).toBeGreaterThanOrEqual(2); // earlier tests' trash is due too
+  expect((await scanner.purgeExpired()).purged).toBeGreaterThanOrEqual(1); // earlier tests' trash is due too
   expect(existsSync(join(root, `purge/.catodi-trash/${oldId}/old.mkv`))).toBe(false);
   expect(existsSync(join(root, `purge/.catodi-trash/${newId}/new.mkv`))).toBe(true);
-  expect(Object.keys(await rows(l.id))).toEqual(["purge/new.mkv"]);
+  expect(Object.keys(await rows(l.id)).sort()).toEqual(["purge/gone.mkv", "purge/new.mkv"]);
   const purged = recorded.filter((a) => a.kind === "file.purged").map((a) => a.subject);
   expect(purged).toContain(oldId);
-  expect(purged).toContain(goneId);
+  expect(purged).not.toContain(goneId); // one disk of a pool may be off
   expect(purged).not.toContain(newId);
   // A person may purge earlier; only trashed files can be purged.
   await scanner.purge(newId ?? "", "us_x");

@@ -2393,6 +2393,7 @@ export const es: Strings = {
     "{{n}} archivos tienen un segundo nombre en otra parte del disco (un enlace duro). Borrarlos no libera espacio.",
   filesPlanLinked_one:
     "{{n}} archivo tiene un segundo nombre en otra parte del disco (un enlace duro). Borrarlo no libera espacio.",
+  filesPlanAlong: "Los subtítulos, carteles y archivos de información van con ellos.",
   filesPlanCannot:
     "El servicio de solicitudes no se enterará: puede volver a descargar estos archivos o perderles la pista. Actualízalo primero.",
   filesKeepWanted: "Seguir buscándolo",
@@ -2419,6 +2420,7 @@ export const es: Strings = {
   "files.in-use":
     "Alguien lo está viendo, o Catodi está haciendo un archivo nuevo a partir de él. Inténtalo de nuevo cuando termine.",
   "files.linked": "Otro archivo de la biblioteca es solo un enlace a este y dejaría de funcionar. Borra primero ese.",
+  "files.held": "La carpeta va entera y algo impide mover otro archivo que contiene.",
   "files.plan-changed":
     "Los archivos han cambiado desde que se hizo la lista. Esta es la nueva: mírala y confirma otra vez.",
   "files.nothing-to-do": "No hay ningún archivo que cambiar.",

@@ -131,7 +131,7 @@ run: async (input, ctx) => {
   is fine; IDs go in `preview`).
 - `plan` names what the call would do right now (`library_files`: the hash of every file and its new path). It counts as
   one more argument of the binding below, so a yes holds only for what was shown: when the files changed since, the
-  confirmation is invalid.
+  confirmation is invalid. `run` gets it as `ctx.plan` and does exactly that, or refuses.
 - The call is bound by the SHA-256 of its canonical arguments (`argsHash`: keys sorted at every level, after
   parsing, so defaults count; `confirmToken`, `approvalId` and `dryRun` left out), the tool and the `ag_` ID.
 - **Tier 1**: without `confirmToken` the call changes nothing and returns `{ status: "confirmation-required",

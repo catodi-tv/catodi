@@ -2355,6 +2355,7 @@ export const en = {
   filesPlanCopies_one: "{{n}} file goes to another disk, which can take a while. {{free}} are free there.",
   filesPlanLinked: "{{n}} files have a second name elsewhere on the disk (a hardlink). Deleting them frees no space.",
   filesPlanLinked_one: "{{n}} file has a second name elsewhere on the disk (a hardlink). Deleting it frees no space.",
+  filesPlanAlong: "Their subtitles, posters and info files go along.",
   filesPlanCannot:
     "The request service will not learn of this: it may download these files again or lose track of them. Update it first.",
   filesKeepWanted: "Keep looking for it",
@@ -2381,6 +2382,7 @@ export const en = {
   "files.in-use": "Someone is watching this, or Catodi is making a new file from it. Try again when that is over.",
   "files.linked":
     "Another file in the library is only a link to this one and would stop working. Delete that one first.",
+  "files.held": "Its folder goes as a whole, and something is in the way of another file in it.",
   "files.plan-changed":
     "The files changed since this list was made. This is the new list: look at it and confirm again.",
   "files.nothing-to-do": "There is no file to change.",

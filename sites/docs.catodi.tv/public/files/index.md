@@ -17,7 +17,7 @@ Paper Lanterns (2019)/Paper Lanterns (2019) [German 1080p BluRay]-GROUP.mkv
 House by the Canal (2012)/Season 01/House by the Canal - S01E02 - The Letter.mkv
 ```
 
-Names that are readable already stay as they are. For a whole library, choose Admin → Libraries → Tidy names. You get the full list of old and new names before anything happens.
+Names that are readable already stay as they are. For a whole library, choose Admin → Libraries → Tidy names. You get the full list of old and new names before anything happens. Old names are not kept, so when in doubt Catodi leaves a name as it is.
 
 ## Move
 
@@ -25,7 +25,7 @@ To another library, or to another folder of the same one. Between two disks, or 
 
 ## Delete and restore
 
-Deleted files wait 30 days in Admin → Trash. Until then Restore puts them back where they were. Delete for good frees the space right away and can't be undone. The trash lies on the same disk, in the library's folder .catodi-trash.
+Deleted files wait 30 days in Admin → Trash. Until then Restore puts them back where they were. Subtitles, posters and info files go along; if anything else lies in the title's folder, the folder stays. Delete for good frees the space right away and can't be undone. The trash lies on the same disk, in the library's folder .catodi-trash.
 
 ## What stays
 

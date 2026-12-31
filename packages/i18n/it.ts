@@ -2396,6 +2396,7 @@ export const it: Strings = {
   filesPlanCopies_one: "{{n}} file va su un altro disco e può volerci un po'. Lì ci sono {{free}} liberi.",
   filesPlanLinked: "{{n}} file hanno un secondo nome altrove sul disco (un hardlink). Eliminarli non libera spazio.",
   filesPlanLinked_one: "{{n}} file ha un secondo nome altrove sul disco (un hardlink). Eliminarlo non libera spazio.",
+  filesPlanAlong: "Sottotitoli, locandine e file informativi li seguono.",
   filesPlanCannot:
     "Il servizio richieste non ne saprà nulla: potrebbe scaricare di nuovo questi file o perderne traccia. Prima aggiornalo.",
   filesKeepWanted: "Continua a cercarlo",
@@ -2422,6 +2423,7 @@ export const it: Strings = {
   "files.in-use": "Qualcuno lo sta guardando, oppure Catodi ne sta facendo un nuovo file. Riprova quando ha finito.",
   "files.linked":
     "Un altro file della libreria è solo un collegamento a questo e non funzionerebbe più. Elimina prima quello.",
+  "files.held": "La cartella si sposta solo intera e qualcosa blocca un altro file al suo interno.",
   "files.plan-changed":
     "I file sono cambiati da quando è stato fatto l'elenco. Questo è il nuovo: guardalo e conferma di nuovo.",
   "files.nothing-to-do": "Non c'è alcun file da modificare.",

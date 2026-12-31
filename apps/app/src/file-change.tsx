@@ -256,6 +256,7 @@ function PlanView({
   const nothing = action === "tidy" && !p.problems ? "filesTidyAlready" : "files.nothing-to-do";
   const notes = [
     p.files ? t(says[action], { n: p.files, size: bytesText(p.bytes) }) : p.problems ? null : t(nothing),
+    p.files && (action === "trash" || action === "purge") ? t("filesPlanAlong") : null,
     p.problems ? t("filesPlanProblems", { n: p.problems }) : null,
     p.files && p.skipped ? t("filesPlanSkipped", { n: p.skipped }) : null,
     p.copies ? t("filesPlanCopies", { n: p.copies, free: bytesText(p.freeBytes ?? 0) }) : null,

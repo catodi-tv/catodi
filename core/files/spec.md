@@ -215,17 +215,18 @@ the same bytes on two items are a wrong match to fix before anything is trashed.
   row trashed from it (it overwrote the others, whose copies are gone). It never deletes a file. The row stays, with
   `trashed_at` set (the scanner skips trashed rows, and the item no longer counts the version), so it can come back.
 - What carries the film's name goes along ("Changing files"), and with a title's last film what its folder still holds
-  (`clear`): posters, `.nfo` files, samples.
+  (`clear`), when all of it is a film's own extras: posters, `.nfo` files, subtitles, samples. One file of any other
+  kind (a film in a format Catodi does not know, music, a download) and the folder stays as it is.
 - Activity `file.trashed` (subject the `mf_`, params: none; the path never goes into the activity log). Event
   `library.changed`.
 - `restore(mf)` moves everything back to its path and clears `trashed_at`: same `mf_` ID, same item. Something else at
   the path of the film or a subtitle → `409 files.restore-conflict`, nothing moved; a poster or `.nfo` that is there
-  again meanwhile stays, and the trashed one goes.
+  again meanwhile stays, and the trashed one goes. The row of a file that went missing there holds no path: it goes.
 - The daily job `files.purge-trash` deletes files trashed more than **30 days** ago (fixed, like the missing grace) and
   their rows; `purge(mf)` does it now, when a person asked. Activities `file.restored`, `file.purged`. A trashed file
-  whose trash copy vanished by hand is dropped by the purge job at once, but only while its library folder is readable:
-  an unmounted or emptied folder (the scan's `files.folder-unavailable`) keeps its trashed rows untouched, and a
-  person's purge there answers that error.
+  whose trash copy is not there waits the 30 days, too: one disk of a pool may be off. An unmounted or emptied folder
+  (the scan's `files.folder-unavailable`) keeps its trashed rows untouched, and a person's purge there answers that
+  error.
 
 ## Changing files
 
@@ -238,8 +239,13 @@ Scans, probes and jobs only read. A file changes when an admin or an agent with 
   the sidecars' paths and the source of waiting and running jobs (`jobs.sourceMoved`) change in one transaction; when it
   fails, the files go back.
 - **What goes along:** the sidecar subtitles (also from a `Subs` folder, and the `.sub` of an `.idx`), and every file
-  next to the film whose name is the film's own followed by something set apart from it (`Film.nfo`, `Film-poster.jpg`).
-  Not one that another film's equal or longer name claims.
+  next to the film with a known ending (pictures, `.nfo`, subtitles) whose name is the film's own followed by something
+  set apart from it (`Film.nfo`, `Film-poster.jpg`). Not one that another film's longer name claims, nor `Film Two
+  (2003).nfo`. With a second film of the same name there (`Film.mkv`, `Film.mp4`) all of it stays with that one.
+- **The server may stop at any point:** what goes along goes first, the film last and its row right after it. The next try
+  takes what lies at its new place already as done (the film by size and fingerprint), so a job that starts again
+  finishes, also when a scan in between called the film missing. Between a copy's new row and the end of its source a
+  stop leaves both; Duplicates lists them.
 - **Where it may go** (`destination`): an absolute path inside one of the library's folders, on a mounted disk, with a
   name a scan would find there (no hidden or skipped folder, no control characters, 255 bytes a part), and not out of
   the library through a symbolic link. Else `files.no-folder` or `files.bad-name`. The ending stays.

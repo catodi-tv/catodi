@@ -210,23 +210,50 @@ export async function prune(dir: string): Promise<void> {
 }
 
 const stemOf = (p: string) => basename(p, extname(p));
-/** Whether a name is the stem alone or the stem and something set apart from it (`Film.nfo`, `Film-thumb.jpg`). */
-export const belongs = (name: string, stem: string) =>
-  name.startsWith(stem) && !/^[\p{L}\p{N}]/u.test(name.slice(stem.length));
+const endOf = (p: string) => extname(p).slice(1).toLowerCase();
+/** What says nothing without its film. Any other file may be somebody's: another film, music, a download. */
+const AROUND = new Set(
+  "nfo xml txt jpg jpeg png webp gif bmp tbn srt ass ssa vtt sup sub idx smi url sfv md5".split(" "),
+);
+/** A download or copy that is still being written. */
+export const unfinished = (p: string) => /\.(?:part|partial~?|!qb|!ut|crdownload|aria2|tmp|catodi-part)$/i.test(p);
+/** Whether a file in a title's folder (path below it) may go to the trash with the title's last film, unasked. */
+export const leftover = (rel: string) =>
+  AROUND.has(endOf(rel)) ||
+  /(?:^|\/)(?:samples?\/.*|[^/]*(?<![^/.-])sample\.\w+|theme\.\w+|\._[^/]*|\.DS_Store|Thumbs\.db|desktop\.ini|@eaDir\/.*)$/i.test(
+    rel,
+  );
+
+/**
+ * Whether a name is the stem alone or the stem and something set apart from it (`Film.nfo`, `Film-thumb.jpg`). Among
+ * other films a year after it names one of them (`Film Two (2003).srt` is not `Film`'s).
+ */
+export const belongs = (name: string, stem: string, among = false) => {
+  const rest = name.slice(stem.length);
+  return name.startsWith(stem) && !/^[\p{L}\p{N}]/u.test(rest) && !(among && /(?<!\d)(?:19|20)\d\d(?!\d)/.test(rest));
+};
+
+/** Whether another film next to it has the same name but for its ending: what carries the name is that one's, too. */
+export const twin = async (path: string, isMedia: (name: string) => boolean) =>
+  (await readdir(dirname(path)).catch(() => [])).some(
+    (x) => x !== basename(path) && isMedia(x) && stemOf(x) === stemOf(path),
+  );
 
 /**
  * What lies next to a film and carries its name (`Film.nfo`, `Film-poster.jpg`, `Film.de.srt`), and nothing that
- * another film's longer or equal name claims: a disc image next to the file made from it owns nothing.
+ * another film's longer name claims.
  */
 export async function companions(path: string, isMedia: (name: string) => boolean): Promise<string[]> {
   const dir = dirname(path);
   const own = stemOf(path);
-  const listed = (await readdir(dir, { withFileTypes: true })).filter((x) => x.isFile() || x.isSymbolicLink());
+  const listed = (await readdir(dir, { withFileTypes: true }).catch(() => [])).filter(
+    (x) => x.isFile() || x.isSymbolicLink(),
+  );
   const others = listed.filter((x) => isMedia(x.name) && x.name !== basename(path)).map((x) => stemOf(x.name));
-  if (others.includes(own)) return [];
   const longer = others.filter((s) => s.length > own.length && s.startsWith(own));
   return listed
-    .filter((x) => !isMedia(x.name) && !x.name.endsWith(PART) && belongs(x.name, own))
+    .filter((x) => AROUND.has(endOf(x.name)) && belongs(x.name, own, others.length > 0))
+    .filter((x) => !/^\s+[\p{L}\p{N}]/u.test(x.name.slice(own.length)))
     .filter((x) => !longer.some((s) => belongs(x.name, s)))
     .map((x) => join(dir, x.name))
     .sort();

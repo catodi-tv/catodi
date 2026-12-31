@@ -3,6 +3,7 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   linkSync,
   lstatSync,
@@ -11,6 +12,7 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  renameSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -120,7 +122,11 @@ test("what belongs to a film: its own name set apart, never a longer name's file
   const names = async (f: string) => (await companions(at(`own/${f}`), media)).map((p) => p.slice(at("own/").length));
   expect(await names("Film.mkv")).toEqual(["Film-poster.jpg", "Film.nfo"]);
   expect(await names("Film 2.mkv")).toEqual(["Film 2-thumb.jpg", "Film 2.nfo"]);
-  expect(await names("Disc.iso")).toEqual([]);
+  // Another film Catodi does not know as one, a download, anything that is not a film's own extra.
+  for (const f of ["Film Again (2003).divx", "Film Again (2003).nfo", "Film Again.srt", "Film - Theme.flac"])
+    put(`own/${f}`);
+  for (const f of ["Film.mkv.part", "Film.mk3d"]) put(`own/${f}`);
+  expect(await names("Film.mkv")).toEqual(["Film-poster.jpg", "Film.nfo"]);
   const go = (extra: string, to = "/b/New.mkv") => followTo("/a/Old.mkv", to, `/a/${extra}`);
   expect(go("Old.de.srt")).toBe("/b/New.de.srt");
   expect(go("Subs/Old.de.srt")).toBe("/b/Subs/New.de.srt");
@@ -343,6 +349,97 @@ test("a trashed title comes back whole: companions, posters, folders; what is th
   await sc.clear(l, at("whole/Film"), { trashed: id });
   await sc.purge(id, "us_x");
   expect([readdirSync(at("whole/.catodi-trash")), tree("whole")]).toEqual([[], ["Other/o.mkv"]]);
+});
+
+test("a folder with anything but a film's own extras stays when its film is deleted, and goes along when it moves", async () => {
+  const l = await lib("rest");
+  for (const [i, other] of ["Old cut.divx", "Bonus/x.flv", "Soundtrack/01.flac", "4K.mkv.part"].entries()) {
+    const dir = `rest/F${i}`;
+    for (const f of ["Film.mkv", "poster.jpg", "Sample/s.mkv", other]) put(`${dir}/${f}`, `${i} ${f}`);
+    await sc.run(l);
+    const id = await idAt(`${dir}/Film.mkv`);
+    await sc.trash(id, "us_x");
+    await sc.clear(l, at(dir), { trashed: id });
+    expect(tree(dir)).toEqual([other, "Sample/s.mkv", "poster.jpg"].sort());
+    await sc.restore(id, "us_x");
+    await sc.relocate(id, { libraryId: l, path: at(`rest/G${i}/Film.mkv`) }, "us_x");
+    await sc.clear(l, at(dir), { to: at(`rest/G${i}`) });
+    // A download that is still being written is looked for where it is.
+    expect(existsSync(at(dir))).toBe(other.endsWith(".part"));
+  }
+});
+
+test("two films with one name: a subtitle stays with the one that is left", async () => {
+  const l = await lib("twins");
+  for (const f of ["Film.mkv", "Film.mp4", "Film.de.srt", "Film.nfo"]) put(`twins/${f}`);
+  await sc.run(l);
+  await sc.trash(await idAt("twins/Film.mkv"), "us_x");
+  expect(tree("twins").filter((x) => !x.startsWith("."))).toEqual(["Film.de.srt", "Film.mp4", "Film.nfo"]);
+});
+
+// The server's end between the disk and the row: what an earlier try did is on disk, the row knows nothing of it.
+for (const scanned of [false, true])
+  test(`a trash cut short is finished, ${scanned ? "also after a scan missed the film" : "by a rename or a copy"}`, async () => {
+    const dir = `cut${scanned ? 1 : 0}`;
+    const l = await lib(dir);
+    for (const f of ["a.mkv", "a.nfo", "a.de.srt", "b.mkv", "z.mkv"]) put(`${dir}/${f}`);
+    await sc.run(l);
+    const [a, b] = [await idAt(`${dir}/a.mkv`), await idAt(`${dir}/b.mkv`)];
+    for (const id of [a, b]) mkdirSync(at(`${dir}/.catodi-trash/${id}`), { recursive: true });
+    for (const f of ["a.mkv", "a.nfo"]) renameSync(at(`${dir}/${f}`), at(`${dir}/.catodi-trash/${a}/${f}`));
+    copyFileSync(at(`${dir}/b.mkv`), at(`${dir}/.catodi-trash/${b}/b.mkv`));
+    if (scanned) expect(await sc.run(l)).toMatchObject({ missing: 1 });
+    for (const id of [a, b]) await sc.trash(id, "us_x");
+    expect(tree(dir).filter((x) => !x.startsWith("."))).toEqual(["z.mkv"]);
+    expect((await sc.located({ ids: [a, b], trashed: true })).map((f) => f.id).sort()).toEqual([a, b].sort());
+    for (const id of [a, b]) await sc.restore(id, "us_x");
+    expect(tree(dir)).toEqual(["a.de.srt", "a.mkv", "a.nfo", "b.mkv", "z.mkv"]);
+    expect(await sc.run(l)).toMatchObject({ added: 0, missing: 0 });
+  });
+
+test("a move and a restore cut short are finished: the subtitles, too", async () => {
+  const [l, far] = [await lib("half"), await lib("far-half")];
+  for (const f of ["a.mkv", "a.de.srt", "a.nfo", "c.mkv", "c.nfo"]) put(`half/${f}`);
+  await sc.run(l);
+  const [a, c] = [await idAt("half/a.mkv"), await idAt("half/c.mkv")];
+  mkdirSync(at("half/N"));
+  renameSync(at("half/a.de.srt"), at("half/N/n.de.srt"));
+  renameSync(at("half/a.mkv"), at("half/N/n.mkv"));
+  await sc.relocate(a, { libraryId: l, path: at("half/N/n.mkv") }, "us_x");
+  expect(tree("half/N")).toEqual(["n.de.srt", "n.mkv", "n.nfo"]);
+  expect([(await rowOf(a))?.path, await sidecars(a)]).toEqual([at("half/N/n.mkv"), ["half/N/n.de.srt"]]);
+  // To another disk: what lies next to the film was copied, the film not yet.
+  copyFileSync(at("half/c.nfo"), at("far-half/c.nfo"));
+  await sc.relocate(c, { libraryId: far, path: at("far-half/c.mkv") }, "us_x");
+  expect([tree("far-half"), existsSync(at("half/c.nfo"))]).toEqual([["c.mkv", "c.nfo"], false]);
+
+  await sc.trash(a, "us_x");
+  mkdirSync(at("half/N"), { recursive: true });
+  renameSync(at(`half/.catodi-trash/${a}/N/n.mkv`), at("half/N/n.mkv"));
+  await sc.run(l); // the daily purge and a scan in between take nothing
+  await sc.purgeExpired();
+  await sc.restore(a, "us_x");
+  expect(tree("half/N")).toEqual(["n.de.srt", "n.mkv", "n.nfo"]);
+  expect([(await rowOf(a))?.trashedAt, await idAt("half/N/n.mkv")]).toEqual([null, a]);
+});
+
+test("the row of a file that went missing keeps no path from a restore or a rename", async () => {
+  const l = await lib("stale");
+  for (const f of ["a.mkv", "b.mkv", "z.mkv"]) put(`stale/${f}`);
+  await sc.run(l);
+  const [a, b] = [await idAt("stale/a.mkv"), await idAt("stale/b.mkv")];
+  await sc.trash(a, "us_x");
+  put("stale/a.mkv", "downloaded again");
+  await sc.run(l);
+  expect(await code(sc.restore(a, "us_x"))).toBe("files.restore-conflict");
+  rmSync(at("stale/a.mkv"));
+  await sc.run(l);
+  await sc.restore(a, "us_x");
+  expect(read("stale/a.mkv")).toBe("stale/a.mkv");
+  rmSync(at("stale/a.mkv"));
+  await sc.run(l);
+  await sc.relocate(b, { libraryId: l, path: at("stale/a.mkv") }, "us_x");
+  expect(await idAt("stale/a.mkv")).toBe(b);
 });
 
 test("a move while a scan runs is neither lost nor listed twice", async () => {

@@ -51,6 +51,7 @@ export const cleanupErrors = {
     "Catodi does not know which film or series this is, so it has no tidy name for it. Match it first.",
     "title_identify",
   ),
+  held: err409("files.held", "Its folder goes as a whole, and something is in the way of another file in it."),
   noOwnFolder: err409(
     "files.no-own-folder",
     "This title has no folder of its own: its files lie among others. Tidy names gives it one.",
@@ -97,6 +98,7 @@ type Step = {
   id: string;
   from: string;
   to: string | null;
+  size: number;
   item: string | null;
   eps: [number, number][];
   /** The title's folder it goes into, when it does not lie there yet. */
@@ -130,6 +132,9 @@ type Work = {
 };
 type Outcome = { done: number; failed: number; failures: { path: string; code: string }[] };
 type Problems = Map<string, string>;
+
+/** A title's folder gets another name or place. It goes with all its files or stays: half a series is nobody's. */
+const wholly = (g: Group) => g.clears.some((x) => x.to !== null && x.to !== x.dir);
 
 const inside = (path: string, dir: string) => path.startsWith(`${dir}/`);
 const uniq = <T>(xs: T[]) => [...new Set(xs)];
@@ -348,35 +353,37 @@ export function createCleanup(deps: {
   // --- The plan -----------------------------------------------------------------------------------------------
 
   /** Everything `c` would do, before anything on the disk is looked at. */
-  async function work(c: Change, by: string): Promise<Work & { sizes: Map<string, number>; skipped: number }> {
-    const sizes = new Map<string, number>();
+  async function work(c: Change, by: string): Promise<Work & { skipped: number }> {
     const libs = await files.libraries();
     const base = { change: c, by, title: c.title ?? null, library: c.library ?? null };
     const made = (name: string, groups: Group[], skipped = 0) => {
       const some = groups.filter((g) => g.steps.length);
-      return { ...base, name, groups: some, total: some.reduce((n, g) => n + g.steps.length, 0), sizes, skipped };
+      return { ...base, name, groups: some, total: some.reduce((n, g) => n + g.steps.length, 0), skipped };
     };
 
     if (c.action === "restore" || c.action === "purge") {
-      const items = c.title ? await itemsOf(eq(title.id, c.title)) : [];
-      const found = await files.located(
-        c.file ? { ids: [c.file], trashed: true } : { items: items.map((i) => i.id), trashed: true },
-      );
+      const one = c.file ? await files.located({ ids: [c.file], trashed: true }) : null;
+      const [its] = one?.[0]?.itemId ? await itemsOf(eq(item.id, one[0].itemId)) : [];
+      const titleId = c.file ? its?.titleId : c.title;
+      base.title = titleId ?? null;
+      const items = titleId ? await itemsOf(eq(title.id, titleId)) : [];
+      const chosen = items.filter((i) => c.season === undefined || i.season === c.season).map((i) => i.id);
+      const found = one ?? (await files.located({ items: chosen, library: c.library, trashed: true }));
       if (!found.length) throw new Problem(c.file ? scanErrors.fileNotFound : cleanupErrors.nothing, { id: c.file });
       const byId = new Map(items.map((i) => [i.id, i]));
       const language = libs.find((l) => l.id === found[0]?.libraryId)?.language ?? null;
-      const known = c.title ? (await titlesOf(eq(title.id, c.title), language)).get(c.title) : undefined;
+      const known = titleId ? (await titlesOf(eq(title.id, titleId), language)).get(titleId) : undefined;
       const groups = [...Map.groupBy(found, (f) => f.libraryId)].map(([library, of]): Group => {
         const steps = of.map((f): Step => {
-          sizes.set(f.id, f.size);
-          return { id: f.id, from: f.path, to: c.action === "restore" ? f.path : null, item: f.itemId, eps: [] };
+          const to = c.action === "restore" ? f.path : null;
+          return { id: f.id, from: f.path, to, size: f.size, item: f.itemId, eps: [] };
         });
         const it = byId.get(of[0]?.itemId ?? "");
         const tell =
           known?.subjects.length && it && c.action === "restore"
             ? { kind: known.kind, subjects: known.subjects, items: [], from: null, to: null }
             : null;
-        return { title: c.title ?? null, library, toLibrary: library, steps, clears: [], tell };
+        return { title: titleId ?? null, library, toLibrary: library, steps, clears: [], tell };
       });
       return made(known?.name || basename(found[0]?.path as string), groups);
     }
@@ -391,8 +398,7 @@ export function createCleanup(deps: {
       base.title = titleId ?? null;
       if (!titleId) {
         // Not placed yet, so no title: the file alone.
-        sizes.set(f.id, f.size);
-        const step = { id: f.id, from: f.path, item: null, eps: [] };
+        const step = { id: f.id, from: f.path, size: f.size, item: null, eps: [] };
         const g = { title: null, library: f.libraryId, toLibrary: c.toLibrary ?? f.libraryId, clears: [], tell: null };
         if (c.action === "tidy") throw new Problem(cleanupErrors.unmatched);
         const to =
@@ -441,9 +447,9 @@ export function createCleanup(deps: {
       };
       const own = foldersOf(p, c.action === "rename");
       const step = (f: Placed, to: string | null, into?: string) => {
-        sizes.set(f.id, f.size);
         const enters = into && !inside(f.path, into) ? { into } : {};
-        g.steps.push({ id: f.id, from: f.path, to, item: f.itemId, eps: episodesOf(f, later), ...enters });
+        const eps = episodesOf(f, later);
+        g.steps.push({ id: f.id, from: f.path, to, size: f.size, item: f.itemId, eps, ...enters });
       };
       const clear = (dir: string, to: string | null) => {
         if (!g.clears.some((x) => x.dir === dir)) g.clears.push({ dir, to });
@@ -488,8 +494,10 @@ export function createCleanup(deps: {
             continue;
           }
           const folder = own.get(f.id);
-          next = join(root, x.dir);
-          step(f, join(root, x.to), next);
+          // Part of what a folder holds gets its new name in there: the rest would stay behind under the old one.
+          const part = folder && p.files.some((o) => own.get(o.id) === folder && !chosen(o));
+          next = join(root, part ? folder : x.dir);
+          step(f, join(next, x.to.slice(x.dir.length + 1)), next);
           if (folder) clear(join(root, folder), next);
         }
       } else {
@@ -506,13 +514,18 @@ export function createCleanup(deps: {
         }
         if (folders.length > 1) next = null;
       }
+      const same = g.steps.filter((s) => s.to === s.from).length;
+      if (c.action === "tidy") skipped += same;
       g.steps = g.steps.filter((s) => s.to !== s.from);
+      // A tidy that was stopped halfway left the title in two folders: it goes on from the old one.
+      const old = c.action === "tidy" ? folders.filter((x) => x && join(root, x) !== next) : [];
+      const from = old.length === 1 ? old[0] : only;
       if (p.title.subjects.length)
         g.tell = {
           kind: p.title.kind,
           subjects: p.title.subjects,
           items: (itemIds.get(p.title.id) ?? []).filter((i) => i.kind !== "extra").map((i) => i.id),
-          from: only && join(root, only),
+          from: from ? join(root, from) : null,
           to: next,
         };
       groups.push(g);
@@ -553,7 +566,7 @@ export function createCleanup(deps: {
   }
 
   /** What stands in the way: of single files, and of all of it. */
-  async function check(w: Work & { sizes: Map<string, number> }) {
+  async function check(w: Work) {
     const steps = w.groups.flatMap((g) => g.steps.map((s) => ({ ...s, g })));
     const problems: Problems = new Map();
     let code: string | null = null;
@@ -596,6 +609,9 @@ export function createCleanup(deps: {
       if (of !== undefined && of !== s.g.title) problems.set(s.id, diskErrors.exists.code);
       else holders.set(s.into, s.g.title);
     }
+    for (const g of w.groups)
+      if (wholly(g) && g.steps.some((s) => problems.has(s.id)))
+        for (const s of g.steps) if (!problems.has(s.id)) problems.set(s.id, cleanupErrors.held.code);
     if (w.change.action === "trash")
       await each(steps, async (s) => {
         if (((await lstat(s.from).catch(() => null))?.nlink ?? 1) > 1) linked++;
@@ -628,9 +644,9 @@ export function createCleanup(deps: {
       const [a, b] = [rootOf(s.from, s.g.library), rootOf(s.to as string, s.g.toLibrary)];
       if (mount.get(a) === mount.get(b) || problems.has(s.id)) continue;
       copies++;
-      const [size, before] = [w.sizes.get(s.id) ?? 0, need.get(b) ?? 0];
+      const before = need.get(b) ?? 0;
       // On one disk each source goes before the next copy is made.
-      need.set(b, disk.get(a) === disk.get(b) ? Math.max(before, size) : before + size);
+      need.set(b, disk.get(a) === disk.get(b) ? Math.max(before, s.size) : before + s.size);
     }
     for (const [r, bytes] of need) {
       const there = await freeBytes(r).catch(() => 0);
@@ -676,12 +692,13 @@ export function createCleanup(deps: {
     const all = w.groups.flatMap((g) => g.steps);
     const go = all.filter((s) => !problems.has(s.id));
     // What needs a look first, then by path.
-    const rows = [...all.filter((s) => problems.has(s.id)), ...go];
+    const rank = (s: Step) => [undefined, cleanupErrors.held.code].indexOf(problems.get(s.id));
+    const rows = [-1, 1, 0].flatMap((n) => all.filter((s) => rank(s) === n));
     const offset = Number(page.cursor ?? 0) || 0;
     return {
       id: digest(w, problems),
       files: go.length,
-      bytes: go.reduce((n, s) => n + (w.sizes.get(s.id) ?? 0), 0),
+      bytes: go.reduce((n, s) => n + s.size, 0),
       skipped: w.skipped,
       problems: problems.size,
       code,
@@ -689,7 +706,7 @@ export function createCleanup(deps: {
         file: s.id,
         from: show(s.from),
         to: s.to && show(s.to),
-        bytes: w.sizes.get(s.id) ?? 0,
+        bytes: s.size,
         code: problems.get(s.id) ?? null,
       })),
       nextCursor: rows.length > offset + page.limit ? String(offset + page.limit) : null,
@@ -704,8 +721,8 @@ export function createCleanup(deps: {
 
   /** `planId`: only when it is still what that plan said. */
   async function start(c: Change, by: string, planId?: string): Promise<FileChangeState> {
-    const { sizes, skipped: _, ...w } = await work(c, by);
-    const { problems, code } = await check({ ...w, sizes });
+    const { skipped: _, ...w } = await work(c, by);
+    const { problems, code } = await check(w);
     const key = digest(w, problems);
     if (planId && key !== planId) throw new Problem(cleanupErrors.changed);
     if (code) throw reason(code);
@@ -734,29 +751,31 @@ export function createCleanup(deps: {
       if (now) await files.purge(s.id, w.by, { quiet: true });
       return;
     }
+    const until = async (free: () => Promise<boolean>) => {
+      while (!(await free())) {
+        ctx.signal.throwIfAborted();
+        await Bun.sleep(pollMs * 5);
+      }
+    };
+    // A copy never runs against a film someone watches from the same disk.
+    const pause = () => until(async () => !(await deps.playback.playing()));
+    const o = { quiet: true, signal: ctx.signal, pause, onShare: share };
     if (action === "restore") {
-      if (!now || now.trashedAt) await files.restore(s.id, w.by, { quiet: true });
+      if (!now || now.trashedAt) await files.restore(s.id, w.by, o);
       return;
     }
+    // Another file took the name since the person said yes.
+    const there = await stat(s.from).catch(() => null);
+    if (there && there.size !== s.size) throw new Problem(cleanupErrors.changed);
     if (s.to === null) {
-      if (!now?.trashedAt) await files.trash(s.id, w.by, { quiet: true });
+      if (!now?.trashedAt) await files.trash(s.id, w.by, o);
       return;
     }
     if (now?.path === s.to) return;
     if (now?.path !== s.from) throw new Problem(cleanupErrors.changed);
-    // Never against a film someone watches from the same disk.
-    const pause = async () => {
-      while (await deps.playback.playing()) {
-        ctx.signal.throwIfAborted();
-        await Bun.sleep(1000);
-      }
-    };
-    await files.relocate(s.id, { libraryId: g.toLibrary, path: s.to }, w.by, {
-      quiet: true,
-      signal: ctx.signal,
-      pause,
-      onShare: share,
-    });
+    // Somebody just started an episode of a series on its way to its new folder: the rest waits with it.
+    if (wholly(g)) await until(async () => !(await inUse([s.id])).size);
+    await files.relocate(s.id, { libraryId: g.toLibrary, path: s.to }, w.by, o);
     deps.playback.moved(s.from, s.to);
   }
 

@@ -221,6 +221,7 @@ export function mcpHandler(opts: McpOptions): (req: Request) => Promise<Response
           shown = true;
         };
       }
+      ctx.plan = ask?.plan;
       const out = await tool.run(input, ctx);
       return ok(shown ? { ...(isObject(out) ? out : {}), shownToApprover: true } : out);
     } catch (err) {
