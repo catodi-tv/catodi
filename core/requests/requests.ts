@@ -1074,9 +1074,10 @@ export function createRequests(deps: {
       .where(eq(request.status, "processing"))
       .orderBy(sql`${request.polledAt} asc nulls first`, asc(request.id))
       .limit(SYNC_BATCH);
-    // A target without a connected webhook (Tidarr) never says a file arrived: the first time it reports a request
-    // complete, its libraries are scanned (one queued scan per target per run); the availability check then finds the
-    // files. Only the first time: a request the library never matches must not rescan it every 5 minutes.
+    // Complete at the target and still not available here: no webhook said a file arrived (Tidarr has none, an arr's
+    // may point at an old address). The first time, the target's libraries are scanned (one queued scan per target per
+    // run); the availability check then finds the files. Only the first time: a request the library never matches must
+    // not rescan it every 5 minutes.
     const scanned = new Set<string>();
     for (const r of processing) {
       const t = r.targetId ? await targetRow(r.targetId).catch(() => null) : null;
@@ -1103,7 +1104,7 @@ export function createRequests(deps: {
             .where(eq(request.id, r.id));
           if (phaseMoved(r.phase, phase)) await tell(tx, r, "request.phase-changed", { phase });
         });
-        if (s.complete && !r.phase?.complete && !t.hookConnectedAt && !scanned.has(t.id)) {
+        if (s.complete && !r.phase?.complete && !scanned.has(t.id)) {
           scanned.add(t.id);
           await scanTargetLibraries(t);
         }

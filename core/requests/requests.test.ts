@@ -1152,7 +1152,7 @@ test("a target's own album keeps its name on the request: a restarted server sti
   }
 });
 
-test("a target without webhooks gets its libraries scanned once it reports complete", async () => {
+test("a target that reports complete gets its libraries scanned once, also when its webhook is set up", async () => {
   mkdirSync(join(media, "music"), { recursive: true });
   const l = await lib.add({ name: "Musik", language: "de", paths: ["music"] }, "system");
   const t = await r.targets.create(
@@ -1160,6 +1160,8 @@ test("a target without webhooks gets its libraries scanned once it reports compl
     M,
   );
   await r.targets.setSecret(t.id, KEY, M);
+  // Set up once, but what it sends no longer arrives (an old address).
+  await db.db.update(requestTarget).set({ hookConnectedAt: new Date() }).where(eq(requestTarget.id, t.id));
   const a = await r.create(manager, { subject: "mbid:release-group:a1a1a1a1-0000-4000-8000-000000000004" });
   expect(a.status).toBe("processing");
   await db.db.delete(job);

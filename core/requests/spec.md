@@ -204,9 +204,9 @@ CRP has kind `track` (`mbid:recording:<uuid>`), which behaves like an album, and
 ## 5. Phases and the sync job
 
 `requests.sync` every 5 minutes (and once at start): for each `processing` request (at most 200 a run, the oldest
-poll first) `status` at its target; store `phase`; a target without a connected webhook (`hookConnectedAt` null:
-Tidarr, or a hook pasted by hand) that answers `complete` for the first time gets its libraries scanned (one queued
-scan per target per run), since nothing else tells the library; the stored phase remembers `complete` so a request
+poll first) `status` at its target; store `phase`; a target that answers `complete` for the first time gets its
+libraries scanned (one queued scan per target per run), with a connected webhook too: a request still processing then
+means that none arrived (Tidarr has none, an arr's may point at an old address); the stored phase remembers `complete` so a request
 the library never matches is not rescanned every run; `gone` → `fail` with `request.target-gone`; `unreachable` keeps
 the last phase and marks the target's health. `approved` requests older than 5 minutes are sent again. Then the
 availability check (§6) for every active request.
