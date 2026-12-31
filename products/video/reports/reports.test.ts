@@ -171,6 +171,7 @@ const r = createReports({
             { id: "h264-sdr", outcome: "pass", ssim: 0.99, speed: 12, durationMs: 900 },
             { id: "dv-5", outcome: "fail", durationMs: 900, code: "tonemap.no-rpu" },
             { id: "hlg", outcome: "pass", durationMs: 900 },
+            { id: "encode-av1", outcome: "fail", durationMs: 900, code: "selftest.ffmpeg-failed" },
           ],
         },
       },
@@ -300,7 +301,7 @@ test("a forced failure: the job fails, the report is kept with argv and stderr t
     }),
   ]);
   expect(full.ffmpeg[0]?.stderrTail).toContain("Impossible to convert");
-  expect(full.worker).toMatchObject({ id: WK, backend: "nvenc", selftest: { passed: 2, failed: 1, unsupported: 0 } });
+  expect(full.worker).toMatchObject({ id: WK, backend: "nvenc", selftest: { passed: 2, failed: 1, unsupported: 1 } });
   expect(full.file.streams).toHaveLength(2);
   expect(full.decision.mode).toBe("transcode");
 });
@@ -574,10 +575,19 @@ test("the self-test matrix puts each case next to its expected result", async ()
     { id: "h264-sdr", outcome: "pass", expected: "pass", ssim: 0.99, speed: 12, code: null },
     { id: "dv-5", outcome: "fail", expected: "pass", ssim: null, speed: null, code: "tonemap.no-rpu" },
     { id: "hlg", outcome: "pass", expected: "pass", ssim: null, speed: null, code: null },
+    // This worker registered without an AV1 encoder, so its AV1 case is no failure.
+    {
+      id: "encode-av1",
+      outcome: "unsupported",
+      expected: "unsupported",
+      ssim: null,
+      speed: null,
+      code: "selftest.ffmpeg-failed",
+    },
   ]);
   // The tool's brief: counts, and only the case that did not come out as expected.
   expect(selftestBrief(row as NonNullable<typeof row>)).toMatchObject({
-    counts: { pass: 2, fail: 1 },
+    counts: { pass: 2, fail: 1, unsupported: 1 },
     unexpected: [{ id: "dv-5", outcome: "fail", code: "tonemap.no-rpu" }],
   });
 });

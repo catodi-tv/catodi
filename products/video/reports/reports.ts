@@ -161,6 +161,10 @@ export type ReportsDeps = {
 
 export type Reports = ReturnType<typeof createReports>;
 
+/** Older chips of a backend have no AV1 encoder (Intel UHD 770): their worker registers without it, so that is no failure. */
+const noAv1 = (w: { capabilities: unknown }, id: string) =>
+  id === "encode-av1" && (w.capabilities as { encode?: string[] }).encode?.includes("av1") === false;
+
 export function createReports(deps: ReportsDeps) {
   const d = deps.db.db;
   const now = deps.now ?? Date.now;
@@ -178,7 +182,8 @@ export function createReports(deps: ReportsDeps) {
       const w = (await deps.workers.list()).workers.find((x) => x.id === wk);
       if (!w) return null;
       const st = (await deps.workers.selftests()).find((s) => s.workerId === wk);
-      const count = (o: string) => st?.result.cases.filter((c) => c.outcome === o).length ?? 0;
+      const count = (o: string) =>
+        st?.result.cases.filter((c) => (noAv1(w, c.id) ? "unsupported" : c.outcome) === o).length ?? 0;
       const caps = w.capabilities as {
         backend: string;
         host?: string;
@@ -629,8 +634,10 @@ export function createReports(deps: ReportsDeps) {
           at: run?.at ?? null,
           cases: (run?.result.cases ?? []).map((c) => ({
             id: c.id,
-            outcome: c.outcome,
-            expected: EXPECTED[c.id as GoldenCaseId]?.[run?.result.backend ?? caps.backend] ?? "pass",
+            outcome: noAv1(w, c.id) ? "unsupported" : c.outcome,
+            expected: noAv1(w, c.id)
+              ? "unsupported"
+              : (EXPECTED[c.id as GoldenCaseId]?.[run?.result.backend ?? caps.backend] ?? "pass"),
             ssim: c.ssim ?? null,
             speed: c.speed ?? null,
             code: c.code ?? null,
