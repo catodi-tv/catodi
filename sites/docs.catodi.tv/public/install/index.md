@@ -14,19 +14,21 @@ Save it in a folder of its own. It needs no .env file.
 
 ## 2. Add your media
 
-Under the catodi service's volumes, mount each media folder read-only below /media. The worker gets the same folders by itself. Catodi never changes your files.
+Under the catodi service's volumes, mount your media folders below /media. The worker gets the same folders by itself, and can only read them.
 
 ```
 volumes:
   - data:/data
   - cache:/cache
-  - /srv/films:/media/films:ro
-  - /srv/series:/media/series:ro
+  - /srv/films:/media/films
+  - /srv/series:/media/series
 ```
 
-The file already holds a commented-out media line: remove its # and put in your own path. One folder with everything in it works too (`/srv/media:/media:ro`).
+The file already holds a commented-out media line: remove its # and put in your own path. One folder with everything in it works too (`/srv/media:/media`), and moving a film between libraries is then instant.
 
-Catodi reads your files as user 1000. If it finds nothing in a folder, give that user read access to it.
+Catodi changes your files only when you ask it to, and deleted files wait 30 days in the trash: [Clean up your library](https://docs.catodi.tv/files/index.md). If it should only ever read them, add `:ro` to the end of the line.
+
+Catodi works as user 1000. If it finds nothing in a folder, give that user read access to it; to rename, move and delete, write access.
 
 ## 3. Start it
 

@@ -44,6 +44,8 @@ of anything.
 
 - One compose file, no `.env`, nothing to fill in. About a dozen settings, each with a written reason
   ([`docs/reference/settings.md`](docs/reference/settings.md)).
+- **Clean up from the app:** tidy names, move or delete films and series, always with a preview; deleted files wait
+  30 days in the trash.
 - **AI first:** every admin task has an MCP tool at `/mcp`, with agent tokens made on the admin page
   ([`docs/reference/mcp-tools.md`](docs/reference/mcp-tools.md)).
 - Five languages in every app: English, German, Italian, French and Spanish.
@@ -69,8 +71,9 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 You need a 64-bit machine (Intel, AMD or ARM) or a Mac with an M chip ([what it runs on](https://docs.catodi.tv/compatibility/)), Docker with Compose and a folder of media.
 
-1. Download [`deploy/compose.yaml`](deploy/compose.yaml) and uncomment the media line, pointing it at your folder
-   (mounted read-only; Catodi never writes to your media). For a GPU, uncomment the matching block of the worker.
+1. Download [`deploy/compose.yaml`](deploy/compose.yaml) and uncomment the media line, pointing it at your folder.
+   Catodi changes your files only when you ask, and deleted ones wait 30 days in the trash; with `:ro` at the end of
+   the line it can only read them. For a GPU, uncomment the matching block of the worker.
 2. `docker compose up -d`
 3. The server prints a **setup link** with a one-time code to its log (`docker compose logs catodi`). Open it, then
    answer three questions: your name, a password or passkey, and the language. The folders under `/media` are

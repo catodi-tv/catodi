@@ -13,9 +13,12 @@ services:
     volumes:
       - data:/data
       - cache:/cache
-      # Your media, read-only below /media: first run offers the folders there (and one level below) as libraries,
-      # and Catodi never writes to them. One folder, or one line per folder (/path/to/films:/media/films:ro):
-      # - /path/to/your/media:/media:ro
+      # Your media below /media: first run offers the folders there (and one level below) as libraries. Catodi
+      # changes files only when you ask (rename, move, delete), and deleted ones wait 30 days in the trash; for that,
+      # user 1000 needs write access. With :ro at the end of the line it can only read them.
+      # One folder, or one line per folder (/path/to/films:/media/films). One folder moves files faster: between two
+      # lines each file is copied.
+      # - /path/to/your/media:/media
     networks: [default, db]
     depends_on:
       postgres:

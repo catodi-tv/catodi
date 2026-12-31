@@ -19,7 +19,7 @@ Assistants that sign in with OAuth can use the same address and ask you for cons
 
 ## You stay in charge
 
-A token can only do what you ticked for it. Changes that matter come back to you first: the assistant shows what it will do and waits for your yes, or gives you a link to approve. Passwords and other secrets are never sent through the assistant: it gives you a page to type them yourself. No tool deletes media files.
+A token can only do what you ticked for it. Changes that matter come back to you first: the assistant shows what it will do and waits for your yes, or gives you a link to approve. Passwords and other secrets are never sent through the assistant: it gives you a page to type them yourself. A film it deletes waits 30 days in the trash, and deleting it for good needs your approval by link.
 
 ## From the command line
 

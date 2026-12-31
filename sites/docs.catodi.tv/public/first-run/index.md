@@ -22,7 +22,7 @@ Open the server in a browser and type the code, or put your machine's address in
 
 Then pick the folders to use as libraries. Catodi offers the folders below /media (and one level below them) and ticks the ones it can tell apart by their names, such as films, movies or series, with or without a language.
 
-Catodi scans the libraries right away and then every hour. It never writes to your media folders.
+Catodi scans the libraries right away and then every hour. A scan only reads your files. They change only when you ask: [Clean up your library](https://docs.catodi.tv/files/index.md).
 
 ## Film and series details
 

@@ -50,7 +50,7 @@ auth server.
 ```yaml
 # deploy/compose.yaml: the whole install. No .env, nothing to edit.
 services:
-  catodi:   { image: catodi, ports: ["7787:7787"], volumes: [data:/data, cache:/cache, /path/to/media:/media:ro] }
+  catodi:   { image: catodi, ports: ["7787:7787"], volumes: [data:/data, cache:/cache, /path/to/media:/media] }
   catodi-worker:
     image: catodi-worker
     volumes: [cache:/cache, /path/to/media:/media:ro]   # never /data: the keys and backups are there
@@ -387,7 +387,15 @@ All rules live in `packages/lang` as pure, table-tested functions, used by the s
 | Possible mismatch | same fingerprint on different items | review queue |
 
 Prepared versions are ignored. `duplicate_decision` records dismissed pairs. Trash goes to
-`<library>/.catodi-trash/<mf>/`. Agents only ever trash; a deliberate single delete in the app may remove a file.
+`<library>/.catodi-trash/<mf>/`.
+
+**Changing files.** Catodi never changes a media file by itself, only when an admin or an agent with `admin.write` asks
+([cleanup spec](../products/video/cleanup/spec.md)). Rename, Tidy names, Move and Delete each show a list of every file
+with its new path first, and carry out exactly that list. A file keeps its `mf_` ID, so its item, watch state, progress,
+chapters and pictures stay. Nothing is overwritten; a delete is a move into the trash, where files wait 30 days; deleting
+for good earlier takes a person (an agent asks for approval by link). The request service hears of every change (CRP
+`filesChanged`), so it neither loses a title nor downloads a deleted one again. A read-only mount keeps working: these
+actions then say which line of compose.yaml to change. The worker only ever reads.
 
 ## 8. API conventions
 

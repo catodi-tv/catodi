@@ -103,7 +103,8 @@ fixtures; never real media, the real arrs or a live server.
 
 ## 6. Safety limits
 
-- Media is read-only.
+- Catodi changes a media file only when an admin or an agent with `admin.write` asks, after showing what it will do.
+  Nothing is ever overwritten, and a deleted file waits 30 days in the trash. Scans, jobs and the worker only read.
 - No secrets in git, compose files, logs or chat. Dev-only throwaway passwords in dev compose are fine.
 
 ## 7. Local environment

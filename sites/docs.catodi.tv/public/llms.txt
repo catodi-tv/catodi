@@ -19,6 +19,7 @@
 
 - [Transcoding with a GPU](https://docs.catodi.tv/gpu/index.md): Give Catodi's transcoding worker an Intel or NVIDIA GPU, or the video chip of a Mac.
 - [Updates](https://docs.catodi.tv/updates/index.md): Update Catodi to the latest version.
+- [Clean up your library](https://docs.catodi.tv/files/index.md): Rename, move and delete films and series in Catodi, and get deleted ones back.
 - [Backups and restore](https://docs.catodi.tv/backups/index.md): Catodi's nightly backups, and how to restore one.
 - [Ask an AI assistant](https://docs.catodi.tv/mcp/index.md): Connect an AI assistant to Catodi over MCP with an agent token.
 - [Requests (Radarr, Sonarr, Tidarr)](https://docs.catodi.tv/requests/index.md): Let people request films, series and albums, fetched by your own Radarr, Sonarr or Tidarr.

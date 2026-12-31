@@ -38,9 +38,9 @@ For anything else, choose Report a problem in the player. The admin finds the re
 
 ## A Blu-ray disc image (.iso)
 
-A disc image does not play as it is. Catodi can make a normal video file from it, with every sound track and subtitle and without losing quality. Choose Admin → Health, then Unreadable files, then Repackage. The new file goes next to the image. The image stays; delete it yourself once you no longer want it.
+A disc image does not play as it is. Catodi can make a normal video file from it, with every sound track and subtitle and without losing quality. Choose Admin → Health, then Unreadable files, then Repackage. The new file goes next to the image. The image stays until you choose Move the image to the trash there.
 
-For this, Catodi must be allowed to write to the folder. In compose.yaml, take `:ro` off the folder's line, then start it again:
+For this, Catodi must be allowed to write to the folder. If the folder's line in compose.yaml ends with `:ro`, take that off, then start it again:
 
 ```
 - /srv/films:/media/films
