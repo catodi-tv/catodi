@@ -463,7 +463,8 @@ all four, 5 on NVENC). HLG and DV 5 came to Intel and the Mac on 31 Dec 2026 (th
 - Units come from the probe at start (cached: the most measured on the same key); the self-test's per-case `speed` is reported but not fed back.
 - The macOS build: `bun run build:darwin` makes `dist/catodi-worker-darwin-arm64` (cross-compiled from Linux, a
   Mach-O arm64 file of about 89 MB); `bun run package:darwin` adds the tarball with the launchd plist
-  (`deploy/launchd/`); `deploy/mac-worker.sh` installs a release's tarball. macOS keeps the
+  (`deploy/launchd/`); `deploy/mac-worker.sh` installs a release's tarball. The program's folder belongs to the person
+  who installs it (the daemon runs as them anyway), so an update asks for no password unless the plist changed. macOS keeps the
   worker off the local network (EHOSTUNREACH) until someone allows it, as an agent and as a daemon that runs as a user
   (seen on macOS 26.6). The VideoToolbox probe and the plist are
   tested against a fake ffmpeg (`videotoolbox.test.ts`).

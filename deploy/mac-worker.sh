@@ -2,7 +2,8 @@
 # Installs or updates Catodi's worker on a Mac with an M chip (https://docs.catodi.tv/gpu/#mac):
 #   curl -fsSL https://docs.catodi.tv/mac-worker.sh | bash -s -- http://192.168.1.20:7787
 # The address is your Catodi server's; an update needs none. Installs Homebrew's ffmpeg-full and molten-vk, puts the
-# worker into /usr/local/catodi and starts it with the Mac as a LaunchDaemon that runs as you.
+# worker into /usr/local/catodi and starts it with the Mac as a LaunchDaemon that runs as you. An update asks for no
+# password unless the daemon's own settings changed: the folder is yours, and macOS restarts a worker that ends.
 # CATODI_WORKER_URL: another download, for tests.
 set -euo pipefail
 
@@ -10,7 +11,7 @@ fail() { echo "✗ $*" >&2; exit 1; }
 
 # A function, so bash has read the whole script before anything runs.
 main() {
-  local label=tv.catodi.worker data=/Users/Shared/catodi-worker brew=/opt/homebrew/bin/brew
+  local label=tv.catodi.worker data=/Users/Shared/catodi-worker brew=/opt/homebrew/bin/brew app=/usr/local/catodi
   local plist=/Library/LaunchDaemons/$label.plist log=$data/worker.log
   local url=${CATODI_WORKER_URL:-https://github.com/catodi-tv/catodi/releases/latest/download/catodi-worker-mac.tar.gz}
   local server=${1:-} from=1 asked= new line
@@ -38,16 +39,26 @@ main() {
   plutil -replace UserName -string "$(id -un)" "$tmp/$label.plist"
   plutil -replace EnvironmentVariables.CATODI_SERVER -string "$server" "$tmp/$label.plist"
 
-  echo "▶ starting it (macOS may ask for your password)"
-  sudo launchctl bootout "system/$label" 2>/dev/null || true
-  # It hands its work back first; a new start is refused until it is gone.
-  for _ in {1..40}; do launchctl print "system/$label" >/dev/null 2>&1 || break; sleep 1; done
-  sudo install -d -m 755 /usr/local/catodi
-  sudo install -d -m 700 -o "$(id -un)" "$data"
-  sudo install -m 755 "$tmp/catodi-worker-darwin-arm64" /usr/local/catodi/catodi-worker
-  sudo install -m 644 "$tmp/$label.plist" "$plist"
-  [[ ! -f $log ]] || from=$(($(wc -l <"$log") + 1))
-  sudo launchctl bootstrap system "$plist"
+  if [[ -w $app ]] && cmp -s "$tmp/$label.plist" "$plist"; then
+    echo "▶ restarting it"
+    # A new file under the old name: macOS stops a program whose own file is written over.
+    install -m 755 "$tmp/catodi-worker-darwin-arm64" "$app/catodi-worker.new"
+    mv -f "$app/catodi-worker.new" "$app/catodi-worker"
+    [[ ! -f $log ]] || from=$(($(wc -l <"$log") + 1))
+    # It hands its work back and ends; KeepAlive starts the new one.
+    pkill -TERM -f "^$app/catodi-worker" || true
+  else
+    echo "▶ starting it (macOS may ask for your password)"
+    sudo launchctl bootout "system/$label" 2>/dev/null || true
+    # It hands its work back first; a new start is refused until it is gone.
+    for _ in {1..40}; do launchctl print "system/$label" >/dev/null 2>&1 || break; sleep 1; done
+    sudo install -d -m 755 -o "$(id -un)" "$app"
+    sudo install -d -m 700 -o "$(id -un)" "$data"
+    sudo install -m 755 "$tmp/catodi-worker-darwin-arm64" "$app/catodi-worker"
+    sudo install -m 644 "$tmp/$label.plist" "$plist"
+    [[ ! -f $log ]] || from=$(($(wc -l <"$log") + 1))
+    sudo launchctl bootstrap system "$plist"
+  fi
 
   for _ in {1..180}; do
     new=$(tail -n "+$from" "$log" 2>/dev/null || true)

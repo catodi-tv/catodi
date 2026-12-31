@@ -59,6 +59,8 @@ To update it, after each update of the server:
 curl -fsSL https://docs.catodi.tv/mac-worker.sh | bash
 ```
 
+It asks for your Mac password only when the way the worker starts has changed.
+
 To remove it:
 
 ```
