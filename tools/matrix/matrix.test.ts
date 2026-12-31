@@ -185,21 +185,21 @@ const selftest = (backend: SelftestResult["backend"], over: Partial<Record<strin
 });
 
 test("a codec row passes only when every case ends exactly as expected", () => {
-  const row = expected.vaapi as Row;
-  expect(fromSelftest(row, selftest("vaapi"))).toMatchObject({ status: "pass" });
-  expect(fromSelftest(row, selftest("vaapi")).detail).toBeUndefined();
-  expect(fromSelftest(row, selftest("vaapi")).cases?.hlg).toEqual({ outcome: "unsupported", seconds: 1.5 });
-  // hlg is refused on purpose on VAAPI: passing it is as wrong as failing a case.
-  const extra = fromSelftest(row, selftest("vaapi", { hlg: "pass" }));
+  const row = expected.cpu as Row;
+  expect(fromSelftest(row, selftest("cpu"))).toMatchObject({ status: "pass" });
+  expect(fromSelftest(row, selftest("cpu")).detail).toBeUndefined();
+  expect(fromSelftest(row, selftest("cpu")).cases?.["dv-5"]).toEqual({ outcome: "unsupported", seconds: 1.5 });
+  // Dolby Vision 5 is refused on purpose on the CPU: passing it is as wrong as failing a case.
+  const extra = fromSelftest(row, selftest("cpu", { "dv-5": "pass" }));
   expect(extra.status).toBe("fail");
-  expect(extra.detail).toContain("hlg: pass, expected unsupported");
-  const failed = fromSelftest(row, selftest("vaapi", { "h264-sdr": "fail" }));
+  expect(extra.detail).toContain("dv-5: pass, expected unsupported");
+  const failed = fromSelftest(row, selftest("cpu", { "h264-sdr": "fail" }));
   expect(failed.detail).toContain("h264-sdr: fail, expected pass (selftest.ssim: SSIM All:0.5)");
-  const skipped = fromSelftest(row, selftest("vaapi", { "dv-8.1": "skipped" }));
+  const skipped = fromSelftest(row, selftest("cpu", { "dv-8.1": "skipped" }));
   expect(skipped.status).toBe("fail");
   expect(skipped.detail).toContain("CATODI_MATRIX_MEDIA");
   // A missing case fails too.
-  const r = selftest("vaapi");
+  const r = selftest("cpu");
   expect(fromSelftest(row, { ...r, cases: r.cases.slice(1) }).status).toBe("fail");
   expect(judge(row, {})).toBe("fail");
 });

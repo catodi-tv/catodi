@@ -1,8 +1,8 @@
 #!/bin/bash
 # Installs or updates Catodi's worker on a Mac with an M chip (https://docs.catodi.tv/gpu/#mac):
 #   curl -fsSL https://docs.catodi.tv/mac-worker.sh | bash -s -- http://192.168.1.20:7787
-# The address is your Catodi server's; an update needs none. Installs Homebrew's ffmpeg-full, puts the worker into
-# /usr/local/catodi and starts it with the Mac as a LaunchDaemon that runs as you.
+# The address is your Catodi server's; an update needs none. Installs Homebrew's ffmpeg-full and molten-vk, puts the
+# worker into /usr/local/catodi and starts it with the Mac as a LaunchDaemon that runs as you.
 # CATODI_WORKER_URL: another download, for tests.
 set -euo pipefail
 
@@ -24,7 +24,10 @@ main() {
 
   echo "▶ ffmpeg"
   # stdin is this script when it comes through a pipe.
-  "$brew" list ffmpeg-full >/dev/null 2>&1 || "$brew" install ffmpeg-full </dev/null
+  # molten-vk: Vulkan on the Mac's GPU, which ffmpeg needs to convert Dolby Vision without a normal picture (profile 5).
+  for new in ffmpeg-full molten-vk; do
+    "$brew" list "$new" >/dev/null 2>&1 || "$brew" install "$new" </dev/null
+  done
 
   echo "▶ the worker"
   tmp=$(mktemp -d)

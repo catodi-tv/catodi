@@ -59,6 +59,8 @@ export type GoldenCase = {
     videoCodec?: "h264" | "hevc" | "av1";
     /** Output is SDR: BT.709 primaries, transfer and matrix, 8-bit 4:2:0. */
     sdr?: true;
+    /** Slower than this (1 = real time) is `unsupported`: a stream that stutters is worse than a clear no. */
+    speedMin?: number;
     /** SSIM (All) against the CPU reference of the same target; tone-mapped cases compare with the CPU tone map. */
     ssimMin?: number;
     audioCodec?: "aac" | "eac3";
@@ -86,6 +88,9 @@ const enc = (codec: "h264" | "hevc" | "av1", width: number, height: number, more
 // land at 0.91 to 0.95.
 const SSIM = 0.95;
 const SSIM_TONEMAP = 0.85;
+// No CPU filter reads the RPU, so the reference has other colours and this floor proves a whole picture only: right ones
+// land at 0.79 to 0.98, one with dead colour planes (Intel's YUV Vulkan frames, all green) cannot pass 0.67.
+const SSIM_DV5 = 0.7;
 
 export const GOLDEN: GoldenCase[] = [
   {
@@ -143,7 +148,7 @@ export const GOLDEN: GoldenCase[] = [
     what: "Dolby Vision profile 5 (no compatible base layer): needs the RPU applied, else the colours are wrong",
     input: null,
     run: { kind: "live", target: { video: enc("h264", 1920, 1080, { tonemap: true }), audio: aac } },
-    check: { videoCodec: "h264", sdr: true },
+    check: { videoCodec: "h264", sdr: true, ssimMin: SSIM_DV5, speedMin: 1 },
   },
   {
     id: "av1-10bit",
@@ -226,11 +231,10 @@ export const EXPECTED: Record<GoldenCaseId, Record<Backend, Expect>> = {
   // Apple's VideoToolbox has no AV1 encoder.
   "encode-av1": { ...all("pass"), videotoolbox: "unsupported" },
   "hdr10-4k": all("pass"),
-  // The VAAPI and QSV tone-map filters handle HDR10 only; HLG needs libplacebo (Vulkan), which the Intel path lacks.
-  hlg: { ...all("pass"), vaapi: "unsupported", qsv: "unsupported" },
+  hlg: all("pass"),
   "dv-8.1": all("pass"),
-  // Profile 5 needs the RPU applied: only libplacebo does that, and only the NVIDIA path has it (Vulkan).
-  "dv-5": { ...all("unsupported"), nvenc: "pass" },
+  // Profile 5 needs the RPU applied: only libplacebo does that, on a GPU (Vulkan; software Vulkan makes 360p at 0.6x).
+  "dv-5": { ...all("pass"), cpu: "unsupported" },
   "av1-10bit": all("pass"),
   "h264-interlaced": all("pass"),
   "pgs-burn-in": all("pass"),

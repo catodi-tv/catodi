@@ -525,6 +525,7 @@ export function createWorkers(deps: {
         .select({
           id: worker.id,
           name: worker.name,
+          version: worker.version,
           capabilities: worker.capabilities,
           selftest: workerSelftest.result,
         })
@@ -564,8 +565,9 @@ export function createWorkers(deps: {
             .onConflictDoUpdate({ target: [worker.tokenHash, worker.name], set: values })
             .returning({ id: worker.id });
       const wk = row?.id ?? "";
-      // A new worker, or new ffmpeg or driver: prove the golden set again.
-      if (!old || old.ffmpeg !== sent.ffmpeg || old.driver !== sent.driver) await queueSelftest(wk, sent.kinds);
+      // A new worker, or a new version (its ffmpeg arguments), ffmpeg or driver: prove the golden set again.
+      if (!old || prev?.version !== body.version || old.ffmpeg !== sent.ffmpeg || old.driver !== sent.driver)
+        await queueSelftest(wk, sent.kinds);
       void registeredFn?.().catch((err) => deps.log("warn", "worker registration hook failed", { err }));
       return { workerId: wk, protocol: PROTOCOL };
     },

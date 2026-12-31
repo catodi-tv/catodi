@@ -130,7 +130,9 @@ describe("rules", () => {
     expect(d.target?.video).toMatchObject({ tonemap: true });
     const none = one("range-DOVI", "tizen", { dv5: false });
     expect(none.mode).toBe("unsupported");
-    expect(none.reasons.at(-1)).toEqual({ code: "no-worker", params: { need: "tonemap-dv5" } });
+    // Nothing is converted then, so the reason that says so is left out.
+    expect(codes(none)).not.toContain("dv-profile");
+    expect(none.reasons.at(-1)).toEqual({ code: "dv5-no-worker", params: {} });
   });
 
   test("Dolby Vision 8 plays its HDR10 base on an HDR10 screen without DV", () => {
@@ -532,6 +534,13 @@ describe("PLAY-9: HDR stays HDR when the device shows it and a worker encodes 10
   test("DV 5 has no base to keep: tone-mapped with its RPU", () => {
     const dv5 = file({ hdr: "dv", dvProfile: 5 });
     expect(decide(dv5, slow(reference("chrome")), HDR).target?.video).toMatchObject({ tonemap: true });
+    // Never above 1080p: an integrated GPU converts it to 4K at 0.6x. HLG neither, unless it stays HLG.
+    const uhd = { width: 3840, height: 2160 };
+    const made = (d: DeviceProfile, hdr: Parameters<typeof file>[0]) =>
+      decide(file({ ...uhd, ...hdr }, { bitrateKbps: 60000 }), { ...d, bandwidthKbps: 40000 }, HDR).target?.video;
+    expect(made(reference("tizen"), { hdr: "dv", dvProfile: 5 })).toMatchObject({ tonemap: true, height: 1080 });
+    expect(made(reference("chrome"), { hdr: "hlg" })).toMatchObject({ tonemap: true, height: 1080 });
+    expect(made(reference("c1"), { hdr: "hlg" })).toMatchObject({ hdr: "hlg", height: 2160 });
   });
 });
 

@@ -131,6 +131,7 @@ export const ReasonCode = z.enum([
   "hls-unavailable", // {}: the device plays no HLS, only direct files
   "quirk", // { quirk }: an entry of the quirks table, by its id
   "no-worker", // { need }: no worker can do what is needed (encode or tone-map)
+  "dv5-no-worker", // {}: Dolby Vision 5, which neither this device shows nor any worker converts
   "load-failed", // {}: the player refused the direct file or copied stream on load, so it is converted
 ]);
 export type ReasonCode = z.infer<typeof ReasonCode>;
@@ -225,5 +226,5 @@ export type VersionInput = {
   }[];
 };
 
-export { decide, PICTURES, qualitySteps, videoOf } from "./decide.ts";
+export { decide, dvBase, PICTURES, PLACEBO_MAX_HEIGHT, qualitySteps, videoOf } from "./decide.ts";
 export { applyQuirks, QUIRKS, type Quirk } from "./quirks.ts";

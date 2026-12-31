@@ -110,7 +110,8 @@ test("the launchd plist runs the compiled binary and sets only variables the wor
   const env = /<key>EnvironmentVariables<\/key>\s*<dict>([\s\S]*?)<\/dict>/.exec(plist)?.[1] ?? "";
   const keys = [...env.matchAll(/<key>(\w+)<\/key>/g)].map((m) => m[1]);
   expect(keys).toContain("CATODI_FFMPEG");
-  for (const k of keys) expect(Object.keys(ENV)).toContain(k as string);
+  // The rest is ffmpeg's own (where it finds Vulkan).
+  for (const k of keys.filter((k) => k?.startsWith("CATODI_"))) expect(Object.keys(ENV)).toContain(k as string);
   expect(plist).toContain("<string>/usr/local/catodi/catodi-worker</string>");
   expect(plist).toMatch(/<key>KeepAlive<\/key>\s*<true\/>/);
   // Every <key> is followed by a value: a cheap well-formedness check where plutil is missing.

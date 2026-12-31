@@ -316,6 +316,7 @@ async function runCase(
       speed,
       capture: { ...r, stderrTail: `${why}\n${r.stderrTail}`.slice(-60_000) },
     });
+  if (ck.speedMin && speed < ck.speedMin) return { id: g.id, outcome: "unsupported", code: "selftest.too-slow", speed };
   const th = env.threads ? ["-threads", String(env.threads)] : [];
   let ssim: number | undefined;
   if (ck.ssimMin !== undefined && "codec" in spec.video) {
@@ -324,7 +325,7 @@ async function runCase(
     const s = await runTool([
       env.ffmpeg,
       // Decoders size their threads by the host's cores: 4K 10-bit HEVC took 990 MB on staging's 4 CPUs, 430 MB capped.
-      ...["-hide_banner", ...th, "-i", file, ...th, "-i", input],
+      ...["-hide_banner", ...th, "-i", file, ...th, "-t", String(inS), "-i", input],
       ...["-filter_complex", `[1:v:0]${ref},${ZERO}[r];[0:v:0]format=yuv420p,${ZERO}[o];[o][r]ssim`, "-f", "null", "-"],
     ]);
     ssim = parseSsim(s.stderrTail);

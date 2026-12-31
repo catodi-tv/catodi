@@ -3572,7 +3572,7 @@ export interface components {
                 mode: "direct-play" | "direct-stream" | "transcode" | "unsupported";
                 reasons: {
                     /** @enum {string} */
-                    code: "container" | "video-codec" | "video-profile" | "video-level" | "video-bit-depth" | "video-size" | "video-range" | "dv-profile" | "interlaced" | "audio-codec" | "audio-channels" | "audio-track" | "bitrate" | "quality-cap" | "subtitle-burn-in" | "hls-unavailable" | "quirk" | "no-worker" | "load-failed";
+                    code: "container" | "video-codec" | "video-profile" | "video-level" | "video-bit-depth" | "video-size" | "video-range" | "dv-profile" | "interlaced" | "audio-codec" | "audio-channels" | "audio-track" | "bitrate" | "quality-cap" | "subtitle-burn-in" | "hls-unavailable" | "quirk" | "no-worker" | "dv5-no-worker" | "load-failed";
                     /** @default {} */
                     params: {
                         [key: string]: string | number;
@@ -3690,7 +3690,7 @@ export interface components {
                 mode: "direct-play" | "direct-stream" | "transcode" | "unsupported";
                 reasons: {
                     /** @enum {string} */
-                    code: "container" | "video-codec" | "video-profile" | "video-level" | "video-bit-depth" | "video-size" | "video-range" | "dv-profile" | "interlaced" | "audio-codec" | "audio-channels" | "audio-track" | "bitrate" | "quality-cap" | "subtitle-burn-in" | "hls-unavailable" | "quirk" | "no-worker" | "load-failed";
+                    code: "container" | "video-codec" | "video-profile" | "video-level" | "video-bit-depth" | "video-size" | "video-range" | "dv-profile" | "interlaced" | "audio-codec" | "audio-channels" | "audio-track" | "bitrate" | "quality-cap" | "subtitle-burn-in" | "hls-unavailable" | "quirk" | "no-worker" | "dv5-no-worker" | "load-failed";
                     /** @default {} */
                     params: {
                         [key: string]: string | number;
@@ -4521,7 +4521,7 @@ export interface components {
             profileName: string | null;
             reasons: {
                 /** @enum {string} */
-                code: "container" | "video-codec" | "video-profile" | "video-level" | "video-bit-depth" | "video-size" | "video-range" | "dv-profile" | "interlaced" | "audio-codec" | "audio-channels" | "audio-track" | "bitrate" | "quality-cap" | "subtitle-burn-in" | "hls-unavailable" | "quirk" | "no-worker" | "load-failed";
+                code: "container" | "video-codec" | "video-profile" | "video-level" | "video-bit-depth" | "video-size" | "video-range" | "dv-profile" | "interlaced" | "audio-codec" | "audio-channels" | "audio-track" | "bitrate" | "quality-cap" | "subtitle-burn-in" | "hls-unavailable" | "quirk" | "no-worker" | "dv5-no-worker" | "load-failed";
                 /** @default {} */
                 params: {
                     [key: string]: string | number;
@@ -4748,7 +4748,7 @@ export interface components {
                 mode: "direct-play" | "direct-stream" | "transcode" | "unsupported";
                 reasons: {
                     /** @enum {string} */
-                    code: "container" | "video-codec" | "video-profile" | "video-level" | "video-bit-depth" | "video-size" | "video-range" | "dv-profile" | "interlaced" | "audio-codec" | "audio-channels" | "audio-track" | "bitrate" | "quality-cap" | "subtitle-burn-in" | "hls-unavailable" | "quirk" | "no-worker" | "load-failed";
+                    code: "container" | "video-codec" | "video-profile" | "video-level" | "video-bit-depth" | "video-size" | "video-range" | "dv-profile" | "interlaced" | "audio-codec" | "audio-channels" | "audio-track" | "bitrate" | "quality-cap" | "subtitle-burn-in" | "hls-unavailable" | "quirk" | "no-worker" | "dv5-no-worker" | "load-failed";
                     /** @default {} */
                     params: {
                         [key: string]: string | number;
@@ -4994,7 +4994,7 @@ export interface components {
             /** @description Why not direct play; empty for direct play. */
             reasons: {
                 /** @enum {string} */
-                code: "container" | "video-codec" | "video-profile" | "video-level" | "video-bit-depth" | "video-size" | "video-range" | "dv-profile" | "interlaced" | "audio-codec" | "audio-channels" | "audio-track" | "bitrate" | "quality-cap" | "subtitle-burn-in" | "hls-unavailable" | "quirk" | "no-worker" | "load-failed";
+                code: "container" | "video-codec" | "video-profile" | "video-level" | "video-bit-depth" | "video-size" | "video-range" | "dv-profile" | "interlaced" | "audio-codec" | "audio-channels" | "audio-track" | "bitrate" | "quality-cap" | "subtitle-burn-in" | "hls-unavailable" | "quirk" | "no-worker" | "dv5-no-worker" | "load-failed";
                 /** @default {} */
                 params: {
                     [key: string]: string | number;

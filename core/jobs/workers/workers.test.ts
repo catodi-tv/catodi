@@ -450,8 +450,8 @@ const gpu = (more: object = {}) => ({
   encode: ["h264", "hevc", "av1"],
   ...more,
 });
-const registerWith = async (token: string, name: string, capabilities: object) =>
-  (await call("POST", "/api/v1/workers", { version: "0.1.0", protocol: PROTOCOL, name, capabilities }, token)).body
+const registerWith = async (token: string, name: string, capabilities: object, version = "0.1.0") =>
+  (await call("POST", "/api/v1/workers", { version, protocol: PROTOCOL, name, capabilities }, token)).body
     .workerId as string;
 /** Claims like a worker: it lists every job it got so far as still running (`holding`). */
 const holding = new Map<string, string[]>();
@@ -492,11 +492,15 @@ test("a new worker gets its own self-test; the result is kept and decides tonema
   expect((await workers.list()).workers.find((w) => w.id === wk)?.capabilities).toMatchObject({ tonemap: ["hdr10"] });
   expect((await workers.selftests()).find((r) => r.workerId === wk)).toMatchObject({ name: "rtx", result });
 
-  // Same ffmpeg and driver: no new self-test, tonemap kept. A new driver: a new one.
+  // Same version, ffmpeg and driver: no new self-test, tonemap kept. A new driver or worker version: a new one.
   await registerWith(token, "rtx", gpu({ tonemap: ["dv"] }));
   expect((await claim(wk, token, ["selftest"])).status).toBe(204);
   expect((await workers.list()).workers.find((w) => w.id === wk)?.capabilities).toMatchObject({ tonemap: ["hdr10"] });
   await registerWith(token, "rtx", gpu({ driver: "nvidia 620.1" }));
+  const again = await claim(wk, token, ["selftest"]);
+  expect(again.body).toMatchObject({ kind: "selftest" });
+  expect((await call("POST", `${at(wk, again.body.jobId, 1)}/complete`, { result }, token)).status).toBe(204);
+  await registerWith(token, "rtx", gpu({ driver: "nvidia 620.1" }), "0.2.0");
   expect((await claim(wk, token, ["selftest"])).body).toMatchObject({ kind: "selftest" });
 });
 

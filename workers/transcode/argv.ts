@@ -98,10 +98,10 @@ export function toneOf(sv: SourceVideo | undefined, tonemap: boolean): Tone {
 /** Which tone maps each backend does; the self-test proves them before the server asks (`Capabilities.tonemap`). */
 const TONES: Record<Backend, Tone[]> = {
   cpu: ["pq", "hlg"],
-  vaapi: ["pq"],
-  qsv: ["pq"],
+  vaapi: ["pq", "hlg", "dv5"],
+  qsv: ["pq", "hlg", "dv5"],
   nvenc: ["pq", "hlg", "dv5"],
-  videotoolbox: ["pq", "hlg"],
+  videotoolbox: ["pq", "hlg", "dv5"],
 };
 
 /** Tags every output frame BT.709 SDR: encoders take the colour from the frames, and test patterns carry none. */
@@ -145,6 +145,17 @@ const placebo = (w: number, h: number) =>
   `libplacebo=w=${w}:h=${h}:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv:tonemapping=auto:format=yuv420p`;
 
 /**
+ * libplacebo for an integrated GPU: bilinear, and without the extras that change nothing visible here (45 to 55 dB
+ * against the full filter on three Dolby Vision 5 films). A UHD 770 makes 1080p from 4K at 2.9x this way, 1.2x with
+ * everything on. The `format` behind it hands back software frames: as Vulkan frames Intel's driver (Mesa 25.0)
+ * draws the YUV planes green.
+ */
+const placeboLight = (w: number, h: number) => [
+  `${placebo(w, h)}:upscaler=bilinear:downscaler=bilinear:peak_detect=0:contrast_recovery=0`,
+  "format=yuv420p",
+];
+
+/**
  * Filter escaping for a path inside a filter option (ffmpeg-filters "Notes on filtergraph escaping"): first the
  * option level (`\`, `'`, `:`), then the graph level (`\`, `'`, `[`, `]`, `,`, `;`).
  */
@@ -180,11 +191,11 @@ function plan(backend: Backend, spec: Pick<TranscodeSpec, "sourceVideo" | "burnI
   // Software frames, as for the CPU, then whatever the encoder needs.
   if (backend === "cpu" || soft) {
     const sw =
-      backend === "nvenc" && tone !== "none"
+      tone === "dv5" || byPlacebo(backend, tone)
         ? [...(deint ? ["yadif"] : []), placebo(w, h)]
         : cpuChain(w, h, {
             deinterlace: deint,
-            tone: tone === "dv5" ? "none" : tone,
+            tone,
             ...(ten ? { format: backend === "cpu" ? "yuv420p10le" : "p010le" } : {}),
           });
     switch (backend) {
@@ -205,7 +216,8 @@ function plan(backend: Backend, spec: Pick<TranscodeSpec, "sourceVideo" | "burnI
   }
 
   const gpu = gpuPlan(backend, sv, tone, ten, deint, w, h, node);
-  if (!burn) return gpu;
+  // libplacebo's software frames are there already, before the upload `splitUpload` finds.
+  if (!burn || (backend !== "nvenc" && byPlacebo(backend, tone))) return gpu;
   // A burn-in draws on software frames, but only at the output size: the GPU still decodes, scales and tone-maps
   // (a 4K HDR source decoded and tone-mapped on the CPU never made a first segment, PLAY-8), then the frames come
   // down for the overlay and go up again for VAAPI and QSV. libplacebo already hands back software frames.
@@ -238,7 +250,11 @@ function plan(backend: Backend, spec: Pick<TranscodeSpec, "sourceVideo" | "burnI
   return { input: gpu.input, chain };
 }
 
-/** Hardware decode, scale and tone map, with frames kept on the GPU (except NVIDIA's libplacebo tone map). */
+/** The tone maps a backend has no filter of its own for: libplacebo (Vulkan) does them. */
+const byPlacebo = (b: Backend, tone: Tone) =>
+  tone === "dv5" || (b === "nvenc" ? tone !== "none" : tone === "hlg" && b !== "videotoolbox" && b !== "cpu");
+
+/** Hardware decode, scale and tone map, with frames kept on the GPU (except libplacebo's tone maps). */
 function gpuPlan(
   backend: Exclude<Backend, "cpu">,
   sv: SourceVideo,
@@ -251,6 +267,24 @@ function gpuPlan(
 ): Plan {
   const deep = (sv.bitDepth ?? 8) > 8;
   const upload = ten ? "p010le" : "nv12";
+  // Intel: libplacebo reads VAAPI's own frames, scaled first (a quarter of a 4K picture's work); one Vulkan device on
+  // the same render node, and only its small software frames go up again for the encoder.
+  if ((backend === "vaapi" || backend === "qsv") && byPlacebo(backend, tone))
+    return {
+      input: [
+        ...["-init_hw_device", `vaapi=va:${node}`],
+        ...(backend === "qsv" ? ["-init_hw_device", "qsv=qs@va"] : []),
+        ...["-init_hw_device", "vulkan=vk@va", "-filter_hw_device", "vk"],
+        ...["-hwaccel", "vaapi", "-hwaccel_device", "va", "-hwaccel_output_format", "vaapi"],
+      ],
+      chain: [
+        ...(deint ? ["deinterlace_vaapi"] : []),
+        hwScale("vaapi", w, h, "p010"),
+        ...placeboLight(w, h),
+        "format=nv12",
+        `hwupload=derive_device=${backend}${backend === "qsv" ? ":extra_hw_frames=64" : ""}`,
+      ],
+    };
   switch (backend) {
     case "vaapi": {
       const chain = [
@@ -300,6 +334,8 @@ function gpuPlan(
         ],
       };
     case "videotoolbox":
+      // Apple's scaler does not read the RPU: libplacebo does, over MoltenVK. Frames in shared memory cost it little.
+      if (tone === "dv5") return { input: ["-hwaccel", "videotoolbox"], chain: placeboLight(w, h) };
       return {
         input: ["-init_hw_device", "videotoolbox=vt", "-filter_hw_device", "vt", ...hwaccel("videotoolbox", node)],
         chain: [

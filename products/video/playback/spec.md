@@ -41,7 +41,8 @@
    60 s (`CUT_OFF_FROM_MS`) is `422 playback.unreadable` with `probe.incomplete`, and one from the front plays up to
    the break. The look at the header holds a start up 2 s at most.
 4. `decide(versions, deviceProfile, limits)` with `limits` from the registered workers and their last self-tests:
-   `dv5` when a worker passed the `dv-5` case, `maxHeight: 1080` when every worker is a CPU one (libx265 at 4K is
+   `dv5` when a worker passed the `dv-5` case (NVIDIA, Intel, a Mac with MoltenVK; without one a DV 5 file is refused
+   as `dv5-no-worker`, "another version of the title will play"), `maxHeight: 1080` when every worker is a CPU one (libx265 at 4K is
    far from real time, W3.10; with a GPU worker too, only a GPU worker claims the taller job, and only GPU workers' codecs count, so a CPU's libx265
    never makes a 4K HEVC target a fast-probed GPU cannot take), and per version `keyframes: false` while the file has no keyframe index (below), so
    its video is encoded instead of copied. `unsupported` answers `422 playback.unsupported` with `params.reasons`

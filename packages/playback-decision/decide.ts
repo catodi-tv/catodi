@@ -43,6 +43,12 @@ const HLS_AUDIO: Record<Segments, Set<string>> = {
 /** WebM is Matroska limited to these codecs (webmproject.org container guidelines). */
 const WEBM = new Set(["vp8", "vp9", "av1", "opus", "vorbis"]);
 
+/**
+ * libplacebo tone-maps Dolby Vision 5 and HLG, at 1.7 to 3x for 1080p on an integrated GPU (UHD 770) and 0.6x for 4K.
+ * shortcut: for every worker, a limit per worker once someone misses 4K from an NVIDIA card or a Mac (2.4x).
+ */
+export const PLACEBO_MAX_HEIGHT = 1080;
+
 /** Encode ladder by output height, H.264 kbps; HEVC and AV1 need about 60 % for the same picture. */
 const LADDER: [height: number, kbps: number][] = [
   [2160, 20000],
@@ -181,25 +187,34 @@ function one(version: VersionInput, device: DeviceProfile, all: Limits): Result 
       },
     };
 
-  // Transcode. Never taller than the workers encode in real time (a CPU worker: 1080p, W3.10's 4K HEVC never started).
-  const cap = Math.min(limits.maxHeight ?? Number.POSITIVE_INFINITY, device.maxHeight ?? Number.POSITIVE_INFINITY);
-  const big = ((video.width ?? 0) > 1920 || (video.height ?? 0) > 1080) && cap > 1080;
-  const order: Limits["encode"] = big ? ["hevc", "h264", "av1"] : ["h264", "hevc", "av1"];
-  let codec = order.find(
-    (c) => limits.encode.includes(c) && hlsVideo(device, segmentType).has(c) && device.video.some((s) => s.codec === c),
-  );
-  if (!codec) return { mode: "unsupported", reasons: [...reasons, { code: "no-worker", params: { need: "encoder" } }] };
   // What the picture is under Dolby Vision the device plays: its base layer (DV 5 has none). HDR10+ keeps HDR10.
   const base = v.range === "dv" ? (dvBase(video) ?? "dv5") : v.range === "hdr10plus" ? "hdr10" : v.range;
   // PLAY-9: an HDR the device shows stays HDR (10-bit HEVC) when a worker encodes it; otherwise it is tone-mapped.
   // A burned-in subtitle is drawn at SDR white, which in PQ or HLG is the screen's peak: then the picture is tone-mapped.
   const keep =
     !burn && (base === "hdr10" || base === "hlg") && keepsHdr(base, device, limits, segmentType) ? base : undefined;
+  // Transcode. Never taller than the workers encode in real time (a CPU worker: 1080p, W3.10's 4K HEVC never started).
+  const cap = Math.min(
+    limits.maxHeight ?? Number.POSITIVE_INFINITY,
+    device.maxHeight ?? Number.POSITIVE_INFINITY,
+    base === "dv5" || (base === "hlg" && !keep) ? PLACEBO_MAX_HEIGHT : Number.POSITIVE_INFINITY,
+  );
+  const big = ((video.width ?? 0) > 1920 || (video.height ?? 0) > 1080) && cap > 1080;
+  const order: Limits["encode"] = big ? ["hevc", "h264", "av1"] : ["h264", "hevc", "av1"];
+  let codec = order.find(
+    (c) => limits.encode.includes(c) && hlsVideo(device, segmentType).has(c) && device.video.some((s) => s.codec === c),
+  );
+  if (!codec) return { mode: "unsupported", reasons: [...reasons, { code: "no-worker", params: { need: "encoder" } }] };
   if (keep) codec = "hevc";
   const tonemap = base !== "sdr" && !keep;
   if (tonemap) {
     const need = v.tonemap ?? (base === "dv5" ? "dv5" : base === "hlg" ? "hlg" : "hdr10");
     const can = need === "dv5" ? limits.dv5 : limits.tonemap.includes(need);
+    if (!can && need === "dv5")
+      return {
+        mode: "unsupported",
+        reasons: [...reasons.filter((r) => r.code !== "dv-profile"), { code: "dv5-no-worker", params: {} }],
+      };
     if (!can)
       return { mode: "unsupported", reasons: [...reasons, { code: "no-worker", params: { need: `tonemap-${need}` } }] };
   }

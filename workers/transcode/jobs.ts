@@ -326,6 +326,14 @@ async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<O
     att.attach(tool);
     try {
       while (!(await Promise.race([tool.done.then(() => true), Bun.sleep(500).then(() => false)]))) await scan();
+      // An ffmpeg that broke closes its half-written segment under its final name: not for the player.
+      const ended = await tool.done;
+      const cut = ended.exitCode ? lastOpened(ended.stderrTail) : undefined;
+      if (cut) {
+        rmSync(join(att.dir, cut.name), { force: true });
+        sent.delete(cut.name);
+        have.delete(cut.n);
+      }
       await scan();
     } catch (e) {
       await tool.stop();
@@ -343,16 +351,31 @@ async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<O
       continue;
     }
     if (att.signal.aborted) return { ok: false, aborted: true, capture };
-    if (r.exitCode !== 0)
-      return {
-        ok: false,
-        code: "transcode.ffmpeg-failed",
-        message: whyFailed(r),
-        retryable: false,
-        capture,
-      };
+    if (r.exitCode !== 0) {
+      const cut = lastOpened(r.stderrTail);
+      if (r.signal || !cut || cut.n <= start)
+        return {
+          ok: false,
+          code: "transcode.ffmpeg-failed",
+          message: whyFailed(r),
+          retryable: false,
+          capture,
+        };
+      // It worked and then broke: macOS takes the encoder away from an ffmpeg paused for minutes (-17691, 27 Dec
+      // 2026). The same folder goes on from the segment the error cut short; a run that adds none fails above.
+      att.facts = { ...att.facts, brokeAt: cut.n, error: whyFailed(r).slice(0, 300) };
+      start = cut.n;
+      att.lastSegment = start - 1;
+      continue;
+    }
     return { ok: true, capture };
   }
+}
+
+/** The segment ffmpeg wrote last. When it ends with an error, that one is cut short. */
+export function lastOpened(stderr: string): { name: string; n: number } | undefined {
+  const m = [...stderr.matchAll(/(seg_(\d+)\.(?:m4s|ts))\.tmp' for writing/g)].at(-1);
+  return m?.[1] ? { name: m[1], n: Number(m[2]) } : undefined;
 }
 
 /** The newest `time=hh:mm:ss.cc` ffmpeg printed on stderr, in seconds; null before the first. */
@@ -399,7 +422,8 @@ async function prepare(env: Env, att: Attempt, spec: PrepareSpec): Promise<Outco
       ok: false,
       code: "transcode.ffmpeg-failed",
       message: whyFailed(capture),
-      retryable: false,
+      // VideoToolbox lost the encoder while the file waited for live work (`lastOpened`'s case): from the start again.
+      retryable: /Error encoding frame: -(17691|12912)\b/.test(capture.stderrTail),
       capture,
     };
   await att.publish("prepared.mp4");

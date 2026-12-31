@@ -110,7 +110,7 @@ W3.3; W3.4 plugs playback in through `steer`.
   for earlier and not sent yet) makes the worker send one more heartbeat with the capture before it stops (PLAY-5).
 - **Uploads land whole.** An upload is written to `.<name>.part` and renamed, so the HLS origin may serve any output
   that exists (a same-host worker gets the same from ffmpeg's `temp_file` HLS flag).
-- **Self-test.** At registration, and when `ffmpeg` or `driver` changed since the worker's last registration, the
+- **Self-test.** At registration, and when the worker's version, `ffmpeg` or `driver` changed since its last one, the
   server queues one `transcode.selftest` job for that worker with every case; the Dolby Vision cases get a library
   file as `source` from the function the product set with `selftestSources(fn)` (`video.playback`, W4.0) and skip
   without one (no such file in the library yet; the nightly run tries again), only for a worker that lists the `selftest` kind. The job's dedupe key is
@@ -126,7 +126,7 @@ W3.3; W3.4 plugs playback in through `steer`.
 - **Fit (PLAY-15).** A worker claims a job that encodes video (live, prepare) only in a codec of its `encode`
   (unprobed: `h264`), and a CPU worker no live job taller than `CPU_MAX_HEIGHT` (1080): with a GPU and a CPU worker,
   a 4K live job waits for the GPU one. A live job that tone-maps goes only to a worker with that HDR kind in its proven
-  `tonemap` (an Intel worker does HDR10 but no HLG); a worker without a proven list yet is not held back, and a prepare
+  `tonemap` (a CPU worker does no Dolby Vision 5); a worker without a proven list yet is not held back, and a prepare
   is not filtered (nothing checked that some worker does it). Copied video and other kinds fit every worker. A worker's own lost job (a
   restart) comes back to it whatever its new capabilities: after a fast probe (h264 only) it still runs its HEVC job.
 - **Captures for reports.** `captures(jobIds)` already returns redacted captures; `video.reports` reads them.

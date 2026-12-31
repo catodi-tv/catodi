@@ -454,6 +454,8 @@ export const it: Strings = {
   "playback.reason.quirk":
     "Qui questo dispositivo non fa quello che dichiara (limite noto {{quirk}}), quindi Catodi lo aggira.",
   "playback.reason.no-worker": "Nessun transcoder della tua casa sa ancora fare quello che serve ({{need}}).",
+  "playback.reason.dv5-no-worker":
+    "Questo file ha solo un'immagine Dolby Vision che questo dispositivo non mostra e il tuo server non sa convertire. Un'altra versione del titolo funzionerà.",
   // W3.4: playback sessions
   "playback.unsupported": "Questo dispositivo non può riprodurlo.",
   "playback.no-worker": "Per riprodurlo serve il worker di transcodifica, che non è attivo.",

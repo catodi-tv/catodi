@@ -613,10 +613,9 @@ test("a prepare job writes one faststart MP4: copied or encoded video, several a
   expect(copy7).toContain("-map 0:V:0 -c:v copy");
   expect(copy7).not.toContain("-strict");
   expect(copy).not.toMatch(/hwaccel|init_hw_device/);
-  // The same refusals as live: VAAPI cannot tone-map HLG.
-  expect(() =>
-    prepareArgv("vaapi", { ...spec, sourceVideo: { codec: "hevc", bitDepth: 10, hdr: "hlg", interlaced: false } }, io),
-  ).toThrow(Unsupported);
+  // The same refusals as live: the CPU cannot read Dolby Vision 5.
+  const dv = { codec: "hevc", bitDepth: 10, hdr: "dv", dvProfile: 5, interlaced: false } as const;
+  expect(() => prepareArgv("cpu", { ...spec, sourceVideo: dv }, io)).toThrow(Unsupported);
 });
 
 test("frame: one scaled frame after a fast input seek", () => {

@@ -24,6 +24,9 @@
     <string>/Users/Shared/catodi-worker</string>
     <key>CATODI_FFMPEG</key>
     <string>/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg</string>
+    <!-- Where ffmpeg finds Homebrew's Vulkan loader (Dolby Vision profile 5 through libplacebo and molten-vk). -->
+    <key>DYLD_FALLBACK_LIBRARY_PATH</key>
+    <string>/opt/homebrew/lib:/usr/local/lib:/usr/lib</string>
   </dict>
   <key>RunAtLoad</key>
   <true/>

@@ -604,15 +604,15 @@ sequenceDiagram
 
 | Host | Worker | Backend | Decode | Encode | Tonemap | Role |
 |---|---|---|---|---|---|---|
-| Main server | `worker-arc` container on `renderD129` (Arc), same host, shared cache | VAAPI baseline, QSV (oneVPL) only where the probe proves it | h264, hevc 10-bit, av1, vp9 | h264, hevc, av1 | `tonemap_vaapi` (HDR10 only); libplacebo via Vulkan for HLG/DV if probed | Live |
-| Main server | `worker-igpu` on `renderD128` | VAAPI | per probe | h264, hevc | `tonemap_vaapi` | Live overflow, trickplay |
-| RTX box | `worker-nvenc` | NVDEC + NVENC, `scale_cuda` | h264, hevc 10-bit, av1, vp9 | h264, hevc, av1 | libplacebo (Vulkan), `tonemap_opencl` fallback | Live (session cap 8 or 12, from probe) |
-| Mac mini M4 | native `darwin-arm64` under launchd | VideoToolbox, `scale_vt` | h264 (not interlaced), hevc, av1, vp9; the rest in software | h264, hevc (no av1) | `scale_vt` (HDR10, HLG) | Batch, prepared versions |
+| Main server | `worker-arc` container on `renderD129` (Arc), same host, shared cache | VAAPI baseline, QSV (oneVPL) only where the probe proves it | h264, hevc 10-bit, av1, vp9 | h264, hevc, av1 | `tonemap_vaapi` (HDR10); libplacebo via Vulkan for HLG and DV 5 | Live |
+| Main server | `worker-igpu` on `renderD128` | VAAPI | per probe | h264, hevc | as the Arc | Live overflow, trickplay |
+| RTX box | `worker-nvenc` | NVDEC + NVENC, `scale_cuda` | h264, hevc 10-bit, av1, vp9 | h264, hevc, av1 | libplacebo (Vulkan) | Live (session cap 8 or 12, from probe) |
+| Mac mini M4 | native `darwin-arm64` under launchd | VideoToolbox, `scale_vt` | h264 (not interlaced), hevc, av1, vp9; the rest in software | h264, hevc (no av1) | `scale_vt` (HDR10, HLG); libplacebo over MoltenVK for DV 5 | Batch, prepared versions |
 | Every worker | CPU fallback | `zscale` + `tonemap` + libx264 (GPL image) | all | h264 | CPU | Last resort |
 
 - **One worker process per render node.** This avoids the "wrong Intel adapter" bug class by construction.
 - **Never** `scale_npp`, libfdk_aac or `--enable-nonfree`.
-- **Self-test at runtime, and the same test as a release gate.** At start, after an ffmpeg or driver change, and
+- **Self-test at runtime, and the same test as a release gate.** At start, after a worker, ffmpeg or driver change, and
   nightly, every worker runs the probe plus the golden set (HDR10 HEVC 4K, DV 8.1 and 5, HLG, AV1 10-bit,
   interlaced H.264, PGS, TrueHD/DTS) and checks codec, colour metadata, duration and SSIM. Results go to the admin
   Playback page. HDR tone-mapping is used only when a Main10 test passed; no switch. Changes apply at runtime. The
@@ -621,7 +621,8 @@ sequenceDiagram
 - **Packaging:** one Linux image with a pinned BtbN GPL static ffmpeg (libx264 for the CPU fallback) and a source
   link in `THIRD-PARTY-NOTICES.md`; NVIDIA and Intel share it with different device mappings; on ARM it converts on the CPU. No LGPL variant
   (principle 2). macOS: a `bun build --compile` tarball plus launchd plist, using Homebrew's
-  `ffmpeg-full` through `CATODI_FFMPEG` (its plain `ffmpeg` lacks `zscale`, which HDR previews and the CPU tone map need).
+  `ffmpeg-full` through `CATODI_FFMPEG` (its plain `ffmpeg` lacks `zscale`, which HDR previews and the CPU tone map need)
+  and `molten-vk` (Vulkan over Metal, for libplacebo).
 - **Risk spike in M0:** 24 h of SIGSTOP/SIGCONT and kill cycles under a compiled Bun binary on launchd. Go is the
   fallback only if that fails.
 

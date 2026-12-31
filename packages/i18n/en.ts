@@ -442,6 +442,8 @@ export const en = {
   "playback.reason.quirk":
     "This device does not do what it claims here (known limit {{quirk}}), so Catodi works around it.",
   "playback.reason.no-worker": "No transcoder in your household can do what this needs yet ({{need}}).",
+  "playback.reason.dv5-no-worker":
+    "This file only has a Dolby Vision picture that neither this device can show nor your server can convert. Another version of the title will play.",
   // W3.4: playback sessions
   "playback.unsupported": "This device cannot play this.",
   "playback.no-worker": "Playing this needs the transcode worker, and it is not running.",

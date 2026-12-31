@@ -7548,6 +7548,7 @@
                         "hls-unavailable",
                         "quirk",
                         "no-worker",
+                        "dv5-no-worker",
                         "load-failed"
                       ]
                     },
@@ -8403,6 +8404,7 @@
                         "hls-unavailable",
                         "quirk",
                         "no-worker",
+                        "dv5-no-worker",
                         "load-failed"
                       ]
                     },
@@ -8629,6 +8631,7 @@
                           "hls-unavailable",
                           "quirk",
                           "no-worker",
+                          "dv5-no-worker",
                           "load-failed"
                         ]
                       },
@@ -9060,6 +9063,7 @@
                     "hls-unavailable",
                     "quirk",
                     "no-worker",
+                    "dv5-no-worker",
                     "load-failed"
                   ]
                 },
@@ -10132,6 +10136,7 @@
                     "hls-unavailable",
                     "quirk",
                     "no-worker",
+                    "dv5-no-worker",
                     "load-failed"
                   ]
                 },

@@ -41,11 +41,20 @@ FROM debian:trixie-slim
 # The Intel VAAPI driver (D18): iHD from Debian non-free, with libva and libdrm; vainfo for the VAAPI self-check and
 # reports. libvulkan1: the Vulkan loader for libplacebo (HDR tone mapping on NVIDIA). NVENC needs nothing more: the
 # NVIDIA runtime mounts the driver's libraries at run time, Vulkan's ICD included with the `graphics` capability.
-# The Intel packages exist for amd64 only.
+# The Intel packages exist for amd64 only. Intel's Vulkan driver (Dolby Vision 5 and HLG) is one file of Debian's Mesa
+# package and comes alone: the rest brings 200 MB of LLVM and a software driver that would pass for a GPU.
 RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.list.d/debian.sources \
   && apt-get update -qq \
   && apt-get install -y -qq --no-install-recommends libva2 libva-drm2 libdrm2 vainfo libvulkan1 \
-    $([ "$(dpkg --print-architecture)" != amd64 ] || echo intel-media-va-driver-non-free libmfx-gen1.2) \
+    $([ "$(dpkg --print-architecture)" != amd64 ] || echo intel-media-va-driver-non-free libmfx-gen1.2 \
+      libexpat1 libwayland-client0 libx11-xcb1 libxcb-dri3-0 libxcb-present0 libxcb-randr0 libxcb-shm0 libxcb-sync1 \
+      libxcb-xfixes0 libxshmfence1) \
+  && if [ "$(dpkg --print-architecture)" = amd64 ]; then cd /tmp && apt-get download -qq mesa-vulkan-drivers \
+    && dpkg-deb -x mesa-vulkan-drivers_*.deb mesa && lib=usr/lib/x86_64-linux-gnu/libvulkan_intel.so \
+    && install -D -m 644 mesa/$lib /$lib && ! ldd /$lib | grep "not found" \
+    && install -D -m 644 -t /usr/share/vulkan/icd.d mesa/usr/share/vulkan/icd.d/intel_icd*.json \
+    && install -D -m 644 -t /usr/share/doc/mesa-vulkan-drivers mesa/usr/share/doc/mesa-vulkan-drivers/copyright \
+    && rm -r mesa mesa-vulkan-drivers_*.deb; fi \
   && rm -rf /var/lib/apt/lists/*
 # The runtime's Vulkan ICD names libGLX_nvidia, which cannot create an instance without a display (measured on the
 # RTX 5090, driver 615.78); the EGL library is the same driver headless. Added, not replacing, so nothing else changes.

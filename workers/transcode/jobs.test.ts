@@ -149,6 +149,28 @@ test("APP-65: after a backward restart the old run's later segments count only o
   expect(att.lastSegment).toBe(337);
 });
 
+test("an ffmpeg that breaks midway goes on from the segment it cut short, and fails once it adds none", async () => {
+  // As VideoToolbox did after a pause of 193 s: the error, then the half-written segment under its final name.
+  const broken = (n: number) =>
+    `echo cut > "$out/seg_0000${n}.m4s"; echo "[hls @ 0x1] Opening '$out/seg_0000${n}.m4s.tmp' for writing" >&2; echo "Conversion failed!" >&2; exit 187`;
+  const run = async (name: string, body: string) => {
+    const att = attempt(live, join(dir, name, "a1"));
+    const out = await runJob({ backend: "cpu", ffmpeg: fakeFfmpeg(body), ffprobe: "ffprobe", scratch: dir }, att);
+    return { att, out };
+  };
+  const ok = await run(
+    "broke",
+    `case "$*" in *"-start_number 2"*) echo whole > "$out/seg_00002.m4s";; *) echo a > "$out/seg_00000.m4s"; echo b > "$out/seg_00001.m4s"; ${broken(2)};; esac`,
+  );
+  expect(ok.out).toMatchObject({ ok: true });
+  expect(ok.att.lastSegment).toBe(2);
+  expect(ok.att.published).toEqual(["seg_00000.m4s", "seg_00001.m4s", "seg_00002.m4s"]);
+  expect(readFileSync(join(dir, "broke", "a1", "seg_00002.m4s"), "utf8")).toBe("whole\n");
+  expect(ok.att.facts).toEqual({ brokeAt: 2, error: "Conversion failed!" });
+  const stuck = await run("stuck", `echo a > "$out/seg_00000.m4s"; echo b > "$out/seg_00001.m4s"; ${broken(2)}`);
+  expect(stuck.out).toMatchObject({ ok: false, code: "transcode.ffmpeg-failed" });
+});
+
 test("a failing ffmpeg fails the attempt with its last stderr line; a refused target is not retried", async () => {
   const ff = fakeFfmpeg(`echo "Conversion failed!" >&2; exit 1`);
   const out = await runJob(
@@ -167,7 +189,7 @@ test("a failing ffmpeg fails the attempt with its last stderr line; a refused ta
     video: { ...live.video, tonemap: true },
   } as const;
   expect(
-    await runJob({ backend: "vaapi", ffmpeg: ff, ffprobe: "ffprobe", scratch: dir }, attempt(dv5, join(dir, "u"))),
+    await runJob({ backend: "cpu", ffmpeg: ff, ffprobe: "ffprobe", scratch: dir }, attempt(dv5, join(dir, "u"))),
   ).toMatchObject({
     ok: false,
     code: "transcode.unsupported",

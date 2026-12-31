@@ -34,7 +34,9 @@ ffmpeg-codecs, the VAAPI and QSV wiki pages) and the vendors' guides (NVIDIA Vid
 
 The image sets `NVIDIA_DRIVER_CAPABILITIES=compute,video,utility,graphics` (graphics brings the Vulkan driver for
 libplacebo) and adds an EGL Vulkan ICD (`VK_ADD_DRIVER_FILES`): the runtime's own ICD names libGLX_nvidia, which
-cannot create a Vulkan instance without a display.
+cannot create a Vulkan instance without a display. For Intel it holds Mesa's Vulkan driver alone (21 MB), without the
+package's other drivers and LLVM. A Mac gets Vulkan from Homebrew's `molten-vk` (`deploy/mac-worker.sh` installs it);
+the plist's `DYLD_FALLBACK_LIBRARY_PATH` lets ffmpeg find Homebrew's Vulkan loader.
 
 ## The probe (at start)
 
@@ -92,6 +94,13 @@ says `reconnected to the server` (a claim alone could wait out a 25 s long poll 
   its folder, which must hold no cut-short segment. `throttle: true` pauses it (SIGSTOP), `false` resumes it. `restartAt: n`
   kills ffmpeg (SIGKILL: a polite stop would name the cut-short segment as whole) and starts it again at segment `n` in the same folder (segments already written stay). `capture` asks
   for the capture with the next heartbeat, or with `complete`.
+- **An ffmpeg that breaks midway** (seen on 27 Dec 2026: a Mac's VideoToolbox answered the first frame after a 193 s
+  pause with -17691, `kVTSessionMalfunctionErr`; macOS had dropped the encoder's process). ffmpeg ends with an error
+  and closes its half-written segment under its final name. A live job deletes that segment instead of publishing it
+  and starts ffmpeg again there, in the same folder; the facts say `brokeAt` and `error`. A run that adds no segment
+  fails the job, so a file that breaks at one spot does not loop. A `prepare` (one file) fails as retryable for that
+  error and starts over. Pauses of 45 to 700 s alone did not bring the error back; ending the encoder's process
+  during a pause does the same (-12912).
 - **Preemption.** Up to `units` attempts run at once. While batch attempts (`prepare`, `trickplay`,
   `keyframes-scan`, `fingerprint`, `selftest`) fill the units, the worker still claims `live` (their units count as free for it) and pauses the
   newest batch attempts (SIGSTOP) until no more than `units` run; they keep heartbeating and resume when live work
@@ -158,8 +167,8 @@ says `reconnected to the server` (a claim alone could wait out a 25 s long poll 
 | `probe` | ffprobe JSON → `ProbeResult` | `probe.unreadable` (retryable only when killed); `probe.file-not-found` when ffprobe says "No such file or directory" or the server answers 404 |
 | `keyframes` | The container index (MKV Cues; MP4 stss with stts, ctts and the edit list), read alone (well under 1 MB), when it passes `trustIndex`: the duration known, every gap at most 12 s (to the end too) and exactly the packet scan's list in a 10 s window at the start and, from a minute long, one in the middle → `KeyframesResult`, keyframe times in ms from the container's start. Otherwise (no Cues, fragmented MP4, sample groups, other containers) `{ timesMs: [], needsScan: true }`, and the server queues `keyframes-scan` | `keyframes.unreadable` (retryable only when killed) |
 | `keyframes-scan` | ffprobe of the first video stream's packets over the whole file (no decoding) → `KeyframesResult` | `keyframes.unreadable` (retryable only when killed) |
-| `live` | `buildArgv` → CMAF/fMP4 (or TS) HLS segments, `init.mp4` | `transcode.unsupported` (the backend refuses on purpose), `transcode.ffmpeg-failed`; neither retryable |
-| `prepare` | `prepareArgv` → one `prepared.mp4` (`+faststart`, the first audio track default), handed over when ffmpeg ends | as `live`; `transcode.source-unreadable` (retryable) |
+| `live` | `buildArgv` → CMAF/fMP4 (or TS) HLS segments, `init.mp4` | `transcode.unsupported` (the backend refuses on purpose), `transcode.ffmpeg-failed`; neither retryable. An ffmpeg that breaks after it wrote segments is started again (below) |
+| `prepare` | `prepareArgv` → one `prepared.mp4` (`+faststart`, the first audio track default), handed over when ffmpeg ends | as `live`, retryable when macOS took the encoder away (below); `transcode.source-unreadable` (retryable) |
 | `subtitles` | `sub_<track>.vtt` per track and sidecar (below: from the Matroska index, else one whole-file read for all tracks); `SubtitlesResult` with cues per track | A bad track is listed in `failed` as `subtitles.unreadable`; the job completes |
 | `trickplay` | Keyframes only (below), `tpad,fps=1/interval,trim,scale,tile` (HDR10 and HLG tone-mapped) → `sprite_00000.jpg` …; `TrickplayResult` | `trickplay.failed` |
 | `selftest` | The golden set; `SelftestResult` | never fails as a job: each case has its outcome |
@@ -310,10 +319,10 @@ their node: the `*_qsv` decoders ignore `-skip_frame` (2880 of 2880 frames out i
 | Backend | Decode | Scale, deinterlace | Tone map (HDR10 and DV 7/8.1 as PQ; HLG; DV 5) | Encode |
 |---|---|---|---|---|
 | `cpu` | software | `scale`, `yadif` | `zscale` + `tonemap=hable`; HLG too; DV 5 refused | libx264, libx265, libsvtav1 (no cap: SVT-AV1 takes `maxrate` only with CRF) |
-| `vaapi` | `-hwaccel vaapi` on the node | `scale_vaapi`, `deinterlace_vaapi` | `tonemap_vaapi` (PQ only) | `*_vaapi` |
-| `qsv` | `-hwaccel qsv`, `*_qsv` decoders | `vpp_qsv` (`deinterlace=2`) | `vpp_qsv` `tonemap=1` (PQ only) | `*_qsv`, `-forced_idr 1` (a forced I frame is no cut point otherwise) |
+| `vaapi` | `-hwaccel vaapi` on the node | `scale_vaapi`, `deinterlace_vaapi` | `tonemap_vaapi` for PQ; `libplacebo` on Vulkan for HLG and DV 5 | `*_vaapi` |
+| `qsv` | `-hwaccel qsv`, `*_qsv` decoders | `vpp_qsv` (`deinterlace=2`) | `vpp_qsv` `tonemap=1` for PQ; HLG and DV 5 as VAAPI, decode included | `*_qsv`, `-forced_idr 1` (a forced I frame is no cut point otherwise) |
 | `nvenc` | `-hwaccel cuda` | `scale_cuda` (nv12), `yadif_cuda` | `hwdownload` + `libplacebo` on Vulkan: PQ, HLG, DV 5 (RPU applied) | `*_nvenc`, `-forced-idr 1` |
-| `videotoolbox` | `-hwaccel videotoolbox` | `scale_vt`, `yadif_videotoolbox` | `scale_vt` colour conversion: PQ, HLG; DV 5 refused | `*_videotoolbox` with `-flags +cgop` (no open GOPs); hardware only (`allow_sw` stays 0); no AV1 |
+| `videotoolbox` | `-hwaccel videotoolbox` | `scale_vt`, `yadif_videotoolbox` | `scale_vt` colour conversion: PQ, HLG; `libplacebo` over MoltenVK for DV 5 | `*_videotoolbox` with `-flags +cgop` (no open GOPs); hardware only (`allow_sw` stays 0); no AV1 |
 
 - Codecs a backend cannot decode in hardware (and 10-bit H.264 everywhere) are decoded in software and uploaded
   (`hwupload` for VAAPI and QSV; NVENC and VideoToolbox take software frames).
@@ -339,6 +348,22 @@ their node: the `*_qsv` decoders ignore `-skip_frame` (2880 of 2880 frames out i
 - **VAAPI and Dolby Vision:** the HEVC decoder drops to software frames a few frames into some DV files (HDR10+
   metadata, an enhancement layer), which the VAAPI chain cannot take (W3.10). The probe does not tell them apart,
   so every DV source is decoded in software, uploaded (`format=p010le,hwupload`) and tone-mapped on the GPU.
+- **Dolby Vision 5 needs its RPU applied**, and only libplacebo does that. NVIDIA runs it with everything on. Intel
+  scales on VAAPI first and maps the small frames into Vulkan, and Intel and the Mac leave out libplacebo's costly
+  extras (`placeboLight`). It hands back software frames everywhere: written as Vulkan frames, Intel's driver (Mesa
+  25.0) draws the YUV planes green. Measured 31 Dec 2026 on three 4K films (the UHD 770 on 23, all of which
+  passed the self-test), 24 fps, H.264 1080p out:
+
+  | Machine | Speed | Against NVIDIA's picture |
+  |---|---|---|
+  | UHD 770, VAAPI | 1.7 to 3.0x (QSV 1.8x; HEVC 1.7x; 4K HEVC 0.6x) | 46 to 55 dB |
+  | Mac mini M4 | 3.8 to 4.9x | 48 to 49 dB after the encode |
+  | RTX 5090 | 2.2 to 2.6x | |
+  | Arrow Lake desktop iGPU | 0.7 to 1.2x: mostly `selftest.too-slow` | |
+  | CPU (Vulkan in software, 3 cores) | 360p at 0.6x, 720p at 0.25x: refused | |
+
+  With the RPU ignored the same pictures are 20 to 26 dB off. So it is offered at 1080p at most
+  (`PLACEBO_MAX_HEIGHT`, playback-decision).
 - **Kept HDR (PLAY-9, `video.hdr`):** 10-bit all the way (`format=yuv420p10le` on the CPU, `p010le` for uploads,
   `scale_vaapi`/`vpp_qsv` `format=p010`, `scale_cuda` `format=p010le`; a PGS overlay `format=yuv420p10`),
   `-profile:v main10`, and `setparams` tags BT.2020 with PQ or HLG. ffmpeg carries the mastering display and
@@ -413,18 +438,21 @@ codec, audio codec, BT.709 8-bit 4:2:0 for SDR outputs, duration within one segm
 through the CPU chain (tone-mapped cases against the CPU tone map), and for the burn-in case the box visible at
 1 s. Cases without an input (Dolby Vision) need a `source`; a source is cut to 10 s.
 
+The server runs the set again when the worker's version changes: raise `package.json`'s `version` with every change to
+the ffmpeg arguments.
+
 Results on the owner's PC (24 Nov 2026, image with BtbN ffmpeg n8.1.3): CPU, the Arrow Lake iGPU over VAAPI and over
 QSV, and the RTX 5090 over NVENC each match `EXPECTED` on every case; the DV cases with test-media sources (8.1 on
-all four, 5 on NVENC; refused elsewhere).
+all four, 5 on NVENC). HLG and DV 5 came to Intel and the Mac on 31 Dec 2026 (the table above).
 
 ## Not yet
 
 - VideoToolbox on a Mac mini M4 (macOS 26.6, Homebrew `ffmpeg-full` 9.1, 22 Dec 2026): every case passes except
-  `encode-av1` (no such encoder) and the Dolby Vision ones, which need a source file. Real clips of 28 kinds played
-  through the server: all but Dolby Vision 5 (refused, no RPU support). VVC decodes in software. Not run on an M1 to M3.
+  `encode-av1` (no such encoder). Real clips of 28 kinds played through the server, before Dolby Vision 5 worked
+  there. VVC decodes in software. Not run on an M1 to M3.
 - The Arc A750 ran only as snapshots.
 - The self-test cannot generate Dolby Vision (ffmpeg cannot write an RPU): since W4.0 the server hands the DV cases
-  a library file (`video.playback`), so `tonemap` lists `dv` once a worker passes `dv-5` with it.
+  a library file (`video.playback`), so `tonemap` lists `dv` once a worker passes `dv-5` with it, at real time or more.
 - Trickplay decodes keyframes only: a tick shows the keyframe at or before it (a few seconds early in a long GOP);
   `tpad` holds the last picture so the ticks after the last keyframe stay.
 - Units come from the probe at start (cached: the most measured on the same key); the self-test's per-case `speed` is reported but not fed back.

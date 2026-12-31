@@ -64,14 +64,15 @@ and `tools/replay-report` call it; the contract reuses its schemas, so a client 
    - **Ranges:** Dolby Vision 7 and 8 fall back to their base layer on a device without that DV profile, by its
      compatibility id (`dvCompat`, PLAY-10): 4 is HLG (8.4, phone clips), 2 SDR (8.2), anything else HDR10 (8.1,
      and 6 for profile 7); a tone map follows the same base. DV 5 has no base, so it needs a DV 5 tone map
-     (`dv-profile` reason). HDR10+ falls back to HDR10.
+     (`dv-profile` reason). A tone map of DV 5 or HLG is made at 1080p at most (`PLACEBO_MAX_HEIGHT`): an integrated
+     GPU makes 4K at 0.6x. HDR10+ falls back to HDR10.
    - **Per-container limits (PLAY-11):** a video decoder's `containers` (played directly only from those) and `tags`
      (sample entries it takes) fail the `container` check for direct play only, so such a file is remuxed into HLS
      (whose HEVC the worker always tags `hvc1`). The quirks set them; a client may report them too.
    - **Among versions:** the first (best) that plays wins; a later version of the same height and range wins when it
      plays more directly.
-3. **Unsupported** when a needed step has no worker (`no-worker` with `need`: an encoder, or a tone map of `hlg`,
-   `dv` or DV 5), or the device plays no HLS and no version plays directly (`hls-unavailable`).
+3. **Unsupported** when a needed step has no worker (`no-worker` with `need`: an encoder, or a tone map of `hdr10` or
+   `hlg`; `dv5-no-worker` for DV 5: the file needs another version), or the device plays no HLS and no version plays directly (`hls-unavailable`).
 4. **Segments:** `fmp4` unless `hls.fmp4` is false, then `ts`.
 
 A quirk is named (`quirk` reason, first) only when deciding without it gives a better mode. Every step that moved

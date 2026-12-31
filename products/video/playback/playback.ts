@@ -32,8 +32,10 @@ import {
   type Decision,
   type DevicePlatform,
   type DeviceProfile,
+  dvBase,
   type Limits,
   PICTURES,
+  PLACEBO_MAX_HEIGHT,
   qualitySteps,
   decide as realDecide,
   type Target,
@@ -465,6 +467,9 @@ function qualityOf(
   const encoded = out && "height" in out ? out : null;
   const sourceWidth = video?.width ?? null;
   const sourceHeight = video?.height ?? null;
+  const base = video?.hdr === "dv" ? (dvBase(video) ?? "dv5") : video?.hdr;
+  const placebo = base === "dv5" || (base === "hlg" && encoded?.tonemap);
+  const max = placebo ? Math.min(encodeMax ?? Infinity, PLACEBO_MAX_HEIGHT) : encodeMax;
   return {
     width: encoded?.width ?? sourceWidth,
     height: encoded?.height ?? sourceHeight,
@@ -475,7 +480,7 @@ function qualityOf(
     original: row.original,
     steps:
       sourceWidth && sourceHeight
-        ? qualitySteps(sourceWidth, sourceHeight, row.original, row.deviceProfile as DeviceProfile, encodeMax)
+        ? qualitySteps(sourceWidth, sourceHeight, row.original, row.deviceProfile as DeviceProfile, max)
         : [],
   };
 }

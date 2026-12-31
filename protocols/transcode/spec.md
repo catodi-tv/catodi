@@ -101,7 +101,7 @@ in `Ms` or `S`. Errors are problem+json with a stable `code`.
 
 ## Golden set (`golden.ts`)
 
-The self-test every worker runs at start, after an ffmpeg or driver change and nightly, and the release matrix runs
+The self-test every worker runs at start, after a worker, ffmpeg or driver change and nightly, and the release matrix runs
 on every real backend (architecture §12, §16). `GOLDEN` lists 14 cases: SDR H.264, HEVC and AV1 encodes, HDR10
 4K tone-map, HLG, Dolby Vision 8.1 and 5, AV1 10-bit decode, interlaced H.264, PGS burn-in, text subtitles to
 WebVTT, TrueHD and DTS audio with the video copied, and trickplay. Each case names:
@@ -110,9 +110,9 @@ WebVTT, TrueHD and DTS audio with the video copied, and trickplay. Each case nam
   4 s), or `null` for the Dolby Vision cases, which ffmpeg cannot generate. Those run only with a `source` (the
   matrix and W3.10 pass a test-media file) and are `skipped` otherwise.
 - `run`: the live target, the subtitle tracks, or the trickplay grid.
-- `check`: output codec, SDR colour (BT.709, 8-bit 4:2:0), minimum SSIM against the CPU reference, audio codec,
-  WebVTT count or sprite count. Every case also needs ffmpeg to exit 0 and the output to last the input's duration
-  within one segment.
+- `check`: output codec, SDR colour (BT.709, 8-bit 4:2:0), minimum SSIM against the CPU reference, minimum speed (a Dolby
+  Vision 5 tone map under real time is `unsupported`, `selftest.too-slow`), audio codec, WebVTT count or sprite
+  count. Every case also needs ffmpeg to exit 0 and the output to last the input's duration within one segment.
 
 Outcomes: `pass`, `fail`, `unsupported` (the backend refuses on purpose: `buildArgv` threw
 `transcode.unsupported`), `skipped`. `EXPECTED` says, per case and backend, `pass` or `unsupported` on the reference
@@ -120,7 +120,8 @@ GPU (Arc A750 for VAAPI and QSV, RTX 40 or newer for NVENC, M4 for VideoToolbox)
 `Capabilities.tonemap` lists an HDR kind only after its case passed (no HDR switch, architecture §4). A real run
 that disagrees with `EXPECTED` changes the table in the same commit as the fix, with the reason. The SSIM floors
 (0.95, tone-mapped 0.85) come from the first real runs (W3.3: CPU, the Arrow Lake iGPU over VAAPI
-and QSV, the RTX 5090 over NVENC); the burn-in case also checks that the subtitle box is visible at 1 s.
+and QSV, the RTX 5090 over NVENC); Dolby Vision 5's 0.7 proves a whole picture only, as no CPU filter reads the RPU
+(right colours land at 0.79 to 0.98, a picture with dead colour planes cannot pass 0.67); the burn-in case also checks that the subtitle box is visible at 1 s.
 
 ## Version
 

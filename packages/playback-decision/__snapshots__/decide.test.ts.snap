@@ -327,14 +327,14 @@ exports[`every test-media class on every reference device multi-audio-3plus 1`] 
 
 exports[`every test-media class on every reference device range-DOVI 1`] = `
 {
-  "androidPhone": "transcode (dv-profile, audio-codec) → hevc 2160p tonemap",
+  "androidPhone": "transcode (dv-profile, audio-codec) → h264 1080p tonemap",
   "androidTv": "direct-play",
   "c1": "direct-play",
-  "chrome": "transcode (container, dv-profile, audio-codec) → hevc 2160p tonemap",
-  "firefox": "transcode (container, video-codec, dv-profile, audio-codec) → h264 2160p tonemap",
+  "chrome": "transcode (container, dv-profile, audio-codec) → h264 1080p tonemap",
+  "firefox": "transcode (container, video-codec, dv-profile, audio-codec) → h264 1080p tonemap",
   "iphone": "direct-stream (container)",
-  "safari": "transcode (container, dv-profile) → hevc 2160p tonemap",
-  "tizen": "transcode (dv-profile) → hevc 2160p tonemap",
+  "safari": "transcode (container, dv-profile) → h264 1080p tonemap",
+  "tizen": "transcode (dv-profile) → h264 1080p tonemap",
 }
 `;
 
