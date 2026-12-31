@@ -19,7 +19,7 @@ test("a film gets its own folder and a readable name that keeps what the old one
   expect(
     run(film, [movie("a", "Paper.Beacon.2019.Directors.Cut.German.DL.1080p.BluRay.x264-BREEZE/bre-paper.mkv")]),
   ).toEqual({
-    a: "Die Papierlaterne (2019)/Die Papierlaterne (2019) [German DL 1080p BluRay]-BREEZE.mkv",
+    a: "Die Papierlaterne (2019)/Die Papierlaterne (2019) - Director's Cut [German DL 1080p BluRay]-BREEZE.mkv",
   });
   expect(run(film, [movie("a", "Paper.Beacon.2019.Directors.Cut.German.1080p.WEB-DL.H264-BREEZE.mkv")])).toEqual({
     a: "Die Papierlaterne (2019)/Die Papierlaterne (2019) - Director's Cut [German 1080p WEB-DL]-BREEZE.mkv",
@@ -86,6 +86,125 @@ test("the numbers are the file's, never the catalog's; without a season and an e
   });
   // Below a folder with a year such a file would read as a film: the folder stays as it is then.
   expect(run(show, [ep("a", "Nordlicht Hafen/Nordlicht Hafen - 0416.mkv", "Ende")])).toEqual({});
+});
+
+const huette: Named = { name: "Die Hütte am See", year: 2010, known: ["The Lake Hut"] };
+/** The new paths; a second time must change nothing. */
+function once(t: Named, files: Tidied[], own = shared()) {
+  const to = run(t, files, own);
+  const then = files.map((f) => ({ ...f, rel: to[f.id] ?? f.rel }));
+  expect([files[0]?.rel, run(t, then, own)]).toEqual([files[0]?.rel, {}]);
+  return to;
+}
+
+test("no word that says something about the copy goes missing", () => {
+  const release = "Die.Huette.am.See.2010.German.DL.1080p.BluRay.x264-GRP";
+  // The scene's layout: the folder says it all, the file is shortened.
+  expect(once(huette, [movie("a", `${release}/grp-dhas-1080p.mkv`)])).toEqual({
+    a: "Die Hütte am See (2010)/Die Hütte am See (2010) [German DL 1080p BluRay]-GRP.mkv",
+  });
+  expect(once(huette, [movie("a", `${release.replace("German", "EXTENDED.German")}/grp-lakehut.mkv`)])).toEqual({
+    a: "Die Hütte am See (2010)/Die Hütte am See (2010) - Extended [German DL 1080p BluRay]-GRP.mkv",
+  });
+  // What no tidy name says keeps the old one: the film gets a folder, a release folder that says it stays as it is.
+  for (const word of [
+    "Langfassung",
+    "Kinofassung",
+    "VERSIONE.ESTESA",
+    "Marlow.Cut",
+    "Extended.Directors.Cut",
+    "Teil.1",
+    "1of2",
+    "Disc.2",
+    "Part.II",
+    "German.MD.TS",
+    "German.Subbed",
+    "CAM",
+    "Open.Matte",
+  ]) {
+    const name = `The.Lake.Hut.2010.${word}.German.1080p.BluRay.x264-GRP`;
+    expect(once(huette, [movie("a", `${name}.mkv`)])).toEqual({ a: `Die Hütte am See (2010)/${name}.mkv` });
+    expect([word, once(huette, [movie("a", `${name}/grp-lakehut.mkv`)])]).toEqual([word, {}]);
+    expect([word, once(huette, [movie("a", `The Lake Hut (2010)/${name}.mkv`)])]).toEqual([word, {}]);
+  }
+  // Also in the file's own name, where the folder does not say it.
+  for (const file of ["grp-lakehut-dc", "grp-lakehut-kinofassung", "grp-lakehut.teil2", "grp-lakehut-720p"])
+    expect([file, once(huette, [movie("a", `${release}/${file}.mkv`)])]).toEqual([file, {}]);
+  // `part1` stays what it is called.
+  expect(once(huette, [movie("a", "the.lake.hut.2010.part1.dvdrip.avi")])).toEqual({
+    a: "Die Hütte am See (2010)/Die Hütte am See (2010) - part1 [DVDRip].avi",
+  });
+});
+
+test("half episodes, and second ones the parser does not read, keep their names", () => {
+  const dir = "Nordlicht - Hafen (2011)/Season 1";
+  for (const no of ["s01e01-s01e02", "s01e01.e02", "s01e01_02", "s01e07a", "s01e07b", "s01e07v2"])
+    expect([no, once(show, [ep("a", `${dir}/nordlicht.hafen.${no}.720p.web-grp.mkv`, "Nebel")])]).toEqual([no, {}]);
+  // The episode's name in another language goes, a part of it does not.
+  const fog = (rest: string, title: string) =>
+    once(show, [ep("a", `${dir}/nordlicht.hafen.s01e01.${rest}.720p.web-grp.mkv`, title)]);
+  expect(fog("fog", "Nebel")).toEqual({ a: `${dir}/Nordlicht - Hafen - S01E01 - Nebel [720p WEB]-grp.mkv` });
+  expect(fog("fog.part.1", "Nebel")).toEqual({});
+  // The catalog knows only its number: the file's own name for it stays.
+  expect(fog("fog", "Folge 1")).toEqual({ a: `${dir}/Nordlicht - Hafen - S01E01 - fog [720p WEB]-grp.mkv` });
+  // `100 Tage` is a name, `0416` counts on over all seasons; a word for the sound is not the episode's name.
+  expect(fog("100.Tage", "Nebel")).toEqual({});
+  expect(fog("0416.fog", "Nebel")).toEqual({
+    a: `${dir}/Nordlicht - Hafen - S01E01 - 416 - Nebel [720p WEB]-grp.mkv`,
+  });
+  expect(fog("GerJapDub", "Nebel")).toEqual({});
+  // One that keeps its name still goes to its season, but not out of a release folder that says more.
+  expect(once(show, [ep("a", "Nordlicht.Hafen.S01E07a.German.720p-GRP.mkv", "Nebel")])).toEqual({
+    a: "Nordlicht - Hafen (2011)/Season 01/Nordlicht.Hafen.S01E07a.German.720p-GRP.mkv",
+  });
+  const subbed = "Nordlicht.Hafen.S01.German.Subbed.720p-GRP";
+  expect(once(show, [ep("a", `${subbed}/Nordlicht Hafen - S01E01.mkv`, "Nebel")])).toEqual({});
+  // A readable name in a release folder gets that folder's words.
+  expect(
+    once(show, [ep("a", "Nordlicht.Hafen.S01.German.720p.WEB-GRP/Nordlicht Hafen - S01E01.mkv", "Nebel")]),
+  ).toEqual({ a: "Nordlicht - Hafen (2011)/Season 01/Nordlicht - Hafen - S01E01 - Nebel [German 720p WEB]-GRP.mkv" });
+});
+
+test("a disc's folders are never touched", () => {
+  for (const inner of ["VIDEO_TS/VTS_01_1.VOB", "BDMV/STREAM/00001.m2ts", "Disc 1/BDMV/STREAM/00001.m2ts"])
+    for (const dir of ["The.Lake.Hut.2010.German.BluRay-GRP", "The Lake Hut (2010)", "Kids"])
+      expect(once(huette, [movie("a", `${dir}/${inner}`)], shared("Kids"))).toEqual({});
+});
+
+test("a film in a folder below its title's keeps name and place there", () => {
+  expect(once(huette, [movie("a", "the.lake.hut/CD1/x.avi"), movie("b", "the.lake.hut/CD2/x.avi")])).toEqual({
+    a: "Die Hütte am See (2010)/CD1/x.avi",
+    b: "Die Hütte am See (2010)/CD2/x.avi",
+  });
+  for (const dir of ["Extended", "3D", "Kinofassung"])
+    expect(once(huette, [movie("a", `The Lake Hut (2010)/${dir}/the.lake.hut.mkv`)])).toEqual({});
+  expect(once(huette, [movie("a", "Kids/CD1/x.avi"), movie("b", "Kids/CD2/x.avi")], shared("Kids"))).toEqual({});
+});
+
+test("a folder that is the title's already is used, also when something else lies in it", () => {
+  const dir = "Nordlicht - Hafen (2011)";
+  const own = shared(dir, "Nordlicht Hafen");
+  const files = [
+    ep("a", `${dir}/Season 1/nordlicht.hafen.s01e01.720p-grp.mkv`, "Nebel"),
+    ep("b", `${dir}/Nordlicht.Hafen.S02.720p.WEB-GRP/nordlicht.hafen.s02e01.mkv`, "Eis"),
+    ep("c", `${dir}/Season 1/Nordlicht Hafen - S01E02.mkv`, "Tau"),
+  ];
+  expect(once(show, files, own)).toEqual({
+    a: `${dir}/Season 1/Nordlicht - Hafen - S01E01 - Nebel [720p]-grp.mkv`,
+    b: `${dir}/Season 2/Nordlicht - Hafen - S02E01 - Eis [720p WEB]-GRP.mkv`,
+  });
+  // Without its year: it holds others, so it keeps its name, and no second one goes into it.
+  expect(once(show, [ep("a", "Nordlicht Hafen/Season 1/Nordlicht Hafen - S01E01.mkv", "Nebel")], own)).toEqual({});
+  const lamp = "Die Papierlaterne (2019)";
+  expect(once(film, [movie("a", `${lamp}/paper.beacon.mkv`)], shared(lamp))).toEqual({ a: `${lamp}/${lamp}.mkv` });
+});
+
+test("two copies in release folders that would get one name: the second stays in its own", () => {
+  const dir = (codec: string) => `The.Lake.Hut.2010.German.1080p.WEB.${codec}-GRP`;
+  expect(once(huette, [movie("a", `${dir("x264")}/lakehut.mkv`), movie("b", `${dir("x265")}/lakehut.mkv`)])).toEqual({
+    a: "Die Hütte am See (2010)/Die Hütte am See (2010) [German 1080p WEB]-GRP.mkv",
+    b: `${dir("x265")}/Die Hütte am See (2010) [German 1080p WEB]-GRP.mkv`,
+  });
 });
 
 test("extras keep their names and folders; two copies never get one name", () => {

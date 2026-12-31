@@ -91,9 +91,31 @@ describe("release", () => {
     ["Film.2010.3D.HSBS.1080p.BluRay.x264-GRP.mkv", "3D HSBS 1080p BluRay", "GRP"],
     ["Show - S01E02 - German Lessons.mkv", "", null],
     ["Film (2019).mkv", "", null],
+    ["Film.2019.Ita.Eng.5.1.1080p.BDRip.Sub.Ita.Eng.x265-Two.mkv", "Italian English 1080p BDRip Sub Ita Eng", "Two"],
+    ["Film.2019.1080p.WEBRip.DD2.0.x264-[SITE.XY].mp4", "1080p WEBRip", "[SITE.XY]"],
+    ["[Breeze] Show - S01E02 [WEB 1080p HEVC][0A1B2C3D].mkv", "1080p WEB", "Breeze"],
+    ["Show.German.720p.S01E02.Title.HDTV-Two.mkv", "German 720p HDTV", "Two"],
+    ["Film.2019.TRUEFRENCH.MULTi.1080p.WEB-GRP.mkv", "TRUEFRENCH MULTi 1080p WEB", "GRP"],
   ])("%s", (file, words, group) => {
     const r = release(file);
     expect([r.words.join(" "), r.group]).toEqual([words, group]);
+  });
+
+  test.each([
+    ["Film.2019.Extended.Directors.Cut.German.1080p-GRP.mkv", "extended directors cut"],
+    ["Film.2019.Extended.Cut.Remastered.1080p-GRP.mkv", "extended remastered"],
+    ["Film.2019.Kinofassung.German.MD.TS.x264-GRP.mkv", "kinofassung md ts"],
+    ["Film.2019.German.Subbed.1080p-GRP.mkv", "subbed"],
+    ["Film.2019.cd1.DVDRip.BluRay.720p.1080p-GRP.mkv", "cd1 bluray 1080p"],
+    ["Show.S01E07a.German-GRP.mkv", "s01e07a"],
+    ["Show.S01E07v2.1080p-GRP.mkv", "s01e07v2"],
+    ["Film.2019.DD2.0.1080p.NF.WEB-DL.H.264-GRP.mkv", ""],
+  ])("nothing of %s goes missing unseen", (file, rest) => expect(release(file).rest.join(" ")).toBe(rest));
+
+  test("a file and its release folder are read as one", () => {
+    const { words, group, rest } = release("grp-film-1080p.mkv", "Film.2010.EXTENDED.German.DL.1080p.BluRay.x264-GRP");
+    expect([words.join(" "), group, rest]).toEqual(["German DL 1080p BluRay", "GRP", ["extended"]]);
+    expect(release("film.720p.mkv", "Film.2010.1080p.WEB-DL").rest).toEqual(["1080p"]);
   });
 });
 

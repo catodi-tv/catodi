@@ -54,15 +54,23 @@ Series (2012)/Specials/Series - S00E01 - Episode name.mkv
 - **A file's name fits** when it starts with any name the title is known by, has spaces between its words, no other
   year, and for an episode says season and episode. So other tools' readable names stay; `film.2019.german.1080p` goes.
 - **The words of a release** (`packages/parse-name` `release`) stay in brackets, with its group: they say what the copy
-  is, and the request service scores files by them.
+  is, and the request service scores files by them. The file's name and its release folder's are read as one.
+- **No word goes missing.** Nothing brings an old name back, so a file whose tidy name would drop a word keeps the old
+  one, in the title's folder and its season's: a cut without an edition of its own (`Kinofassung`), two editions, parts
+  (`Teil 2`, `1of2`), `CAM`, `MD`, `Subbed`, half episodes (`S01E07a`), a second episode the parser does not read, any
+  word it does not know. Only codecs, channels, services and the like may go, other names of the title, and an
+  episode's name where the catalogue has one. A release folder that says more than its files keeps its name, too.
 - **Numbers are the file's own**, never the catalogue's: a file that is numbered another way keeps its match. Three
   digits stay three. A file numbered only through the whole series (`Show - 0416`) keeps its name.
 - **Folders:** a film and a series each get one of their own. An ID tag in the old name stays. Seasons go into a folder
   each, written as the ones there (`Staffel 01`), else `Season 01`; season 0 into `Specials`. Extras keep their names and
-  folders.
+  folders. A folder above the file that fits the title already is the one, also when something else lies in it: never
+  a second one inside.
+- **Left alone:** a disc copied as folders (`VIDEO_TS`, `BDMV`), whose files are found by place and name, with the
+  folder it lies in. A film in a folder below its title's (`CD1`, `Extended`, `3D`) keeps that folder and its name.
 - **Every new name must read back** as what the old one said (`parse`: season, episodes, edition, languages, part), or
   the file keeps its name. The corpus test holds all of parse-name's cases to that. Two copies that would get one name:
-  the first has it, the other keeps its own.
+  the first has it, the other keeps its own (one out of a release folder stays in there).
 
 ## Carrying it out
 

@@ -475,12 +475,20 @@ export function parseSidecar(rest: string): Sidecar {
   return out;
 }
 
-/** The release words of a file name, for a tidy one (`Film (2020) [German DL 1080p BluRay]-GROUP.mkv`). */
+/** What a name says about its copy, for a tidy one (`Film (2020) [German DL 1080p BluRay]-GROUP.mkv`). */
 export type Release = {
-  /** Languages and `DL`, 3D, resolution, HDR, source, then `Remux`, `Proper` or `Repack`; codecs left out. */
+  /**
+   * Languages and `DL`, 3D, resolution, HDR, source, then `Remux`, `Proper` or `Repack`, and its subtitles as written
+   * (`Sub Ita Eng`); codecs left out.
+   */
   words: string[];
-  resolution: string | null;
+  /** `GROUP`, or `[SITE.XY]`. */
   group: string | null;
+  /** What it says in the title's place and in the episode title's, word by word. */
+  title: string[];
+  episode: string[];
+  /** Everything else that is not only technical, so that nobody drops it unseen: editions, parts, `Subbed`, `CAM`. */
+  rest: string[];
 };
 const SOURCES: Record<string, string> = {};
 for (const [name, words] of [
@@ -498,6 +506,8 @@ for (const [name, words] of [
   ["SDTV", "sdtv"],
 ] as const)
   for (const w of words.split(" ")) SOURCES[w] = name;
+/** Languages that say more than their name does: kept as written. */
+const VARIANT = new Set(["truefrench", "vff", "castellano", "latino", "mandarin", "chs", "cht"]);
 const DUAL: Record<string, string> = { dl: "DL", dual: "DL", ml: "ML", multi: "MULTi" };
 const HDR: Record<string, string> = {
   hdr: "HDR",
@@ -509,59 +519,147 @@ const HDR: Record<string, string> = {
 };
 const MARKS: Record<string, string> = { proper: "Proper", repack: "Repack", rerip: "Repack" };
 
-/** What a name says about the copy: what a download app rates it by, so it still reads the same after a rename. */
-export function release(file: string): Release {
-  let base = stripIds(file);
-  while (VIDEO_EXT.test(base)) base = base.replace(VIDEO_EXT, "");
-  const toks = tokenize(base.replace(/^\s*\[[^\]]*\][\s._-]*/, ""));
-  const marker = findMarker(toks, true, false);
-  const { end } = titleEnd(toks, marker ? marker.at : toks.length);
-  let from = end;
-  if (marker) for (from = marker.next; from < toks.length && !isCut(toks, from); ) from++;
+/** Codecs, channels, services: the probe knows them, or they say nothing about the picture and the sound. */
+const TECHNICAL = new Set(
+  (
+    "amazonhd amzn nf nfhd atvp dsnp hmax hulu max hbo pcok pmtp cr x264 x265 h264 h265 h 264 265 hevc avc xvid divx av1 vc1 mpeg2 hi10 hi10p aac " +
+    "ac3 ac3d eac3 eac3d dts dtsd truehd atmos flac opus mp3 dd ddp dd+ lpcm pcm hd ma hra audio internal complete " +
+    "dubbed dub mux rip untouched doku uhd 4k fhd sdr"
+  ).split(" "),
+);
+
+/**
+ * What names say about one copy, the file's first, then its folders': what a download app rates it by, so it still
+ * reads the same after a rename. Where two of them disagree the first wins and the other's word is in `rest`.
+ */
+export function release(...names: string[]): Release {
   const langs: string[] = [];
   const three: string[] = [];
   const hdr: string[] = [];
-  let dual: string | null = null;
-  let resolution: string | null = null;
-  let source: string | null = null;
+  const marks: string[] = [];
+  const subbed: string[] = [];
+  const title: string[] = [];
+  const episode: string[] = [];
+  const rest: string[] = [];
+  let dual: string | undefined;
+  let resolution: string | undefined;
+  let source: string | undefined;
   let remux = false;
-  let mark: string | null = null;
-  let subs = false;
-  for (let i = from; i < toks.length; i++) {
-    const { t, low, sep } = toks[i] as Tok;
-    const prev = toks[i - 1];
-    if (SUB_MARKS.has(low)) subs = true;
-    else if (isTag(toks[i] as Tok) && !DUAL[low]) subs = false;
-    // `WEB-DL`, `WEB DL`: the source, not two languages.
-    if (low === "dl" && prev?.low === "web") source = "WEB-DL";
-    else if (DUAL[low]) dual ??= DUAL[low] as string;
-    else if (/^\d{3,4}[pi]$/.test(low)) resolution ??= low;
-    else if ((low === "4k" || low === "uhd") && !resolution) resolution = "2160p";
-    else if (low === "remux" || low === "bdremux") remux = true;
-    else if (THREE_D.has(low)) three.push(t.toUpperCase());
-    else if (HDR[low]) hdr.push(HDR[low] as string);
-    else if (SOURCES[low]) source ??= SOURCES[low] as string;
-    else if (MARKS[low.replace(/\d$/, "")]) mark ??= MARKS[low.replace(/\d$/, "")] as string;
-    else if (LANGS[low] && !subs && !(i === toks.length - 1 && sep === "-" && low.length < 4)) {
-      const word = LANG_WORDS[LANGS[low] as string] as string;
-      const sub = toks[i + 1]?.sep === "-" && SUB_MARKS.has(toks[i + 1]?.low ?? "");
-      if (!sub && !langs.includes(word)) langs.push(word);
+  let uhd = false;
+  let group: string | null = null;
+  const known = (low: string) =>
+    TECHNICAL.has(low) ||
+    TAGS.has(low) ||
+    TAG_RE.some((r) => r.test(low)) ||
+    LANGS[low] !== undefined ||
+    THREE_D.has(low);
+  const grouped = (g: string) => {
+    if (group && group.toLowerCase() !== g.toLowerCase()) rest.push(g);
+    group ??= g;
+  };
+  for (const name of names) {
+    let base = stripIds(name);
+    while (VIDEO_EXT.test(base)) base = base.replace(VIDEO_EXT, "");
+    const front = /^\s*\[([^\]]*)\][\s._-]*/.exec(base);
+    if (front) base = base.slice(front[0].length);
+    const site = /-(\[[a-z0-9]+(?:\.[a-z0-9]+)+\])$/i.exec(base);
+    if (site) base = base.slice(0, site.index);
+    const toks = tokenize(base);
+    const marker = findMarker(toks, true, false);
+    let { end } = titleEnd(toks, marker ? marker.at : toks.length);
+    // `grp-film-1080p`: the scene's short name of the film, which the resolution makes a tag.
+    if (end === 0) while (toks[end]?.tag && !known((toks[end] as Tok).low)) end++;
+    let from = end;
+    if (marker) {
+      from = marker.next;
+      const abs = toks[from];
+      // `S17E50.0416` counts on over all seasons; `S01E05.100.Tage` may be a name.
+      if (marker.season !== null && abs && abs.sep !== "-" && /^\d{3,4}$/.test(abs.t) && !isYear(abs))
+        if (abs.t.startsWith("0") || from + 1 === toks.length || isCut(toks, from + 1)) from++;
+      for (; from < toks.length && !isCut(toks, from); from++) episode.push((toks[from] as Tok).low);
+    }
+    title.push(...toks.slice(0, end).map((t) => t.low));
+    // A film called `Eleven - 11` has no episode 11, and `S01E07a` says more than its numbers.
+    const at = marker ? toks.slice(marker.at, marker.next).map((t) => t.low) : [];
+    if (marker?.season === null) title.push(...at);
+    else if (/(?:[a-z]|v\d)$/.test(at.at(-1) ?? "")) rest.push(...at);
+
+    // The group ends the name: `x264-GROUP`, or `[1080p BluRay]-GROUP` as a tidy name has it; or `[Group] Show`.
+    const last = toks.at(-1);
+    const before = toks.findLast((t, i) => i < toks.length - 1 && /\w/.test(t.low));
+    const ends =
+      last &&
+      before &&
+      toks.indexOf(before) >= Math.min(end, from) &&
+      last.depth === 0 &&
+      /^[a-z0-9]{2,20}$/i.test(last.t) &&
+      /[\w)\]]-\w+$/.test(base) &&
+      known(before.low) &&
+      !known(last.low);
+    if (site) grouped(site[1] as string);
+    if (ends) grouped(last.t);
+    if (front && /^[a-z0-9]{2,20}$/i.test(front[1] as string) && !known((front[1] as string).toLowerCase()))
+      grouped(front[1] as string);
+    else if (front) rest.push(front[1] as string);
+
+    let subs = false;
+    let year = false;
+    for (let i = end; i < toks.length; i++) {
+      if (marker && i >= marker.at && i < from) continue;
+      const tok = toks[i] as Tok;
+      const { t, low, sep } = tok;
+      if (t === ")") subs = false;
+      if (!/[\p{L}\p{N}]/u.test(low) || (ends && tok === last)) continue;
+      const pick = (now: string | undefined, next: string) => {
+        if (now && now !== next) rest.push(low);
+        return now ?? next;
+      };
+      if (SUB_MARKS.has(low)) subs = true;
+      else if (isTag(tok) && !DUAL[low]) subs = false;
+      const next = toks[i + 1]?.low ?? "";
+      const mark = MARKS[low.replace(/\d$/, "")];
+      if (YEAR.test(t) && !year) year = true;
+      // `WEB-DL`, `WEB DL`: the source, not two languages.
+      else if (low === "dl" && toks[i - 1]?.low === "web") source = "WEB-DL";
+      else if (DUAL[low]) dual = pick(dual, DUAL[low] as string);
+      else if (/^\d{3,4}[pi]$/.test(low)) resolution = pick(resolution, low);
+      else if (low === "remux" || low === "bdremux") remux = true;
+      else if (THREE_D.has(low)) three.push(t.toUpperCase());
+      else if (HDR[low]) hdr.push(HDR[low] as string);
+      else if (SOURCES[low]) {
+        const from = SOURCES[low] as string;
+        // `WEB` says less than `WEB-DL`, `DVD` less than `DVDRip`.
+        if (!source || from.startsWith(source)) source = from;
+        else if (!source.startsWith(from)) rest.push(low);
+      } else if (mark) marks.push(mark + (/\d$/.exec(low)?.[0] ?? ""));
+      else if (LANGS[low] && !subs && !(i === toks.length - 1 && sep === "-" && low.length < 4)) {
+        const sub = toks[i + 1]?.sep === "-" && SUB_MARKS.has(next);
+        if (!sub) langs.push(VARIANT.has(low) ? t : (LANG_WORDS[LANGS[low] as string] as string));
+      } else if (low === "4k" || low === "uhd") uhd = true;
+      // `Sub Ita Eng` is a list of its own; `Ita Eng Subs` says it of one before it, which another place would hide.
+      else if (subs && (LANGS[low] || (SUB_MARKS.has(low) && !LANGS[toks[i - 1]?.low ?? ""]))) subbed.push(t);
+      // `5.1.1080p`, `DD2.0.1080p`: channels the tokens do not hold together.
+      else if (/^[257]$/.test(low) && /^[01]$/.test(next)) continue;
+      else if (/^[01]$/.test(low) && /^(?:dd|ddp|aac|ac3|eac3|dts|flac|opus)?[257]$/.test(toks[i - 1]?.low ?? ""))
+        continue;
+      else if (EDITIONS[low]) {
+        rest.push(low);
+        // `Extended Cut` is `Extended`.
+        if (/^(?:cut|edition|version)$/.test(next)) i++;
+      } else if (
+        !TECHNICAL.has(low) &&
+        !TAG_RE.some((r) => r.test(low)) &&
+        !SEASON_ONLY.test(low) &&
+        !(tok.depth > 0 && /^(?=.*\d)[0-9a-f]{8}$/.test(low)) // an anime file's checksum
+      )
+        rest.push(low);
     }
   }
-  // A real resolution word wins over UHD (`UHD.BluRay.1080p` is a downscale).
-  const real = toks.slice(from).find((t) => /^\d{3,4}[pi]$/.test(t.low));
-  if (real) resolution = real.low;
-  // The group ends the name: `x264-GROUP`, or `[1080p BluRay]-GROUP` as a tidy name has it.
-  const last = toks.at(-1);
-  const before = toks.findLast((t, i) => i < toks.length - 1 && /\w/.test(t.low));
-  const grouped =
-    last && before && toks.indexOf(before) >= from && last.depth === 0 && /^[a-z0-9]{2,20}$/i.test(last.t);
-  const known = (low: string) =>
-    TAGS.has(low) || TAG_RE.some((r) => r.test(low)) || LANGS[low] !== undefined || THREE_D.has(low);
   if (remux) source = source && source !== "BluRay" ? `${source} Remux` : "BluRay Remux";
-  return {
-    words: [...langs, dual, ...three, resolution, ...new Set(hdr), source, mark].filter((w): w is string => !!w),
-    resolution,
-    group: grouped && /[\w)\]]-\w+$/.test(base) && known(before.low) && !known(last.low) ? last.t : null,
-  };
+  // A real resolution word wins over UHD (`UHD.BluRay.1080p` is a downscale).
+  resolution ??= uhd ? "2160p" : undefined;
+  const words = [...langs, dual, ...three, resolution, ...hdr, source, ...marks, ...subbed].filter(
+    (w): w is string => !!w,
+  );
+  return { words: [...new Set(words)], group, title, episode, rest };
 }

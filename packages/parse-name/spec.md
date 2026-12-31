@@ -61,11 +61,18 @@ ignored. Unknown tokens and `und` are ignored; the first language wins; no langu
 The language words (release words such as `iTALiAN`, `LATINO`, `VFF`, and names) live in `index.ts`; codes the
 table lacks come from `baseCode`. The file-name reader still uses only the table.
 
-## `release(file)`
+## `release(...names)`
 
-What a file name says about the copy, for the tidy names of `products/video/cleanup`: languages and `DL`, 3D, resolution,
-HDR, source, `Remux`, `Proper` or `Repack` as words in that order, and the release group. A download app rates a file by
-these, so they stay in its name. Codecs, channels and streaming services are left out: the probe knows them.
+What names say about one copy, for the tidy names of `products/video/cleanup`: the file's first, then its folders'.
+
+- `words`: languages and `DL`, 3D, resolution, HDR, source, `Remux`, `Proper` or `Repack`, then the subtitle list as
+  written (`Sub Ita Eng`), in that order; `group`: the release group. A download app rates a file by these, so they
+  stay in its name. A word that says more than its language stays as written (`TRUEFRENCH`).
+- `title`, `episode`: the words in the title's place and in the episode title's.
+- `rest`: every other word, so that a caller sees what a new name would drop: editions, parts, `Subbed`, `CAM`,
+  `s01e07a`, unknown ones, and where two names disagree the later one's (`720p` in a `1080p` folder).
+
+Codecs, channels and streaming services are left out: the probe knows them.
 
 ## Corpus
 
