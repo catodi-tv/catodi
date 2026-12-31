@@ -242,6 +242,7 @@ test("sidecars: prefix in the same folder (longest wins), Subs folders, .sub onl
     ["Show S01E01", "Show S01E01 The Pilot.en"],
     ["Show - S01E01", "Show - S01E01 [BD 1920x1080]"],
     ["Show 1x01", "Show 1x01 1080p WEB.de"],
+    ["Show - 05", "Show - 05 The Pilot.en"],
     ["Up (2009)", "Up (2009) 1080p BluRay.de"],
   ])
     expect([sub, matchSidecars([`/m/D/${video}.mkv`, "/m/D/X.mkv"], [`/m/D/${sub}.srt`])[0]?.video]).toEqual([

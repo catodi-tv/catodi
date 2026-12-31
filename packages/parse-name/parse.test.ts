@@ -56,6 +56,16 @@ describe("parse", () => {
     expect(parse("Show (2001) [tvdbid-1]/Season 1/Show.S01E01-E99.mkv").episodes).toEqual([1]);
   });
 
+  test("half a picture is 3D, half a word is not", () => {
+    for (const x of ["H-SBS", "H.SBS", "Half-OU", "HSBS"])
+      expect([x, parse(`Film.2010.3D.${x}.1080p.mkv`).title, release(`Film.2010.3D.${x}.1080p.mkv`).words[1]]).toEqual([
+        x,
+        "Film",
+        x === "Half-OU" ? "HOU" : "HSBS",
+      ]);
+    expect(parse("Half.Outlaw.2010.German.1080p.mkv").title).toBe("Half Outlaw");
+  });
+
   test("full: title plus year or an episode position", () => {
     expect(full(parse("Up (2009)/Up.mkv"))).toBe(true);
     expect(full(parse("Up.mkv"))).toBe(false);

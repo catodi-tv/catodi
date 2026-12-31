@@ -236,7 +236,7 @@ function fileName(t: Named, f: Tidied, file: string, was: Parsed, dir: string, g
   // `S01E01.E02`, `S01E01_02`: another episode, which the parser does not read.
   if (/^(?:s\d+)?e?p?\d{1,4}$/.test(said.episode[0] ?? "")) return null;
   // `Film.a.avi`, `Film.b.avi`: two halves.
-  if (/[^\p{L}\p{N}][a-d]$/iu.test(stem(file)) || otherYear(t, file)) return null;
+  if (/[^\p{L}\p{N}][a-d]$/iu.test(stem(file)) || [file, ...gone].some((n) => otherYear(t, n))) return null;
   // `S01E03.German.Die.Frau`: the sound's language, also when the episode is `The German Woman` in another one.
   const [first = ""] = said.episode;
   if (first.length > 2 && parseSidecar(first).language && f.titles[0] && wordsOf(f.titles[0])[0] !== first) return null;

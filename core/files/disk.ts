@@ -245,7 +245,7 @@ const marks = (word: string) => {
 export const belongs = (name: string, stem: string, among = false) => {
   const rest = name.slice(stem.length).replace(/^v\d(?![\p{L}\p{N}])/iu, "");
   if (!name.startsWith(stem) || /^[\p{L}\p{N}]/u.test(rest)) return false;
-  if (/(?<!\d)(?:19|20)\d\d(?!\d)|(?<![a-z])s\d+[ ._-]*e\d+|(?<!\d)\d{1,2}x\d\d/i.test(stem)) return true;
+  if (/(?<!\d)(?:19|20)\d\d(?!\d)|(?<![a-z])s\d+[ ._-]*e\d+|(?<!\d)\d{1,2}x\d\d|- ?\d{2,4}$/i.test(stem)) return true;
   const after = rest.replace(/^[ ._([-]+(?:19|20)\d\d(?!\d)[)\]]?/, "");
   const year = /(?<!\d)(?:19|20)\d\d(?!\d)/.test(after);
   const word = /^\s+([\p{L}\p{N}]+)/u.exec(after)?.[1];

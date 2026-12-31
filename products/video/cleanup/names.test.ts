@@ -201,6 +201,8 @@ test("two halves, and a year that is another film's, keep their names", () => {
   // A folder that says another film's year stays, with all in it, unless the year is the title's own word.
   expect(once(huette, [movie("a", "The Lake Hut (1982)/the.lake.hut.german.1080p.mkv")])).toEqual({});
   expect(once(show, [ep("a", "Nordlicht Hafen (1985)/nordlicht.hafen.s01e01.720p.mkv", "Nebel")])).toEqual({});
+  const deep = "Nordlicht Hafen/Nordlicht Hafen (1985)/nordlicht.hafen.s01e01.720p.mkv";
+  expect(Object.values(once(show, [ep("a", deep, "Nebel")])).join()).not.toContain("Nebel");
   const ww: Named = { name: "Nordlicht 1984", year: 2020, known: [] };
   expect(once(ww, [movie("a", "nordlicht.1984.german.1080p.mkv")])).toEqual({
     a: "Nordlicht 1984 (2020)/Nordlicht 1984 (2020) [German 1080p].mkv",
