@@ -64,7 +64,7 @@ export function AgainHost() {
   });
   return (
     <Dialog label={t("requestAgain")} onClose={close} onEnter={() => void send()}>
-      <View style={{ gap: space[4] }}>
+      <View style={{ gap: space[4], padding: space[6] }}>
         <Text role="heading" aria-level={2} style={type.t2}>
           {t("requestAgain")}
         </Text>

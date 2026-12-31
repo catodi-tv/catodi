@@ -77,6 +77,6 @@ export function TakeOverPrompt() {
 }
 
 const styles = StyleSheet.create({
-  body: { gap: space[3] },
+  body: { padding: space[6], gap: space[3] },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: space[3], justifyContent: "flex-end" },
 });

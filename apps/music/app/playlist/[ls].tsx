@@ -259,7 +259,7 @@ export default function PlaylistPage() {
       />
       {dialog === "rename" ? (
         <Dialog label={t("musicRename")} onClose={() => setDialog(null)} onEnter={rename}>
-          <View style={{ gap: space[4] }}>
+          <View style={{ gap: space[4], padding: space[6] }}>
             <Field
               label={t("musicPlaylistName")}
               value={name}
@@ -276,7 +276,7 @@ export default function PlaylistPage() {
       ) : null}
       {dialog === "delete" ? (
         <Dialog label={t("musicDeletePlaylist")} onClose={() => setDialog(null)} onEnter={remove}>
-          <View style={{ gap: space[4] }}>
+          <View style={{ gap: space[4], padding: space[6] }}>
             <Text role="heading" aria-level={2} style={type.t2}>
               {t("musicDeleteAsk", { name: p.name })}
             </Text>
