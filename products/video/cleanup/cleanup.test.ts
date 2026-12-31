@@ -77,8 +77,16 @@ const moves = (p: FilePlan) => Object.fromEntries(p.items.map((i) => [i.from, i.
 async function go(x: Change) {
   const p = await plan(x);
   const s = c.start(x, "us_1", p.id);
-  await Bun.sleep(20);
-  await jobs.runDue();
+  let answered = false;
+  const end = () => {
+    answered = true;
+  };
+  s.then(end, end);
+  // Queued after a while only on a slow machine.
+  while (!answered) {
+    await jobs.runDue();
+    await Bun.sleep(5);
+  }
   return s;
 }
 
