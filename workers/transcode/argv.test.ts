@@ -491,7 +491,12 @@ test.skipIf(!ffmpeg)(
       writeFileSync(
         joined,
         Buffer.concat(
-          ["init.mp4", ...readdirSync(out).filter((f) => f.endsWith(".m4s"))].map((f) => readFileSync(join(out, f))),
+          [
+            "init.mp4",
+            ...readdirSync(out)
+              .filter((f) => f.endsWith(".m4s"))
+              .sort(),
+          ].map((f) => readFileSync(join(out, f))),
         ),
       );
       // At half size the canvas is 960x540 with its bottom on the picture's: the square is 100x100 at (430, 262).

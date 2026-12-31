@@ -87,7 +87,10 @@ test.skipIf(!ffmpeg)(
           `${out}/ffmpeg.m3u8`,
         ],
       ]);
-    const segs = (out: string) => readdirSync(out).filter((n) => /^seg_\d+\.m4s$/.test(n));
+    const segs = (out: string) =>
+      readdirSync(out)
+        .filter((n) => /^seg_\d+\.m4s$/.test(n))
+        .sort();
     const killed = mkdtempSync(join(tmpdir(), "catodi-kill-"));
     const stopped = mkdtempSync(join(tmpdir(), "catodi-stop-"));
     const k = run(killed);
