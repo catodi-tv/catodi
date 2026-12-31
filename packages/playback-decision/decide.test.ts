@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { strings } from "@catodi/i18n";
 import { CLASSES, type Fixture, type S } from "./classes.fixture.ts";
+import { dvBase } from "./decide.ts";
 import {
   type Decision,
   type DeviceProfile,
@@ -575,6 +576,11 @@ describe("PLAY-10: Dolby Vision 8.4 is an HLG base, 8.1 an HDR10 one", () => {
       code: "video-range",
       params: { range: "dv" },
     });
+  });
+
+  test("AV1's profile 10 has an HDR10 base too (10.1), only 10.0 has none", () => {
+    const base = (dvCompat?: number) => dvBase({ dvProfile: 10, ...(dvCompat === undefined ? {} : { dvCompat }) });
+    expect([base(1), base(4), base(), base(0)]).toEqual(["hdr10", "hlg", "hdr10", undefined]);
   });
 });
 

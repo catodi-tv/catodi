@@ -61,9 +61,9 @@ and `tools/replay-report` call it; the contract reuses its schemas, so a client 
      `interlaced` reason says when the device could not show fields); `burnIn` for an image subtitle, or any
      subtitle when the player draws no WebVTT. ASS on a player without `ass` becomes WebVTT and loses its styling
      (no new stream: a text subtitle switch only changes `selected`).
-   - **Ranges:** Dolby Vision 7 and 8 fall back to their base layer on a device without that DV profile, by its
+   - **Ranges:** Dolby Vision 7, 8 and 10 (AV1) fall back to their base layer on a device without that DV profile, by its
      compatibility id (`dvCompat`, PLAY-10): 4 is HLG (8.4, phone clips), 2 SDR (8.2), anything else HDR10 (8.1,
-     and 6 for profile 7); a tone map follows the same base. DV 5 has no base, so it needs a DV 5 tone map
+     10.1, and 6 for profile 7); a tone map follows the same base. DV 5 and 10.0 have no base, so they need a DV 5 tone map
      (`dv-profile` reason). A tone map of DV 5 or HLG is made at 1080p at most (`PLACEBO_MAX_HEIGHT`): an integrated
      GPU makes 4K at 0.6x. HDR10+ falls back to HDR10.
    - **Per-container limits (PLAY-11):** a video decoder's `containers` (played directly only from those) and `tags`

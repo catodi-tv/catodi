@@ -89,7 +89,7 @@ type Tone = "none" | "pq" | "hlg" | "dv5";
 export function toneOf(sv: SourceVideo | undefined, tonemap: boolean): Tone {
   if (!tonemap || !sv?.hdr) return "none";
   if (sv.hdr === "hlg") return "hlg";
-  if (sv.hdr === "dv" && sv.dvProfile === 5) return "dv5";
+  if (sv.hdr === "dv" && (sv.dvProfile === 5 || (sv.dvProfile === 10 && sv.dvCompat === 0))) return "dv5";
   if (sv.hdr === "dv" && sv.dvCompat === 4) return "hlg";
   if (sv.hdr === "dv" && sv.dvCompat === 2) return "none";
   return "pq";

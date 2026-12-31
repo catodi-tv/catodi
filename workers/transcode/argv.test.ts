@@ -11,6 +11,7 @@ import {
   keyreadArgv,
   prepareArgv,
   subtitleArgv,
+  toneOf,
   trickGpu,
   trickplayArgv,
   trickTicks,
@@ -616,6 +617,12 @@ test("a prepare job writes one faststart MP4: copied or encoded video, several a
   // The same refusals as live: the CPU cannot read Dolby Vision 5.
   const dv = { codec: "hevc", bitDepth: 10, hdr: "dv", dvProfile: 5, interlaced: false } as const;
   expect(() => prepareArgv("cpu", { ...spec, sourceVideo: dv }, io)).toThrow(Unsupported);
+});
+
+test("the tone map of Dolby Vision in AV1 (profile 10) follows its base layer; 10.0 has none", () => {
+  const p10 = (dvCompat: number) =>
+    toneOf({ codec: "av1", bitDepth: 10, hdr: "dv", dvProfile: 10, dvCompat, interlaced: false }, true);
+  expect([p10(1), p10(4), p10(0)]).toEqual(["pq", "hlg", "dv5"]);
 });
 
 test("frame: one scaled frame after a fast input seek", () => {

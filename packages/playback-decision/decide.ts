@@ -268,8 +268,8 @@ function checkVideo(s: Stream, device: DeviceProfile): VideoCheck {
 }
 
 /**
- * Dolby Vision 7 and 8 carry a base layer that a screen without that DV profile shows (Dolby's profiles and levels
- * spec); profile 5 has none and must be tone-mapped with its RPU. HDR10+ falls back to its static HDR10 metadata.
+ * Dolby Vision 7, 8 and 10.1 carry a base layer that a screen without that DV profile shows (Dolby's profiles and levels
+ * spec); 5 and 10.0 have none and must be tone-mapped with their RPU. HDR10+ falls back to its static HDR10 metadata.
  */
 function rangeFor(s: Stream, sup: VideoSupport | undefined) {
   const ranges = sup?.ranges ?? ["sdr"];
@@ -289,12 +289,12 @@ function rangeFor(s: Stream, sup: VideoSupport | undefined) {
 }
 
 /**
- * The base layer of Dolby Vision 7 or 8 by its compatibility id (PLAY-10; Dolby's profiles and levels spec): 4 is HLG
- * (8.4, phone clips), 2 SDR (8.2), anything else HDR10 (8.1, and 6 for profile 7). Undefined for 5 or an unknown
- * profile: no base to fall back to.
+ * The base layer of Dolby Vision 7, 8 or 10 (AV1) by its compatibility id (PLAY-10; Dolby's profiles and levels spec):
+ * 4 is HLG (8.4, phone clips), 2 SDR (8.2), anything else HDR10 (8.1, 10.1, and 6 for profile 7). Undefined for 5, 10.0
+ * or an unknown profile: no base to fall back to.
  */
 export function dvBase(s: Pick<Stream, "dvProfile" | "dvCompat">): "hdr10" | "hlg" | "sdr" | undefined {
-  if (s.dvProfile !== 7 && s.dvProfile !== 8) return undefined;
+  if (s.dvProfile !== 7 && s.dvProfile !== 8 && (s.dvProfile !== 10 || s.dvCompat === 0)) return undefined;
   return s.dvCompat === 4 ? "hlg" : s.dvCompat === 2 ? "sdr" : "hdr10";
 }
 
