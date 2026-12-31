@@ -58,7 +58,8 @@ export function AgainHost() {
       if (k === "request.already-requested") {
         close();
         toast(t("musicRequested"));
-      } else toast(e instanceof Error && e.message === "unreachable" ? t("musicCatalogueUnreachable") : t(k));
+      } else
+        toast(e instanceof Error && e.message === "unreachable" ? t("music-request.musicbrainz-unreachable") : t(k));
     }
   });
   return (

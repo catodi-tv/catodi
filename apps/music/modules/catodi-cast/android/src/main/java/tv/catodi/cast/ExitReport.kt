@@ -21,7 +21,11 @@ object ExitReport {
 
   /** Keeps a crash's stack on disk, synchronously, then lets the previous handler end the process as before. */
   fun install(context: Context) {
-    if (castingBefore == null) castingBefore = prefs(context).getBoolean(CASTING, false)
+    if (castingBefore == null) {
+      castingBefore = prefs(context).getBoolean(CASTING, false)
+      // Told once: this process casts nothing yet, and its own end must not count as the last one's cast.
+      if (castingBefore == true) casting(context, false)
+    }
     if (installed) return
     installed = true
     val file = File(context.filesDir, CRASH_FILE)
@@ -32,7 +36,10 @@ object ExitReport {
     }
   }
 
-  /** commit, not apply: the process may end right after. */
+  /**
+   * True exactly while the cast service runs (CastService.kt): a swipe ends the service but not the process, which
+   * Android then clears like any idle app, days later maybe. commit, not apply: the process may end right after.
+   */
   fun casting(context: Context, on: Boolean) {
     prefs(context).edit().putBoolean(CASTING, on).commit()
   }

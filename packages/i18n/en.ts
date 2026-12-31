@@ -1590,6 +1590,7 @@ export const en = {
   musicCatalogueSearching: "Searching the catalogue…",
   musicCatalogueNone: "No matches in the catalogue",
   musicCatalogueUnreachable: "Couldn't reach the catalogue",
+  musicCatalogueBusy: "MusicBrainz is overloaded right now.",
   musicRequestsAll: "Everyone's",
   musicRequestsNoneBody: "Search for an album, song or artist; what the library lacks can be requested there.",
   musicSearchKind: "Look for",

@@ -8,10 +8,11 @@ import { type ComponentRef, useRef, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { askAgain } from "./again.tsx";
 import { api, call, errorKey, music } from "./api.ts";
+import { retryWhileDown } from "./home.ts";
 import { t } from "./i18n.ts";
 import { useToast } from "./shell.tsx";
 import { Cover, Head } from "./ui.tsx";
-import { catalogueState, type MusicKind, requestInput } from "./wishes.ts";
+import { busyRetry, catalogueState, type MusicKind, requestInput } from "./wishes.ts";
 
 export type Requestable = Schemas["Requestable"];
 export type { MusicKind } from "./wishes.ts";
@@ -98,19 +99,21 @@ function RequestableRow({ item }: { item: Requestable }) {
 }
 
 /** Search's "Not in the library" section: MusicBrainz, one kind at a time (one call a second is its rule). It stays
- *  in place from the first keystroke: searching, the hits, "no matches", or a quiet "couldn't reach the catalogue"
- *  with a manual "Try again" that asks only the catalogue again (never by itself, one call at a time). */
+ *  in place from the first keystroke: searching, the hits, "no matches", "MusicBrainz is overloaded" while it asks again
+ *  by itself (`busyRetry`), or a quiet "couldn't reach the catalogue"; "Try again" asks only the catalogue, at once. */
 export function Requestables({ q, kind }: { q: string; kind: MusicKind }) {
   const r = useQuery({
     queryKey: ["requestable", kind, q],
     enabled: q.length >= 2,
     staleTime: 10 * 60_000,
     retry: false,
+    refetchInterval: (x) =>
+      retryWhileDown(x) || busyRetry(catalogueState({ ...x.state, fetching: false }), x.state.dataUpdateCount),
     queryFn: () => call(api().GET("/api/v1/requests/search", { params: { query: { q, kind } } })),
   });
   const state = catalogueState({ data: r.data, fetching: r.isFetching, error: r.error });
   const items = (r.data?.items ?? []).filter((i) => !i.titleId);
-  const line = (key: Parameters<typeof t>[0]) => <Text style={type.meta}>{t(key)}</Text>;
+  const line = (...keys: Parameters<typeof t>[0][]) => <Text style={type.meta}>{keys.map((k) => t(k)).join(" ")}</Text>;
   return (
     <View style={styles.section}>
       <Head
@@ -125,14 +128,11 @@ export function Requestables({ q, kind }: { q: string; kind: MusicKind }) {
             ? line("musicCatalogueNone")
             : state === "unreachable"
               ? line("musicCatalogueUnreachable")
-              : line("musicCatalogueSearching")}
-          {state === "unreachable" || state === "retrying" ? (
-            <Button
-              label={t("retry")}
-              variant="ghost"
-              disabled={state === "retrying"}
-              onPress={() => void r.refetch()}
-            />
+              : state === "busy"
+                ? line("musicCatalogueBusy", "musicAutoRetry")
+                : line("musicCatalogueSearching")}
+          {state === "unreachable" || state === "retrying" || state === "busy" ? (
+            <Button label={t("retry")} variant="ghost" disabled={r.isFetching} onPress={() => void r.refetch()} />
           ) : null}
         </View>
       )}

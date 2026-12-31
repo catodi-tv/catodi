@@ -136,6 +136,8 @@ export function useMissingAlbums(name: string, enabled: boolean) {
       const found = await call(
         api().GET("/api/v1/requests/search", { params: { query: { q: name, kind: "artist" } } }),
       );
+      // Not kept as "nothing missing" for the hour: the next visit asks again.
+      if (found.catalogue !== "ok") throw new Error("unreachable");
       const hit = found.items.find((i) => i.name.toLowerCase() === name.toLowerCase());
       const mbid = hit?.subject.split(":").pop();
       if (!mbid) return [];

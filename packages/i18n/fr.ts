@@ -1629,6 +1629,7 @@ export const fr: Strings = {
   musicCatalogueSearching: "Recherche dans le catalogue…",
   musicCatalogueNone: "Aucun résultat dans le catalogue",
   musicCatalogueUnreachable: "Impossible de joindre le catalogue",
+  musicCatalogueBusy: "MusicBrainz est surchargé en ce moment.",
   musicRequestsAll: "De tous",
   musicRequestsNoneBody:
     "Cherche un album, un titre ou un artiste : ce qui manque à la bibliothèque peut y être demandé.",

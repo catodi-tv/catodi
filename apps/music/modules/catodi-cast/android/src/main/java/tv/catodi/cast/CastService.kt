@@ -114,6 +114,7 @@ class CastService : Service() {
     }
     awake(shown?.playing == true)
     live = this
+    ExitReport.casting(this, true)
     // Not sticky: if the system kills the process, the JS that drives the cast is gone too.
     return START_NOT_STICKY
   }
@@ -251,6 +252,7 @@ class CastService : Service() {
 
   override fun onDestroy() {
     if (live === this) live = null
+    ExitReport.casting(this, false)
     main.removeCallbacksAndMessages(null)
     session?.release()
     session = null

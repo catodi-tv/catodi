@@ -68,19 +68,24 @@ export function rowActions(x: Row, me: { id: string; manager: boolean }) {
 
 /**
  * What search's "Not in the library" section says. `data` is the answer for the current query and kind (a new query
- * has none yet); `fetching` is a call on its way, the first one or a "Try again". A failed call and an unreachable
- * catalogue (down, late, rate-limited) read the same: one quiet line and a manual "Try again", disabled while it runs.
+ * has none yet); `fetching` is a call on its way, the first one or a "Try again" (disabled while it runs). A failed call
+ * is "unreachable". "busy": our server answered but MusicBrainz did not (down, late, rate-limited) and the request
+ * service found nothing in its place; it stays through the retries (`busyRetry`).
  */
 export function catalogueState(r: {
   data: { items: { titleId: string | null }[]; catalogue: "ok" | "target" | "unreachable" } | undefined;
   fetching: boolean;
   error: unknown;
-}): "searching" | "unreachable" | "retrying" | "none" | "items" {
-  const down = !!r.error || r.data?.catalogue === "unreachable";
-  if (down) return r.fetching ? "retrying" : "unreachable";
+}): "searching" | "unreachable" | "retrying" | "busy" | "none" | "items" {
+  if (r.error) return r.fetching ? "retrying" : "unreachable";
   if (!r.data) return "searching";
-  return r.data.items.some((i) => !i.titleId) ? "items" : "none";
+  if (r.data.items.some((i) => !i.titleId)) return "items";
+  return r.data.catalogue === "ok" ? "none" : "busy";
 }
+
+/** While MusicBrainz is busy the search asks again by itself after 3, 6, 12 … at most 60 s; `answers`: how many came. */
+export const busyRetry = (state: ReturnType<typeof catalogueState>, answers: number) =>
+  state === "busy" && Math.min(3000 * 2 ** (answers - 1), 60_000);
 
 /**
  * "Request again" for an album or track the library has (it is broken or will not play): music asks only for that

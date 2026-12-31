@@ -61,7 +61,6 @@ class CatodiCastModule : Module() {
     CastService.volumeProvider = null
     CastService.next = null
     CastService.live = null
-    runCatching { ExitReport.casting(context, false) }
     runCatching { context.stopService(Intent(context, CastService::class.java)) }
   }
 
@@ -91,7 +90,6 @@ class CatodiCastModule : Module() {
         if (live != null) live.show(s)
         else {
           CastService.next = s
-          ExitReport.casting(context, true)
           // Only from the foreground (Android 12+): the cast starts from a tap in the app, and a remote that takes over
           // keeps the running service (cast-remote.ts `handOver`) instead of stopping and starting it again.
           val failed = runCatching {

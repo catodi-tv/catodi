@@ -177,7 +177,8 @@ export const luceneEscape = (q: string) =>
 
 export type MusicBrainz = ReturnType<typeof createMusicBrainz>;
 
-/** A person waits for a search: past this the answer is what the cache has (or nothing), not a spinner. */
+/** A person waits for a search: past this the answer is what the cache has (or nothing), not a spinner. The call itself
+ * goes on (`search`), so asking again finds what a slow MusicBrainz answered meanwhile. */
 export const SEARCH_BUDGET_MS = 3000;
 /** A lookup (a request being made, Tidarr naming one) may wait longer. */
 const LOOKUP_BUDGET_MS = 15_000;
@@ -227,32 +228,36 @@ export function createMusicBrainz(opts: {
   const entities = bounded<{ until: number; entity: Entity | null }>();
   const trackLists = bounded<{ until: number; tracks: ListedTrack[] }>();
   const searches = bounded<{ at: number; hits: unknown }>();
+  /** Searches on their way, by key; `late`: nobody waits for it now, so any newer call takes its place in the line. */
+  const asking = new Map<string, { answer: Promise<unknown>; stop: AbortController; late: boolean }>();
 
-  /** GET `/<path>` as JSON within `budgetMs` (waiting in line counts). undefined: MusicBrainz could not be asked in
+  /** GET `/<path>` as JSON within `LOOKUP_BUDGET_MS` (waiting in line counts). undefined: MusicBrainz could not be asked in
    * time; null: it does not know it. */
   async function get(
     path: string,
     query: Record<string, string>,
-    budgetMs = LOOKUP_BUDGET_MS,
+    stop?: AbortSignal,
   ): Promise<unknown | null | undefined> {
-    const signal = AbortSignal.timeout(budgetMs);
+    for (const a of asking.values()) if (a.late) a.stop.abort();
+    const timeout = AbortSignal.timeout(LOOKUP_BUDGET_MS);
+    const signal = stop ? AbortSignal.any([timeout, stop]) : timeout;
     const late = new Promise<Outcome>((r) =>
       signal.addEventListener("abort", () => r({ error: "unreachable" }), { once: true }),
     );
     const out = await Promise.race([client.request(path, query, signal), late]);
     if (out.error === "not_found") return null;
-    if (out.error) {
+    if (out.error && !stop?.aborted) {
       opts.log("warn", "musicbrainz unreachable", {
         path: path.split("/")[0],
         err: signal.aborted ? "timeout" : out.error,
       });
-      return undefined;
     }
-    return out.data;
+    return out.error ? undefined : out.data;
   }
 
   /** A search, from the cache when fresh; a failed or late MusicBrainz gets the last answer of the day. The cache
-   * keeps what `parse` made of the answer (a few hits), not MusicBrainz' whole body. */
+   * keeps what `parse` made of the answer (a few hits), not MusicBrainz' whole body. The same search asked again
+   * while its call is on the way waits for that one. */
   async function search<T>(
     path: string,
     q: string,
@@ -263,11 +268,29 @@ export function createMusicBrainz(opts: {
     const key = `${path}?${new URLSearchParams(query)}`;
     const hit = searches.get(key) as { at: number; hits: T } | undefined;
     if (hit && clock.now() - hit.at < SEARCH_TTL_MS) return hit.hits;
-    const body = await get(path, query, searchBudget);
-    if (body === undefined) return hit && clock.now() - hit.at < SEARCH_STALE_MS ? hit.hits : undefined;
-    const hits = parse(body);
-    searches.set(key, { at: clock.now(), hits });
-    return hits;
+    let ask = asking.get(key);
+    if (!ask) {
+      const stop = new AbortController();
+      const answer = get(path, query, stop.signal).then((body) => {
+        asking.delete(key);
+        if (body === undefined) return undefined;
+        const hits = parse(body);
+        searches.set(key, { at: clock.now(), hits });
+        return hits;
+      });
+      ask = { answer, stop, late: false };
+      asking.set(key, ask);
+    }
+    const mine = ask;
+    mine.late = false;
+    const budget = Promise.withResolvers<undefined>();
+    const timer = setTimeout(() => {
+      mine.late = true;
+      budget.resolve(undefined);
+    }, searchBudget);
+    const hits = (await Promise.race([mine.answer, budget.promise])) as T | undefined;
+    clearTimeout(timer);
+    return hits ?? (hit && clock.now() - hit.at < SEARCH_STALE_MS ? hit.hits : undefined);
   }
 
   return {

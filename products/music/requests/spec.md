@@ -25,12 +25,16 @@ connector.
   album or track arrived or was written after it was made (`have` with `since`: the file's `added_at` or `mtime`).
 - One MusicBrainz call a second for the whole server (its rule): music.requests and music.enrich share one line and
   one backoff (`serverMusicBrainzGate`), so a busy answer (503/429, Retry-After) holds both. User-Agent
-  `CatodiMusic/<version> ( <public URL> )`. A search waits at most 3 s (the line included); answers are kept an hour
+  `CatodiMusic/<version> ( <public URL> )`. A search waits at most 3 s (the line included), but its call goes on for up to 15 s and
+  its answer is kept, so asking again finds what a slow MusicBrainz said; any newer call takes its place in the line.
+  Answers are kept an hour
   per query (case and spaces folded, the hits only, 500 at most), and a failed or late MusicBrainz gets the day-old answer (as a normal
   answer), else `catalogue: "unreachable"`; a failure is never cached, so the next ask tries MusicBrainz again. The
   Music app shows library hits at once and this "Not in the library" section on its own: "searching" while it waits,
-  the target's own hits under "MusicBrainz isn't answering", "no matches in the catalogue" for an empty answer, and a quiet "couldn't reach the catalogue" with a manual "Try
-  again" (only this lookup, one at a time) for the unreachable one.
+  the target's own hits under "MusicBrainz isn't answering", "no matches in the catalogue" for an empty answer,
+  "MusicBrainz is overloaded right now. Trying again by itself." when neither knew anything (it asks again after 3, 6,
+  12 … at most 60 s while the page is open), and a quiet "couldn't reach the catalogue" when our own server failed.
+  "Try again" asks at once (only this lookup, one at a time).
 - `GET /api/v1/music/artists/{mbid}/albums` (W11.6): the artist's studio albums (MusicBrainz browse, official albums
   only) with `titleId` where the library has one, and `missing`: the number behind "Alle fehlenden Alben (n)". The
   client then requests `mbid:artist:<mbid>` with `releases: "all"` or `"new"` ("Nur neue Alben"). A failed request is

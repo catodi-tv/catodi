@@ -1616,6 +1616,7 @@ export const es: Strings = {
   musicCatalogueSearching: "Buscando en el catálogo…",
   musicCatalogueNone: "No hay coincidencias en el catálogo",
   musicCatalogueUnreachable: "No se pudo conectar con el catálogo",
+  musicCatalogueBusy: "MusicBrainz está saturado en este momento.",
   musicRequestsAll: "De todos",
   musicRequestsNoneBody:
     "Busca un álbum, una canción o un artista: lo que falta en la biblioteca se puede solicitar allí.",

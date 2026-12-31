@@ -3,6 +3,8 @@ import {
   againInput,
   againKey,
   againSubject,
+  busyRetry,
+  catalogueState,
   hasTarget,
   mayRequest,
   requestInput,
@@ -47,7 +49,6 @@ test("an available request opens its album", () => {
 });
 
 test("the catalogue section: searching, nothing found and unreachable are three different things", async () => {
-  const { catalogueState } = await import("./wishes.ts");
   const ok = (titleIds: (string | null)[]) => ({
     items: titleIds.map((titleId) => ({ titleId })),
     catalogue: "ok" as const,
@@ -60,10 +61,15 @@ test("the catalogue section: searching, nothing found and unreachable are three 
   expect(catalogueState({ data: ok([]), fetching: false, error: null })).toBe("none");
   expect(catalogueState({ data: ok(["al_1"]), fetching: false, error: null })).toBe("none");
   expect(catalogueState({ data: ok([null, "al_1"]), fetching: false, error: null })).toBe("items");
-  // Could not ask: the quiet line with Try again; while the retry runs the button is off (one call at a time).
-  expect(catalogueState({ data: down, fetching: false, error: null })).toBe("unreachable");
-  expect(catalogueState({ data: down, fetching: true, error: null })).toBe("retrying");
-  // A failed call (timeout, 503 of our own server) says the same.
+  // MusicBrainz could not be asked: the same line through the retries it makes by itself, further and further apart.
+  expect(catalogueState({ data: down, fetching: false, error: null })).toBe("busy");
+  expect(catalogueState({ data: down, fetching: true, error: null })).toBe("busy");
+  expect([1, 2, 3, 20].map((n) => busyRetry("busy", n))).toEqual([3000, 6000, 12_000, 60_000]);
+  expect(busyRetry("none", 1)).toBe(false);
+  // The request service searched in its place: its new hits show; none is no "no matches", MusicBrainz was not asked.
+  expect(catalogueState({ data: { ...ok([null]), catalogue: "target" }, fetching: false, error: null })).toBe("items");
+  expect(catalogueState({ data: { ...ok(["al_1"]), catalogue: "target" }, fetching: false, error: null })).toBe("busy");
+  // A failed call (timeout, 503 of our own server): the quiet line with Try again.
   expect(catalogueState({ data: undefined, fetching: false, error: new Error("x") })).toBe("unreachable");
   expect(catalogueState({ data: undefined, fetching: true, error: new Error("x") })).toBe("retrying");
   // The retry worked.

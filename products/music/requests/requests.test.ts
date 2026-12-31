@@ -386,6 +386,38 @@ describe("search speed and etiquette (a fake MusicBrainz: slow, failing, busy)",
     },
   );
 
+  test("a slow MusicBrainz answers after the wait: asking again finds it, without a second call", async () => {
+    const slow = Promise.withResolvers<Response>();
+    const { at, f } = fake(() => slow.promise);
+    const m = make(f, { searchBudgetMs: 100 });
+    expect(await m.search("northern", 20)).toBeUndefined();
+    // Asked again while the first call is still on its way: it joins that one.
+    const again = m.search("Northern", 20);
+    slow.resolve(Response.json(hits));
+    expect((await again)?.length).toBe(1);
+    expect((await m.search("northern", 20))?.length).toBe(1);
+    expect(at.length).toBe(1);
+  });
+
+  test("a search nobody waits for any more gives its place in the line to the next one", async () => {
+    let calls = 0;
+    let stopped = false;
+    const { f } = fake((signal) =>
+      calls++
+        ? Response.json(hits)
+        : new Promise<Response>((_, reject) =>
+            signal.addEventListener("abort", () => {
+              stopped = true;
+              reject(signal.reason);
+            }),
+          ),
+    );
+    const m = make(f, { searchBudgetMs: 100, gate: createMusicBrainzGate(clock) });
+    expect(await m.search("nor", 20)).toBeUndefined();
+    expect((await m.search("northern", 20))?.length).toBe(1);
+    expect(stopped).toBe(true);
+  });
+
   test("a failing MusicBrainz: no error, an empty list (or the cached one)", async () => {
     let fail = false;
     const { f } = fake(() => (fail ? Promise.reject(new TypeError("fetch failed")) : Response.json(hits)));

@@ -1621,6 +1621,7 @@ export const it: Strings = {
   musicCatalogueSearching: "Ricerca nel catalogo…",
   musicCatalogueNone: "Nessun risultato nel catalogo",
   musicCatalogueUnreachable: "Impossibile raggiungere il catalogo",
+  musicCatalogueBusy: "MusicBrainz è sovraccarico in questo momento.",
   musicRequestsAll: "Di tutti",
   musicRequestsNoneBody: "Cerca un album, un brano o un artista: quello che manca alla libreria si può richiedere lì.",
   musicSearchKind: "Cerca",

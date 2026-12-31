@@ -1632,6 +1632,7 @@ export const de: Strings = {
   musicCatalogueSearching: "Katalog wird durchsucht …",
   musicCatalogueNone: "Keine Treffer im Katalog",
   musicCatalogueUnreachable: "Katalog nicht erreichbar",
+  musicCatalogueBusy: "MusicBrainz ist gerade überlastet.",
   musicRequestsAll: "Alle",
   musicRequestsNoneBody:
     "Such ein Album, einen Titel oder einen Künstler; was der Mediathek fehlt, kannst du dort wünschen.",

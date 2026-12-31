@@ -190,7 +190,8 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   a play pressed while paused). The next-track hand-over lives in the app's process, so when Android ends it or it
   crashes, the next start sends the server log why (Android 11+'s exit reason, its status or signal, whether the
   device reports low-memory kills at all: without that a memory kill reads "signaled, signal 9"; a crash's stack;
-  every crash, and any exit that ended a cast). Its media session is the lock screen's and the notification's while casting (track,
+  every crash, and any exit that ended a cast: one while the cast service ran. An app swiped away and cleared later is
+  no cast that ended). Its media session is the lock screen's and the notification's while casting (track,
   play, pause, next, previous, the position after a track change or a seek) and a remote volume: the volume keys
   move the speaker one step a press, a drag on the system panel sets only its newest value, and the panel shows the
   speaker's volume, also after a change in the app. Taking playback back, or a speaker switch that fails, ends it
