@@ -305,6 +305,7 @@ test("an agent with a CLI-made token calls server_status over /mcp", async () =>
     "video.playback",
     "video.ratings",
     "video.health",
+    "video.cleanup",
     "video.content-reports",
     "video.guest",
     "video.downloads",

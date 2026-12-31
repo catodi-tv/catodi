@@ -40,6 +40,7 @@ const JOB_NAMES: Record<string, Key> = {
   "markers.scan": "jobMarkers",
   "ratings.import": "jobRatings",
   "requests.sync": "jobRequests",
+  "requests.changed": "jobRequests",
   "transcode.probe": "jobAnalyse",
   "transcode.keyframes": "jobAnalyse",
   "transcode.keyframes-scan": "jobAnalyse",
