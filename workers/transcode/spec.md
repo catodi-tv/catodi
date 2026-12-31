@@ -101,6 +101,10 @@ says `reconnected to the server` (a claim alone could wait out a 25 s long poll 
   fails the job, so a file that breaks at one spot does not loop. A `prepare` (one file) fails as retryable for that
   error and starts over. Pauses of 45 to 700 s alone did not bring the error back; ending the encoder's process
   during a pause does the same (-12912).
+- **A GPU that makes nothing** (a driver error, a source its filters refuse): a live job whose GPU run ends with an
+  error before anything was handed over runs once more on the CPU, in the same attempt; the facts say
+  `encodeOn: "cpu"` and `gpuFailed`. Not above `CPU_MAX_HEIGHT` (far from real time), not for Dolby Vision 5 (the CPU
+  refuses it) and not once the player holds the GPU's `init.mp4`, which would not fit the CPU's segments.
 - **Preemption.** Up to `units` attempts run at once. While batch attempts (`prepare`, `trickplay`,
   `keyframes-scan`, `fingerprint`, `selftest`) fill the units, the worker still claims `live` (their units count as free for it) and pauses the
   newest batch attempts (SIGSTOP) until no more than `units` run; they keep heartbeating and resume when live work

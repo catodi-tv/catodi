@@ -19,7 +19,7 @@ import type {
   TrickplayResult,
   TrickplaySpec,
 } from "@catodi/transcode";
-import { fingerprintWindows } from "@catodi/transcode";
+import { CPU_MAX_HEIGHT, fingerprintWindows } from "@catodi/transcode";
 import {
   buildArgv,
   frameArgv,
@@ -297,6 +297,8 @@ async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<O
   const sent = new Set<string>();
   const have = new Set<number>();
   let start = spec.startSegment;
+  let backend = env.backend;
+  let handed = false;
   // Hands over every finished output not sent yet (temp_file: a name appears only once the file is complete).
   const scan = async () => {
     for (const name of readdirSync(att.dir).sort()) {
@@ -305,6 +307,7 @@ async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<O
       // ffmpeg creates init.mp4 empty and fills it with the first segment: sent then, or a remote worker's stays empty.
       if (statSync(join(att.dir, name)).size === 0) continue;
       await att.publish(name);
+      handed = true;
       sent.add(name);
       if (m[2]) have.add(Number(m[2]));
     }
@@ -317,7 +320,7 @@ async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<O
   for (;;) {
     let argv: string[];
     try {
-      argv = buildArgv(env.backend, { ...spec, startSegment: start }, io);
+      argv = buildArgv(backend, { ...spec, startSegment: start }, io);
     } catch (e) {
       if (e instanceof Unsupported) return { ok: false, code: e.code, message: e.message, retryable: false };
       throw e;
@@ -353,6 +356,12 @@ async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<O
     if (att.signal.aborted) return { ok: false, aborted: true, capture };
     if (r.exitCode !== 0) {
       const cut = lastOpened(r.stderrTail);
+      // The GPU made nothing at all: once more on the CPU. Never after a hand-over, the player holds the GPU's init.mp4.
+      if (backend !== "cpu" && !handed && !r.signal && cpuTakes(spec, io)) {
+        backend = "cpu";
+        att.facts = { ...att.facts, encodeOn: "cpu", gpuFailed: whyFailed(r).slice(0, 300) };
+        continue;
+      }
       if (r.signal || !cut || cut.n <= start)
         return {
           ok: false,
@@ -369,6 +378,16 @@ async function transcode(env: Env, att: Attempt, spec: TranscodeSpec): Promise<O
       continue;
     }
     return { ok: true, capture };
+  }
+}
+
+/** Whether the CPU can encode this in real time (no 4K) and at all (no Dolby Vision 5). */
+function cpuTakes(spec: TranscodeSpec, io: Parameters<typeof buildArgv>[2]): boolean {
+  if (!("codec" in spec.video) || spec.video.height > CPU_MAX_HEIGHT) return false;
+  try {
+    return buildArgv("cpu", spec, io).length > 0;
+  } catch {
+    return false;
   }
 }
 

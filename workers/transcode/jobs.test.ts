@@ -171,6 +171,48 @@ test("an ffmpeg that breaks midway goes on from the segment it cut short, and fa
   expect(stuck.out).toMatchObject({ ok: false, code: "transcode.ffmpeg-failed" });
 });
 
+test("a GPU that makes no segment hands the film to the CPU, once, and only what the CPU can do", async () => {
+  // The GPU run fails; `cpu` is what the CPU run does.
+  const run = async (name: string, spec: Parameters<typeof attempt>[0], cpu: string, gpu = "") => {
+    const ff = fakeFfmpeg(
+      `echo "$@" >> "$out/../argv.log"; case "$*" in *vaapi*) ${gpu} echo "Device creation failed: -5." >&2; exit 251;; *) ${cpu};; esac`,
+    );
+    const att = attempt(spec, join(dir, name, "a1"));
+    const env = {
+      backend: "vaapi" as const,
+      device: "/dev/dri/renderD128",
+      ffmpeg: ff,
+      ffprobe: "ffprobe",
+      scratch: dir,
+    };
+    const out = await runJob(env, att);
+    return {
+      att,
+      out,
+      runs: readFileSync(join(dir, name, "argv.log"), "utf8")
+        .trim()
+        .split("\n"),
+    };
+  };
+  const ok = await run("gpu-dead", live, `echo a > "$out/seg_00000.m4s"`);
+  expect(ok.out).toMatchObject({ ok: true });
+  expect(ok.att.published).toEqual(["seg_00000.m4s"]);
+  expect(ok.att.facts).toEqual({ encodeOn: "cpu", gpuFailed: "Device creation failed: -5." });
+  expect(ok.runs).toHaveLength(2);
+  expect(ok.runs[1]).toContain("libx264");
+  // A file neither can read fails after the second run.
+  const bad = await run("both-dead", live, `echo "Invalid data" >&2; exit 1`);
+  expect(bad.out).toMatchObject({ ok: false, code: "transcode.ffmpeg-failed", message: "Invalid data" });
+  expect(bad.runs).toHaveLength(2);
+  // Not at 4K (far from real time), and not once the player holds the GPU's segments.
+  const tall = await run("gpu-4k", { ...live, video: { ...live.video, width: 3840, height: 2160 } }, "true");
+  expect(tall.out).toMatchObject({ ok: false, message: "Device creation failed: -5." });
+  expect(tall.runs).toHaveLength(1);
+  const late = await run("gpu-late", live, "true", `echo a > "$out/seg_00000.m4s"; sleep 0.8;`);
+  expect(late.out).toMatchObject({ ok: false });
+  expect(late.runs).toHaveLength(1);
+});
+
 test("a failing ffmpeg fails the attempt with its last stderr line; a refused target is not retried", async () => {
   const ff = fakeFfmpeg(`echo "Conversion failed!" >&2; exit 1`);
   const out = await runJob(
