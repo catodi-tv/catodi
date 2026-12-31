@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Version } from "@catodi/files";
-import { createJobs, job, jobState } from "@catodi/jobs";
+import { BACKGROUND, createJobs, job, jobState } from "@catodi/jobs";
 import { createLogger } from "@catodi/kernel";
 import { createEvents, event } from "@catodi/kernel/events";
 import { decide } from "@catodi/playback-decision";
@@ -279,6 +279,17 @@ test("sessions: the first C1 session streams and queues one prepare job; once wr
     jobId: again.id,
   });
   expect((await play("c1")).mode).toBe("direct-play");
+});
+
+test("a prepare waits while someone plays: it reads the whole file the stream reads from", async () => {
+  await db.db.delete(job);
+  await db.db.delete(derivedFile);
+  await play("c1");
+  expect((await prepares()).map((j) => j.state)).toEqual(["queued"]);
+  // What core.workers claims with while a session is open (`busy`).
+  expect(await p.playing()).toBe(true);
+  expect(await jobs.claim({ kinds: ["transcode.prepare"], by: "wk_x", below: BACKGROUND })).toBeNull();
+  await runPrepare();
 });
 
 test("a prepared file with an empty hvcC is made again, once; a whole one plays directly", async () => {

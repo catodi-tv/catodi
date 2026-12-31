@@ -379,6 +379,7 @@ export function createReports(deps: ReportsDeps) {
         if (e.restarts !== undefined) x.restarts = e.restarts;
         if (e.throttles !== undefined) x.throttles = e.throttles;
         if (e.fallback) fired.push("fallback");
+        if (e.neverStarted) fired.push("stall");
         const jobIds = e.jobId && !row.jobIds.includes(e.jobId) ? [...row.jobIds, e.jobId] : row.jobIds;
         const k = keep(row, fired);
         await tx

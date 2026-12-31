@@ -1888,3 +1888,59 @@ test("files equal on the sound: the one with the remembered subtitle plays; a pi
     deps.state.defaults = was;
   }
 });
+
+// A Matroska header whose Segment says 1000 bytes, and the file ends right behind it (core/files cutoff.ts).
+const CUT_MKV = Buffer.from([
+  ...[0x1a, 0x45, 0xdf, 0xa3, 0x83, 0x42, 0x86, 0x80, 0x18, 0x53, 0x80, 0x67],
+  ...[0x01, 0, 0, 0, 0, 0, 0x03, 0xe8],
+]);
+
+test("a cut-off file: a resume is refused at once with a kept report, its start plays, a whole version goes first", async () => {
+  writeFileSync(join(media, "cut.mkv"), CUT_MKV);
+  const cut = { ...version, id: "mf_01kav9ft00b9d5mpjtb9d5mpjy", path: "cut.mkv" };
+  copies = [{ ...copy, versions: [cut] }];
+  const err = await problemOf(start(5_246_000));
+  expect(err.def.code).toBe("playback.unreadable");
+  expect(err.params).toEqual({ code: "probe.incomplete" });
+  expect(reported.at(-1)?.error?.message).toContain("(probe.incomplete)");
+  // From the front it plays as far as it goes.
+  const front = await start(0);
+  expect(front.versionId).toBe(cut.id);
+  await p.end(caller().personId, front.id);
+
+  copies = [{ ...copy, versions: [cut, version] }];
+  const s = await start(5_246_000);
+  expect(s.versionId).toBe(version.id);
+  await p.end(caller().personId, s.id);
+  // Picked by hand it cannot resume either: the whole one plays and the answer says so.
+  const input = { itemId: copy.itemId, deviceProfile: profile, versionId: cut.id, startMs: 5_246_000 };
+  const picked = await p.create(caller(), input, "LG C1");
+  expect([picked.versionId, picked.versionDropped]).toEqual([version.id, true]);
+  await p.end(caller().personId, picked.id);
+});
+
+test("a start given up on before any picture keeps its report; one that got a picture or was left early does not", async () => {
+  const none = () => reported.filter((e) => e.neverStarted).length;
+  const before = none();
+  const early = await start();
+  await p.end(caller().personId, early.id);
+  expect(none()).toBe(before);
+
+  const s = await start();
+  p.steer({ jobId: jobOf(s.url), attempt: 1 });
+  expect((await get(s.url.replace("master.m3u8", "seg_00020.m4s"))).status).toBe(503);
+  // The heartbeat takes the wait along; the end still knows.
+  await p.heartbeat(caller().personId, s.id, { positionMs: 0, paused: false, buffering: true, events: [] });
+  await p.end(caller().personId, s.id);
+  expect(none()).toBe(before + 1);
+  // The worker is asked for ffmpeg's capture as it stops.
+  expect(p.steer({ jobId: jobOf(s.url), attempt: 1 })).toEqual({ cancel: true, capture: true });
+
+  const late = await start();
+  p.steer({ jobId: jobOf(late.url), attempt: 1 });
+  expect((await get(late.url.replace("master.m3u8", "seg_00020.m4s"))).status).toBe(503);
+  seg(jobOf(late.url), 20);
+  expect((await get(late.url.replace("master.m3u8", "seg_00020.m4s"))).status).toBe(200);
+  await p.end(caller().personId, late.id);
+  expect(none()).toBe(before + 1);
+});

@@ -32,6 +32,7 @@ The player says why:
 - Still being analysed: the film is new. Try again in a minute. If it stays, [check the worker](#worker).
 - Needs the transcode worker: [check the worker](#worker).
 - Could not be analysed: the file may be damaged. Admin → Health shows the reason under Unreadable files.
+- Part of the file is missing: a copy or download never finished. It only plays from the beginning, up to where it breaks off. Replace the file.
 
 For anything else, choose Report a problem in the player. The admin finds the report in Admin → Playback.
 

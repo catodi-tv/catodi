@@ -1112,6 +1112,8 @@ export const es: Strings = {
   healthLibraryLine:
     "Archivos: {{files}} · faltan: {{missing}} · sin identificar: {{unmatched}} · ilegibles: {{probeFailed}} · duplicados: {{duplicates}} · con varias versiones: {{versions}}",
   "probe.unreadable": "No se pudo leer el archivo; quizá está dañado o no es un vídeo.",
+  "probe.incomplete":
+    "Falta una parte de este archivo (copia o descarga sin terminar). Hasta que se sustituya, solo se reproduce desde el principio y hasta donde se corta.",
   "probe.file-not-found":
     "El worker no encuentra este archivo. Comprueba que la carpeta de medios también está montada en el worker.",
   dupSameHint: "Catodi solo lee tus archivos. Si no necesitas uno de ellos, bórralo en tu gestor de archivos.",

@@ -38,7 +38,8 @@ export function call<T>(
  */
 export const errorKey = (e: unknown): Key => {
   const { code, params } = (e || {}) as Partial<ApiError>;
-  if (params && params.code === "probe.file-not-found") return "probe.file-not-found";
+  const why = params && params.code;
+  if (why === "probe.file-not-found" || why === "probe.incomplete") return why;
   return typeof code === "string" && code in strings.en ? (code as Key) : "network";
 };
 

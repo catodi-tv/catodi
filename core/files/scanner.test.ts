@@ -762,6 +762,32 @@ test("files trashed by 1.0.0 (no ID folder): the last one trashed from a path ow
   expect(read("legacy/m.mkv")).toBe("third, by now");
 });
 
+test("a cut-off Matroska file is probed as ever but listed with the reason, until it is replaced", async () => {
+  await db.db.delete(job);
+  const l = await lib(["cut"]);
+  // The Segment says 1000 bytes; the file ends behind its header (cutoff.ts).
+  const head = [0x1a, 0x45, 0xdf, 0xa3, 0x83, 0x42, 0x86, 0x80, 0x18, 0x53, 0x80, 0x67, 0x43, 0xe8];
+  put("cut/a.mkv", Buffer.from(head));
+  await scanner.run(l.id);
+  const probed = async () => {
+    const c = await jobs.claim({ kinds: [PROBE], by: "wk" });
+    if (!c) throw new Error("no probe queued");
+    const result = { container: "matroska", durationMs: 8_000_000, sizeBytes: 5, bitrate: null, streams: [] };
+    await jobs.complete(c.id, c.attempt, result);
+    await scanner.applyProbe(c.id);
+    return (await rows(l.id))["cut/a.mkv"];
+  };
+  expect(await probed()).toMatchObject({ probeError: "probe.incomplete", durationMs: 8_000_000 });
+  expect((await scanner.health()).libraries.get(l.id)?.probeFailed).toBe(1);
+  // "Read again" looks again instead of only dropping the mark.
+  expect(await scanner.retryUnreadable("us_x", "probe.incomplete")).toBe(1);
+  await scanner.run(l.id);
+  expect((await probed())?.probeError).toBe("probe.incomplete");
+  put("cut/a.mkv", Buffer.concat([Buffer.from(head), Buffer.alloc(1000)]));
+  await scanner.run(l.id);
+  expect((await probed())?.probeError).toBeNull();
+});
+
 test("health counts missing, failed probes, duplicates and trash; a missing folder comes back on remount", async () => {
   const l = await lib(["hl"]);
   put("hl/a.mkv", "health twin");

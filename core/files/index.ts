@@ -35,6 +35,7 @@ import {
 } from "./scanner.ts";
 import * as schema from "./schema.ts";
 
+export { CUT_OFF, cutOff } from "./cutoff.ts";
 export { createFiles, filesErrors, folderSpace, guessLanguage, kindOfName, suggest } from "./files.ts";
 export { AUDIO, createScanner, fpQuick, matchSidecars, scanErrors, walk } from "./scanner.ts";
 export * from "./schema.ts";

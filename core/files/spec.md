@@ -158,6 +158,10 @@ the folders, so `scanSummary` keeps showing the last full scan.
 - A probe that fails for good (`probe.unreadable`; `probe.file-not-found` when the worker has no such file, mostly a
   media folder not mounted in its container, read again by itself when a worker registers) sets `probeError`; the file counts as
   unreadable in the summary and stays playable-unknown. An `.iso` keeps whatever ffprobe can say (often nothing).
+- A Matroska file that ends before its header says (`cutoff.ts`: an unfinished copy or download; its seek index sat at
+  the end) keeps its probe and also gets `probeError` `probe.incomplete`: Health lists it, no sprites or prepared
+  work reads it, and it still plays from the start. A changed file is probed again and loses the mark; "read again"
+  (`retryUnreadable`) probes it again too.
 - Stream language: `packages/lang` `baseCode(tag)`; `und`, `mul`, `zxx` and anything unknown → null.
   `hearingImpaired` comes from the stream's disposition, and also from a title or file name with `SDH` or `CC`.
 

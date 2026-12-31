@@ -35,6 +35,11 @@
    reasons; for `no-worker` and `no-space` the mode and reasons it would have played with) and `workers` (fresh count, encoders,
    tone-mappers, CPU cap), the error as a player error, then closed. It is listed like any kept report (admin API,
    MCP `playback_reports`).
+   **Cut off:** a Matroska file that ends before its header says (core/files `cutOff`) lost its seek index, so a start
+   further in reads everything before it first (staging, 30 Dec: a 27 GB film with 20 GB there, resumed at 1:27 h:
+   five 503s and no picture). `whole` leaves such versions out while the copy has a whole one; alone, a start past
+   60 s (`CUT_OFF_FROM_MS`) is `422 playback.unreadable` with `probe.incomplete`, and one from the front plays up to
+   the break. The look at the header holds a start up 2 s at most.
 4. `decide(versions, deviceProfile, limits)` with `limits` from the registered workers and their last self-tests:
    `dv5` when a worker passed the `dv-5` case, `maxHeight: 1080` when every worker is a CPU one (libx265 at 4K is
    far from real time, W3.10; with a GPU worker too, only a GPU worker claims the taller job, and only GPU workers' codecs count, so a CPU's libx265
@@ -131,7 +136,8 @@ of mode (direct play → transcode) keeps the report as `fallback`. Calls `state
   the first segment, W3.7). Not yet: when it starts at most 12 s past the newest one written (`lastSegment` from
   the worker, or the newest segment served), wait up to 10 s for it;
   further away (a far seek) set `restartAt: 42` on the job (through `workers.steer`) and wait up to 15 s. A timeout
-  answers 503 with `Retry-After: 1`; players retry. Every wait goes into the report timings. Distances are in time,
+  answers 503 with `Retry-After: 1`; players retry. A session that ends without any picture after such a 503 keeps its
+  report (`neverStarted`), with ffmpeg's capture. Every wait goes into the report timings. Distances are in time,
   not segments, because GOPs run from under a second to over ten.
 - **Failures answer at once.** A live job that fails for good (`job.finished`, `failed`: ffmpeg exited, the leases
   ran out) ends its session with `stoppedBy: "error"`, keeps the report and is not cancelled; a waiting segment
@@ -201,7 +207,8 @@ direct stream the first time and directly from then on, from a **prepared versio
   it plays more directly (same size and range). Taken only for `direct-play` once written: the session keeps the
   source as its `versionId` (play state, tracks, subtitles) and serves `prepared.mp4` on its `/s/…/v/<ps>` URL
   (`preparedJob` on the row); the report's decision names the prepared ID. Not written yet: this session plays the
-  source as before and the job is queued; only a session start queues one, never a track switch (trying every
+  source as before and the job is queued as background work (`BACKGROUND`: it reads the whole file, so it waits while
+  anyone plays; beside a stream it took up to four fifths of the disk's speed); only a session start queues one, never a track switch (trying every
   track of a big remux would fill the cache with full copies; the next start takes the copy's language). A browser without E-AC-3 never wins with it, so it queues nothing.
 - **Cache**: a source over half the transcode cache gets none (it would push everything else out). The LRU holds a
   prepared folder only while a session plays it; otherwise it ages out with the segments, and the next session that

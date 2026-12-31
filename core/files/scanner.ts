@@ -17,6 +17,7 @@ import * as names from "@catodi/parse-name";
 import { ProbeResult } from "@catodi/transcode";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
+import { CUT_OFF, cutOff } from "./cutoff.ts";
 import { filesErrors, VIDEO } from "./files.ts";
 import { duplicateDecision, idKey, library, libraryPath, mediaChapter, mediaFile, mediaStream } from "./schema.ts";
 
@@ -732,6 +733,7 @@ export function createScanner(deps: {
     const [f] = await db.db.select().from(mediaFile).where(eq(mediaFile.id, j.dedupeKey));
     if (!f) return;
     const parsed = ProbeResult.safeParse(j.result);
+    const cut = j.state === "done" && (await cutOff(f.path).catch(() => false));
     await db.db.transaction(async (tx) => {
       if (j.state === "failed" || !parsed.success) {
         await tx
@@ -748,7 +750,7 @@ export function createScanner(deps: {
           durationMs: p.durationMs,
           bitrateKbps: p.bitrate ? Math.round(p.bitrate / 1000) : null,
           probedAt: at(),
-          probeError: null,
+          probeError: cut ? CUT_OFF : null,
         })
         .where(eq(mediaFile.id, f.id));
       await tx.delete(mediaChapter).where(eq(mediaChapter.fileId, f.id));
@@ -1064,7 +1066,7 @@ export function createScanner(deps: {
     async retryUnreadable(by: string, code?: string): Promise<number> {
       const rows = await db.db
         .update(mediaFile)
-        .set({ probeError: null })
+        .set({ probeError: null, probedAt: null })
         .where(
           and(isNull(mediaFile.missingSince), code ? eq(mediaFile.probeError, code) : isNotNull(mediaFile.probeError)),
         )

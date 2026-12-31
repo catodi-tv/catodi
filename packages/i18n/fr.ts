@@ -1123,6 +1123,8 @@ export const fr: Strings = {
   healthLibraryLine:
     "Fichiers : {{files}} · manquants : {{missing}} · non reconnus : {{unmatched}} · illisibles : {{probeFailed}} · doublons : {{duplicates}} · en plusieurs versions : {{versions}}",
   "probe.unreadable": "Le fichier est illisible ; il est peut-être abîmé ou ce n'est pas une vidéo.",
+  "probe.incomplete":
+    "Il manque une partie de ce fichier (copie ou téléchargement inachevé). Tant qu'il n'est pas remplacé, il se lit seulement depuis le début, jusqu'à la coupure.",
   "probe.file-not-found":
     "Le worker ne trouve pas ce fichier. Vérifiez que le dossier des médias est aussi monté dans le worker.",
   dupSameHint:

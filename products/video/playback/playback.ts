@@ -19,7 +19,7 @@ import type { Audit } from "@catodi/audit";
 import { defineActivity } from "@catodi/audit";
 import { refused as formatRefused } from "@catodi/client/playback";
 import type { playback as contract } from "@catodi/contract";
-import { type Library, mediaFile, mediaStream, type Version } from "@catodi/files";
+import { CUT_OFF, cutOff, type Library, mediaFile, mediaStream, type Version } from "@catodi/files";
 import { newId } from "@catodi/ids";
 import type { Jobs } from "@catodi/jobs";
 import { BACKGROUND, job as jobTable } from "@catodi/jobs";
@@ -117,6 +117,10 @@ export const THROTTLE_ON_MS = 60_000;
  */
 export const STEER_HOLD_MS = 800;
 export const THROTTLE_OFF_MS = 30_000;
+/** A cut-off file (no seek index) starts this far in at most: what lies before is read first, in a second or two. */
+export const CUT_OFF_FROM_MS = 60_000;
+/** The look at a file's header holds a start up this long at most; a disk slower than that decides nothing. */
+const CUT_OFF_WAIT_MS = 2000;
 /** Direct-play URLs keep working this long after their session ended (a paused tab, a TV waking up). */
 export const DIRECT_GRACE_MS = 6 * 3600_000;
 /** A cast session's URLs expire this long after the rest of the item would have played (pauses, a slow start). */
@@ -283,6 +287,8 @@ export type ReportEvents = {
   restarts?: number;
   throttles?: number;
   fallback?: boolean;
+  /** The player waited in vain until the session ended: no picture ever came. */
+  neverStarted?: boolean;
   /** A track switch started a new live job: its captures belong in the report too. */
   jobId?: string;
 };
@@ -340,6 +346,8 @@ type Live = {
   restarts: number;
   throttles: number;
   firstSegmentMs?: number;
+  /** A request was answered 503 after its wait. */
+  timedOut?: boolean;
   startedAt: number;
 };
 
@@ -1050,6 +1058,27 @@ export function createPlayback(deps: PlaybackDeps) {
     }
   }
 
+  /**
+   * The versions that are whole, when there are any. A cut-off Matroska file lost the index at its end, so a start
+   * further in reads everything before it first (35 s of 503, no picture): refused, unless it starts at the front.
+   */
+  async function whole(versions: Version[], startMs: number): Promise<Version[]> {
+    const cut = await Promise.all(
+      versions.map(async (v) =>
+        Promise.race([
+          absPath(v)
+            .then(cutOff)
+            .catch(() => false),
+          Bun.sleep(CUT_OFF_WAIT_MS).then(() => false),
+        ]),
+      ),
+    );
+    const ok = versions.filter((_, i) => !cut[i]);
+    if (ok.length) return ok;
+    if (startMs > CUT_OFF_FROM_MS) throw new Problem(playbackErrors.unreadable, { code: CUT_OFF });
+    return versions;
+  }
+
   /** A start that was refused still leaves a kept report (principle 3): the device, the file and why. */
   async function refused(c: Caller, input: SessionInput, deviceName: string, copyId: string, v: Version, err: Problem) {
     const ps = newId("ps", now());
@@ -1240,7 +1269,8 @@ export function createPlayback(deps: PlaybackDeps) {
   /** Queues the prepare job (dedupe key: the prepared ID) and remembers it; a row whose folder the LRU dropped is redone. */
   async function queuePrepare(c: Candidate) {
     const spec: PrepareSpec = { ...c.spec, source: { path: await absPath(c.source) } };
-    const { id } = await jobs.enqueue("transcode.prepare", spec, { dedupeKey: c.id });
+    // It reads the whole file, for the next start: beside this one it took up to four fifths of the disk's speed.
+    const { id } = await jobs.enqueue("transcode.prepare", spec, { dedupeKey: c.id, priority: BACKGROUND });
     if (c.broken) remade.add(c.id);
     await d
       .insert(derivedFile)
@@ -1350,6 +1380,13 @@ export function createPlayback(deps: PlaybackDeps) {
     if (live) {
       live.ended = true;
       live.wake?.();
+    }
+    // Given up on before the first picture, with no error from the player: kept all the same, with ffmpeg's capture.
+    if (live?.timedOut && live.firstSegmentMs === undefined && !opts.failed) {
+      live.capture = true;
+      await deps.reports
+        .events(row.id, { events: [], waits: live.waits.splice(0), neverStarted: true })
+        .catch((err) => deps.log("warn", "report of a start without a picture failed", { err }));
     }
     const close = () =>
       deps.reports.close(row.id, opts.clean).catch((err) => deps.log("warn", "report close failed", { err }));
@@ -1510,7 +1547,7 @@ export function createPlayback(deps: PlaybackDeps) {
       let lang = copy.audioLanguage;
       const remembered = defaults.audioLang ?? null;
       const decideAll = async () => {
-        versions = await analysed(versions);
+        versions = await whole(await analysed(versions), input.startMs ?? 0);
         // The language beats the resolution (video.state "Track memory" 2.): the versions with the remembered sound
         // first, so a 720p with English starts before a 4K without; decide() falls back to the others. Among versions
         // equal on the sound, the ones with the wished subtitle first (a remembered English one only one file has).
@@ -1535,7 +1572,9 @@ export function createPlayback(deps: PlaybackDeps) {
       };
       const decided = await decideAll()
         .catch((err) => {
-          if (!(only.length && err instanceof Problem && err.def.code === playbackErrors.unsupported.code)) throw err;
+          const code = err instanceof Problem ? err.def.code : "";
+          if (!only.length || ![playbackErrors.unsupported.code, playbackErrors.unreadable.code].includes(code))
+            throw err;
           versionDropped = true;
           versions = present;
           return decideAll();
@@ -2003,7 +2042,10 @@ export function createPlayback(deps: PlaybackDeps) {
         const [ended] = await d.select().from(playbackSession).where(eq(playbackSession.id, row.id));
         return gone(ended ?? row);
       }
-      if (!path) return new Response(null, { status: 503, headers: { "Retry-After": "1" } });
+      if (!path) {
+        l.timedOut = true;
+        return new Response(null, { status: 503, headers: { "Retry-After": "1" } });
+      }
       touch(jobId);
       return new Response(Bun.file(path), {
         headers: {

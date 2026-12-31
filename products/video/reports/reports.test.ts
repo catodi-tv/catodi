@@ -394,6 +394,16 @@ test("triggers: a stall over 5 s, a fallback and a player error keep; a short st
   ]);
 });
 
+test("a session that ended without a picture is kept as a stall, with its waits", async () => {
+  const f = facts();
+  await r.open(f);
+  const waits = [{ segment: 874, ms: 15_029, outcome: "timeout" as const }];
+  expect((await r.events(f.sessionId, { events: [], waits, neverStarted: true })).kept).toBe(true);
+  const row = await rowOf(f.sessionId);
+  expect(row).toMatchObject({ state: "kept", triggers: ["stall"] });
+  expect((await r.get(row?.id ?? "")).timings).toMatchObject({ firstSegmentMs: null, segmentWaits: { maxMs: 15_029 } });
+});
+
 test("a new stream's start after a track or quality switch is no stall trigger; a stall after it still is", async () => {
   const f = facts();
   await r.open(f);

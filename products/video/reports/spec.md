@@ -18,7 +18,8 @@ module later as a second kind; M3 has playback reports only.
    null from older apps) and the last 50 player events (play, pause, seek, stalls, track and quality changes, errors,
    the end, and `route`: the picture went to AirPlay, `external`, or came back, `local`). A **trigger** keeps the draft (`state: kept`): the job failed, the
    player sent an error, a stall over 5 s (not the load of a new stream right after a track or quality switch: that is the
-   stream's start, timed in `stalls` only), a fallback (direct play → transcode, hardware → CPU), or a tap. Keeping
+   stream's start, timed in `stalls` only), a fallback (direct play → transcode, hardware → CPU), a session that ended
+   without any picture after a request waited in vain (trigger `stall`, `firstSegmentMs` null), or a tap. Keeping
    it makes `video.playback` ask the worker for a capture.
 3. `close(ps, clean)`: a draft with no trigger is dropped 10 minutes after a clean end (so a late tap still finds
    it); a kept one gets the captures of every job attempt of the session (`workers.captures`).

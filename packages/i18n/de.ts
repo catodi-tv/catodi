@@ -1127,6 +1127,8 @@ export const de: Strings = {
   healthLibraryLine:
     "Dateien: {{files}} · fehlen: {{missing}} · nicht erkannt: {{unmatched}} · unlesbar: {{probeFailed}} · Duplikate: {{duplicates}} · mit mehreren Versionen: {{versions}}",
   "probe.unreadable": "Die Datei ließ sich nicht lesen; sie ist vielleicht beschädigt oder kein Video.",
+  "probe.incomplete":
+    "Ein Teil dieser Datei fehlt (unfertige Kopie oder unfertiger Download). Sie spielt nur von Anfang an und bis zur Bruchstelle, bis die Datei ersetzt wird.",
   "probe.file-not-found":
     "Der Worker findet diese Datei nicht. Prüfe, ob der Medienordner auch im Worker eingebunden ist.",
   dupSameHint: "Catodi liest deine Medien nur. Brauchst du eine dieser Dateien nicht, entferne sie im Dateimanager.",
