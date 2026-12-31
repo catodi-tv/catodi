@@ -137,7 +137,7 @@ function tokenize(s: string): Tok[] {
     .replace(/&#0?39;/g, "'")
     .replace(/blu-ray/gi, "BluRay")
     .replace(/\b([hx])\.(26[45])\b/gi, "$1$2")
-    .replace(/(?<![a-z\d])h(?:alf)?-(sbs|ou)/gi, "h$1")
+    .replace(/(?<![a-z\d])h(?:alf)?[-. ](sbs|ou)/gi, "h$1")
     .replace(/(?<!\d)(\d)\.(\d)(?!\d|\.\d)/g, "$1\ue000$2")
     .replace(/[._]/g, " ")
     .replace(/\ue000/g, ".");

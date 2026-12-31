@@ -237,6 +237,17 @@ test("sidecars: prefix in the same folder (longest wins), Subs folders, .sub onl
         name,
         Number(own),
       ]);
+  // A name with its episode or year is whole: what follows is no other film, also in a season's folder.
+  for (const [video, sub] of [
+    ["Show S01E01", "Show S01E01 The Pilot.en"],
+    ["Show - S01E01", "Show - S01E01 [BD 1920x1080]"],
+    ["Show 1x01", "Show 1x01 1080p WEB.de"],
+    ["Up (2009)", "Up (2009) 1080p BluRay.de"],
+  ])
+    expect([sub, matchSidecars([`/m/D/${video}.mkv`, "/m/D/X.mkv"], [`/m/D/${sub}.srt`])[0]?.video]).toEqual([
+      sub,
+      `/m/D/${video}.mkv`,
+    ]);
 });
 
 test("identity: L0 rescan changes nothing; rename, move across folders (L1) and copy-then-delete (L2) keep the ID", async () => {

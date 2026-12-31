@@ -165,6 +165,12 @@ test("half episodes, and second ones the parser does not read, keep their names"
     once(show, [ep("a", `${dir}/nordlicht.hafen.s01e01.the.german.woman${rest}.720p-grp.mkv`, "The German Woman")]);
   expect(Object.keys(woman(""))).toEqual(["a"]);
   expect(woman(".German.XYZHD")).toEqual({});
+  // Nor is a language before the name, though the series or the episode in another language has the word.
+  const german = { ...ep("a", `${dir}/nordlicht.hafen.s01e01.german.die.frau.720p-grp.mkv`, "Die Frau") };
+  expect(once(show, [{ ...german, known: ["Die Frau", "The German Woman"] }])).toEqual({});
+  const princess: Named = { name: "The Spanish Princess", year: 2019, known: [] };
+  const world = "The Spanish Princess (2019)/Season 1/the.spanish.princess.s01e01.spanish.the.wide.moor.720p-grp.mkv";
+  expect(once(princess, [ep("a", world, "The Wide Moor")])).toEqual({});
   // One that keeps its name still goes to its season, but not out of a release folder that says more.
   expect(once(show, [ep("a", "Nordlicht.Hafen.S01E07a.German.720p-GRP.mkv", "Nebel")])).toEqual({
     a: "Nordlicht - Hafen (2011)/Season 01/Nordlicht.Hafen.S01E07a.German.720p-GRP.mkv",
@@ -179,13 +185,26 @@ test("half episodes, and second ones the parser does not read, keep their names"
 
 test("two halves, and a year that is another film's, keep their names", () => {
   const dir = "Die Hütte am See (2010)";
-  for (const file of ["the.lake.hut.a.avi", "The.Lake.Hut.2010-b.avi", "the.lake.hut.1998.dvdrip.avi"])
+  for (const file of [
+    "the.lake.hut.a.avi",
+    "The.Lake.Hut.2010-b.avi",
+    "the.lake.hut.a.german.avi",
+    "The.Lake.Hut.A.2010.German.DVDRip.avi",
+    "the.lake.hut.1998.dvdrip.avi",
+  ])
     expect([file, once(huette, [movie("a", `${dir}/${file}`)])]).toEqual([file, {}]);
   // One year off is the same film's in another country.
   expect(once(huette, [movie("a", `${dir}/the.lake.hut.2011.dvdrip.avi`)])).toEqual({
     a: `${dir}/${dir} [DVDRip].avi`,
   });
   expect(once(show, [ep("a", "Nordlicht - Hafen (2011)/Season 1/nordlicht.hafen.s01e01.a.avi", "A Day")])).toEqual({});
+  // A folder that says another film's year stays, with all in it, unless the year is the title's own word.
+  expect(once(huette, [movie("a", "The Lake Hut (1982)/the.lake.hut.german.1080p.mkv")])).toEqual({});
+  expect(once(show, [ep("a", "Nordlicht Hafen (1985)/nordlicht.hafen.s01e01.720p.mkv", "Nebel")])).toEqual({});
+  const ww: Named = { name: "Nordlicht 1984", year: 2020, known: [] };
+  expect(once(ww, [movie("a", "nordlicht.1984.german.1080p.mkv")])).toEqual({
+    a: "Nordlicht 1984 (2020)/Nordlicht 1984 (2020) [German 1080p].mkv",
+  });
 });
 
 test("a disc's folders are never touched", () => {

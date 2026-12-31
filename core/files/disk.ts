@@ -239,11 +239,13 @@ const marks = (word: string) => {
 /**
  * Whether a name is the stem alone or the stem and something set apart from it (`Film.nfo`, `Film-thumb.jpg`,
  * `Film 2019.de.srt`, `S01E02v2.ass`), not a longer name of another film: a word after a space together with a year,
- * and among other films each of the two alone (`Film Two.srt`, `Film.Two.2003.srt` are not `Film`'s).
+ * and among other films each of the two alone (`Film Two.srt`, `Film.Two.2003.srt` are not `Film`'s). A stem with its
+ * year or episode is a whole name: what follows says more about it (`Show S01E01 The Pilot.en.srt`).
  */
 export const belongs = (name: string, stem: string, among = false) => {
   const rest = name.slice(stem.length).replace(/^v\d(?![\p{L}\p{N}])/iu, "");
   if (!name.startsWith(stem) || /^[\p{L}\p{N}]/u.test(rest)) return false;
+  if (/(?<!\d)(?:19|20)\d\d(?!\d)|(?<![a-z])s\d+[ ._-]*e\d+|(?<!\d)\d{1,2}x\d\d/i.test(stem)) return true;
   const after = rest.replace(/^[ ._([-]+(?:19|20)\d\d(?!\d)[)\]]?/, "");
   const year = /(?<!\d)(?:19|20)\d\d(?!\d)/.test(after);
   const word = /^\s+([\p{L}\p{N}]+)/u.exec(after)?.[1];

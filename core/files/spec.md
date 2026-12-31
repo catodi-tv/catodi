@@ -170,7 +170,9 @@ the folders, so `scanSummary` keeps showing the last full scan.
 A subtitle file belongs to the video in the same folder whose base name it starts with (longest match wins), e.g.
 `Movie (2001).ita.forced.srt` → `Movie (2001).mkv`; a year right after that name or a `v2` changes nothing. A longer name
 is another film's: `Movie Two (2003).srt` never belongs to `Movie.mkv`, and next to other videos neither does
-`Movie Two.srt` (a word after a space that is no language or flag) nor `Movie.Two.2003.srt`. Release folders often keep them in a `Subs` (or `Sub`,
+`Movie Two.srt` (a word after a space that is no language or flag) nor `Movie.Two.2003.srt`. That is only asked of a base name without a
+year or an episode: `Show S01E01 The Pilot.en.srt` is `Show S01E01.mkv`'s. shortcut: `Movie.Two.srt` and
+`Movie - Two.srt` count as `Movie`'s while no `Movie Two` lies there; the names cannot tell. Release folders often keep them in a `Subs` (or `Sub`,
 `Subtitles`) folder next to the video: there a file prefixed with a video's base name goes to that video, a file
 in `Subs/<video base name>/` (`Subs/Show.S01E01/2_English.srt`) goes to that video, and any other file goes to the
 video when it is the only one in the folder; the whole file name is then the rest (`2_English`). The rest of its name is read by `packages/parse-name`

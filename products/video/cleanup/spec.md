@@ -24,8 +24,8 @@ change covers, what they will be called, and who has to hear of it.
   moved, or into the trash with what is left in it once the last film left. A title's folder never takes in another
   title's files (`files.exists`): the two would read as one. When its name or place changes, all its files go or none does
   (`files.held`): a series over two folders is half a series to Radarr, Sonarr and people. The job looks at all of them
-  once more before the first one goes. shortcut: a disk that fails halfway still leaves two folders; doing it again goes
-  on from the old one. Tidy names for one file or
+  once more before the first one goes. shortcut: a disk that fails halfway, or an episode that is replaced while the
+  others are on their way, still leaves two folders; tidying again goes on from the old one. Tidy names for one file or
   season therefore keeps the folder and changes the names in it.
 
 ## The changes
@@ -62,7 +62,7 @@ Series (2012)/Specials/Series - S00E01 - Episode name.mkv
   (`Teil 2`, `1of2`), `CAM`, `MD`, `Subbed`, half episodes (`S01E07a`), a second episode the parser does not read, any
   word it does not know. Only codecs, channels, services and the like may go, other names of the title, and where the
   catalogue has the episode's name, words of its names in any language. So `Fog.German.XYZ` stays when nothing says what
-  `XYZ` is. Two halves (`Film.a.avi`, `Film.b.avi`) and a name with a year two or more off the title's stay, too. A release folder that says more than its files keeps its name, too.
+  `XYZ` is. Two halves (`Film.a.avi`, `Film.b.avi`) and a file or folder with a year two or more off the title's stay, too. A release folder that says more than its files keeps its name, too.
 - **Numbers are the file's own**, never the catalogue's: a file that is numbered another way keeps its match. Three
   digits stay three. A file numbered only through the whole series (`Show - 0416`) keeps its name.
 - **Folders:** a film and a series each get one of their own. An ID tag in the old name stays. Seasons go into a folder

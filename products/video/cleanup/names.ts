@@ -1,7 +1,16 @@
 // The tidy names (spec.md "Tidy names"): pure, no disk and no database. A name that says the right thing in a readable
 // way stays; every new name must read back (packages/parse-name) as what the old one said, and no word that says
 // something goes missing: nothing brings an old name back, so in doubt it stays.
-import { EXTRAS_DIR, type Parsed, parse, type Release, release, SEASON_DIR, SPECIALS_DIR } from "@catodi/parse-name";
+import {
+  EXTRAS_DIR,
+  type Parsed,
+  parse,
+  parseSidecar,
+  type Release,
+  release,
+  SEASON_DIR,
+  SPECIALS_DIR,
+} from "@catodi/parse-name";
 
 /** What the catalog says a title is called. */
 export type Named = {
@@ -84,12 +93,11 @@ function folderFits(t: Named, dir: string): boolean {
 }
 /** `Name (Year)`. */
 export const folderName = (t: Named) => clean(t.year === null ? t.name : `${t.name} (${t.year})`);
-/** Names, also as a release writes them (`Hütte` → `Huette`). */
+/** Names, also as a release writes them (`Hütte` → `Huette`, `L'ultimo` → `L.Ultimo`). */
 const namesOf = (...names: string[]) =>
-  names.flatMap((k) => [
-    k,
-    k.replace(/[äöüß]/gi, (c) => ({ ä: "ae", ö: "oe", ü: "ue", ß: "ss" })[c.toLowerCase()] ?? c),
-  ]);
+  names
+    .flatMap((k) => [k, k.replace(/[äöüß]/gi, (c) => ({ ä: "ae", ö: "oe", ü: "ue", ß: "ss" })[c.toLowerCase()] ?? c)])
+    .flatMap((k) => [k, k.replace(/['’]/g, " ")]);
 const wordsOf = (s: string) =>
   fold(s.replace(/[^\p{L}\p{M}\p{N}'’]+/gu, " "))
     .split(" ")
@@ -147,6 +155,18 @@ function fileFits(t: Named, f: Tidied, file: string): boolean {
   return f.kind === "movie" || (p.season !== null && p.episodes.length > 0);
 }
 
+/** A year two or more off the title's: perhaps another film's of that name. */
+function otherYear(t: Named, name: string): boolean {
+  const { year } = parse(name);
+  return (
+    year !== null &&
+    Math.abs(year - (t.year ?? year)) > 1 &&
+    !namesOf(t.name, ...t.known)
+      .join()
+      .includes(`${year}`)
+  );
+}
+
 /** `S01E02`, `S01E02-E03`, `S01E02E05`; `S01E002` where the file has it so: a season of hundreds sorts by it. */
 function marker(season: number, eps: number[], file: string): string {
   const digits = /s\d+[ ._-]*e(\d{3})(?!\d)/i.test(file) ? 3 : 2;
@@ -189,7 +209,8 @@ function keeps(t: Named, said: Release, to: string, o: { scene?: boolean; episod
   const names = namesOf(t.name, ...t.known);
   const whole = new Set(names.flatMap(wordsOf));
   const letters = names.map((n) => wordsOf(n).join(""));
-  const plain = (w: string) => !SAYS.test(w) && !/\d/.test(w);
+  // A single letter may be a half (`film.a.avi`).
+  const plain = (w: string) => w.length > 1 && !SAYS.test(w) && !/\d/.test(w);
   const title = (w: string) =>
     whole.has(w) ||
     (plain(w) &&
@@ -200,7 +221,7 @@ function keeps(t: Named, said: Release, to: string, o: { scene?: boolean; episod
   const copy = release(to).words;
   // `The.German.Woman.German`: said twice, the second one is not the name's.
   const episode = said.episode.flatMap(wordsOf);
-  const called = [to, ...namesOf(...(o.episode ?? [])).flatMap((n) => [n, n.replace(/['’]/g, " ")])].map(wordsOf);
+  const called = [to, ...namesOf(...(o.episode ?? []))].map(wordsOf);
   return (
     said.words.every((w) => copy.includes(w)) &&
     every([...said.rest, said.group ?? ""]) &&
@@ -214,9 +235,11 @@ function fileName(t: Named, f: Tidied, file: string, was: Parsed, dir: string, g
   const said = release(file, ...gone);
   // `S01E01.E02`, `S01E01_02`: another episode, which the parser does not read.
   if (/^(?:s\d+)?e?p?\d{1,4}$/.test(said.episode[0] ?? "")) return null;
-  const year = parse(file).year ?? was.year ?? t.year;
-  // `Film.a.avi`, `Film.b.avi`: two halves. Another year than the title's: perhaps another film's.
-  if (/[^\p{L}\p{N}][a-d]$/iu.test(stem(file)) || Math.abs((year ?? 0) - (t.year ?? 0)) > 1) return null;
+  // `Film.a.avi`, `Film.b.avi`: two halves.
+  if (/[^\p{L}\p{N}][a-d]$/iu.test(stem(file)) || otherYear(t, file)) return null;
+  // `S01E03.German.Die.Frau`: the sound's language, also when the episode is `The German Woman` in another one.
+  const [first = ""] = said.episode;
+  if (first.length > 2 && parseSidecar(first).language && f.titles[0] && wordsOf(f.titles[0])[0] !== first) return null;
   const from = [was, ...gone.map((g) => parse(g))];
   const all = {
     ...was,
@@ -295,9 +318,11 @@ export function tidy(
     const dir = home ?? fitting.find((d) => up(d) === parent) ?? (parent ? `${parent}/${name}` : name);
     const was = parse(f.rel);
     const disc = DISC_DIR.test(f.rel);
-    // A film in `CD1` or `Extended` that is not the title's own folder, and a disc's files: not touched.
+    // A film in `CD1` or `Extended` that is not the title's own folder, a folder with another film's year, and a disc's
+    // files: not touched.
     const stays =
       disc ||
+      (home === null && top !== null && otherYear(t, last(top))) ||
       (top === null && f.kind === "movie" && wordsOf(base.at(-1) ?? "").some((w) => SAYS.test(w.replace(/\d+$/, ""))));
     // An extra, a film in a folder of its title's, an episode whose name does not say which: they keep name and place.
     const fixed =
