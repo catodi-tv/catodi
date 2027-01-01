@@ -13,6 +13,7 @@ import { t } from "../../src/i18n";
 import { MissingAlbumCard, useMissingAlbums } from "../../src/missing";
 import { usePlayer } from "../../src/player";
 import { Mosaic } from "../../src/playlistcover";
+import { NewAlbums } from "../../src/requests";
 import { useMayRequest, useToast } from "../../src/shell";
 import { useFavourite } from "../../src/taste";
 import {
@@ -50,7 +51,7 @@ export default function ArtistPage() {
   const key = ["artist", ar, "screen"];
   const q = useQuery({ queryKey: key, queryFn: () => music<Screen>("GET", `/api/v1/me/artists/${ar}/screen`) });
   const mayAlbum = useMayRequest("album");
-  const missing = useMissingAlbums(q.data?.artist.name ?? "", !!q.data && mayAlbum);
+  const missing = useMissingAlbums(ar, mayAlbum);
   // Who the same people listen to: the last shelf, so nothing above it moves when it comes.
   const alike = useQuery({
     queryKey: ["artist", ar, "similar"],
@@ -171,6 +172,7 @@ export default function ArtistPage() {
           </View>
         </View>
       </View>
+      <NewAlbums ar={a.id} name={a.name} />
       <View style={[styles.body, wide && styles.bodyWide]}>
         {popular.length ? (
           <View style={[styles.section, wide && { flex: 1, minWidth: 0 }]}>

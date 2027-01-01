@@ -75,7 +75,7 @@ export const request = pgTable(
     quality: text().$type<"hd" | "4k">().notNull().default("hd"),
     language: text(),
     name: text().notNull(),
-    /** Only for a backend's own subject (`ownSubject`): with the name, how the library is asked for it. */
+    /** Music: whose it is. With the name, how the library is asked for a backend's own subject (`ownSubject`). */
     artist: text(),
     year: smallint(),
     posterUrl: text("poster_url"),

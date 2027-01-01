@@ -1,15 +1,13 @@
 // The tracks MusicBrainz lists for an album that the library lacks (board DeskAlbum): dashed rows after the album's
 // own, each with "Wünschen", which asks once more before it sends. Nothing shows without a match or when MusicBrainz cannot be asked.
-import { Badge, Button, color, radius, space, type } from "@catodi/ui-core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, color, radius, space, type } from "@catodi/ui-core";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { askAgain } from "./again.tsx";
-import { api, call, errorKey, music } from "./api.ts";
+import { music } from "./api.ts";
 import { t } from "./i18n.ts";
-import { useToast } from "./shell.tsx";
+import { AskedBadge, useRequest } from "./requests.tsx";
 import { useOnce } from "./ui.tsx";
-import { requestInput } from "./wishes.ts";
 
 type Missing = { subject: string; disc: number; number: number; name: string; durationMs: number | null };
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
@@ -36,21 +34,7 @@ export function MissingTracks({ al }: { al: string }) {
 }
 
 function MissingRow({ m }: { m: Missing }) {
-  const toast = useToast();
-  const qc = useQueryClient();
-  const [done, setDone] = useState(false);
-  const send = async () => {
-    try {
-      await call(api().POST("/api/v1/requests", { body: requestInput(m.subject, "track") }));
-      qc.invalidateQueries({ queryKey: ["requests"] });
-      setDone(true);
-    } catch (e) {
-      const k = errorKey(e);
-      if (k === "request.already-requested") setDone(true);
-      // The library has it after all: ask again (broken) rather than a dead end.
-      else if (!(k === "request.already-available" && askAgain({ subject: m.subject }))) toast(t(k));
-    }
-  };
+  const { asked, send } = useRequest(m.subject, "track");
   return (
     <View style={styles.row}>
       <Text style={[type.meta, styles.n]}>{m.number}</Text>
@@ -58,7 +42,7 @@ function MissingRow({ m }: { m: Missing }) {
         {m.name}
       </Text>
       {m.durationMs ? <Text style={type.meta}>{clock(m.durationMs)}</Text> : null}
-      {done ? <Badge label={t("musicRequested")} kind="requested" /> : <RequestButton onSend={send} />}
+      {asked ? <AskedBadge status={asked} /> : <RequestButton onSend={send} />}
     </View>
   );
 }
@@ -124,52 +108,25 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
 });
 
-/** The artist's studio albums the library lacks (MusicBrainz, found by the artist's name), for people who may
- *  request. Nothing without a match or when MusicBrainz cannot be asked. */
-export function useMissingAlbums(name: string, enabled: boolean) {
+/** The artist's studio albums the library lacks (MusicBrainz), for people who may request. Nothing for an artist it
+ *  does not know or when it cannot be asked. */
+export function useMissingAlbums(ar: string, enabled: boolean) {
   const q = useQuery({
-    queryKey: ["artist-missing", name],
+    queryKey: ["artist-missing", ar],
     enabled,
     retry: false,
     staleTime: 3_600_000,
-    queryFn: async () => {
-      const found = await call(
-        api().GET("/api/v1/requests/search", { params: { query: { q: name, kind: "artist" } } }),
-      );
-      // Not kept as "nothing missing" for the hour: the next visit asks again.
-      if (found.catalogue !== "ok") throw new Error("unreachable");
-      const hit = found.items.find((i) => i.name.toLowerCase() === name.toLowerCase());
-      const mbid = hit?.subject.split(":").pop();
-      if (!mbid) return [];
-      const r = await music<{ items: (Missing & { name: string; year: number | null; titleId: string | null })[] }>(
-        "GET",
-        `/api/v1/music/artists/${mbid}/albums`,
-      );
-      return r.items.filter((i) => !i.titleId);
-    },
+    queryFn: () =>
+      music<{ items: (MissingAlbum & { titleId: string | null })[] }>("GET", `/api/v1/music/artists/${ar}/albums`),
   });
-  return q.data ?? [];
+  return (q.data?.items ?? []).filter((i) => !i.titleId);
 }
 
 type MissingAlbum = { subject: string; name: string; year: number | null };
 
 /** A card for an album the library lacks, beside the real ones: dashed, "missing", "Wünschen" (asks once more). */
 export function MissingAlbumCard({ album, width }: { album: MissingAlbum; width: number }) {
-  const toast = useToast();
-  const qc = useQueryClient();
-  const [done, setDone] = useState(false);
-  const send = async () => {
-    try {
-      await call(api().POST("/api/v1/requests", { body: requestInput(album.subject, "album") }));
-      qc.invalidateQueries({ queryKey: ["requests"] });
-      setDone(true);
-    } catch (e) {
-      const k = errorKey(e);
-      if (k === "request.already-requested") setDone(true);
-      // The library has it after all: ask again (broken) rather than a dead end.
-      else if (!(k === "request.already-available" && askAgain({ subject: album.subject }))) toast(t(k));
-    }
-  };
+  const { asked, send } = useRequest(album.subject, "album");
   return (
     <View style={{ width, gap: space[1] }}>
       <View style={[styles.ghost, { width, height: width }]}>
@@ -183,7 +140,7 @@ export function MissingAlbumCard({ album, width }: { album: MissingAlbum; width:
       <Text style={[type.meta, { color: color.requested }]} numberOfLines={1}>
         {[album.year, t("musicMissingTag")].filter(Boolean).join(" · ")}
       </Text>
-      {done ? <Badge label={t("musicRequested")} kind="requested" /> : <RequestButton onSend={send} />}
+      {asked ? <AskedBadge status={asked} /> : <RequestButton onSend={send} />}
     </View>
   );
 }

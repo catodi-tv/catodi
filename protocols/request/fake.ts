@@ -4,7 +4,7 @@
 import type { Service } from "./http.ts";
 import { CrpError, type MediaKind, type Phase, PhaseKind, type Scope, type Subject, subjectKind } from "./index.ts";
 
-export type FakeTitle = { name: string; year: number | null; artist?: string; seasons?: number[] };
+export type FakeTitle = { name: string; year: number | null; artist?: string; posterUrl?: string; seasons?: number[] };
 type Item = { ref: string; subjects: Subject[]; scope: Scope; phase: Phase; complete: boolean };
 
 export function createFakeService(opts: {
@@ -44,14 +44,27 @@ export function createFakeService(opts: {
       version: "fake",
       crp: 2,
       kinds: opts.kinds,
-      subjectSchemes: ["tmdb:movie", "tmdb:tv", "tvdb:series", "imdb", "mbid:release-group", "tidal:album"],
+      subjectSchemes: [
+        "tmdb:movie",
+        "tmdb:tv",
+        "tvdb:series",
+        "imdb",
+        "mbid:release-group",
+        "mbid:artist",
+        "tidal:album",
+        "tidal:track",
+        "tidal:artist",
+      ],
       capabilities: {
         phases: PhaseKind.options,
         webhooks,
         withdraw: true,
         changed: true,
       },
-      scopes: opts.kinds.includes("series") ? ["seasons"] : [],
+      scopes: [
+        ...(opts.kinds.includes("series") ? ["seasons" as const] : []),
+        ...(opts.kinds.includes("artist") ? ["releases" as const] : []),
+      ],
       quality4k: [],
       search: opts.search ?? [],
     }),
@@ -70,7 +83,13 @@ export function createFakeService(opts: {
       log("search", input);
       const items = Object.entries(opts.catalogue)
         .filter(([s, t]) => subjectKind(s) === input.kind && t.name.toLowerCase().includes(input.q.toLowerCase()))
-        .map(([subject, t]) => ({ subject, name: t.name, artist: t.artist ?? null, year: t.year }));
+        .map(([subject, t]) => ({
+          subject,
+          name: t.name,
+          artist: t.artist ?? null,
+          year: t.year,
+          posterUrl: t.posterUrl,
+        }));
       return { items };
     },
     async submit(input) {

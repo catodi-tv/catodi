@@ -896,17 +896,21 @@ const ReleaseGroups = z.array(
 
 export const artistAlbums = createRoute({
   method: "get",
-  path: "/api/v1/music/artists/{mbid}/albums",
+  path: "/api/v1/music/artists/{artist}/albums",
   operationId: "listMusicArtistAlbums",
   tags,
   summary: "An artist's studio albums (MusicBrainz), oldest first, and how many the library lacks",
   description:
     'Behind "Alle fehlenden Alben (n)": request the artist with `releases: all`, or `new` for new albums only.',
-  request: { params: z.object({ mbid: z.uuid() }) },
+  request: {
+    params: z.object({
+      artist: z.union([z.uuid(), LibraryId]).openapi({ description: "A MusicBrainz artist ID, or a library artist." }),
+    }),
+  },
   responses: {
     200: json(
       z.object({ items: ReleaseGroups, missing: z.int().min(0) }),
-      "Albums; titleId when the library has one, `missing` counts those without.",
+      "Albums; titleId when the library has one, `missing` counts those without. Empty for an artist MusicBrainz does not know.",
     ),
   },
 });

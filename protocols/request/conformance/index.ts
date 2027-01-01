@@ -187,7 +187,7 @@ export function conformance({ name, start }: Harness) {
     });
 
     test("each further case: found, submitted once, walked to complete", async () => {
-      for (const [i, x] of (b.cases ?? []).entries()) {
+      for (const x of b.cases ?? []) {
         expect(LookupResult.parse(await call("lookup", { subjects: x.subjects }))).toMatchObject({
           externalRef: null,
         });

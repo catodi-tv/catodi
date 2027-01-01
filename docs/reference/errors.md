@@ -136,6 +136,7 @@ Every error is RFC 9457 `application/problem+json` with a stable `code`; clients
 | `report.not-found` | 404 | There is no such playback report. |  | `video.reports` |
 | `request.already-available` | 409 | The library already has this in that language. |  | `core.requests` |
 | `request.already-requested` | 409 | An active request already covers this. | `requests` | `core.requests` |
+| `request.cannot-stop` | 409 | This target's download app cannot stop fetching an artist's new albums for Catodi; it is switched off there. |  | `core.requests` |
 | `request.hook-invalid` | 404 | No such webhook. |  | `core.requests` |
 | `request.hook-throttled` | 429 | Too many webhook deliveries for this target; try again shortly. |  | `core.requests` |
 | `request.hook-unsupported` | 400 | This target's request service sends no webhooks for it, so there is nothing to set up. |  | `core.requests` |

@@ -1,7 +1,7 @@
 // Search (board DeskSearch): one field, then artists, albums and songs from the library, best first, and the
 // profile's playlists and podcasts by name. "All" shows the first of each, a kind's own tab all of it, more as it
-// scrolls. A song plays the found songs from there. Below, what MusicBrainz knows and the library lacks, to request (albums, songs or
-// artists, one kind at a time), for people who may request.
+// scrolls. A song plays the found songs from there. Below, what the download app or MusicBrainz finds and the library
+// lacks, to request (albums, songs or artists, one kind at a time), for people who may request.
 import {
   Choice,
   color,

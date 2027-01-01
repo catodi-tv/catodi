@@ -29,6 +29,8 @@ export const REQUEST_TRANSITIONS = {
   send: { from: ["approved"], to: "processing" },
   fail: { from: ["approved", "processing"], to: "failed" },
   arrive: { from: ["pending", "approved", "processing", "failed"], to: "available" },
+  // Only an artist's `releases: "new"` (core/requests `standing`): it is available once sent, and on until switched off.
+  stop: { from: ["available"], to: "cancelled" },
 } as const satisfies Record<string, { from: readonly RequestStatus[]; to: RequestStatus }>;
 export type RequestAction = keyof typeof REQUEST_TRANSITIONS;
 
@@ -42,7 +44,7 @@ export function nextStatus(status: RequestStatus, action: RequestAction): Reques
 
 // --- Requests -----------------------------------------------------------------------------------------------------
 
-// album, track, artist: Catodi Music (mbid:release-group, mbid:recording, mbid:artist, tidal:album). An album and a
+// album, track, artist: Catodi Music (mbid:release-group, mbid:recording, mbid:artist, tidal:*). An album and a
 // track behave like a movie (no seasons); an artist asks for every album or new releases only (`releases`).
 const RequestKind = z.enum(["movie", "series", "album", "track", "artist"]).openapi("RequestKind");
 // clone(): zod 4 gives a schema its methods when made, so one made before @hono/zod-openapi loaded has no openapi().
@@ -229,6 +231,29 @@ export const Requestable = z
       description:
         "The languages the library already holds it in whole (a film: a copy with that audio; a series: every episode the library has), so a request in them would add nothing. Empty when not in the library.",
     }),
+    release: z
+      .enum(["album", "ep", "single"])
+      .optional()
+      .openapi({ description: "An album's kind, when the request service says it." }),
+    tracks: z.int().optional().openapi({ description: "An album's track count, when the request service says it." }),
+    requested: z.boolean().optional().openapi({
+      description: "Music: an active request asks for it already, under this or its other ID (an artist: every album).",
+    }),
+    newAlbums: z
+      .object({
+        request: id("rq"),
+        pending: z.boolean().openapi({ description: "Still waits for a manager." }),
+        canStop: z.boolean().openapi({
+          description:
+            "The caller may switch it off (POST /api/v1/requests/{request}/cancel): who asked for it or a manager, and the download app can.",
+        }),
+      })
+      .nullable()
+      .optional()
+      .openapi({
+        description:
+          'Artists: the request (`releases: "new"`) that fetches each new album; null: none, so they do not come.',
+      }),
   })
   .openapi("Requestable");
 
@@ -239,7 +264,9 @@ export const searchRequestable = createRoute({
   path: "/api/v1/requests/search",
   operationId: "searchRequestable",
   tags,
-  summary: "Find films and series to request, in and outside the library (TMDB, in the caller's language)",
+  summary: "Find films and series (TMDB, in the caller's language) or music to request, in and outside the library",
+  description:
+    "Music: a request service that can search its own catalogue is asked first, MusicBrainz when none can, it fails or it finds nothing.",
   request: {
     query: z.object({
       q: z.string().trim().min(2).max(200),
@@ -253,7 +280,7 @@ export const searchRequestable = createRoute({
         items: z.array(Requestable).max(40),
         catalogue: z.enum(["ok", "target", "unreachable"]).openapi({
           description:
-            'target: the catalogue (MusicBrainz, TMDB) did not answer, so `items` come from a request service\'s own search. unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time, nothing was cached and no request service could search, so `items` is empty without meaning "nothing found"; asking again may work.',
+            'ok: from MusicBrainz or TMDB. target: from a request service\'s own search (music: the first choice; films and series: TMDB did not answer). unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time, nothing was cached and no request service could search, so `items` is empty without meaning "nothing found"; asking again may work.',
         }),
       }),
       "Best first.",
@@ -359,6 +386,8 @@ export const cancelRequest = createRoute({
   tags,
   summary:
     "Cancel: the requester while pending, managers at any active status. A sent request is unmonitored at the target, never deleted",
+  description:
+    'An artist\'s new albums (`releases: "new"`, available) are switched off by the requester or a manager, once the target let go of the artist; request.cannot-stop when the download app cannot.',
   request: { params: rq },
   responses: { 200: json(Request, "cancelled.") },
 });

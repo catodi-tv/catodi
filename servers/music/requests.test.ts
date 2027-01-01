@@ -29,14 +29,15 @@ const RELEASE_GROUPS: Record<string, { artist: string; title: string; year: numb
   "a1a1a1a1-0000-4000-8000-000000000004": { artist: "Cleo Marsh", title: "Paper Boats", year: 2023 },
 };
 const fake = createFakeService({
-  kinds: ["album"],
+  kinds: ["album", "artist"],
   webhooks: false,
-  search: ["album"],
+  search: ["album", "artist"],
   catalogue: {
     ...Object.fromEntries(
       Object.entries(RELEASE_GROUPS).map(([id, g]) => [`mbid:release-group:${id}`, { name: g.title, year: g.year }]),
     ),
     "tidal:album:100001": { name: "Northern Lights", artist: "Ada Vale", year: 2021 },
+    "tidal:artist:300001": { name: "Ada Vale", year: null },
   },
 });
 const TOKEN = "music-service-token-000000000000000000000001";
@@ -140,8 +141,8 @@ test("an album request goes to the request service, follows its phases and turns
     "request.already-available",
   );
 
-  // MusicBrainz down: the request service's own search finds an album, and it is requested, sent and found in the
-  // library by its name, all without MusicBrainz.
+  // The request service's own search finds an album, and it is requested, sent and found in the library by its name,
+  // all without MusicBrainz, which is down.
   mbDown = true;
   const own = await call("/api/v1/requests/search?q=northern&kind=album", { token });
   const TIDAL = "tidal:album:100001";
@@ -160,6 +161,23 @@ test("an album request goes to the request service, follows its phases and turns
   expect((await call("/api/v1/requests", { token, body: { subject: "tidal:album:5" } })).json.code).toBe(
     "request.not-at-target",
   );
+
+  // An artist's new albums: switched on by the hit of the service's search, seen there, and switched off again.
+  const artists = await call("/api/v1/request-targets", {
+    token,
+    body: { name: "Artists", kind: "artist", language: null, url: `http://127.0.0.1:${service.port}` },
+  });
+  await call(`/api/v1/request-targets/${artists.json.id}/secret`, { token, method: "PUT", body: { value: TOKEN } });
+  const ada = async () =>
+    ((await call("/api/v1/requests/search?q=ada&kind=artist", { token })).json.items as Record<string, unknown>[])[0];
+  const ADA = "tidal:artist:300001";
+  expect(await ada()).toMatchObject({ subject: ADA, titleId: "ar-ada", newAlbums: null });
+  const on = await call("/api/v1/requests", { token, body: { subject: ADA, releases: "new" } });
+  expect([on.status, on.json.status]).toEqual([201, "available"]);
+  expect(await ada()).toMatchObject({ newAlbums: { request: on.json.id, pending: false, canStop: true } });
+  const off = await call(`/api/v1/requests/${on.json.id}/cancel`, { token, method: "POST" });
+  expect(off.json.status).toBe("cancelled");
+  expect(await ada()).toMatchObject({ newAlbums: null });
 
   // Neither answers and nothing is cached: "unreachable", not an empty "nothing found"; back up, the same search
   // asks again (the failure was not kept).

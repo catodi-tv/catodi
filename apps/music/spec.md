@@ -22,7 +22,7 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
 | `/g/[token]` | – | A shared queue's guest page (MU-6, products/music/guest/spec.md): no sign-in, no chrome; what the sharer plays (cover, title, artist, album), "Paused by", up next, lyrics, until when; Listen along plays it in sync (`src/guest.ts`) |
 | `/settings` | PhoneSettings, DeskSettings | Who is signed in, Playback (levelling off/album/track, gapless, crossfade off/3/6/9/12 s, keep playing similar music: `GET|PATCH /me/music-playback`), ListenBrainz (token) and Last.fm (web sign-in) with scrobbling on/off and what waits, Speakers (name, room, favourite, default, MAC for waking, status in plain words, "Check again", Wake; `src/preferences.tsx`, `src/speakers.ts`), devices, sign out, the theme (web), the way to Admin (admins). Opens from the account picture, at the top right of every main screen |
 | `/rooms` | PhoneRooms | Play on: this device and the person's other devices here (tap: playback moves there), then the household's speakers and TVs with what plays there |
-| `/requests` | DeskRequests | Your requests and their status; managers: waiting (approve, decline) and everyone's; cancel while pending, send failed ones again. Without a request service for music it says so, and an admin gets the way to add one |
+| `/requests` | DeskRequests | Your requests and their status; managers: waiting (approve, decline) and everyone's; cancel while pending, switch an artist's new albums off, send failed ones again. Without a request service for music it says so, and an admin gets the way to add one |
 | `/playlists`, `/playlist/[ls]` | – | Your and the household's shared playlists ("shared by …" on someone else's, here and in the sidebar), a new plain one; one playlist: play, shuffle, remove a track; its owner's ⋯: rename, Sharing (two switches that say who sees and who changes it: everyone here, others may edit; editing turns sharing on, no sharing ends both), delete. A track's menu "Add to playlist" opens `/playlists?add=<track>` |
 | `/charts` | DeskCharts | ListenBrainz' Top 100 (week, month, year, all), only what I have; a missing song's album can be requested |
 | `/podcasts`, `/podcast/new`, `/podcast/[pc]` | DeskPodcasts | Your podcasts, subscribe by feed address; first "New episodes" (`/podcast/new`; from 1200 beside the list, which opens on it): the started episodes of every podcast, then the unplayed ones, newest first (`GET /me/episodes`); one podcast: check for new episodes, unsubscribe, episodes (all, unplayed). An episode's row (`src/episodes.tsx`) has the date, two lines of its description, a play button with the time left, and the ⋯: play next, add to queue, mark as played, go to podcast, share |
@@ -114,9 +114,14 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   or a timeout waits and asks again (never a skip); only a stream that answers is the file's fault (MUS-12).
 - **Take-over question** (`src/takeover.tsx`, board PhoneTakeover): when someone asks to play on a speaker where your
   music plays, a sheet names them and counts down; no answer lets them (the server's rule), "Weiterhören" refuses.
-- **Requests** (core's routes through the typed client): search's "Nicht in der Mediathek" section asks
-  MusicBrainz for albums, songs or artists (one kind at a time) for people who may request; an artist asks for every
-  album or new releases only. Request buttons and the missing lists (an artist's missing albums, an album's missing
+- **Requests** (core's routes through the typed client): search's "Nicht in der Mediathek" section finds
+  albums, songs or artists (one kind at a time) for people who may request, from the request service's own search or
+  else MusicBrainz, with covers the app loads from there (Tidal, Cover Art Archive). The last hits stay, dimmed, while
+  the next words' are on their way. What is asked for already says so. An artist's button opens a menu: every album, or
+  **"Neue Alben immer holen"**, which its own page has as a switch under the buttons (`NewAlbums` in
+  `src/requests.tsx`, its place kept from the start). It flips at once and goes back with the reason when refused; who
+  may not switch it off, and a download app that cannot, is said in words. `/requests` shows it as "An" with "Ausschalten".
+  Offered only where the artist target lists the scope `releases`. Request buttons and the missing lists (an artist's missing albums, an album's missing
   tracks, the charts' "Request album") show only with the request right, on a grown-up profile, and with an enabled
   request target of that kind (`GET /api/v1/request-targets`, `useMayRequest` in `src/shell.tsx`); without one they
   could only fail with `request.no-target`. Search's "Nicht in der Mediathek" offers only the kinds with a target.

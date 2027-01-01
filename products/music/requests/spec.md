@@ -2,7 +2,7 @@
 
 Music requests through `core.requests` (W7.3). The request routes, status machine, approvals and tools are core's
 (`request_find`, `request_create`, `requests`, `request_decide`, `request_targets*`); this module gives core the
-**album catalogue**. Tidarr runs in the request service (the catodi-requests repo), which names release groups and
+**music catalogue**. Tidarr runs in the request service (the catodi-requests repo), which names release groups and
 finds Tidal links with its own MusicBrainz client; Catodi Music holds no
 connector.
 
@@ -13,8 +13,13 @@ connector.
   ≥ 60; no kind: albums only, one MusicBrainz call); `describe` the recording or artist with its URL relations (kept
   a day); `have` the library track by recording ID, else the same title and artist, and the library artist by
   MusicBrainz ID, else by name.
-- `tidal:album:<n>` (kind `album`): from the request service's own search, which core asks when MusicBrainz does not
-  answer (core spec §4). It has no MusicBrainz ID, so `describe` and `have` go by the name and artist it was found by.
+- `tidal:album:<n>`, `tidal:track:<n>`, `tidal:artist:<n>`: from the request service's own search, which core asks
+  **first** (core spec §4); this catalogue answers when no service can search the kind, it fails or finds nothing. They
+  have no MusicBrainz ID, so `describe` and `have` go by the name, artist and cover they were found by. For a request
+  (`since`) `have` also takes a file that came after it under the name without its last "(…)".
+- `same`: a Tidal ID and a MusicBrainz ID are one thing when the names match (folded as in `have`) and one credit names
+  the other's artist, so nothing is requested twice. Two IDs of one catalogue are always two things: a single and its
+  album, two artists of one name.
 - `search`: MusicBrainz release-group search (score ≥ 60), name "Title · Artist", year, the Cover Art Archive front
   (loaded by the client, never by the server), `titleId` when the library has it.
 - `describe`: the release group (kept a day). `have`: the library album by release-group ID, else by the same artist
@@ -30,14 +35,16 @@ connector.
   Answers are kept an hour
   per query (case and spaces folded, the hits only, 500 at most), and a failed or late MusicBrainz gets the day-old answer (as a normal
   answer), else `catalogue: "unreachable"`; a failure is never cached, so the next ask tries MusicBrainz again. The
-  Music app shows library hits at once and this "Not in the library" section on its own: "searching" while it waits,
-  the target's own hits under "MusicBrainz isn't answering", "no matches in the catalogue" for an empty answer,
-  "MusicBrainz is overloaded right now. Trying again by itself." when neither knew anything (it asks again after 3, 6,
-  12 … at most 60 s while the page is open), and a quiet "couldn't reach the catalogue" when our own server failed.
-  "Try again" asks at once (only this lookup, one at a time).
-- `GET /api/v1/music/artists/{mbid}/albums` (W11.6): the artist's studio albums (MusicBrainz browse, official albums
-  only) with `titleId` where the library has one, and `missing`: the number behind "Alle fehlenden Alben (n)". The
-  client then requests `mbid:artist:<mbid>` with `releases: "all"` or `"new"` ("Nur neue Alben"). A failed request is
+  Music app shows library hits at once and this "Not in the library" section on its own: empty rows while it waits,
+  "no matches in the catalogue" for an empty answer, "No catalogue answers right now. Trying again by itself." when
+  neither the request service nor MusicBrainz could be asked (it asks again after 3, 6, 12 … at most 60 s while the
+  page is open), and a quiet "couldn't reach the catalogue" when our own server failed. "Try again" asks at once (only
+  this lookup, one at a time).
+- `GET /api/v1/music/artists/{artist}/albums` (W11.6): the artist's studio albums (MusicBrainz browse, official albums
+  only) with `titleId` where the library has one, and `missing`: the number behind "Alle fehlenden Alben (n)".
+  `{artist}` is a MusicBrainz ID or a library artist, whose MusicBrainz ID comes from the files' tags, else from the
+  artist search by exactly this name; an artist it does not know has no albums. An artist's subject is requested with
+  `releases: "all"` or `"new"` ("Neue Alben immer holen", core spec §4a). A failed request is
   retried by its requester once a day (`POST /api/v1/requests/{rq}/retry`, `canRetry`, core.requests); a manager's
   decline reason arrives in the request's `reason`.
 - `GET /api/v1/music/recordings/{mbid}/release-groups`: the albums a recording is on, best first (official only,

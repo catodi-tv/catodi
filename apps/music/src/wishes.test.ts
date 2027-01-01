@@ -6,7 +6,9 @@ import {
   busyRetry,
   catalogueState,
   hasTarget,
+  mayNewAlbums,
   mayRequest,
+  newAlbumsNote,
   requestInput,
   requestKinds,
   rowActions,
@@ -15,7 +17,15 @@ import {
 } from "./wishes.ts";
 
 const row = (o: Record<string, unknown> = {}) =>
-  ({ status: "pending", canRetry: false, titleId: null, requester: { id: "us_a", name: "A" }, ...o }) as never;
+  ({
+    kind: "album",
+    scope: { releases: null },
+    status: "pending",
+    canRetry: false,
+    titleId: null,
+    requester: { id: "us_a", name: "A" },
+    ...o,
+  }) as never;
 const me = { id: "us_a", manager: false };
 const boss = { id: "us_m", manager: true };
 
@@ -43,9 +53,28 @@ test("a failed request is tried again once a day by its requester, any time by a
   );
 });
 
-test("an available request opens its album", () => {
-  expect(rowActions(row({ status: "available", titleId: "al_1" }), me).open).toBe(true);
-  expect(rowActions(row({ status: "available" }), me).open).toBe(false);
+test("an available request opens its album or artist", () => {
+  const open = (o: Record<string, unknown>) => rowActions(row({ status: "available", ...o }), me).open;
+  expect(open({ titleId: "al_1" })).toBe("/album/al_1");
+  expect(open({ titleId: "ar_1", kind: "artist" })).toBe("/artist/ar_1");
+  expect(open({ titleId: "tr_1", kind: "track" })).toBeNull();
+  expect(open({})).toBeNull();
+});
+
+test("an artist's new albums: on once available, switched off by who asked or a manager", () => {
+  const on = row({ status: "available", kind: "artist", scope: { releases: "new" } });
+  expect(rowActions(on, me)).toMatchObject({ on: true, stop: true, cancel: false });
+  expect(rowActions(on, boss)).toMatchObject({ on: true, stop: true });
+  expect(rowActions(on, { id: "us_z", manager: false })).toMatchObject({ on: true, stop: false });
+  const every = row({ status: "available", kind: "artist", scope: { releases: "all" } });
+  expect(rowActions(every, me)).toMatchObject({ on: false, stop: false });
+
+  const state = { request: "rq_1", pending: false, canStop: true };
+  expect(newAlbumsNote(null, false)).toBe("musicRequestNewNote");
+  expect(newAlbumsNote(state, false)).toBe("musicRequestNewNote");
+  expect(newAlbumsNote({ ...state, pending: true }, false)).toBe("musicRequestApprover");
+  expect(newAlbumsNote({ ...state, canStop: false }, false)).toBe("musicNewAlbumsAsk");
+  expect(newAlbumsNote({ ...state, canStop: false }, true)).toBe("request.cannot-stop");
 });
 
 test("the catalogue section: searching, nothing found and unreachable are three different things", async () => {
@@ -61,14 +90,14 @@ test("the catalogue section: searching, nothing found and unreachable are three 
   expect(catalogueState({ data: ok([]), fetching: false, error: null })).toBe("none");
   expect(catalogueState({ data: ok(["al_1"]), fetching: false, error: null })).toBe("none");
   expect(catalogueState({ data: ok([null, "al_1"]), fetching: false, error: null })).toBe("items");
-  // MusicBrainz could not be asked: the same line through the retries it makes by itself, further and further apart.
+  // No catalogue could be asked: the same line through the retries it makes by itself, further and further apart.
   expect(catalogueState({ data: down, fetching: false, error: null })).toBe("busy");
   expect(catalogueState({ data: down, fetching: true, error: null })).toBe("busy");
   expect([1, 2, 3, 20].map((n) => busyRetry("busy", n))).toEqual([3000, 6000, 12_000, 60_000]);
   expect(busyRetry("none", 1)).toBe(false);
-  // The request service searched in its place: its new hits show; none is no "no matches", MusicBrainz was not asked.
+  // The request service's own search is as good as MusicBrainz: its new hits show, and none is "no matches".
   expect(catalogueState({ data: { ...ok([null]), catalogue: "target" }, fetching: false, error: null })).toBe("items");
-  expect(catalogueState({ data: { ...ok(["al_1"]), catalogue: "target" }, fetching: false, error: null })).toBe("busy");
+  expect(catalogueState({ data: { ...ok(["al_1"]), catalogue: "target" }, fetching: false, error: null })).toBe("none");
   // A failed call (timeout, 503 of our own server): the quiet line with Try again.
   expect(catalogueState({ data: undefined, fetching: false, error: new Error("x") })).toBe("unreachable");
   expect(catalogueState({ data: undefined, fetching: true, error: new Error("x") })).toBe("retrying");
@@ -107,6 +136,11 @@ test("request buttons need the right, a grown-up profile and an enabled target o
   expect(mayRequest(kid, [album], "album")).toBe(false);
   expect(mayRequest(plain, [album], "album")).toBe(false);
   expect(mayRequest(null, [album], "album")).toBe(false);
+  // New albums by themselves: only where the artist target can keep looking for them.
+  const artists = (scopes: string[]) => [{ enabled: true, kind: "artist", scopes } as never];
+  expect(mayNewAlbums(asker, artists(["releases"]))).toBe(true);
+  expect(mayNewAlbums(asker, artists([]))).toBe(false);
+  expect(mayNewAlbums(kid, artists(["releases"]))).toBe(false);
   // The Requests entry: any music target; a video-only server has none.
   expect(hasTarget([album])).toBe(true);
   expect(

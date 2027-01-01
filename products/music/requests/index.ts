@@ -14,8 +14,8 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { sql } from "drizzle-orm";
 import { musicBrainzUserAgent, serverMusicBrainzGate, UA_VERSION } from "../enrich/musicbrainz.ts";
 import { tasteModule } from "../taste/index.ts";
-import { albumFor, coverOf, groupTracks, missingTracks, musicCatalog, subjectOf } from "./catalog.ts";
-import { createMusicBrainz, type MusicBrainz } from "./musicbrainz.ts";
+import { albumFor, artistMbid, coverOf, groupTracks, missingTracks, musicCatalog, subjectOf } from "./catalog.ts";
+import { createMusicBrainz, type MusicBrainz, mbidOf } from "./musicbrainz.ts";
 import * as schema from "./schema.ts";
 
 export * from "./catalog.ts";
@@ -99,9 +99,12 @@ export const requestsModule = defineModule<OpenAPIHono, MusicRequests>({
     });
     app.openapi(routes.artistAlbums, async (c) => {
       await identity.requireMe(c.req.raw);
-      const groups = await mb?.artistAlbums(c.req.valid("param").mbid);
-      if (!groups) throw new Problem(musicRequestErrors.unreachable);
       const sources = taste.sources();
+      const { artist } = c.req.valid("param");
+      // A library artist's by its MusicBrainz ID; null: MusicBrainz knows none of that name.
+      const mbid = mbidOf(artist) ?? (mb && (await artistMbid(mb, sources, artist)));
+      const groups = mbid === null ? [] : mbid && (await mb?.artistAlbums(mbid));
+      if (!groups) throw new Problem(musicRequestErrors.unreachable);
       const tracks = await groupTracks(sources, groups);
       const items = await Promise.all(
         groups.map(async (g) => ({

@@ -8,13 +8,14 @@ import { Badge, Button, Choice, color, Empty, Field, radius, space, type } from 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ago } from "../src/admin";
 import { api, call, errorKey } from "../src/api";
 import { lang, t } from "../src/i18n";
+import { RequestArt } from "../src/requests";
 import { useSession } from "../src/session";
 import { useHasTarget, useShowRequests, useToast } from "../src/shell";
-import { Cover, Failed, ListSkeleton, Scroll, useOnce } from "../src/ui";
+import { Failed, ListSkeleton, Scroll, useOnce } from "../src/ui";
 import { againKey, rowActions, statusKey } from "../src/wishes";
 
 type Request = Schemas["Request"];
@@ -54,18 +55,19 @@ export default function Requests() {
     } catch (e) {
       toast(t(errorKey(e)));
     }
-    await qc.invalidateQueries({ queryKey: ["requests"] });
+    // The search and the artist's page show what is asked for, too.
+    await Promise.all([["requests"], ["requestable"]].map((queryKey) => qc.invalidateQueries({ queryKey })));
   });
   const rq = (id: string) => ({ params: { path: { rq: id } } });
   const actions = (x: Request) => {
     const a = rowActions(x, { id: me?.person.id ?? "", manager });
     return (
       <View style={styles.actions}>
-        {a.open && x.titleId ? (
+        {a.open ? (
           <Button
-            label={t("musicRequestOpen")}
+            label={t(x.kind === "artist" ? "musicGoToArtist" : "musicRequestOpen")}
             variant="outline"
-            onPress={() => router.navigate(`/album/${x.titleId}` as never)}
+            onPress={() => router.navigate(a.open as never)}
           />
         ) : null}
         {a.decide ? (
@@ -87,9 +89,9 @@ export default function Requests() {
             onPress={() => act(() => call(api().POST("/api/v1/requests/{rq}/retry", rq(x.id))))}
           />
         ) : null}
-        {a.cancel ? (
+        {a.cancel || a.stop ? (
           <Button
-            label={t("requestCancel")}
+            label={t(a.stop ? "totpTurnOff" : "requestCancel")}
             variant="ghost"
             disabled={busy}
             onPress={() => act(() => call(api().POST("/api/v1/requests/{rq}/cancel", rq(x.id))))}
@@ -161,11 +163,7 @@ export default function Requests() {
           return (
             <View key={x.id} style={styles.card}>
               <View style={styles.row}>
-                {x.posterUrl ? (
-                  <Image source={{ uri: x.posterUrl }} accessibilityIgnoresInvertColors style={styles.poster} />
-                ) : (
-                  <Cover art={null} size={48} title={x.name} round={radius.sm} />
-                )}
+                <RequestArt of={x} />
                 <View style={styles.grow}>
                   <Text style={type.label}>{x.name}</Text>
                   <Text style={type.meta}>
@@ -177,6 +175,11 @@ export default function Requests() {
                       .filter(Boolean)
                       .join(" · ")}
                   </Text>
+                  {x.scope.releases ? (
+                    <Text style={type.meta}>
+                      {t(x.scope.releases === "new" ? "musicRequestNewAlbums" : "musicRequestAll")}
+                    </Text>
+                  ) : null}
                   {x.again ? (
                     <Text style={type.meta}>{t("againLine", { why: t(againKey(x.again.problem)) })}</Text>
                   ) : null}
@@ -193,7 +196,10 @@ export default function Requests() {
                   ) : null}
                   {a.wait ? <Text style={type.meta}>{t("musicRequestTryTomorrow")}</Text> : null}
                 </View>
-                <Badge label={t(statusKey(x.status))} kind={x.status === "available" ? "new" : "requested"} />
+                <Badge
+                  label={t(a.on ? "musicNewAlbumsOn" : statusKey(x.status))}
+                  kind={x.status === "available" ? "new" : "requested"}
+                />
                 {actions(x)}
               </View>
               {declining === x.id ? (
@@ -223,7 +229,6 @@ const styles = StyleSheet.create({
   search: { maxWidth: 560, gap: space[3] },
   card: { gap: space[3], padding: space[3], borderRadius: radius.md, backgroundColor: color.ink2 },
   row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space[3] },
-  poster: { width: 48, height: 48, borderRadius: radius.sm },
   reason: { gap: space[2] },
   grow: { flex: 1, minWidth: 180, gap: 2 },
   actions: { flexDirection: "row", gap: space[2] },
