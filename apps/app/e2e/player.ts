@@ -386,7 +386,6 @@ try {
   console.log("✓ report sent");
   await ab("anna", "open", url("/admin/playback"));
   await see("anna", "The sound drifts");
-  await see("anna", en.selftestTitle);
   await shoot("anna", "admin-playback");
   await tap("anna", "The sound drifts");
   await see("anna", en.reportDecision);

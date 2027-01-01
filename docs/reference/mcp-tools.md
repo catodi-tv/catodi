@@ -34,7 +34,7 @@ Queues a backup now (the nightly one: bundle and pg_dump), e.g. before an upgrad
 - Input: `{"type":"object","properties":{},"additionalProperties":false}`
 - Covers: `listBackups`
 
-The backup folder and the backups in it, newest first: each night a pg_dump (.dump) and a household bundle (.json). The schedule (`backup.every`) and how many of each are kept (`backup.keep`, 7 unless changed) come with the list; change them with the settings tools.
+The backup folder and the backups in it, newest first: each night a pg_dump (.dump, the whole database, to go back on the same version) and a household bundle (.json, people, settings and what they watched, to move to a new server or a version with a new database). The schedule (`backup.every`) and how many of each are kept (`backup.keep`, 7 unless changed) come with the list; change them with the settings tools.
 
 ## `collection_manage`
 

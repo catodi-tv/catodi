@@ -57,6 +57,44 @@ export function groupReports(reports: readonly Schemas["ReportSummary"][]) {
 export const codeKey = (code: string | null | undefined): Key | null =>
   code && code in strings.en ? (code as Key) : null;
 
+type T = (key: Key, vars?: Record<string, string | number>) => string;
+type Worker = Schemas["Worker"];
+
+/** What a worker's machine calls itself; null for a container's ID, which says nothing. */
+export const workerHost = (name: string) => {
+  const host = name.replace(/-renderD\d+$/, "");
+  return /^[0-9a-f]{12}$/.test(host) ? null : host;
+};
+
+/** A worker in words: where it runs and what it converts with. */
+function workerName(w: Worker, t: T): string {
+  const where = w.sameHost ? t("workerSameHost") : (workerHost(w.name) ?? t("workerElsewhere"));
+  const { backend, device = "", driver = "" } = w.capabilities;
+  const chip =
+    device && !device.startsWith("/dev/")
+      ? device // NVIDIA's and Apple's say their model
+      : ["Intel", "AMD"].filter((x) => driver.includes(x)).map((name) => t("workerGpu", { name }))[0];
+  return `${where} · ${chip ?? (backend === "cpu" ? t("workerCpu") : backend)}`;
+}
+
+/** The workers as the page lists them: the working ones first, each with a name of its own and its last self-test. */
+export function workerRows(workers: readonly Worker[], tests: readonly Schemas["SelftestRow"][], t: T) {
+  const names = workers.map((w) => workerName(w, t));
+  return workers
+    .map((w, i) => {
+      const name = names[i] as string;
+      const test = tests.find((x) => x.workerId === w.id);
+      return {
+        w,
+        // Two of a kind (one per graphics chip): the technical name tells them apart.
+        name: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} · ${w.name}`,
+        testedAt: test?.at ?? null,
+        off: (test?.cases ?? []).filter((c) => c.outcome !== c.expected && c.outcome !== "skipped").map((c) => c.id),
+      };
+    })
+    .sort((a, b) => Number(a.w.stale) - Number(b.w.stale));
+}
+
 /** The self-tuned kinds of a worker's `parallel` in the Libraries page's words (never the raw kind), in this order. */
 export function parallelKeys(p: Record<string, number> | undefined): [Key, number][] {
   const words: [string, Key][] = [

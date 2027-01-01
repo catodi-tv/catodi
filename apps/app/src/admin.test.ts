@@ -1,7 +1,16 @@
 import { expect, test } from "bun:test";
 import type { Schemas } from "@catodi/client";
 import { strings } from "@catodi/i18n";
-import { codeKey, groupReports, moveLanguage, parallelKeys, scanShare, scanTone, signInKeys } from "./admin.ts";
+import {
+  codeKey,
+  groupReports,
+  moveLanguage,
+  parallelKeys,
+  scanShare,
+  scanTone,
+  signInKeys,
+  workerRows,
+} from "./admin.ts";
 
 const user = (over: Partial<Parameters<typeof signInKeys>[0]> = {}) => ({
   hasPassword: false,
@@ -82,4 +91,58 @@ test("the same problem of the same person with the same file is one row, with it
     ["2", ["2"], "2", []],
     ["0", ["0"], "0", []],
   ]);
+});
+
+test("workers have a readable name, never a container's ID; the offline ones come last", () => {
+  const worker = (
+    id: string,
+    over: Partial<Schemas["Worker"]>,
+    caps: Partial<Schemas["Worker"]["capabilities"]> = {},
+  ) => ({
+    id,
+    name: "0a1b2c3d4e5f",
+    version: "1",
+    sameHost: false,
+    capabilities: { backend: "cpu", host: "h", ffmpeg: "8", kinds: [], units: 1, ...caps },
+    lastSeenAt: "",
+    stale: false,
+    ...over,
+  });
+  const arc = { backend: "qsv", driver: "Intel iHD driver for Intel(R) Gen Graphics", device: "/dev/dri/renderD128" };
+  const t = (key: string, vars?: object) => (vars ? `${key} ${Object.values(vars).join()}` : key);
+  const c = (id: string, outcome: "pass" | "fail" | "skipped") => ({
+    id,
+    outcome,
+    expected: "pass" as const,
+    ssim: null,
+    speed: null,
+    code: null,
+  });
+  const rows = workerRows(
+    [
+      worker("gone", { stale: true }),
+      worker("a", { sameHost: true, name: "0a1b2c3d4e5f-renderD128" }, arc),
+      worker("b", { sameHost: true, name: "0a1b2c3d4e5f-renderD129" }, arc),
+      worker("mac", { name: "attic.local" }, { backend: "videotoolbox", device: "Apple M4" }),
+    ],
+    [
+      {
+        workerId: "a",
+        workerName: "",
+        backend: "qsv",
+        device: null,
+        at: "2026-12-31",
+        cases: [c("one", "pass"), c("two", "fail"), c("three", "skipped")],
+      },
+    ],
+    t,
+  );
+  expect(rows.map((r) => r.name)).toEqual([
+    "workerSameHost · workerGpu Intel · 0a1b2c3d4e5f-renderD128",
+    "workerSameHost · workerGpu Intel · 0a1b2c3d4e5f-renderD129",
+    "attic.local · Apple M4",
+    "workerElsewhere · workerCpu",
+  ]);
+  expect(rows[0]).toMatchObject({ testedAt: "2026-12-31", off: ["two"] });
+  expect(rows[2]).toMatchObject({ testedAt: null, off: [] });
 });
