@@ -23,8 +23,19 @@ type Playlist = {
 
 const hosts = new Set<(r: Req) => void>();
 let pointer = { x: 0, y: 0 };
-if (isWeb && typeof document !== "undefined")
+if (isWeb && typeof document !== "undefined") {
   document.addEventListener("pointerdown", (e) => (pointer = { x: e.clientX, y: e.clientY }), true);
+  // Chosen with the keyboard: at the pressed entry, not where the mouse was last.
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if ((e.key !== "Enter" && e.key !== " ") || !(e.target instanceof HTMLElement)) return;
+      const r = e.target.getBoundingClientRect();
+      pointer = { x: r.left, y: r.top };
+    },
+    true,
+  );
+}
 
 /** Opens the picker for these tracks; false when no page can show it. */
 export function pickPlaylist(ids: string[], toast: (s: string) => void): boolean {
