@@ -1724,7 +1724,7 @@ export const de: Strings = {
   musicNewEpisodes: "Neue Folgen",
   musicNewEpisodesNote: "Angefangene zuerst, dann die neusten",
   musicNewEpisodesNone: "Nichts Neues. Du hast alles gehört.",
-  musicEpisodesCount: "Episoden: {{n}} · ungehört: {{unplayed}}",
+  musicEpisodesCount: "Folgen: {{n}} · ungehört: {{unplayed}}",
   musicNoPodcasts: "Noch keine Podcasts. Füg unten eine Feed-Adresse ein.",
   musicFeedAddress: "Feed-Adresse",
   musicSubscribe: "Abonnieren",

@@ -42,4 +42,4 @@ Every browser at home works right away. The phone and tablet apps are still in t
 
 ### Accounts are separate
 
-People sign in to Catodi Music on their own. Invites and backups are under Admin in Catodi Music, agent tokens under Settings → AI agents.
+People sign in to Catodi Music on their own. Invites and backups are under Admin in Catodi Music, agent tokens under Settings → AI agents. Settings opens from your picture at the top right.

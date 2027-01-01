@@ -362,7 +362,7 @@ Classes are short and unprefixed: layout helpers (`row`, `col`, `g8`…`g64`, `g
 
 ### Catodi Music layouts by width
 
-- Below 768: bottom tab bar (Start · Mediathek · Suche · Einstellungen; Downloads sits in the library), mini player above it.
+- Below 768: bottom tab bar (Start · Mediathek · Suche · Playlists; Settings opens from the account picture, Downloads sits in the library), mini player above it.
 - 768–1023: an 84px icon rail (`mrail`, every icon with an `aria-label`), no top bar.
 - 1024–1199: rail plus a top bar (`mtop`: back, forward, search with the `/` shortcut, account).
 - 1200 and up: the 240px labelled sidebar (`mside`: Start, Mediathek, Suche · Entdecken: Charts, Podcasts, Wünsche · Playlists with "+"); the content keeps a slim top row with back, forward and the account avatar. From 1440 the 360px queue column (`mqueue`) sits beside the content. The 88px player bar (`pbar`) runs along the bottom at every width from 768 (see build answer 7).

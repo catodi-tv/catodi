@@ -1210,19 +1210,20 @@ export function QueueHead({
   return (
     <View>
       <View style={styles.queueHead}>
-        <Text role="heading" aria-level={level} style={[level === 1 ? type.t2 : type.t3, styles.queueTitle]}>
-          {t("musicQueue")}
-        </Text>
-        {items.length ? (
-          // It gives way (ellipsis) rather than push the close button to a line of its own (German, MUS-11).
-          <Text style={[type.meta, styles.shrink]} numberOfLines={1}>
-            {t("musicTracks", { n: items.length })} ·{" "}
-            {lengthText(
-              items.map((r) => r.track.durationMs),
-              lang(),
-            )}
+        {/* The summary under the title: beside it the German one was cut off. */}
+        <View style={styles.queueTitle}>
+          <Text role="heading" aria-level={level} style={level === 1 ? type.t2 : type.t3}>
+            {t("musicQueue")}
           </Text>
-        ) : null}
+          {items.length ? (
+            <Text style={type.meta} numberOfLines={1}>
+              {`${t("musicTracks", { n: items.length })} · ${lengthText(
+                items.map((r) => r.track.durationMs),
+                lang(),
+              )}`}
+            </Text>
+          ) : null}
+        </View>
         {kids ? null : <ShareQueueButton open={sharing} onToggle={() => setSharing(!sharing)} />}
         {onClose ? <Button label={t("close")} icon="close" iconOnly variant="ghost" onPress={onClose} /> : null}
       </View>
@@ -1802,7 +1803,7 @@ const styles = StyleSheet.create({
   qhead: { paddingTop: 20, paddingBottom: space[2], paddingHorizontal: space[4] },
   qcolIn: { paddingBottom: 20, paddingHorizontal: space[4] },
   queue: { gap: 6 },
-  queueTitle: { flexGrow: 1, flexShrink: 0 },
+  queueTitle: { flex: 1, minWidth: 0 },
   // As tall as its "Leeren" button from the first paint, so the rows never move down when the queue comes.
   queueHead: {
     flexDirection: "row",
@@ -1810,6 +1811,7 @@ const styles = StyleSheet.create({
     alignContent: "center",
     gap: space[2],
     minHeight: size.touch,
+    paddingBottom: space[2],
   },
   rowSkeleton: { height: 56, borderRadius: radius.sm },
   clear: {
@@ -1823,7 +1825,6 @@ const styles = StyleSheet.create({
   // The label shrinks (ellipsis) and keeps a gap to "Leeren"; its own top margin would set it below the button.
   queueSect: { flexDirection: "row", alignItems: "center", marginTop: 10, gap: space[2] },
   sectLabel: { marginTop: 0 },
-  shrink: { flexShrink: 1, minWidth: 0 },
   over: { ...type.overline, color: color.dust, marginTop: 10 },
   pbar: {
     minHeight: 88,

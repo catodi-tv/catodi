@@ -80,6 +80,8 @@ export default function AlbumPage() {
     : "";
   const kind = t(KINDS[a.type ?? (a.isCompilation ? "compilation" : "album")]);
   const size = phone ? Math.min(width - 2 * space[4], 280) : big ? 232 : 168;
+  // A long classical title filled the whole screen in the big size.
+  const small = phone || a.title.length > 48;
   return (
     <Scroll width={width}>
       <View style={[styles.head, phone && styles.headPhone]}>
@@ -89,7 +91,7 @@ export default function AlbumPage() {
           <Text
             role="heading"
             aria-level={1}
-            style={[phone ? type.displaySm : type.display, { fontSize: phone ? 30 : 48, lineHeight: phone ? 34 : 52 }]}
+            style={[small ? type.displaySm : type.display, { fontSize: small ? 30 : 48, lineHeight: small ? 34 : 52 }]}
           >
             {a.title}
           </Text>

@@ -41,7 +41,11 @@ test("an approval link opened signed out comes back with its query: the scanned 
   keepReturn("/approve/ap_1", "#x=1");
   expect(returnWaiting()).toBe("/approve/ap_1#x=1");
   returnDone();
-  // Other pages are not kept: the sign-in goes Home as usual.
-  keepReturn("/album/al_1", "?q=1");
+  // A shared song comes back too, but not the page somebody signed out on, nor a page that was only typed.
+  keepReturn("/album/al_1", "?song=tr_1");
+  keepReturn("/charts", "", true);
   expect(returnWaiting()).toBeNull();
+  keepReturn("/album/al_1", "?song=tr_1", true);
+  expect(returnWaiting()).toBe("/album/al_1?song=tr_1");
+  returnDone();
 });

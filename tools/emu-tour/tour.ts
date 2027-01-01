@@ -1002,6 +1002,11 @@ async function musicTour(acct: Account) {
   tapText(/^home$/i);
   await sleep(2000);
   await musicPlayback();
+  // Settings opens from the account picture's menu, which Home has too.
+  tapText(/^home$/i);
+  await sleep(2000);
+  tapText(/^Account menu/);
+  await sleep(1500);
   tapText(/^settings$/i);
   await sleep(2000);
   adb("logcat", "-c"); // before the tap: the module takes its multicast lock at once
