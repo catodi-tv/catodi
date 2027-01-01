@@ -198,7 +198,7 @@ server applies the quirks and decides.
   browser lets a page set it, not iOS Safari); a swipe down in the middle third closes the player (a drag that starts in the top or bottom 32 dp is the system's, pulling the hidden bars, and does nothing here); pinch out fills
   the screen (crops the edges), pinch in fits, kept for the app's session; the lock button in the head makes every
   touch only offer "Unlock?".
-- **Keyboard**: the web player's keys (`playerKey`: Space/K, arrows, M, F, C, `,`/`.`, PgUp/PgDn, `?`). A phone or
+- **Keyboard**: the web player's keys (`playerKey`: Space/K, arrows, M, F, C, `,`/`.`, PgUp/PgDn, Shift + N for the next episode, P, `?`). A phone or
   tablet with a hardware keyboard (an iPad's, a Bluetooth one, Android) gets the same through the local module
   `modules/catodi-keys` (`src/keys.tsx`: an invisible view holds the focus while no menu is open), all but volume,
   mute, fullscreen and picture in picture (`nativeKey`), and a press shows the controls. Not on a TV.
@@ -274,8 +274,9 @@ server applies the quirks and decides.
 
 - **Layout** (`playerLayout` in `src/player.ts`): `compact` below 768 wide or 500 high (phones either way): back,
   title and sound, subtitles and More (why it plays this way, report) up top as icons, back 10 s, a big cream
-  play/pause and forward 30 s in the middle, the Scrubber with elapsed and remaining time below; menus are bottom
-  sheets. `wide` (desktop, TV builds): back with its word, the title and its line (season and episode, the copy's
+  play/pause and forward 30 s in the middle, the Scrubber with elapsed and remaining time below, then the bar: Sound,
+  Subtitles, Next episode, Episodes, Quality, More and (web) full screen, all icons; Sound and Subtitles show their
+  words when each has 150 px for them. Menus are bottom sheets. `wide` (desktop, TV builds): back with its word, the title and its line (season and episode, the copy's
   language), full screen; at the foot the Scrubber, then play/pause, ±10 s (not on TV builds: the remote's left and
   right seek, owner 6 Dec), the time in mono, Sound, Subtitles,
   Next episode, Episodes, More (why it plays this way, report, picture in picture) and full screen; menus float above the right end (TV: a right-side panel). A slot for
@@ -296,7 +297,12 @@ server applies the quirks and decides.
   the picture closes it. They are as tall as the page lets them be over the bar. The Scrubber takes ←/→ (10 s) and Shift (60 s).
 - **Skip** (`activeMarker`): while the position is inside a marker of the session (intro, recap, credits, preview;
   W6.11 makes them) a glass "Skip intro" button sits bottom right, even with the controls hidden, until 2 s before
-  the marker's end. No markers, no button.
+  the marker's end. No markers, no button. "Skip credits" starts the next episode when one follows (`skipsToNext`); a
+  film's and the last episode's jump past the credits. With the controls up it stands above them, however many rows
+  the bar takes.
+- **From the start** (`offersStart`): a playback that resumed offers it for its first 30 s whenever the controls show:
+  in the bar after the time, on an upright phone under the bar, sideways where Skip sits (Skip goes first). It plays
+  from 0 and the controls go, so a TV's remote is back on the picture.
 - **Next episode**: a card with the still, "S1 · E2", the name and length, "Play in 10 s" (amber, filling as it
   counts down; "Next episode" when autoplay is off) and "Watch the credits".
 

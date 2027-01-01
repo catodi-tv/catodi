@@ -521,6 +521,7 @@ export const de: Strings = {
   playerTrackSdh: "{{lang}}, für Hörgeschädigte",
   playerTrackUnknown: "Unbekannte Sprache",
   playerNext: "Nächste Folge",
+  playerFromStart: "Von vorn",
   playerReport: "Problem melden",
   playerReportNote: "Was ist schiefgegangen? (freiwillig)",
   playerReportSend: "Senden",

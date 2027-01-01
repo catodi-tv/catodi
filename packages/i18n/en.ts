@@ -500,6 +500,7 @@ export const en = {
   playerTrackSdh: "{{lang}}, for the hard of hearing",
   playerTrackUnknown: "Unknown language",
   playerNext: "Next episode",
+  playerFromStart: "From the start",
   playerReport: "Report a problem",
   playerReportNote: "What went wrong? (optional)",
   playerReportSend: "Send",

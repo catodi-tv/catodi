@@ -515,6 +515,7 @@ export const fr: Strings = {
   playerTrackSdh: "{{lang}}, pour sourds et malentendants",
   playerTrackUnknown: "Langue inconnue",
   playerNext: "Épisode suivant",
+  playerFromStart: "Depuis le début",
   playerReport: "Signaler un problème",
   playerReportNote: "Qu'est-ce qui n'a pas marché ? (facultatif)",
   playerReportSend: "Envoyer",

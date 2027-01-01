@@ -34,6 +34,7 @@ import {
   type Marker,
   nativeKey,
   nativeState,
+  offersStart,
   onePlayer,
   PLAYER_KEYS,
   pickCopy,
@@ -52,6 +53,7 @@ import {
   rowParams,
   seekStep,
   skipKey,
+  skipsToNext,
   speedLabel,
   stallWatch,
   startGuard,
@@ -579,7 +581,10 @@ test("resume: a 0 before the first seek lands is never reported; the person's ow
 });
 
 test("player keys: YouTube's, never with a modifier, never while typing; arrows stay a focused slider's", () => {
-  const e = (key: string, mod: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean }> = {}) => ({
+  const e = (
+    key: string,
+    mod: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }> = {},
+  ) => ({
     key,
     metaKey: false,
     ctrlKey: false,
@@ -603,6 +608,14 @@ test("player keys: YouTube's, never with a modifier, never while typing; arrows 
   expect(playerKey(e("PageDown"), free)).toEqual({ chapter: 1 });
   expect(playerKey(e("?"), free)).toEqual({ act: "keys" });
   expect(playerKey(e("x"), free)).toBeNull();
+  // Next episode leaves the picture, so it takes Shift; with Caps Lock an N alone is still none.
+  expect(playerKey(e("N", { shiftKey: true }), free)).toEqual({ act: "next" });
+  expect(playerKey(e("n", { shiftKey: true }), free)).toEqual({ act: "next" });
+  expect(playerKey(e("n", { shiftKey: false }), free)).toBeNull();
+  expect(playerKey(e("N", { shiftKey: false }), free)).toBeNull();
+  // A tablet's keyboard names no Shift (src/keys.tsx).
+  expect(playerKey({ key: "N", metaKey: false, ctrlKey: false, altKey: false }, free)).toEqual({ act: "next" });
+  expect(playerKey({ key: "n", metaKey: false, ctrlKey: false, altKey: false }, free)).toBeNull();
   expect(playerKey(e("f", { metaKey: true }), free)).toBeNull(); // Cmd + F is the browser's
   expect(playerKey(e("k", { ctrlKey: true }), free)).toBeNull();
   expect(playerKey(e("k"), { typing: true, slider: false })).toBeNull();
@@ -624,6 +637,7 @@ test("a tablet's keyboard keeps the player's keys but volume, mute, fullscreen a
     "keysFrameForward",
     "keysChapterPrev",
     "keysChapterNext",
+    "playerNext",
     "keysTitle",
   ]);
 });
@@ -877,6 +891,23 @@ test("the card stays away without a next episode, when cancelled or without a du
   expect(upNextShown(2_990_000, 3_000_000, [], false, false)).toBe(false);
   expect(upNextShown(2_990_000, 3_000_000, [], true, true)).toBe(false);
   expect(upNextShown(10, 0, [], true, false)).toBe(false);
+});
+test("Skip credits starts the next episode, and only then", () => {
+  const next = { kind: "episode" };
+  expect(skipsToNext(lateCredits, 3_000_000, next)).toBe(true);
+  // A film, the last episode, and a queue's next title: past the credits, as ever.
+  expect(skipsToNext(lateCredits, 3_000_000, null)).toBe(false);
+  expect(skipsToNext(lateCredits, 3_000_000, { kind: "movie" })).toBe(false);
+  // Opening credits and the other marks are jumped over.
+  expect(skipsToNext({ ...lateCredits, startMs: 60_000 }, 3_000_000, next)).toBe(false);
+  expect(skipsToNext({ ...lateCredits, kind: "intro" }, 3_000_000, next)).toBe(false);
+});
+test("From the start is offered around the resume point of a playback that resumed", () => {
+  expect(offersStart(600_000, 600_000)).toBe(true);
+  expect(offersStart(590_000, 600_000)).toBe(true); // a seek back 10 s
+  expect(offersStart(631_000, 600_000)).toBe(false); // played on
+  expect(offersStart(0, 600_000)).toBe(false); // pressed
+  expect(offersStart(0, 0)).toBe(false); // started at the beginning
 });
 test("the end time is the clock plus what is left at the speed, written in the person's language", () => {
   const now = Date.UTC(2026, 10, 27, 12, 0, 0);
