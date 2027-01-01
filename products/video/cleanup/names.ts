@@ -58,6 +58,8 @@ export const fold = (s: string) =>
 export const clean = (s: string) =>
   s
     .normalize("NFC")
+    // `One: Two - Three` → `One Two - Three`: one dash is enough.
+    .replace(/\s*:\s+(?=.*(?:\s[-–—]|:)\s)/g, " ")
     .replace(/\s*:\s+/g, " - ")
     .replace(/[:/]/g, "-")
     .replace(/"/g, "'")
@@ -91,6 +93,8 @@ function folderFits(t: Named, dir: string): boolean {
   const m = /^(.+) \((\d{4})\)$/.exec(bare(dir));
   return !!m && Number(m[2]) === t.year && [t.name, ...t.known].some((k) => fold(k) === fold(m[1] as string));
 }
+/** The year of a folder called `Name (Year)`. */
+const yearOf = (dir: string) => Number(/ \((\d{4})\)$/.exec(bare(dir))?.[1] ?? 0);
 /** `Name (Year)`. */
 export const folderName = (t: Named) => clean(t.year === null ? t.name : `${t.name} (${t.year})`);
 /** Names, also as a release writes them (`Hütte` → `Huette`, `L'ultimo` → `L.Ultimo`). */
@@ -113,7 +117,7 @@ function related(t: Named, dir: string): boolean {
 
 /**
  * The folder that is a title's own, for each of its files: only its files lie there (`own`) and its name is the
- * title's. One for all of them when there is one, else each file's (`Show.S01-GROUP`, `Show.S02-GROUP`); null: the
+ * title's, or another one with the title's year. One for all of them when there is one, else each file's (`Show.S01-GROUP`, `Show.S02-GROUP`); null: the
  * files lie among others.
  */
 export function ownFolders(
@@ -125,7 +129,12 @@ export function ownFolders(
     if (!t) return null;
     const dirs = base.map((_, i) => base.slice(0, i + 1).join("/")).filter((d) => own(d));
     const name = (d: string) => d.slice(d.lastIndexOf("/") + 1);
-    return dirs.find((d) => folderFits(t, name(d))) ?? dirs.find((d) => related(t, name(d))) ?? null;
+    return (
+      dirs.find((d) => folderFits(t, name(d))) ??
+      dirs.find((d) => related(t, name(d))) ??
+      dirs.find((d) => yearOf(name(d)) === t.year) ??
+      null
+    );
   };
   const bases = files.map((f) => split(f.rel, f.kind).base);
   const common = bases.reduce(
@@ -319,10 +328,12 @@ export function tidy(
     const was = parse(f.rel);
     const disc = DISC_DIR.test(f.rel);
     // A film in `CD1` or `Extended` that is not the title's own folder, a folder with another film's year, and a disc's
-    // files: not touched.
+    // files: not touched. `Film (2020)` for a film of 2021 is a festival's year, or a wrong match.
     const stays =
       disc ||
-      (home === null && top !== null && otherYear(t, last(top))) ||
+      (home === null &&
+        top !== null &&
+        (otherYear(t, last(top)) || (f.kind === "movie" && ![0, t.year].includes(yearOf(last(top)))))) ||
       (top === null && f.kind === "movie" && wordsOf(base.at(-1) ?? "").some((w) => SAYS.test(w.replace(/\d+$/, ""))));
     // An extra, a film in a folder of its title's, an episode whose name does not say which: they keep name and place.
     const fixed =

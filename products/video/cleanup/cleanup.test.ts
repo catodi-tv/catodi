@@ -8,8 +8,8 @@ import { mediaFile } from "@catodi/files";
 import { createJobs, job } from "@catodi/jobs";
 import { createLogger, type JobDef } from "@catodi/kernel";
 import { createEvents } from "@catodi/kernel/events";
-import { eq } from "drizzle-orm";
-import { item, title } from "../catalog/schema.ts";
+import { and, eq } from "drizzle-orm";
+import { item, textI18n, title } from "../catalog/schema.ts";
 import { videoKit } from "../catalog/testkit.ts";
 import { CHANGE, createCleanup, type FilePlan } from "./cleanup.ts";
 
@@ -169,6 +169,19 @@ test("tidy a film: folder, file, subtitle and poster; the ID, the item and its s
   expect(await plan({ action: "tidy", title: ti })).toMatchObject({ files: 0, skipped: 1 });
   expect(await k.scan(films.id)).toMatchObject({ placed: 0 });
   expect((await row(to))?.id).toBe(before?.id as string);
+});
+
+test("a film in its library's language is called by its original name, not the English one", async () => {
+  const from = `${FILM}/the.godfather.1972.german.dl.1080p.bluray.x264-grp.mkv`;
+  const ti = await titleAt(from);
+  await k.db.db.update(title).set({ originalName: "Der Pate", originalLanguage: "de" }).where(eq(title.id, ti));
+  await k.db.db
+    .update(textI18n)
+    .set({ name: null })
+    .where(and(eq(textI18n.owner, ti), eq(textI18n.lang, "de")));
+  expect(moves(await plan({ action: "tidy", title: ti }))).toEqual({
+    [from]: "movies/Der Pate (1972)/Der Pate (1972) [German DL 1080p BluRay]-grp.mkv",
+  });
 });
 
 test("tidy a library of series: season folders, names in its language; the match of every episode stays", async () => {

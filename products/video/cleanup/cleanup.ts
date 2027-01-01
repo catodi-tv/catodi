@@ -198,6 +198,7 @@ export function createCleanup(deps: {
         kind: title.kind,
         year: title.year,
         original: title.originalName,
+        originalLanguage: title.originalLanguage,
         libraries: title.libraries,
       })
       .from(title)
@@ -226,8 +227,13 @@ export function createCleanup(deps: {
         const id = (source: string) => idsOf.get(t.id)?.find((x) => x.source === source)?.value;
         const [tmdb, tvdb, imdb] = [id("tmdb"), id("tvdb"), id("imdb")];
         const also = (aliasesOf.get(t.id) ?? []).filter((a) => !tmdb || a.kind !== "file").map((a) => a.name);
+        // A German film's name may lie only in `original`.
         const name =
-          names.find((x) => x.lang === lang)?.name ?? names.find((x) => x.lang === "en")?.name ?? t.original ?? also[0];
+          names.find((x) => x.lang === lang)?.name ??
+          (lang && t.originalLanguage && baseCode(t.originalLanguage) === lang ? t.original : null) ??
+          names.find((x) => x.lang === "en")?.name ??
+          t.original ??
+          also[0];
         return [
           t.id,
           {

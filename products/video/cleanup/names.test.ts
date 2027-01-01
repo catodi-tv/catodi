@@ -33,6 +33,21 @@ test("a film gets its own folder and a readable name that keeps what the old one
   });
 });
 
+test("a film's folder with a short name is renamed, never gets a second one inside; another year stays", () => {
+  const t: Named = { name: "Beacon Runners: No Hill - Too Steep", year: 2019, known: [] };
+  expect(run(t, [movie("a", "Runners (2019)/Beacon.Runners.No.Hill.Too.Steep.2019.1080p.WEB.x264-GRP.mkv")])).toEqual({
+    a: "Beacon Runners No Hill - Too Steep (2019)/Beacon Runners No Hill - Too Steep (2019) [1080p WEB]-GRP.mkv",
+  });
+  for (const year of [2018, 2020])
+    expect(
+      run(film, [movie("a", `Paper Beacon (${year})/Paper.Beacon.${year}.German.1080p.WEB.x264-GRP.mkv`)]),
+    ).toEqual({});
+  // Others lie in it: not the film's own.
+  expect(run(film, [movie("a", "Best of (2019)/Paper.Beacon.2019.mkv")], shared("Best of (2019)"))).toEqual({
+    a: "Best of (2019)/Die Papierlaterne (2019)/Die Papierlaterne (2019).mkv",
+  });
+});
+
 test("a season of hundreds keeps its three digits, so a file manager sorts it", () => {
   expect(run(show, [ep("a", "Northern.Light.Harbour/Season 1/northern.light.harbour.s01e007.mkv", "Nebel")])).toEqual({
     a: "Nordlicht - Hafen (2011)/Season 1/Nordlicht - Hafen - S01E007 - Nebel.mkv",
