@@ -398,8 +398,9 @@ async function household() {
   await shot("9-collections");
   await ab("press", "Enter");
   await until("the collection's titles", `document.querySelectorAll(".ctrack .card").length === 3`);
-  // Focus starts on "Play from part 1"; Down reaches the titles in order.
-  await until("focus on play", `document.activeElement.getAttribute("data-key") === "co/play"`);
+  // Part 1 is watched: focus starts on "Continue with part 2", "Play from part 1" beside it; Down reaches the titles.
+  await until("focus on the next part", `document.activeElement.getAttribute("data-key") === "co/next"`);
+  await until("part 1 marked", `document.querySelectorAll(".ctrack .card.seen").length === 1`);
   await press("ArrowDown", `co/${id(31)}`);
   await shot("10-collection");
   await ab("press", "Escape");
@@ -411,7 +412,8 @@ async function household() {
 
   // APP-4: "Play from part 1" plays the titles in order: at the end of the first, the next one's card comes up.
   await ab("press", "Enter");
-  await until("focus on play", `document.activeElement.getAttribute("data-key") === "co/play"`);
+  await until("focus on the next part", `document.activeElement.getAttribute("data-key") === "co/next"`);
+  await press("ArrowRight", "co/play");
   await ab("press", "Enter");
   await until(
     "playing",
@@ -770,6 +772,30 @@ async function player() {
   await until("the picked episode playing", `!document.querySelector(".osd .prow")`);
   await playing(0.2);
   console.log(`✓ the episode row: Down opens it on the one playing, Up closes it, OK plays ${picked}`);
+
+  // The card takes OK at once, whatever had the focus when the episode ended; "Skip credits" (episode 7) needs no card.
+  const now = async () => seen.starts[seen.starts.length - 1]?.itemId;
+  const plays = async (it: string) => {
+    for (const end = Date.now() + 10_000; (await now()) !== it; await Bun.sleep(100))
+      if (Date.now() > end) throw new Error(`${await now()} plays, not ${it}`);
+    await playing(0.5);
+  };
+  for (let n = Number(picked.slice(-1)); n < 7; n++) {
+    await ab("eval", `document.querySelector(".player video").currentTime = 28`);
+    await until(
+      "the next card with its button focused",
+      `!!document.activeElement.closest(".next button[data-primary]")`,
+      20_000,
+    );
+    await ab("press", "Enter");
+    await plays(`it_s2e${n + 1}`);
+  }
+  await until("the bar hidden", `!document.querySelector(".osd")`, 8_000);
+  await ab("eval", `document.querySelector(".player video").currentTime = 17`);
+  await until("Skip credits", `!!document.querySelector(".skip button")`);
+  await ab("press", "Enter");
+  await plays("it_s2e8");
+  console.log("✓ the next card takes OK at once; Skip credits starts the next episode");
   await ab("press", "Escape");
 }
 

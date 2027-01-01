@@ -27,7 +27,7 @@ const out = process.env.SHOTS || mkdtempSync(join(tmpdir(), "catodi-tv-tour-"));
 // One browser per run: parallel worktrees share this container's agent-browser daemon. TOUR_SESSION names it.
 const SESSION = process.env.TOUR_SESSION || `catodi-tv-tour-${process.pid}`;
 /**
- * Fail fast (CI run 704 hung 30 min): the local tour takes under a minute, so it gets one 3-minute budget; waits end
+ * Fail fast (CI run 704 hung 30 min): the local tour takes under two minutes, so it gets one 3-minute budget; waits end
  * at it and the steps left are marked failed. A CDP call that does not answer in 20 s fails. The C1 waits on people.
  */
 const DEADLINE = C1 ? Number.POSITIVE_INFINITY : Date.now() + 180_000;
@@ -203,6 +203,8 @@ async function onLine(tv: Tv) {
   if (got.past) throw new Error(`${got.past} rows above the focused one still show`);
 }
 
+/** What has the focus, by its `data-key`. */
+const AT = `document.activeElement.getAttribute("data-key")`;
 const PAUSED = `document.querySelector(".player video").paused`;
 /** The player with its bar hidden and playing (Up from the focused scrubber); false without a player. */
 async function hideBar(tv: Tv): Promise<boolean> {
@@ -287,7 +289,8 @@ async function openCandidate(tv: Tv, key: string): Promise<boolean> {
 /** Tries candidates until a picture plays, which must start at the resume point the title page named. */
 async function playSomething(tv: Tv): Promise<boolean> {
   for (const key of await candidates(tv)) {
-    if (!(await openCandidate(tv, key))) continue;
+    // The error screen is an answer too: waiting 30 s more for a picture took a minute of the budget here.
+    if (!(await openCandidate(tv, key)) || (await tv.eval(`!!document.querySelector(".perror")`))) continue;
     if (!(await tv.until(PLAYING, 30_000))) continue;
     const at = await tv.eval<number>(`document.querySelector(".player video").currentTime`);
     if (at < resumeS - 2) throw new Error(`plays at ${at} s, the resume point is ${resumeS} s`);
@@ -466,8 +469,20 @@ export const STEPS: Step[] = [
   {
     name: "home-menu",
     go: async (tv) => {
-      for (let i = 0; i < 10 && !(await tv.eval(`!!(${focusIn(".tvmenu")})`)); i++) await tv.key("up");
-      await tv.need("focus in the menu", focusIn(".tvmenu"));
+      let left: unknown;
+      for (let i = 0; i < 10 && !(await tv.eval(`!!(${focusIn(".tvmenu")})`)); i++) {
+        left = await tv.eval(AT);
+        await tv.key("up");
+      }
+      await tv.need("the open tab", `${AT} === "menu/home"`);
+      // Up in the menu does nothing, and Down goes back to the card it was left from, wherever the menu was walked to.
+      await tv.key("right");
+      await tv.key("up");
+      await tv.need("the next tab still", `${AT} === "menu/movies"`);
+      await tv.key("down");
+      await tv.need("the card Up came from", `${AT} === ${JSON.stringify(left)}`);
+      await tv.key("up");
+      await tv.need("the open tab again", `${AT} === "menu/home"`);
     },
   },
   {
@@ -522,7 +537,8 @@ export const STEPS: Step[] = [
   },
   {
     // W12.1/W14.3: Right on the focused scrubber moves the preview ("+0:10 · OK" under the time above the knob, give or take the second the film moved on);
-    // OK then jumps there and the preview goes.
+    // OK then jumps there and the preview goes. A preview jumps when the bar goes too (owner, 1 Jan 2027): only Back
+    // lets it go.
     name: "player-seek",
     go: async (tv) => {
       if (!(await tv.eval(`!!document.querySelector(".osd .controls")`))) return skipUnless(false); // no player
@@ -542,6 +558,14 @@ export const STEPS: Step[] = [
       );
       await tv.key("ok");
       await tv.need("the jump and no preview", `!document.querySelector(".preview")`);
+      const time = `document.querySelector(".player video").currentTime`;
+      await tv.eval(`${time} = 3`);
+      await tv.key("right");
+      await tv.need("a preview", `document.querySelector(".preview")`);
+      await tv.key("up");
+      await tv.need("the jump as the bar hides", `!document.querySelector(".osd") && ${time} > 11`);
+      await tv.key("down");
+      await tv.need("the bar back", `document.querySelector(".osd .scrub")`);
     },
   },
   {
@@ -925,13 +949,44 @@ export const STEPS: Step[] = [
     },
   },
   {
+    // Long OK on an episode: its whole description (Up reaches it, Down reads on), watched or not, the season up to it.
+    name: "episode-options",
+    allow: [/"Hold OK: more"/], // the page's hint is behind the opaque panel, level with the panel's own
+    go: async (tv) => {
+      if (!(await tv.focus('.episodes [data-key^="episode/"]:nth-of-type(3)'))) return skipUnless(false);
+      await tv.hold();
+      await tv.need("the options panel", focusIn(".tvpanel .plist"));
+      if (!fake) return;
+      await tv.key("up");
+      await tv.key("down");
+      await tv.need(
+        "the description read on",
+        `${AT} === "panel/text" && document.activeElement.firstElementChild.scrollTop > 0`,
+      );
+    },
+    after: async (tv) => {
+      if (!fake) return tv.key("back"); // the household's own marks stay as they are
+      const line = await tv.eval(
+        `document.querySelector('.episodes [data-key^="episode/"]:nth-of-type(3)').textContent`,
+      );
+      await tv.focus('[data-key="opt/upto"]');
+      await tv.key("ok");
+      await tv.need(
+        "the episode marked, focus back on it",
+        `${focusIn(".episodes")} && document.activeElement.textContent !== ${JSON.stringify(line)}`,
+      );
+    },
+  },
+  {
     // Local: the fake refuses every item but the film, so this is the playback error. On the C1 it is whatever
-    // happens; a picture that plays is skipped.
+    // happens; a picture that plays is skipped. The copy that just failed is not offered (the fake has one).
     name: "play-error",
     go: async (tv) => {
       if (!(await tv.focus(".title .actions button"))) return skipUnless(false);
       await tv.key("ok");
-      return skipUnless(await tv.until(`document.querySelector(".perror")`, 30_000));
+      if (!(await tv.until(`document.querySelector(".perror")`, 30_000))) return skipUnless(false);
+      const offers = await tv.eval<number>(`document.querySelectorAll(".perror .actions button").length`);
+      if (fake && offers !== 2) throw new Error(`${offers} buttons, not "Try again" and "Details" alone`);
     },
   },
   {
@@ -968,7 +1023,13 @@ export const STEPS: Step[] = [
     name: "collection",
     go: async (tv) => {
       await tv.key("ok");
-      await tv.need("the collection's titles", `document.activeElement.getAttribute("data-key").indexOf("co/") === 0`);
+      await tv.need("the collection's titles", `${AT} && ${AT}.indexOf("co/") === 0`);
+      // One of three is watched there: the page goes on with the second part and marks the first.
+      if (fake)
+        await tv.need(
+          "the next part first",
+          `${AT} === "co/next" && document.querySelectorAll(".card.seen").length === 1`,
+        );
     },
   },
   {
@@ -1127,13 +1188,20 @@ export const STEPS: Step[] = [
     },
   },
   {
-    // The screensaver after 3 idle minutes: the page's clock is moved on (Date.now, patched before the app loaded).
+    // The screensaver after 3 idle minutes: the page's clock is moved on (Date.now, patched before the app loaded). The
+    // key that wakes the TV gives the focus back to the card that had it.
     name: "screensaver",
     focus: false,
     go: async (tv) => {
       await tv.key("back"); // cancels the exit question
-      await tv.eval("window.catodiSkew = 4 * 60000");
+      await tv.key("down");
+      await tv.need("a card", focusIn(".tvhome .rows"));
+      await tv.eval(`window.tourAt = ${AT}; window.catodiSkew = 4 * 60000`);
       await tv.need("the screensaver", `document.querySelector(".saver")`, 15_000);
+    },
+    after: async (tv) => {
+      await tv.key("right");
+      await tv.need("the same card again", `!document.querySelector(".saver") && ${AT} === window.tourAt`);
     },
   },
 ];
