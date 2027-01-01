@@ -1,10 +1,13 @@
 import { expect, test } from "bun:test";
 import {
+  addSimilar,
   addToQueue,
   around,
+  cleared,
   clearUpcoming,
   clock,
   contextItems,
+  dropSimilar,
   EMPTY,
   fill,
   grow,
@@ -220,6 +223,76 @@ test("off keeps every queued track, played or dragged below the context, and nev
   expect(off.items[off.at + 1]?.track).toBe("y");
   expect(names(off).slice(0, off.at)).toContain("x");
   expect(off.items.slice(off.at + 2).every((i) => i.origin === "context")).toBe(true);
+});
+
+// Keep playing: an album of a, b, c with b playing, and the similar songs x, y, z behind it.
+const song = (id: string) => ({ id });
+const kept = () =>
+  addSimilar(
+    start([..."abc"].map(song), 1, { kind: "album", id: "al_1", title: "A" }),
+    contextItems([..."xyz"].map(song)),
+  );
+const ids = (items: readonly { track: { id: string } }[]) => items.map((i) => i.track.id).join("");
+const parts = (q: Queue<{ id: string }>) => {
+  const u = upcoming(q);
+  return [u.mine, u.rest, u.similar].map((rows) => ids(rows.map((r) => r.item))).join("|");
+};
+
+test("similar songs come last, never one the queue has or had; a radio's are its own next songs", () => {
+  const q = addSimilar(kept(), contextItems([..."axw"].map(song)));
+  expect(parts(q)).toBe("|c|xyzw");
+  expect(addSimilar(q, contextItems([song("b")]))).toBe(q);
+  const radio = start([song("a")], 0, { kind: "radio", id: "ar_1", title: "R" });
+  expect(parts(addSimilar(radio, contextItems([song("x")])))).toBe("|x|");
+});
+
+test("what the person queues or brings back goes before the similar songs, also while one of them plays", () => {
+  expect(parts(addToQueue(playNext(kept(), [song("p")]), [song("q")]))).toBe("pq|c|xyz");
+  const onX = { ...kept(), at: 3 };
+  expect(parts(addToQueue(onX, [song("p")]))).toBe("p||yz");
+  const q = kept();
+  const c = q.items[2] as (typeof q.items)[number];
+  expect(parts(reinsert(remove(q, 2), c, 4))).toBe("|c|xyz");
+  const y = q.items[4] as (typeof q.items)[number];
+  expect(parts(reinsert(remove(q, 4), y, 4))).toBe("|c|xyz");
+});
+
+test("a row moved across the heading changes sides", () => {
+  const q = kept(); // a b▶ c | x y z
+  expect(parts(move(q, 4, 2))).toBe("|yc|xz"); // y up before c
+  expect(parts(move(q, 2, 4))).toBe("||xycz"); // c down behind y
+  expect(parts(move(q, 5, 3))).toBe("|c|zxy"); // within the similar songs
+  expect(parts(move(addToQueue(q, [song("p")]), 6, 2))).toBe("zp|c|xy"); // z to the top, before a queued one
+  const last = { ...q, at: 2 };
+  expect(parts(move(last, 5, 3))).toBe("||zxy"); // "play next" with nothing else to come
+});
+
+test("shuffle mixes the person's own queue only, on and off, with a similar song playing too", () => {
+  const q = start([..."abcde"].map(song), 2, { kind: "album", id: "al_1", title: "A" });
+  const on = setShuffle(addSimilar(q, contextItems([..."xyz"].map(song))), true, random);
+  expect([...(parts(on).split("|")[1] as string)].sort().join("")).toBe("abde");
+  expect(parts(on).split("|")[2]).toBe("xyz");
+  expect(ids(on.plain ?? [])).toBe("abcde");
+  expect(parts(setShuffle(on, false))).toBe("|de|xyz");
+  // All of it heard, y plays: nothing of the album comes back.
+  const onY = { ...on, at: on.items.findIndex((i) => i.track.id === "y") };
+  expect(parts(setShuffle(onY, false))).toBe("||z");
+});
+
+test("Clear takes the similar songs too, its undo brings them back in their place", () => {
+  const q = kept();
+  const none = clearUpcoming(q);
+  expect(parts(none)).toBe("||");
+  expect(cleared(q, none)).toBe(true);
+  expect(cleared(q, { ...q, at: 2 })).toBe(false); // the next song
+  expect(cleared(none, none)).toBe(false); // nothing was to come
+  expect(parts(unclear(addToQueue(none, [song("p")]), q))).toBe("|cp|xyz");
+});
+
+test("the switch off, or repeat: only the similar songs still to come go", () => {
+  expect(ids(dropSimilar({ ...kept(), at: 3 }).items)).toBe("abcx");
+  const q = start([song("a")], 0, null);
+  expect(dropSimilar(q)).toBe(q);
 });
 
 test("listening time, listen rule, clock and keys", () => {

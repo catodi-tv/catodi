@@ -83,10 +83,13 @@ import { NativeAudio } from "./native-audio.ts";
 import { onOutboxTry, putLater, scopeOf } from "./outbox.ts";
 import { isEpisode, pausedEpisode, resumeFrom } from "./podcasts.ts";
 import {
+  addSimilar,
   addToQueue,
   type Context,
+  cleared,
   clearUpcoming,
   contextItems,
+  dropSimilar,
   EMPTY,
   fill,
   grow,
@@ -114,6 +117,7 @@ import {
 } from "./queue.ts";
 import type { RoomPresence } from "./rooms.ts";
 import { useSession } from "./session.tsx";
+import { keepPlaying } from "./similar.ts";
 import { fadeGain, type Sleep, sleepLeftMs, stopAt, stopsAfter } from "./sleep.ts";
 import { streamFault } from "./stream-fault.ts";
 import {
@@ -290,8 +294,10 @@ const saveEpisode = (id: string, positionMs: number, completed: boolean) =>
 /** A listen starts with its track; `played` grows while it plays (queue.ts `heard`). */
 function begin(listen: { current: Listen | null }, q: Queue<Track>) {
   const it = q.items[q.at];
+  // A similar song that followed the queue was not played from the queue's album or playlist.
+  const context = it?.origin === "autoplay" ? null : q.context;
   listen.current = it
-    ? { key: it.key, trackId: it.track.id, startedAt: new Date().toISOString(), played: 0, last: 0, context: q.context }
+    ? { key: it.key, trackId: it.track.id, startedAt: new Date().toISOString(), played: 0, last: 0, context }
     : null;
 }
 
@@ -443,6 +449,27 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
         (failedKey.current === key || stream.current === null) &&
         latest.current.items[latest.current.at]?.key === key,
     ),
+  );
+  /**
+   * Similar songs once the queue ends (similar.ts): only the device that plays adds them, and it asks from the player's
+   * and the speaker's own events, as with the screen off Android may run no render (MUSIC-54).
+   */
+  const similar = useRef(
+    keepPlaying<Track>({
+      queue: () => latest.current,
+      sleep: () => sleepRef.current,
+      plays: () =>
+        !joining.current && (cast.current ? cast.current.state().playing : !!audio.current && !audio.current.paused),
+      on: async () => (await music<Prefs>("GET", "/api/v1/me/music-playback")).keepPlaying,
+      radio: async (seed) =>
+        (await music<{ tracks: unknown[] }>("POST", "/api/v1/me/radio", { seed, count: 25 })).tracks as Track[],
+      add(items) {
+        change.current((q) => addSimilar(q, items));
+        if (cast.current) cast.current.follow(latest.current).catch(() => {});
+        else warmNext.current(latest.current);
+      },
+      unreachable,
+    }),
   );
   // The outbox's tries (`online`, every minute) are when the network may be back: a waiting retry goes at once.
   useEffect(
@@ -694,6 +721,7 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
       const onTime = () => {
         fading.current?.step();
         warmRetry.tick();
+        void similar.current.tick();
         // Sounding again: its retries end here, not at the stream's answer (the element may still fail, MUS-12).
         if (!a.paused && stream.current) loadRetry.done(stream.current.key);
         loadRetry.tick();
@@ -985,6 +1013,14 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
     } else if (plan && warm.current) warm.current.fadeMs = plan.fadeMs;
   }, [prefs]);
 
+  // Repeat or the switch changed: similar songs may be asked for again, and with the switch off the ones still to come go.
+  const keep = prefs?.keepPlaying;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a change of repeat counts too
+  useEffect(() => {
+    similar.current.reset();
+    if (keep === false) change.current(dropSimilar);
+  }, [keep, queue.repeat]);
+
   // Gapless and crossfade: once this track plays, the next one's stream is asked for, if the person wants either
   // (their settings). A crossfade still under way gets the spare once it is done. A handover asks for the one after
   // itself (`handNext`), from the player's own event: with the screen off Android may run no React render until the
@@ -1151,6 +1187,7 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
         {
           onState: (st) => {
             if (castGen.current === gen) setCastState(st);
+            void similar.current.tick();
           },
           // The hand-over's own failure is castTo's answer (the sheet says it), not a second message.
           onFailed: (e) => {
@@ -1159,7 +1196,7 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
           onAdvance(k) {
             castLoaded.current = k;
             // The renderer moved on by itself: the track before ended, a listen for shuffle.
-            setQueue((q) => {
+            change.current((q) => {
               const was = q.items[q.at]?.key;
               const h = was && was !== k ? markHeard(q, was) : q;
               return {
@@ -1281,7 +1318,9 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
         const mine = started.items[started.at]?.key;
         joining.current = opts?.rest ?? null;
         void opts?.rest?.then((rest) => {
-          if (!rest || joining.current !== opts.rest) return;
+          if (joining.current !== opts.rest) return;
+          joining.current = null;
+          if (!rest) return;
           const before = contextItems(rest.before);
           const after = contextItems(rest.after);
           // Something else was started meanwhile: that plays.
@@ -1429,11 +1468,13 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
       move: (from, to) => setQueue((q) => move(q, from, to)),
       clear() {
         joining.current = null;
-        setQueue((q) => clearUpcoming(q));
+        change.current((q) => clearUpcoming(q));
+        similar.current.endHere();
       },
       unclear: (before) => setQueue((q) => unclear(q, before)),
       setShuffle: (on) => setQueue((q) => setShuffle(q, on)),
-      setRepeat: (repeat) => setQueue((q) => ({ ...q, repeat })),
+      // Repeat goes round the person's own queue.
+      setRepeat: (repeat) => setQueue((q) => ({ ...(repeat === "off" ? q : dropSimilar(q)), repeat })),
       deviceId,
       profileId,
       devices,
@@ -1586,6 +1627,7 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
     const got = await lookup([...soon]);
     const q = fromServer(s.queue, (id) => have.get(id) ?? got.get(id) ?? (soon.has(id) ? undefined : bare(id)));
     synced.current = q;
+    const ended = cleared(latest.current, q);
     const current = q.items[q.at]?.key;
     // Kept playing when the current item stays; anything else is made ready here, not played.
     if (current !== latest.current.items[latest.current.at]?.key) {
@@ -1593,7 +1635,8 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
       if (first && current && s.playback.itemId === current)
         resumeAt.current = { key: current, ms: s.playback.positionMs };
     }
-    setQueue(q);
+    change.current(() => q);
+    if (ended) similar.current.endHere();
     return s;
   }, []);
 

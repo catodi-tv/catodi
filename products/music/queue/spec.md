@@ -21,7 +21,9 @@ on revocation. Events are thin; the app refetches `GET /api/v1/music/queue`. Wit
   applied in the order they arrive with `applyQueueOp` (`ops.ts`, the same rule the app runs), numbered (`version`)
   and announced as `music-queue.changed { version, deviceId }`. A refused op leaves the queue (`applied: false`); the
   app refetches. The row is locked for the op, so two devices editing at once converge.
-- **Items.** Each names its track, origin, place in the context's unshuffled order (`index`) and, set by the app,
+- **Items.** Each names its track, origin (`user`: queued by hand, `context`: the album or list, `autoplay`: similar songs
+  the playing device added once the rest was nearly over, `apps/music/spec.md` "Keep playing"; after the current item
+  they stay in this order), place in the context's unshuffled order (`index`) and, set by the app,
   `heard` (counted as a listen in this play session; the app's shuffle leaves it out). The server keeps both as
   sent; shuffling is the app's rule (`apps/music/src/queue.ts`), sent up as `replace`. `setCurrent` takes the keys
   `heard` since, so the next song is one small op. At most 5000 items.

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { playback } from "@catodi/contract/music";
-import { addToQueue, MAX_QUEUE, markHeard, setShuffle, start } from "./queue.ts";
+import { addSimilar, addToQueue, contextItems, MAX_QUEUE, markHeard, setShuffle, start } from "./queue.ts";
 import {
   freshAfter,
   fromServer,
@@ -78,6 +78,23 @@ test("shuffle keeps the context's order through the server, so turning it off re
   expect(setShuffle(back, false).items.map((i) => i.track.id)).toEqual(["tr_a", "tr_b", "tr_c", "tr_d"]);
 });
 
+test("similar songs stay similar songs on the person's other devices, and out of the order shuffle goes back to", () => {
+  const more = contextItems([{ id: "tr_x" }, { id: "tr_y" }], seq);
+  const album = start(tracks, 0, { kind: "album", id: "al_x", title: "X" }, { random: seq });
+  const q = addSimilar(setShuffle(album, true, seq), more);
+  const op = replaceOp(q);
+  if (op.type !== "replace") throw new Error("replace");
+  const items = op.items.map((i) => ({ ...i, index: i.index ?? 0 }));
+  const server: ServerQueue = { ...op, version: 1, items, shuffle: true, repeat: "off" };
+  const back = fromServer(server, (id) => ({ id }));
+  expect(opsFor(back, q)).toEqual([]);
+  expect(back.items.slice(-2).map((i) => i.origin)).toEqual(["autoplay", "autoplay"]);
+  expect(setShuffle(back, false).items.map((i) => i.track.id)).toEqual([
+    ...["tr_a", "tr_b", "tr_c", "tr_d"],
+    ...["tr_x", "tr_y"],
+  ]);
+});
+
 test("tracks the server no longer has are left out; a lost current falls back to the first", () => {
   const server: ServerQueue = {
     version: 1,
@@ -91,7 +108,7 @@ test("tracks the server no longer has are left out; a lost current falls back to
     context: null,
   };
   const back = fromServer(server, (id) => (id === "tr_b" ? { id } : undefined));
-  expect(back.items.map((i) => [i.track.id, i.origin])).toEqual([["tr_b", "context"]]);
+  expect(back.items.map((i) => [i.track.id, i.origin])).toEqual([["tr_b", "autoplay"]]);
   expect(back.at).toBe(0);
   expect(fromServer({ ...server, items: [] }, () => undefined).at).toBe(-1);
 });

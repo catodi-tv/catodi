@@ -75,6 +75,10 @@ export const PlaybackPrefs = z
       description:
         "Seconds the end of a track and the start of the next overlap, 0 (off, the default) to 12. Never between consecutive tracks of one album, nor for podcasts.",
     }),
+    keepPlaying: z.boolean().openapi({
+      description:
+        "When an album, playlist or queue ends, the device that plays goes on with similar songs (on by default).",
+    }),
   })
   .openapi("MusicPlaybackPrefs");
 
@@ -83,15 +87,21 @@ export const getPlaybackPrefs = createRoute({
   path: "/api/v1/me/music-playback",
   operationId: "getMusicPlaybackPrefs",
   tags,
-  summary: "The person's levelling, gapless and crossfade settings (every device and the speakers' phones read them)",
-  responses: { 200: json(PlaybackPrefs, "The settings; levelling album, gapless on and crossfade off until changed.") },
+  summary:
+    "The person's levelling, gapless, crossfade and keep-playing settings (every device and the speakers' phones read them)",
+  responses: {
+    200: json(
+      PlaybackPrefs,
+      "The settings; levelling album, gapless and keep playing on, crossfade off until changed.",
+    ),
+  },
 });
 export const updatePlaybackPrefs = createRoute({
   method: "patch",
   path: "/api/v1/me/music-playback",
   operationId: "updateMusicPlaybackPrefs",
   tags,
-  summary: "Change levelling, gapless or crossfade",
+  summary: "Change levelling, gapless, crossfade or keep playing",
   request: { body: body(PlaybackPrefs.partial()) },
   responses: { 200: json(PlaybackPrefs, "The settings after the change.") },
 });

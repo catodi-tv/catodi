@@ -183,6 +183,13 @@
       "when": 1798371580612,
       "tag": "0025_request-artist",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798837432052,
+      "tag": "0026_music-keep-playing",
+      "breakpoints": true
     }
   ]
 }

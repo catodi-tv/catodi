@@ -1,8 +1,9 @@
 // The play queue of this device, as plain data (the player in player.tsx keeps one and plays it). Items are in play
 // order; `at` is the one playing. What the person queued themselves ("von dir") sits right after the current item,
-// before the rest of the album, mix or list it was started from (the context).
+// before the rest of the album, mix or list it was started from (the context). Similar songs that keep the music going
+// ("autoplay") come last; the server keeps the three in this order (products/music/queue/ops.ts).
 
-export type Origin = "user" | "context";
+export type Origin = "user" | "context" | "autoplay";
 export type Repeat = "off" | "all" | "one";
 export type Context = {
   kind: "album" | "artist" | "mix" | "search" | "tracks" | "radio" | "playlist" | "chart";
@@ -215,17 +216,25 @@ export function reinsert<T>(q: Queue<T>, item: Item<T>, index: number): Queue<T>
   if (q.items.some((i) => i.key === item.key)) return q;
   const items = [...q.items];
   items.splice(Math.max(q.at + 1, Math.min(index, items.length)), 0, item);
-  return { ...q, items };
+  return similarLast({ ...q, items });
 }
 
-/** Moves one item to `to` (an index in the queue after the move); the current item stays current. */
+/**
+ * Moves one item to `to` (an index in the queue after the move); the current item stays current. Dropped on the other
+ * side of the similar songs' heading, it belongs to that side from then on.
+ */
 export function move<T>(q: Queue<T>, from: number, to: number): Queue<T> {
   if (from === to || from < 0 || from >= q.items.length) return q;
   const current = q.items[q.at]?.key;
   const items = [...q.items];
-  const [it] = items.splice(from, 1);
-  items.splice(Math.max(0, Math.min(to, items.length)), 0, it as Item<T>);
-  return { ...q, items, at: items.findIndex((i) => i.key === current) };
+  const [it] = items.splice(from, 1) as [Item<T>];
+  const i = Math.max(0, Math.min(to, items.length));
+  items.splice(i, 0, it);
+  const at = items.findIndex((x) => x.key === current);
+  const [before, after] = [i - 1 > at ? items[i - 1] : undefined, items[i + 1]];
+  if (i > at && it.origin === "autoplay" && after) items[i] = { ...it, origin: after.origin };
+  else if (before?.origin === "autoplay") items[i] = { ...it, origin: "autoplay" };
+  return { ...q, items, at };
 }
 
 /** Alt+Up / Alt+Down on an upcoming row: where it moves to (never above the current item), or null for no move. */
@@ -245,12 +254,40 @@ export function unclear<T>(q: Queue<T>, before: Queue<T>): Queue<T> {
   const keys = new Set(q.items.map((i) => i.key));
   const back = before.items.slice(before.at + 1).filter((i) => !keys.has(i.key));
   const untouched = q.items.length === q.at + 1 && q.items[q.at]?.key === before.items[before.at]?.key;
-  return {
+  return similarLast({
     ...q,
     items: [...q.items.slice(0, q.at + 1), ...back, ...q.items.slice(q.at + 1)],
     plain: untouched ? before.plain : null,
-  };
+  });
 }
+
+// --- Similar songs once the queue ends (spec.md, "Keep playing") ------------------------------------------------------
+
+/** The similar songs still to come. */
+const similarAhead = <T>(q: Queue<T>) => q.items.filter((i, x) => x > q.at && i.origin === "autoplay");
+
+/** Without the similar songs still to come: the switch was turned off, or repeat on (it repeats the person's own queue). */
+export function dropSimilar<T>(q: Queue<T>): Queue<T> {
+  const gone = new Set(similarAhead(q));
+  return gone.size ? { ...q, items: q.items.filter((i) => !gone.has(i)) } : q;
+}
+
+const similarLast = <T>(q: Queue<T>): Queue<T> => ({ ...q, items: [...dropSimilar(q).items, ...similarAhead(q)] });
+
+/** `items` behind everything else, without the songs this queue has (or had) already; a radio's are its own next ones. */
+export function addSimilar<T extends { id: string }>(q: Queue<T>, items: readonly Item<T>[]): Queue<T> {
+  const held = new Set(q.items.map((i) => i.track.id));
+  const origin = q.context?.kind === "radio" ? "context" : "autoplay";
+  const fresh = items.filter((i) => !held.has(i.track.id)).map((i) => ({ ...i, origin }) satisfies Item<T>);
+  return fresh.length ? capped({ ...q, items: [...q.items, ...fresh] }) : q;
+}
+
+/** `now` is `was` with everything after the same current item gone: a Clear, here or on another device. */
+export const cleared = (was: Queue<unknown>, now: Queue<unknown>) =>
+  now.at >= 0 &&
+  now.at === now.items.length - 1 &&
+  was.at < was.items.length - 1 &&
+  now.items[now.at]?.key === was.items[was.at]?.key;
 
 /** The item counted as a listen (`isListen`): shuffle leaves it out for the rest of this play session. */
 export const markHeard = <T>(q: Queue<T>, key: string): Queue<T> =>
@@ -262,10 +299,13 @@ export const markHeard = <T>(q: Queue<T>, key: string): Queue<T> =>
  * Shuffle on: the current item stays, what the person queued stays right after it, then a random order of every
  * context item not heard yet, also the ones before the current (skipped by starting mid-list). Heard items move
  * behind the current one (back still reaches them). Off: the context's order from the current item to its end,
- * heard items too; nothing before the current one comes back (spec.md, Player).
+ * heard items too; nothing before the current one comes back (spec.md, Player). Similar songs still to come stay last,
+ * in their order.
  */
-export function setShuffle<T>(q: Queue<T>, on: boolean, random: () => number = Math.random): Queue<T> {
-  if (on === q.shuffle) return q;
+export function setShuffle<T>(all: Queue<T>, on: boolean, random: () => number = Math.random): Queue<T> {
+  if (on === all.shuffle) return all;
+  const q = dropSimilar(all);
+  const ahead = similarAhead(all);
   const current = q.items[q.at];
   if (!current) return { ...q, shuffle: on, plain: on ? q.items : null };
   // Upcoming items the person queued, in their order (the server keeps them first after the current, too).
@@ -276,9 +316,10 @@ export function setShuffle<T>(q: Queue<T>, on: boolean, random: () => number = M
     const pool = q.items.filter(fresh);
     const before = q.items.filter((i, x) => x !== q.at && !fresh(i, x) && !mineKeys.has(i.key));
     const items = [...before, current, ...mine, ...shuffled(pool, random)];
-    return { ...q, shuffle: true, plain: q.items, items, at: before.length };
+    const plain = q.items.filter((i) => i.origin !== "autoplay");
+    return { ...q, shuffle: true, plain, items: [...items, ...ahead], at: before.length };
   }
-  if (!q.plain) return { ...q, shuffle: false };
+  if (!q.plain) return { ...all, shuffle: false };
   // Back to the context's plain order from the current item to its end (heard ones too), without what was removed
   // meanwhile. A current item the context never had (queued during shuffle) goes on after the last one before it.
   const rank = new Map(q.plain.map((i, x) => [i.key, x]));
@@ -295,18 +336,17 @@ export function setShuffle<T>(q: Queue<T>, on: boolean, random: () => number = M
     ...mine,
     ...after.filter((i) => i.origin === "user"),
     ...after.filter((i) => i.origin !== "user"),
+    ...ahead,
   ];
   return { ...q, shuffle: false, plain: null, items, at: before.length };
 }
 
-/** The upcoming items as the queue screen groups them: queued by the person, then the rest of the context. */
-export function upcoming<T>(q: Queue<T>): {
-  mine: { item: Item<T>; index: number }[];
-  rest: { item: Item<T>; index: number }[];
-} {
-  const rest = q.items.map((item, index) => ({ item, index })).slice(q.at + 1);
+/** The upcoming items as the queue screen groups them: queued by the person, the rest of the context, similar songs. */
+export function upcoming<T>(q: Queue<T>) {
+  const ahead = q.items.map((item, index) => ({ item, index })).slice(q.at + 1);
   const end = userEnd(q) - q.at - 1;
-  return { mine: rest.slice(0, end), rest: rest.slice(end) };
+  const own = ahead.length - similarAhead(q).length;
+  return { mine: ahead.slice(0, end), rest: ahead.slice(end, own), similar: ahead.slice(own) };
 }
 
 /** Time really heard: the player adds each step of the clock while it plays; a seek or a stall is not listening. */
