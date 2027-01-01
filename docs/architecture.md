@@ -517,7 +517,7 @@ CRP lives in `protocols/request/`: a prose spec, zod plus JSON Schema, a conform
 The hosts speak it over HTTP to a request service, which runs the connectors (its own repo, [catodi-requests](https://github.com/catodi-tv/catodi-requests)).
 
 - **Subject:** `tmdb:movie:603`, `tvdb:series:81189`, `mbid:release-group:…`, `imdb:tt0133093`,
-  `mbid:recording:…` (track) and `mbid:artist:…`, plus **scope** `{ seasons?, episodes?, releases?: "all" | "new" }`.
+  `mbid:recording:…` (track), `mbid:artist:…` and a backend's own `tidal:<album|track|artist>:…`, plus **scope** `{ seasons?, episodes?, releases?: "all" | "new" }`.
   A service lists the scope fields it takes in `describe().scopes`; the host sends no other (spec §2). The language
   is the target's route, and HD or 4K is `quality` on submit, not scope.
 - **Connector:** code for a backend kind, inside the request service. **Target:** the host's row for one kind and

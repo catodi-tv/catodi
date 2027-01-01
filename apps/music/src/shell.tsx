@@ -102,7 +102,7 @@ import { TakeOverPrompt } from "./takeover.tsx";
 import { useFavourite, useTrackTaste } from "./taste.ts";
 import { nextRepeat, repeatIcon } from "./transport.ts";
 import { Cover, Failed, MusicGlyph, OutputChip, PlayGlyph, TrackRow, trackArtists, useNarrowRows } from "./ui.tsx";
-import { hasTarget, type MusicKind, requestKinds, showRequests } from "./wishes.ts";
+import { hasTarget, type MusicKind, mayNewAlbums, requestKinds, showRequests } from "./wishes.ts";
 
 // --- Toasts ---------------------------------------------------------------------------------------------------------
 
@@ -160,6 +160,8 @@ export const useHasTarget = () => {
   return !targets || hasTarget(targets);
 };
 export const useMayRequest = (kind: MusicKind) => useRequestKinds().includes(kind);
+/** Whether "Always get new albums" is offered (`mayNewAlbums` in wishes.ts). */
+export const useMayNewAlbums = () => mayNewAlbums(useSession().me, useTargetsQuery().data?.items ?? []);
 /**
  * To a page: a push, so Back returns (the router's navigate updated a page of the same kind in place: album → "go to
  * album" → Back skipped the first album); nothing on the page itself.

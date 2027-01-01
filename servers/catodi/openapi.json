@@ -2333,7 +2333,7 @@
           "subject": {
             "type": "string",
             "maxLength": 80,
-            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$"
+            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$"
           },
           "kind": {
             "$ref": "#/components/schemas/RequestKind"
@@ -2377,6 +2377,50 @@
               "example": "de"
             },
             "description": "The languages the library already holds it in whole (a film: a copy with that audio; a series: every episode the library has), so a request in them would add nothing. Empty when not in the library."
+          },
+          "release": {
+            "type": "string",
+            "enum": [
+              "album",
+              "ep",
+              "single"
+            ],
+            "description": "An album's kind, when the request service says it."
+          },
+          "tracks": {
+            "type": "integer",
+            "description": "An album's track count, when the request service says it."
+          },
+          "requested": {
+            "type": "boolean",
+            "description": "Music: an active request asks for it already, under this or its other ID (an artist: every album)."
+          },
+          "newAlbums": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "request": {
+                "type": "string",
+                "pattern": "^rq_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+                "example": "rq_01jdx3k7m9q2r4s6t8v0w2y4z6"
+              },
+              "pending": {
+                "type": "boolean",
+                "description": "Still waits for a manager."
+              },
+              "canStop": {
+                "type": "boolean",
+                "description": "The caller may switch it off (POST /api/v1/requests/{request}/cancel): who asked for it or a manager, and the download app can."
+              }
+            },
+            "required": [
+              "request",
+              "pending",
+              "canStop"
+            ],
+            "description": "Artists: the request (`releases: \"new\"`) that fetches each new album; null: none, so they do not come."
           }
         },
         "required": [
@@ -2405,7 +2449,7 @@
           "subject": {
             "type": "string",
             "maxLength": 80,
-            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$"
+            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$"
           },
           "kind": {
             "$ref": "#/components/schemas/RequestKind"
@@ -2717,7 +2761,7 @@
           "subject": {
             "type": "string",
             "maxLength": 80,
-            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$",
+            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$",
             "example": "tmdb:movie:603"
           },
           "kind": {
@@ -3010,7 +3054,7 @@
           "subject": {
             "type": "string",
             "maxLength": 80,
-            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$"
+            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$"
           },
           "seasons": {
             "type": "array",
@@ -4187,7 +4231,7 @@
           "subject": {
             "type": "string",
             "maxLength": 80,
-            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$",
+            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$",
             "description": "Request it by this (core/requests)."
           },
           "kind": {
@@ -5032,7 +5076,7 @@
               "subject": {
                 "type": "string",
                 "maxLength": 80,
-                "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$"
+                "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$"
               },
               "name": {
                 "type": "string"
@@ -5083,7 +5127,7 @@
           {
             "type": "string",
             "maxLength": 80,
-            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$"
+            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$"
           }
         ],
         "example": "ti_vqcpgmb1ewsq2bbd"
@@ -5195,7 +5239,7 @@
                     "subject": {
                       "type": "string",
                       "maxLength": 80,
-                      "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$"
+                      "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$"
                     },
                     "name": {
                       "type": "string"
@@ -6468,7 +6512,7 @@
               "null"
             ],
             "maxLength": 80,
-            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$",
+            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$",
             "example": "tmdb:movie:603",
             "description": "Null in the library's own rows."
           },
@@ -6634,7 +6678,7 @@
           "subject": {
             "type": "string",
             "maxLength": 80,
-            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$"
+            "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$"
           },
           "kind": {
             "$ref": "#/components/schemas/TitleKind"
@@ -16001,7 +16045,8 @@
         "tags": [
           "requests"
         ],
-        "summary": "Find films and series to request, in and outside the library (TMDB, in the caller's language)",
+        "summary": "Find films and series (TMDB, in the caller's language) or music to request, in and outside the library",
+        "description": "Music: a request service that can search its own catalogue is asked first, MusicBrainz when none can, it fails or it finds nothing.",
         "parameters": [
           {
             "schema": {
@@ -16055,7 +16100,7 @@
                         "target",
                         "unreachable"
                       ],
-                      "description": "target: the catalogue (MusicBrainz, TMDB) did not answer, so `items` come from a request service's own search. unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time, nothing was cached and no request service could search, so `items` is empty without meaning \"nothing found\"; asking again may work."
+                      "description": "ok: from MusicBrainz or TMDB. target: from a request service's own search (music: the first choice; films and series: TMDB did not answer). unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time, nothing was cached and no request service could search, so `items` is empty without meaning \"nothing found\"; asking again may work."
                     }
                   },
                   "required": [
@@ -16081,7 +16126,7 @@
             "schema": {
               "type": "string",
               "maxLength": 80,
-              "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$"
+              "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$"
             },
             "required": true,
             "name": "subject",
@@ -16405,6 +16450,7 @@
           "requests"
         ],
         "summary": "Cancel: the requester while pending, managers at any active status. A sent request is unmonitored at the target, never deleted",
+        "description": "An artist's new albums (`releases: \"new\"`, available) are switched off by the requester or a manager, once the target let go of the artist; request.cannot-stop when the download app cannot.",
         "parameters": [
           {
             "schema": {
@@ -19605,7 +19651,7 @@
             "schema": {
               "type": "string",
               "maxLength": 80,
-              "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19})$"
+              "pattern": "^(tmdb:movie:[1-9][0-9]{0,9}|tmdb:tv:[1-9][0-9]{0,9}|tvdb:series:[1-9][0-9]{0,9}|imdb:tt[0-9]{7,10}|mbid:release-group:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:recording:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mbid:artist:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|tidal:album:[1-9][0-9]{0,19}|tidal:track:[1-9][0-9]{0,19}|tidal:artist:[1-9][0-9]{0,19})$"
             },
             "required": true,
             "name": "subject",

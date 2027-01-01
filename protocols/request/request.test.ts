@@ -8,6 +8,7 @@ import {
   LookupResult,
   Phase,
   Scope,
+  SearchResult,
   Signal,
   Signals,
   Subject,
@@ -26,6 +27,9 @@ test.each([
   ["mbid:release-group:1b022e01-4da6-387b-8658-8678046e4cef", "mbid:release-group", "album"],
   ["mbid:recording:2c1d6a6f-8b5d-4a0e-9a3b-0d7c3b8c1e11", "mbid:recording", "track"],
   ["mbid:artist:5b11f4ce-a62d-471e-81fc-a69a8278c7da", "mbid:artist", "artist"],
+  ["tidal:album:100001", "tidal:album", "album"],
+  ["tidal:track:200001", "tidal:track", "track"],
+  ["tidal:artist:300001", "tidal:artist", "artist"],
 ])("subject %s", (s, scheme, kind) => {
   expect(Subject.safeParse(s).success).toBe(true);
   expect(schemeOf(s)).toBe(scheme as never);
@@ -125,6 +129,18 @@ test("answers from a newer connector still parse (spec §7)", () => {
   // A service of another protocol number fails pairing.
   expect(Describe.safeParse({ ...describe, crp: 1 }).success).toBe(false);
   expect(LookupResult.parse({ externalRef: null, score: 3 })).toEqual({ externalRef: null });
+});
+
+test("a search hit keeps what this host reads: an unusable cover or an unknown release type never drops it", () => {
+  const hit = { subject: "tidal:album:1", name: "Northern Lights", artist: "Ada Vale", year: 2021 };
+  const more = { posterUrl: "https://img.example/1.jpg", release: "ep", tracks: 5 };
+  const items = (x: object) => SearchResult.parse({ items: [x] }).items;
+  expect(items({ ...hit, ...more, mood: "calm" })).toEqual([{ ...hit, ...more } as never]);
+  expect(items(hit)).toEqual([hit]);
+  const odd = { posterUrl: "http://img.example/1.jpg", release: "mixtape", tracks: 0 };
+  expect(items({ ...hit, ...odd })).toMatchObject([hit]);
+  expect(items({ ...hit, ...odd })[0]?.posterUrl).toBeUndefined();
+  expect(items({ ...hit, subject: "tidal:mix:1" })).toEqual([]);
 });
 
 test("signals", () => {

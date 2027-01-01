@@ -25,8 +25,9 @@ JSON Schema cannot say (seasons ascending, no subject twice) are rules of this t
 ## 2. Subjects and scope
 
 - Schemes (`SCHEMES`): `tmdb:movie:<n>`, `tmdb:tv:<n>`, `tvdb:series:<n>`, `imdb:tt<7-10 digits>`,
-  `mbid:release-group:<uuid>`, `mbid:recording:<uuid>` (a track), `mbid:artist:<uuid>` and `tidal:album:<n>` (a
-  backend's own ID, `ownSubject`: only from `search`, and the host keeps the name it was found by). Lowercase
+  `mbid:release-group:<uuid>`, `mbid:recording:<uuid>` (a track), `mbid:artist:<uuid>`, and `tidal:album:<n>`,
+  `tidal:track:<n>`, `tidal:artist:<n>` (a backend's own IDs, `ownSubject`: only from `search`, and the host keeps the
+  name, artist and cover it was found by). Lowercase
   only, no leading zero, at most 80 characters. `subjectKind` says movie, series, album, track or artist; an IMDb ID
   alone says neither (the host never sends one alone).
 - The host sends `subjects`: the canonical subject first (Catodi: the title's TMDB key), then up to four other IDs
@@ -58,10 +59,10 @@ with `Problem { code, message }` (§6): `invalid` 400, `unauthorized` 401, `not-
 | `describe` | `{}` | `Describe { id, name, version, crp, kinds, subjectSchemes, scopes, capabilities { phases, webhooks, withdraw, changed? }, quality4k?, search? }` | What the service serves. Pairing: the host stores a token only once `describe` answers with it and lists the target's kind (no discovery, no OAuth, no handshake). The host refreshes it every 5 minutes |
 | `test` | `Route { kind, language? }` | `TestResult { app, version }` | The token is right, and the backend the route reaches (as `lookup` and `submit` would) answers with its key and has the config's names |
 | `lookup` | `LookupCall { subjects, language? }` | `LookupResult { externalRef }` | `not-found` when the backend's catalogue does not know it; `externalRef` non-null: already added there |
-| `search` | `SearchCall { kind, language?, q }` | `SearchResult { items: [{ subject, name, artist, year }] }` | Only for the kinds in `Describe.search`. Words to find in the routed backend's own catalogue, best first; each `subject` is one its `submit` takes. The host asks it when its own catalogue does not answer |
+| `search` | `SearchCall { kind, language?, q }` | `SearchResult { items: [{ subject, name, artist, year, posterUrl?, release?, tracks? }] }` | Only for the kinds in `Describe.search`. Words to find in the routed backend's own catalogue, best first; each `subject` is one its `submit` takes. `posterUrl`: an https picture the host's apps load themselves; `release` (`album`, `ep`, `single`) and `tracks` (how many): an album's. A backend that cannot search a listed kind after all (an older version of it) answers `invalid`. For music the host asks it first and its own catalogue when this fails or finds nothing; for films and series only in place of a catalogue that does not answer. The host waits 6 s |
 | `submit` | `ServiceSubmit { subjects, scope, quality?, language? }` | `SubmitResult { externalRef }` | **Idempotent**: already added → monitor the scope's seasons, start a search, answer the same ref; never treated as done because the backend has a file (the host asks again for broken or better copies). Never removes or unmonitors anything, never deletes a file. `quality: "4k"` adds with the backend's 4K profile, and moves an existing entry to it; without one it is `invalid`, never an HD copy |
 | `status` | `StatusInput { externalRef, scope }` | `StatusResult { phase, complete }` | `complete`: every file the scope asks for is on disk at the backend (a watch for new releases: while it is set, since nothing is asked yet). `gone` when the ref no longer exists |
-| `withdraw` | `StatusInput { externalRef, scope }` | `{}` | Only with `capabilities.withdraw`. Unmonitors what `scope` asked for at the ref (a cancelled or declined request); never deletes a file, removes the item or changes the backend's settings. A ref the backend no longer has is nothing to do. `invalid` for a backend that cannot |
+| `withdraw` | `StatusInput { externalRef, scope }` | `{}` | Only with `capabilities.withdraw`. Unmonitors what `scope` asked for at the ref (a cancelled or declined request, or an artist's new releases switched off); never deletes a file, removes the item or changes the backend's settings. A ref the backend no longer has is nothing to do. `invalid` for a backend that cannot |
 | `changed` | `ChangedCall { subjects, language?, folder?, unwanted? }` | `{}` | Only with `capabilities.changed`. The host renamed, moved or deleted files of a title itself (an admin asked it to). `folder { from, to }`: the title's folder before and after, in host paths, which the service maps back (the same path when it stayed; absent when the title has no folder of its own). In this order: the backend stops looking for `unwanted` (a scope; `{}` = all of the title, absent = nothing), its entry follows the folder, and it reads the title's files again. An entry that keeps the title in another folder is only read again. When the backend cannot see the new folder, it stops looking for the title: nothing is fetched again because the host moved it. Never deletes a file or an entry, never starts a search. A title it does not have, or does not know, is nothing to do. Idempotent: the host repeats it until it is answered |
 | `ingest` | `IngestCall { kind, language?, hook: { body } }` | `Signal[]` | One webhook delivery (its JSON body; no header is forwarded) as signals, paths already the host's (§5); an unknown event type answers `[]` |
 | `connectHook` | `HookCall { kind, language?, url }` | `{}` | Makes or updates one webhook entry named `Catodi` at the routed backend pointing at `url` (POST, the events `ingest` reads), found by name, never a second one. `invalid` when that backend sends none |
@@ -75,14 +76,14 @@ with `Problem { code, message }` (§6): `invalid` 400, `unauthorized` 401, `not-
 - **Options live in the service:** quality profiles, root folders, tags and extra options are its config file
   (the service's spec §2); no call carries them.
 - **`Describe.quality4k`:** the kinds the service can add in 4K. The host offers 4K only for them.
-- **`Describe.search`:** the kinds the service can search (Tidarr: albums); the host never asks for another.
+- **`Describe.search`:** the kinds the service can search (Tidarr: albums, tracks and artists); the host never asks for another.
 - **Webhooks:** the backend posts to the host's per-target hook URL. The host checks its hook secret, then forwards
   the delivery as `ingest` with the target's route; the service maps paths through its own path map, so the host
   does not map them again. The host says `request.hook-unsupported` before asking when
   `describe().capabilities.webhooks` is false.
 - **The host** (`callService` in `http.ts`) validates every answer with the schemas (an answer that does not parse
   is `internal`; answers are tolerant, §7; what it sends is strict), follows no redirect (a 3xx is `internal`),
-  reads at most 10 MB, and gives each call 20 s, then counts it `unreachable`; a 401/403 without a Problem is
+  reads at most 10 MB, and gives each call 20 s (`search`, which a person waits for, 6 s), then counts it `unreachable`; a 401/403 without a Problem is
   `unauthorized`, a 5xx without one or no answer at all `unreachable`, anything else `internal`.
 - **The service** (`serveCrp`) compares the token in constant time before the body is read; an unknown call is
   `not-found`; at most 2 MB in; an input that does not parse is `invalid`; a thrown error that is not a CrpError is
@@ -104,10 +105,10 @@ Radarr's `minimumAvailability`, Sonarr's `seriesType`), and calls that take the 
 | `test(conn)` | – | `TestResult`; `invalid` for another app at the URL |
 | `options(conn)` | – | `Choices { qualityProfiles, rootFolders { path }, tags }`, IDs as strings: the service resolves its config's names with it |
 | `lookup(conn, subjects)` | subjects | `LookupResult` |
-| `search?(conn, input)` | `{ kind, q }` | `SearchResult`; Tidarr albums (Radarr and Sonarr have none: the host's TMDB finds those) |
+| `search?(conn, input)` | `{ kind, q }` | `SearchResult`; Tidarr albums, tracks and artists (Radarr and Sonarr have none: the host's TMDB finds those) |
 | `submit(conn, input)` | `SubmitInput { subjects, scope, options, quality? }` | `SubmitResult`; `quality: "4k"` uses `options.qualityProfile4k` (Radarr, Sonarr; Tidarr ignores it) |
 | `status(conn, input)` | `StatusInput` | `StatusResult` |
-| `withdraw?(conn, input)` | `StatusInput` | –; Radarr unmonitors the movie; Sonarr the scope's episodes or seasons (absent: all), the series once none stays monitored; Tidarr has none (it can only remove items) |
+| `withdraw?(conn, input)` | `StatusInput` | –; Radarr unmonitors the movie; Sonarr the scope's episodes or seasons (absent: all), the series once none stays monitored; Tidarr takes an artist off its watch list, and does nothing for a download (it can only remove items) |
 | `changed?(conn, input)` | `ChangedCall` without the language, paths as the backend sees them | –; Radarr and Sonarr: unmonitor, set the entry's path, rescan it; Tidarr has none |
 | `ingest?(conn, hook)` | `{ body }` | `Signal[]`, paths as the backend sees them |
 | `connectHook?(conn, url)`, `disconnectHook?(conn)` | – | Radarr and Sonarr (`/api/v3/notification`); Tidarr has no webhooks |
@@ -171,7 +172,8 @@ Version 2 (12 Dec 2026) removed what no host or connector used: `found`, `name`,
 `lookup`; `requestId`; `detail` from `status`; `externalRef` and `subjects` from `file.imported`; `scope.language`
 and `variant`; `capabilities.seasons`, `variants` and `lookupFile`; `extraOptions` in `describe`; webhook headers;
 the `refused` code. `scopes` became required, `test` takes the route, and `withdraw` came with
-`capabilities.withdraw`. `changed` and `capabilities.changed` were added on 31 Dec 2026 (optional, so still version 2).
+`capabilities.withdraw`. `changed` and `capabilities.changed` were added on 31 Dec 2026, `posterUrl`, `release` and `tracks` in `search` and the
+schemes `tidal:track` and `tidal:artist` on 1 Jan 2027 (optional or dropped by an older host, so still version 2).
 
 ## 8. Conformance
 

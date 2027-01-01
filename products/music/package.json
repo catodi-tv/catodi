@@ -21,6 +21,7 @@
     "@catodi/jobs": "workspace:*",
     "@catodi/kernel": "workspace:*",
     "@catodi/profiles": "workspace:*",
+    "@catodi/request": "workspace:*",
     "@catodi/requests": "workspace:*",
     "@catodi/settings": "workspace:*",
     "@catodi/share": "workspace:*",

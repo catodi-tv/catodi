@@ -2412,7 +2412,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel: the requester while pending, managers at any active status. A sent request is unmonitored at the target, never deleted */
+        /**
+         * Cancel: the requester while pending, managers at any active status. A sent request is unmonitored at the target, never deleted
+         * @description An artist's new albums (`releases: "new"`, available) are switched off by the requester or a manager, once the target let go of the artist; request.cannot-stop when the download app cannot.
+         */
         post: operations["cancelRequest"];
         delete?: never;
         options?: never;
@@ -2495,7 +2498,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find films and series to request, in and outside the library (TMDB, in the caller's language) */
+        /**
+         * Find films and series (TMDB, in the caller's language) or music to request, in and outside the library
+         * @description Music: a request service that can search its own catalogue is asked first, MusicBrainz when none can, it fails or it finds nothing.
+         */
         get: operations["searchRequestable"];
         put?: never;
         post?: never;
@@ -5525,9 +5531,27 @@ export interface components {
             have: string[];
             kind: components["schemas"]["RequestKind"];
             name: string;
+            /** @description Artists: the request (`releases: "new"`) that fetches each new album; null: none, so they do not come. */
+            newAlbums?: {
+                /** @description The caller may switch it off (POST /api/v1/requests/{request}/cancel): who asked for it or a manager, and the download app can. */
+                canStop: boolean;
+                /** @description Still waits for a manager. */
+                pending: boolean;
+                /** @example rq_01jdx3k7m9q2r4s6t8v0w2y4z6 */
+                request: string;
+            } | null;
             posterUrl: string | null;
+            /**
+             * @description An album's kind, when the request service says it.
+             * @enum {string}
+             */
+            release?: "album" | "ep" | "single";
+            /** @description Music: an active request asks for it already, under this or its other ID (an artist: every album). */
+            requested?: boolean;
             subject: string;
             titleId: string | null;
+            /** @description An album's track count, when the request service says it. */
+            tracks?: number;
             year: number | null;
         };
         /** @description A request again (better quality, broken); available only once a file newer than the request arrives. */
@@ -11116,7 +11140,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /**
-                         * @description target: the catalogue (MusicBrainz, TMDB) did not answer, so `items` come from a request service's own search. unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time, nothing was cached and no request service could search, so `items` is empty without meaning "nothing found"; asking again may work.
+                         * @description ok: from MusicBrainz or TMDB. target: from a request service's own search (music: the first choice; films and series: TMDB did not answer). unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time, nothing was cached and no request service could search, so `items` is empty without meaning "nothing found"; asking again may work.
                          * @enum {string}
                          */
                         catalogue: "ok" | "target" | "unreachable";

@@ -29,6 +29,8 @@ export const SCHEMES = {
   "mbid:recording": { pattern: `mbid:recording:${UUID}`, kind: "track" },
   "mbid:artist": { pattern: `mbid:artist:${UUID}`, kind: "artist" },
   "tidal:album": { pattern: "tidal:album:[1-9][0-9]{0,19}", kind: "album" },
+  "tidal:track": { pattern: "tidal:track:[1-9][0-9]{0,19}", kind: "track" },
+  "tidal:artist": { pattern: "tidal:artist:[1-9][0-9]{0,19}", kind: "artist" },
 } as const;
 export type Scheme = keyof typeof SCHEMES;
 export const Scheme = z.enum(Object.keys(SCHEMES) as [Scheme, ...Scheme[]]);
@@ -59,7 +61,7 @@ export function subjectKind(subject: string): MediaKind | null {
 }
 
 /** A backend's own ID (from its `search`): no public catalogue names it, so the host keeps the name it was found by. */
-export const ownSubject = (subject: string) => schemeOf(subject) === "tidal:album";
+export const ownSubject = (subject: string) => !!schemeOf(subject)?.startsWith("tidal:");
 
 /** The subject first, then the other IDs the host knows for the same thing; a connector uses the first it supports. */
 export const Subjects = z
@@ -216,9 +218,18 @@ export type SearchCall = z.infer<typeof SearchCall>;
 export const Found = z.object({
   subject: Subject,
   name: z.string().min(1).max(500),
-  /** Music: whose it is. */
+  /** Music: whose it is; null for an artist. */
   artist: z.string().max(500).nullable(),
   year: z.int().min(0).max(9999).nullable(),
+  /** Its cover or photo, which the host's apps load themselves (https only). One this host cannot read is left out, as is an unknown `release`: the hit stays. */
+  posterUrl: z
+    .url({ protocol: /^https$/ })
+    .max(512)
+    .optional()
+    .catch(undefined),
+  /** An album's kind and how many tracks it has: they tell versions of one name apart. */
+  release: z.enum(["album", "ep", "single"]).optional().catch(undefined),
+  tracks: z.int().min(1).max(10_000).optional().catch(undefined),
 });
 export type Found = z.infer<typeof Found>;
 /** Best first; a hit this host cannot read (a newer scheme) is dropped. */

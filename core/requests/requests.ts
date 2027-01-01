@@ -59,19 +59,31 @@ export type Kind = "movie" | "series" | "album" | "track" | "artist";
 type Status = contract.RequestStatus;
 type Action = contract.RequestAction;
 
+/** What a subject is called, which tells two IDs of one thing (MusicBrainz' and Tidal's) belong together. */
+export type Named = Pick<Found, "subject" | "name" | "artist">;
+/** A catalogue hit. `called`: its bare name and artist, where `name` is made for display. */
+export type CatalogHit = Omit<Requestable, "have" | "requested" | "newAlbums"> & { called?: Omit<Named, "subject"> };
+
 /**
  * What the product's catalogue tells requests (spec §8). Registered once with `useCatalog`. `found`: what a target's
  * search called a subject no public catalogue knows (`ownSubject`).
  */
 export type RequestCatalog = {
+  /**
+   * Music only: the targets know the same things under IDs of their own. Their search is then asked before this
+   * catalogue's, and this says whether two subjects of one kind name the same thing.
+   */
+  same?(a: Named, b: Named): boolean;
   /** Best first; null when the catalogue could not be asked (down, late, rate-limited) and nothing is cached. */
-  search(q: string, kind: Kind | undefined, lang: string): Promise<Omit<Requestable, "have">[] | null>;
+  search(q: string, kind: Kind | undefined, lang: string): Promise<CatalogHit[] | null>;
   describe(
     subject: string,
     lang: string,
     found?: Found,
   ): Promise<{
     name: string;
+    /** Music: whose it is. */
+    artist?: string | null;
     year: number | null;
     overview: string | null;
     posterUrl: string | null;
@@ -144,7 +156,11 @@ export const HOOK_BYTES = 1024 * 1024;
 export const HOOKS_PER_MINUTE = 60;
 /** Hits of the targets' own searches kept by name. */
 const FOUND_MAX = 1000;
+/** A person waits for a target's search: past this it counts as failed (every other call has 20 s). */
+const SEARCH_MS = 6000;
 const ACTIVE: Status[] = ["pending", "approved", "processing", "failed"];
+/** An artist's new albums are on, or will be: `available` once sent; a failed one fetches nothing. */
+const WATCHING: Status[] = ["pending", "approved", "processing", "available"];
 
 const e = (code: string, status: number, title: string, next?: string) =>
   defineError({ code, status, title, ...(next ? { next } : {}) });
@@ -175,6 +191,11 @@ export const requestErrors = {
     400,
     "4K needs a target with a 4K quality profile that does not have the title yet.",
     "request_find",
+  ),
+  cannotStop: e(
+    "request.cannot-stop",
+    409,
+    "This target's download app cannot stop fetching an artist's new albums for Catodi; it is switched off there.",
   ),
   kindUnserved: e("request.kind-unserved", 400, "The request service does not serve this target's kind."),
   noSecret: e("request.target-no-secret", 409, "The target has no token: type it on its secret page."),
@@ -216,12 +237,14 @@ const ACTIVITY: Partial<Record<Action, (typeof requestActivities)["created"]>> =
   approve: requestActivities.approved,
   decline: requestActivities.declined,
   cancel: requestActivities.cancelled,
+  stop: requestActivities.cancelled,
   retry: requestActivities.retried,
 };
 const EVENT: Record<Action, string> = {
   approve: "request.approved",
   decline: "request.declined",
   cancel: "request.cancelled",
+  stop: "request.cancelled",
   retry: "request.approved",
   send: "request.sent",
   fail: "request.failed",
@@ -513,7 +536,8 @@ export function createRequests(deps: {
    */
   async function rpc<T>(conn: { url: string; secret: string }, c: Call, body: unknown, schema: z.ZodType<T>) {
     try {
-      return await crp(() => callService(conn, c, body, { fetch: deps.fetch }), schema);
+      const ms = c === "search" ? SEARCH_MS : undefined;
+      return await crp(() => callService(conn, c, body, { fetch: deps.fetch, ms }), schema);
     } catch (err) {
       const ce = err as CrpError;
       throw conn.secret ? new CrpError(ce.code, ce.message.replaceAll(conn.secret, "[token]")) : ce;
@@ -847,20 +871,39 @@ export function createRequests(deps: {
     );
   }
 
-  /** Active requests for a subject at a target: the seasons and single episodes they cover (`all`: everything). */
-  /** What active requests at a target cover; a request again is covered only by another request again. */
-  async function covered(tx: Tx | Db["db"], subject: string, targetId: string, again: boolean) {
-    const rows = await tx
-      .select({ id: request.id, seasons: request.seasons, episodes: request.episodes, kind: request.kind })
+  type Asked = Pick<RequestRow, "subject" | "kind" | "name" | "artist" | "releases">;
+  /** The same thing: the same subject, or (music) the same name and artist under the other catalogue's ID. */
+  const sameAs = (a: Named, b: Named) => a.subject === b.subject || !!catalog?.same?.(a, b);
+  /** What requests for one thing wait for each other under: music is matched by name, so by its kind. */
+  const lock = (tx: Tx, x: Pick<Asked, "subject" | "kind">) =>
+    tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`catodi.requests:${catalog?.same ? x.kind : x.subject}`}))`);
+
+  /**
+   * What active requests for a subject cover at a target: the seasons and single episodes (`all`: everything). A
+   * request again is covered only by another request again, an artist's new albums only by the same wish.
+   */
+  async function covered(tx: Tx | Db["db"], x: Asked, targetId: string, again: boolean) {
+    const found = await tx
+      .select({
+        id: request.id,
+        subject: request.subject,
+        name: request.name,
+        artist: request.artist,
+        seasons: request.seasons,
+        episodes: request.episodes,
+        kind: request.kind,
+      })
       .from(request)
       .where(
         and(
-          eq(request.subject, subject),
+          catalog?.same ? eq(request.kind, x.kind) : eq(request.subject, x.subject),
           eq(request.targetId, targetId),
-          inArray(request.status, ACTIVE),
+          inArray(request.status, x.releases === "new" ? WATCHING : ACTIVE),
+          x.releases ? eq(request.releases, x.releases) : undefined,
           again ? isNotNull(request.again) : isNull(request.again),
         ),
       );
+    const rows = found.filter((r) => sameAs(x, r));
     const all = rows.find((r) => r.kind !== "series" || (!r.seasons && !r.episodes));
     const seasons = new Set(rows.flatMap((r) => r.seasons ?? []));
     const episodes = new Set(rows.flatMap((r) => (r.episodes ?? []).map(epKey)));
@@ -882,19 +925,30 @@ export function createRequests(deps: {
     const hit = hits.get(subject);
     if (hit) return hit;
     const [r] = await db.db
-      .select({ subject: request.subject, name: request.name, artist: request.artist, year: request.year })
+      .select({
+        subject: request.subject,
+        name: request.name,
+        artist: request.artist,
+        year: request.year,
+        posterUrl: request.posterUrl,
+      })
       .from(request)
       .where(eq(request.subject, subject))
       .limit(1);
-    return r;
+    return r && { ...r, posterUrl: r.posterUrl ?? undefined };
   }
 
   const needCatalog = (): RequestCatalog => {
     const cat = catalog;
     if (!cat) throw new Problem(requestErrors.noTarget);
     return {
+      same: cat.same,
       search: cat.search,
-      describe: async (s, l) => cat.describe(s, l, await foundOf(s)),
+      describe: async (s, l) => {
+        const found = await foundOf(s);
+        const d = await cat.describe(s, l, found);
+        return d && { ...d, artist: d.artist ?? found?.artist ?? null };
+      },
       have: async (s, l, since) => cat.have(s, l, since, await foundOf(s)),
     };
   };
@@ -1081,7 +1135,9 @@ export function createRequests(deps: {
   async function holds(r: RequestRow, t: TargetRow | null): Promise<string | null> {
     const cat = needCatalog();
     // A request again: only a file newer than the request counts (the old one is why it was asked again).
-    const h = await cat.have(r.subject, libs(t), r.again ? r.createdAt : undefined);
+    let h = await cat.have(r.subject, libs(t), r.again ? r.createdAt : undefined);
+    // A target's own item is known by its name there, which the files that came since may carry shorter (`since`).
+    if (!h.titleId && !r.again && ownSubject(r.subject)) h = await cat.have(r.subject, libs(t), r.createdAt);
     // An artist's albums: the library never says "all of them"; the sync job flips it once the target is done.
     if (!h.titleId || r.kind === "artist") return null;
     if (r.kind !== "series") return movieThere(h, r.language) ? h.titleId : null;
@@ -1291,7 +1347,8 @@ export function createRequests(deps: {
         // Available and requested can still be asked for again (`again`): `existing` says better-quality can go.
         const again = { ...base, quality: has4k(t) ? ("existing" as const) : null };
         if (there) return { ...again, state: "available" as const, seasons: kind === "series" ? [] : null };
-        const cov = await covered(db.db, subject, t.id, false);
+        const asked = { subject, kind, name: d.name, artist: d.artist ?? null };
+        const cov = await covered(db.db, { ...asked, releases: kind === "artist" ? "all" : null }, t.id, false);
         const left = missing?.filter((n) => !cov.seasons.has(n)) ?? null;
         if (cov.all || (left && !left.length)) return { ...again, state: "requested" as const, seasons: left };
         try {
@@ -1416,8 +1473,9 @@ export function createRequests(deps: {
     const auto = c.flags.autoApprove || manages(c);
     const id = newId("rq", now());
     await db.db.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`catodi.requests:${input.subject}`}))`);
-      const cov = await covered(tx, input.subject, t.id, !!again);
+      const asked = { subject: input.subject, kind, name: d.name, artist: d.artist ?? null, releases };
+      await lock(tx, asked);
+      const cov = await covered(tx, asked, t.id, !!again);
       if (cov.all) throw new Problem(requestErrors.alreadyRequested, { requestId: cov.all });
       if (episodes) {
         const left = episodes.filter((e) => !cov.has(e));
@@ -1443,7 +1501,7 @@ export function createRequests(deps: {
         again,
         language,
         name: d.name,
-        artist: (await foundOf(input.subject))?.artist ?? null,
+        artist: d.artist ?? null,
         year: d.year,
         posterUrl: d.posterUrl,
         titleId: h.titleId,
@@ -1498,6 +1556,37 @@ export function createRequests(deps: {
     if (!manages(c)) throw new Problem(requestErrors.notFound);
   };
 
+  /** An artist's new albums, switched on: available once sent, and on until someone switches it off. */
+  const standing = (r: Pick<RequestRow, "releases" | "status">) => r.releases === "new" && r.status === "available";
+
+  /** Switches them off, at the target first: what still comes there is never shown as off. */
+  async function stop(c: Caller, r: RequestRow): Promise<RequestDto> {
+    const t = r.targetId ? await targetRow(r.targetId).catch(() => null) : null;
+    if (t && r.externalRef) {
+      if (!t.described?.capabilities.withdraw) throw new Problem(requestErrors.cannotStop);
+      try {
+        await call(t, "withdraw", { externalRef: r.externalRef, scope: scopeOf(r) }, z.unknown());
+      } catch (err) {
+        throw err instanceof Problem ? err : refused(err);
+      }
+    }
+    // A failed one sent again stands beside the one that took its place: both are off now.
+    const same = and(
+      eq(request.targetId, r.targetId ?? ""),
+      eq(request.externalRef, r.externalRef ?? ""),
+      eq(request.releases, "new"),
+      eq(request.status, "available"),
+    );
+    await db.db.transaction(async (tx) => {
+      const twins = await tx
+        .select({ id: request.id })
+        .from(request)
+        .where(and(same, ne(request.id, r.id)));
+      for (const { id } of [r, ...twins]) await transition(tx, id, "stop", c.actor);
+    });
+    return one(r.id, c);
+  }
+
   async function decide(
     c: Caller,
     id: string,
@@ -1505,14 +1594,16 @@ export function createRequests(deps: {
     opts: { targetId?: string; reason?: string } = {},
   ): Promise<RequestDto> {
     const r = await rowOf(id);
+    const on = standing(r);
     if (action === "cancel" && !manages(c)) {
       if (r.personId !== c.personId) throw new Problem(requestErrors.notFound);
-      if (r.status !== "pending") throw new Problem(requestErrors.invalidState);
+      if (r.status !== "pending" && !on) throw new Problem(requestErrors.invalidState);
     } else if (action === "retry" && !manages(c)) {
       if (r.personId !== c.personId) throw new Problem(requestErrors.notFound);
       if (resendable(r) && !retryable(r, false)) throw new Problem(requestErrors.retryLater);
     } else requireManager(c);
     if (action === "retry" && !resendable(r)) throw new Problem(requestErrors.invalidState);
+    if (action === "cancel" && on) return stop(c, r);
     const decided = { decidedBy: c.personId, decidedAt: at() };
     const set = {
       ...(action === "cancel" ? {} : decided),
@@ -1534,8 +1625,8 @@ export function createRequests(deps: {
       // A 4K request goes only where 4K is: never quietly sent as HD.
       if (r.quality === "4k" && !has4k(t)) throw new Problem(requestErrors.qualityUnavailable);
       await db.db.transaction(async (tx) => {
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`catodi.requests:${r.subject}`}))`);
-        const cov = await covered(tx, r.subject, t.id, !!r.again);
+        await lock(tx, r);
+        const cov = await covered(tx, r, t.id, !!r.again);
         const clash =
           cov.all ??
           (r.episodes
@@ -1570,7 +1661,37 @@ export function createRequests(deps: {
     return { pending: x?.pending ?? 0, failed: x?.failed ?? 0 };
   }
 
-  /** The targets' own searches (CRP `search`), for when the catalogue does not answer; null when none could. */
+  /** Music: what a hit of this kind was asked for already, under either ID; for an artist also its new albums. */
+  async function askedFor(
+    c: Caller,
+    kind: Kind = "album",
+  ): Promise<(x: Named) => Pick<Requestable, "requested" | "newAlbums">> {
+    if (!catalog?.same) return () => ({});
+    const rows = await db.db
+      .select({ r: request, described: requestTarget.described })
+      .from(request)
+      .innerJoin(requestTarget, eq(requestTarget.id, request.targetId))
+      .where(
+        and(
+          eq(request.kind, kind),
+          eq(requestTarget.enabled, true),
+          or(inArray(request.status, ACTIVE), and(eq(request.releases, "new"), eq(request.status, "available"))),
+        ),
+      );
+    return (x: Named) => {
+      const of = rows.filter((y) => sameAs(x, y.r));
+      const requested = of.some((y) => y.r.releases !== "new" && !y.r.again);
+      if (kind !== "artist") return { requested };
+      const w = of.find((y) => y.r.releases === "new" && y.r.status !== "failed");
+      if (!w) return { requested, newAlbums: null };
+      // As `decide` allows it: on, the target has to let go of the artist; before, as any request.
+      const may = standing(w.r) ? w.described?.capabilities.withdraw : manages(c) || w.r.status === "pending";
+      const canStop = !!may && (manages(c) || w.r.personId === c.personId);
+      return { requested, newAlbums: { request: w.r.id, pending: w.r.status === "pending", canStop } };
+    };
+  }
+
+  /** The targets' own searches (CRP `search`); null when none could. */
   async function searchTargets(c: Caller, q: string, kind?: Kind): Promise<Requestable[] | null> {
     const cat = needCatalog();
     const ts = (await db.db.select().from(requestTarget).where(eq(requestTarget.enabled, true))).filter(
@@ -1587,6 +1708,7 @@ export function createRequests(deps: {
     if (answers.every((a) => !a)) return null;
     const found = [...new Map(answers.flatMap((a) => a ?? []).map((f) => [f.subject, f])).values()].slice(0, 20);
     found.forEach(remember);
+    const asked = await askedFor(c, kind);
     return Promise.all(
       found.map(async (f) => {
         const k = kindOf(f.subject);
@@ -1596,9 +1718,12 @@ export function createRequests(deps: {
           kind: k,
           name: f.artist ? `${f.name} · ${f.artist}` : f.name,
           year: f.year,
-          posterUrl: null,
+          posterUrl: f.posterUrl ?? null,
           titleId: h.titleId,
           have: heldIn(h, k),
+          release: f.release,
+          tracks: f.tracks,
+          ...asked(f),
         };
       }),
     );
@@ -1607,16 +1732,22 @@ export function createRequests(deps: {
   async function search(c: Caller, q: string, kind?: Kind, limit = 20) {
     if (!mayRequest(c) && !manages(c)) throw new Problem(requestErrors.notAllowed);
     const cat = needCatalog();
+    // Music: the targets' own search first, which answers at once; no kind means albums, as in its catalogue.
+    const own = cat.same ? await searchTargets(c, q, kind ?? "album") : null;
+    if (own?.length) return { items: own, catalogue: "target" as const };
     const found = await cat.search(q, kind, c.language);
     // "Could not ask" is not "nothing found": the app offers to try again only for the first.
     if (!found) {
-      const own = await searchTargets(c, q, kind);
-      return own ? { items: own, catalogue: "target" as const } : { items: [], catalogue: "unreachable" as const };
+      const items = cat.same ? own : await searchTargets(c, q, kind);
+      return items ? { items, catalogue: "target" as const } : { items: [], catalogue: "unreachable" as const };
     }
+    const asked = await askedFor(c, kind);
     const items = await Promise.all(
-      found
-        .slice(0, limit)
-        .map(async (x) => ({ ...x, have: x.titleId ? heldIn(await cat.have(x.subject, c.libraries), x.kind) : [] })),
+      found.slice(0, limit).map(async ({ called, ...x }) => ({
+        ...x,
+        have: x.titleId ? heldIn(await cat.have(x.subject, c.libraries), x.kind) : [],
+        ...asked({ subject: x.subject, name: x.name, artist: null, ...called }),
+      })),
     );
     return { items, catalogue: "ok" as const };
   }

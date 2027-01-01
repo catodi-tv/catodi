@@ -14,7 +14,7 @@ import { type Me, person } from "@catodi/identity";
 import { createJobs, job, jobState } from "@catodi/jobs";
 import { createLogger, kernelErrors, Problem, problemResponse } from "@catodi/kernel";
 import { createEvents, event } from "@catodi/kernel/events";
-import { type Connector, CrpError, type Phase, type SubmitInput } from "@catodi/request";
+import { type Connector, CrpError, type Found, type Phase, type SubmitInput } from "@catodi/request";
 import { type Service, serveCrp } from "@catodi/request/http";
 import { testDb } from "@catodi/testdb";
 import { createTokenbox } from "@catodi/tokenbox";
@@ -1240,11 +1240,203 @@ test("a target's own album keeps its name on the request: a restarted server sti
     again.useCatalog(cat);
     asked.length = 0;
     await again.recheck([subject]);
-    expect(asked).toEqual([found]);
+    // Twice: by its full name, then as what came since it was asked for.
+    expect(asked).toMatchObject([found, found]);
   } finally {
     r.useCatalog(catalog);
   }
 });
+
+// --- Music: the targets' own search and IDs (spec §4) ---------------------------------------------------------------
+
+const MB_ALBUM = "mbid:release-group:a1a1a1a1-0000-4000-8000-000000000001";
+const OWN_ALBUM = "tidal:album:100001";
+const OWN_ARTIST = "tidal:artist:300001";
+const auto = viewer(A, { flags: { request: true, autoApprove: true } });
+/** What the music target finds by kind (an error: its search fails), and how often the catalogue was asked. */
+let own: Record<string, Found[] | CrpError> = {};
+let asksCatalog = 0;
+const musicHit = { subject: MB_ALBUM, kind: "album" as const, name: "Northern Lights · Ada Vale", year: 2021 };
+const music: RequestCatalog = {
+  same: (a, b) => a.name.toLowerCase() === b.name.toLowerCase() && a.artist === b.artist,
+  search: async () => {
+    asksCatalog++;
+    return [{ ...musicHit, posterUrl: null, titleId: null, called: { name: "Northern Lights", artist: "Ada Vale" } }];
+  },
+  describe: async (s, _l, f) => {
+    const named = f ?? (s === ARTIST ? { name: "Ada Vale" } : { name: "Northern Lights", artist: "Ada Vale" });
+    return {
+      name: named.name,
+      artist: named.artist,
+      year: null,
+      overview: null,
+      posterUrl: f?.posterUrl ?? null,
+      seasons: [],
+      alt: [],
+    };
+  },
+  have: (...a) => stubHave(...a),
+};
+const musicTarget = (kind: "album" | "artist", over: Partial<Connector> = {}) => {
+  services.set("http://music.test", {
+    ...fake11,
+    describe: () => ({
+      ...fake11.describe(),
+      subjectSchemes: ["mbid:release-group", "mbid:artist", "tidal:album", "tidal:artist"],
+      search: ["album", "artist"],
+    }),
+    search: async (_conn, input) => {
+      const found = own[input.kind] ?? [];
+      if (found instanceof CrpError) throw found;
+      return { items: found };
+    },
+    ...over,
+  });
+  return target("Tidarr", kind, null, "http://music.test");
+};
+const withMusic = async (run: () => Promise<void>) => {
+  r.useCatalog(music);
+  own = {
+    album: [
+      {
+        subject: OWN_ALBUM,
+        name: "Northern Lights",
+        artist: "Ada Vale",
+        year: 2021,
+        posterUrl: "https://covers.example/1.jpg",
+        release: "ep",
+        tracks: 5,
+      },
+    ],
+    artist: [{ subject: OWN_ARTIST, name: "Ada Vale", artist: null, year: null }],
+  };
+  asksCatalog = 0;
+  try {
+    await run();
+  } finally {
+    r.useCatalog(catalog);
+  }
+};
+
+test("music search: the target's own first; the catalogue only when that finds nothing, fails or is not there", () =>
+  withMusic(async () => {
+    expect(await r.search(viewer(), "north", "album")).toMatchObject({ catalogue: "ok", items: [musicHit] });
+    await musicTarget("album");
+    asksCatalog = 0;
+    // No kind: albums, as the catalogue answers it.
+    for (const kind of ["album", undefined] as const)
+      expect(await r.search(viewer(), "north", kind)).toMatchObject({
+        catalogue: "target",
+        items: [
+          {
+            subject: OWN_ALBUM,
+            name: "Northern Lights · Ada Vale",
+            posterUrl: "https://covers.example/1.jpg",
+            release: "ep",
+            tracks: 5,
+            requested: false,
+          },
+        ],
+      });
+    expect(asksCatalog).toBe(0);
+    for (const answer of [[], new CrpError("unreachable", "down")]) {
+      own.album = answer;
+      expect(await r.search(viewer(), "north", "album")).toMatchObject({ catalogue: "ok", items: [musicHit] });
+    }
+    expect(asksCatalog).toBe(2);
+    // The catalogue is down too: nothing found is the target's word, unreachable when it failed as well.
+    const { search } = music;
+    music.search = async () => null;
+    try {
+      expect((await r.search(viewer(), "north", "album")).catalogue).toBe("unreachable");
+      own.album = [];
+      expect(await r.search(viewer(), "north", "album")).toEqual({ catalogue: "target", items: [] });
+    } finally {
+      music.search = search;
+    }
+  }));
+
+test("music: one album under the target's ID and the catalogue's is requested once, and its hit says so", () =>
+  withMusic(async () => {
+    await musicTarget("album");
+    await r.search(viewer(), "north", "album");
+    const a = await r.create(auto, { subject: OWN_ALBUM });
+    expect(a).toMatchObject({ status: "processing", posterUrl: "https://covers.example/1.jpg" });
+    expect(await code(r.create(viewer(B), { subject: MB_ALBUM }))).toBe("request.already-requested");
+    expect((await r.find(viewer(B), MB_ALBUM)).targets.map((t) => t.state)).toEqual(["requested"]);
+    expect((await r.search(viewer(B), "north", "album")).items[0]?.requested).toBe(true);
+    own.album = [];
+    expect((await r.search(viewer(B), "north", "album")).items[0]).toMatchObject({
+      subject: MB_ALBUM,
+      requested: true,
+    });
+    // The other way round.
+    await r.decide(manager, a.id, "cancel");
+    await r.create(viewer(B), { subject: MB_ALBUM });
+    expect(await code(r.create(auto, { subject: OWN_ALBUM }))).toBe("request.already-requested");
+  }));
+
+test("an artist's new albums: on once, seen on the hit, switched off at the target by who asked or a manager", () =>
+  withMusic(async () => {
+    await musicTarget("artist");
+    const hit = async (c: Caller) => (await r.search(c, "ada", "artist")).items[0];
+    expect(await hit(auto)).toMatchObject({ requested: false, newAlbums: null });
+    const w = await r.create(auto, { subject: OWN_ARTIST, releases: "new" });
+    expect(w.status).toBe("available");
+    expect(await hit(auto)).toMatchObject({
+      requested: false,
+      newAlbums: { request: w.id, pending: false, canStop: true },
+    });
+    expect((await hit(viewer(B)))?.newAlbums?.canStop).toBe(false);
+    // On is on, under either ID; every album there is stays its own wish.
+    for (const subject of [OWN_ARTIST, ARTIST])
+      expect(await code(r.create(viewer(B), { subject, releases: "new" }))).toBe("request.already-requested");
+    const all = await r.create(auto, { subject: OWN_ARTIST });
+    expect(all.status).toBe("processing");
+    expect(await hit(auto)).toMatchObject({ requested: true, newAlbums: { request: w.id } });
+
+    expect(await code(r.decide(viewer(B), w.id, "cancel"))).toBe("request.not-found");
+    // The target does not let go: it stays on, and says so.
+    withdrawn.length = 0;
+    withdrawError = new CrpError("unreachable", "down");
+    expect(await code(r.decide(auto, w.id, "cancel"))).toBe("request.target-unreachable");
+    withdrawError = null;
+    expect((await hit(auto))?.newAlbums?.request).toBe(w.id);
+    withdrawn.length = 0;
+    // A second one for the same artist (one that failed, sent again) goes off with it.
+    const [row] = await db.db.select().from(request).where(eq(request.id, w.id));
+    if (!row) throw new Error("no row");
+    const twin = "rq_01kav9ft00twin2000000000000";
+    await db.db.insert(request).values({ ...row, id: twin });
+    expect((await r.decide(auto, w.id, "cancel")).status).toBe("cancelled");
+    expect((await r.get(twin, manager)).status).toBe("cancelled");
+    expect(withdrawn).toEqual([{ externalRef: `ref-${OWN_ARTIST}`, scope: { releases: "new" } }]);
+    expect((await hit(auto))?.newAlbums).toBeNull();
+    // Off is off: it can be switched on again.
+    expect((await r.create(auto, { subject: OWN_ARTIST, releases: "new" })).status).toBe("available");
+  }));
+
+test("an artist's new albums at a target that cannot withdraw: refused instead of shown as off", () =>
+  withMusic(async () => {
+    const describe = () => ({
+      ...fake11.describe(),
+      subjectSchemes: ["tidal:artist"],
+      search: ["artist"],
+      capabilities: { phases: [], webhooks: false, withdraw: false },
+    });
+    await musicTarget("artist", { describe: describe as Connector["describe"] });
+    await r.search(auto, "ada", "artist");
+    const w = await r.create(auto, { subject: OWN_ARTIST, releases: "new" });
+    expect((await r.search(manager, "ada", "artist")).items[0]?.newAlbums?.canStop).toBe(false);
+    expect(await code(r.decide(manager, w.id, "cancel"))).toBe("request.cannot-stop");
+    expect((await r.get(w.id, manager)).status).toBe("available");
+    // Still waiting for a manager, nothing is at the target: the asker takes it back as any request.
+    await r.decide(
+      manager,
+      (await r.create(viewer(B), { subject: "tidal:artist:300002", releases: "new" })).id,
+      "cancel",
+    );
+  }));
 
 test("a target that reports complete gets its libraries scanned once, also when its webhook is set up", async () => {
   mkdirSync(join(media, "music"), { recursive: true });

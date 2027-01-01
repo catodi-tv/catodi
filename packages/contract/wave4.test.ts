@@ -46,8 +46,10 @@ test("request transitions: the table, terminal states, nothing out of a terminal
   expect(nextStatus("approved", "approve")).toBeNull();
   expect(nextStatus("processing", "decline")).toBeNull();
   expect(nextStatus("pending", "send")).toBeNull();
+  // Only an artist's new albums, available once sent, can be switched off again (`stop`).
   for (const s of TERMINAL)
-    for (const a of Object.keys(REQUEST_TRANSITIONS) as requests.RequestAction[]) expect(nextStatus(s, a)).toBeNull();
+    for (const a of Object.keys(REQUEST_TRANSITIONS) as requests.RequestAction[])
+      expect(nextStatus(s, a)).toBe(a === "stop" && s === "available" ? "cancelled" : null);
   // Every non-terminal status can still end: cancel reaches each of them.
   for (const s of requests.RequestStatus.options.filter((s) => !TERMINAL.includes(s)))
     expect(nextStatus(s, "cancel")).toBe("cancelled");

@@ -39,6 +39,7 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
 | `send` | approved | processing | the module, after `submit` answered |
 | `fail` | approved, processing | failed | `submit` failed; `status` answered `gone`; the target was removed |
 | `arrive` | pending, approved, processing, failed | available | the library has it (§6) |
+| `stop` | available | cancelled | the requester or a manager (`cancelRequest`), only for an artist's `releases: "new"` (§4a) |
 
 - `approved` is short: approving (or creating with auto-approve, or retrying) sends at once, inside the call (at most
   20 s), and the answer is `processing` or `failed` (still 200). The sync job resends an `approved` request older
@@ -49,7 +50,7 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
   another wants it or one of its episodes), an all-seasons request only when no other wants any. Only for a service
   whose `describe` lists `capabilities.withdraw`; best effort after the transition: a failure is logged and moves the
   target's health, never the cancel. A request cancelled or declined while its `submit` is still at the target is
-  withdrawn once that answers, and the asker gets it as cancelled. Nothing is deleted or removed at the backend; unsent requests reach nothing. `available`, `declined` and `cancelled` are final.
+  withdrawn once that answers, and the asker gets it as cancelled. Nothing is deleted or removed at the backend; unsent requests reach nothing. `available` (but for `stop`), `declined` and `cancelled` are final.
 - `detail` holds the code (and an admin message) of the last failure; it clears on `retry`. `reason` is the
   decline reason as written.
 
@@ -121,10 +122,15 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
   the best 20 (`limit`, at most 40), each with `titleId` when the library has it. Video: films and series together, a name that is the
   query first, then by TMDB's vote count (the best known; popularity is only this week's trend). `catalogue: "unreachable"` (and no items) when the hook
   could not ask its catalogue and had nothing cached: not the same as nothing found, so a client offers to try again.
-  Before that, the enabled targets of the kind whose `describe` lists it under `search` are asked (CRP `search`):
-  their hits come as `catalogue: "target"`. A hit may carry the backend's own subject (`tidal:album:<n>`), which no
-  catalogue can name later: its name, artist and year are kept in memory (1000), then on the request (`artist`), and
-  passed to the hook as `found`.
+  Before that, the enabled targets of the kind whose `describe` lists it under `search` are asked (CRP `search`, 6 s
+  at most): their hits come as `catalogue: "target"`. A hit may carry the backend's own subject (`tidal:album:<n>`,
+  `tidal:track:<n>`, `tidal:artist:<n>`), which no catalogue can name later: its name, artist, year and cover are kept
+  in memory (1000), then on the request, and passed to the hook as `found`.
+- **Music: the targets' search comes first** (a hook with `same`, §8): it answers in well under a second and with
+  covers, MusicBrainz often only after some. The hook is asked when no enabled target can search the kind, its search
+  fails, or it finds nothing; no kind means albums. Each hit says what stands: `requested` (an active request asks for
+  it, under this or its other ID; an artist: for every album) and for an artist `newAlbums` (§4a). An album has
+  `release` and `tracks` when the service says them, to tell versions apart.
 - **Find** (`findRequestable`): what the library has of a subject per language (from `title_language` and
   `item_language`, through the hook), and for each enabled target of the kind, in parallel: `lookup` at the target
   and its `state` (`requestable` with the seasons it would ask for, `available`, `requested`, `not-found`,
@@ -145,7 +151,8 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
   4. Already there: a movie with a copy in the language, a series with no missing season in scope, or no asked
      episode left, inside the target's libraries → `request.already-available` (409, `params.titleId`). An artist is
      never already there (more albums can come). A request **again** (`again`, below) skips this step.
-  5. Duplicate, under one transaction-level advisory lock per subject: active requests (pending, approved,
+  5. Duplicate, under one transaction-level advisory lock per subject (music: per kind, since one album has a
+     MusicBrainz ID and one of the target's; `same`, §8, compares name and artist): active requests (pending, approved,
      processing, failed) for the same subject and target. A movie: `request.already-requested` (409,
      `params.requestId`). A series: the asked seasons minus those already covered; none left →
      `request.already-requested`; else the request keeps only the rest. An active all-seasons request covers every
@@ -194,13 +201,23 @@ Kind `album` (subject `mbid:release-group:<uuid>`, a request service with a Tida
 Catodi Music registers its own catalogue hook (`products/music/requests`); `titleId` is then the album's ID.
 
 CRP has kind `track` (`mbid:recording:<uuid>`), which behaves like an album, and kind `artist`
-(`mbid:artist:<uuid>`) with `releases`: `all` (default) or `new`. An artist request:
+(`mbid:artist:<uuid>`) with `releases`: `all` (default) or `new`. What a target's own search found has its subject
+there instead (`tidal:<kind>:<n>`). The library is asked for such an item by name and artist, and for files that came
+since the request also by the shorter name a download's tags may have ("… (Deluxe)" as "…"). An artist request:
 
-- `new`: done once the target took it: after `send` it turns `available` at once (`titleId` the library's artist,
-  or null). The target watches the artist from then on.
+- `new` ("Always get new albums"): on once the target took it: after `send` it turns `available` at once (`titleId` the
+  library's artist, or null), and stays so while the target watches the artist. `cancelRequest` by who asked or a
+  manager switches it off (`stop`): the target lets go of the artist first (`withdraw`), and when that fails it stays
+  on and the caller gets the error. A target whose `describe` has no `capabilities.withdraw` cannot:
+  `request.cannot-stop`. A search hit's `newAlbums` has the request, whether it still waits for a manager, and
+  `canStop` for this caller.
+  shortcut: an artist taken off the watch list in the download app itself still shows as on; switching it off and on
+  again sets it there. Upgrade: ask `status` of these in the sync job.
 - `all`: `available` once the target's `status` answers `complete` and `have` finds the artist in the library (the
   sync job); the library having some albums alone never holds it.
-- An active request for an artist covers the artist at that target (`request.already-requested`).
+- An active request covers the artist at that target for the same wish (`request.already-requested`): new albums can be
+  switched on beside a request for every album, and the other way round. For `new`, one that is on counts as active and
+  a failed one does not.
 
 ## 5. Phases and the sync job
 
@@ -287,12 +304,14 @@ several targets: the download app may fetch again what it misses); null (nothing
 ## 8. The catalog hook
 
 Core may not import a product, so the product registers what requests need from the catalogue:
-`requests.useCatalog({ search, describe, have })`, called once at start by `video.scan` (W4.2 adds
+`requests.useCatalog({ search, describe, have, same? })`, called once at start by `video.scan` (W4.2 adds
 `products/video/scan/requests.ts`, a named exception):
 
+- `same(a, b)` (music only): whether two subjects of one kind, each with name and artist, are one thing. With it the
+  targets' own search goes first (§4).
 - `search(q, kind, lang)` → `Requestable[]` (TMDB search through `video.catalog`), or `null` when the catalogue could
-  not be asked.
-- `describe(subject, lang, found?)` → `{ name, year, overview, posterUrl, seasons: [{ number, episodes, aired }], alt, waiting? }`
+  not be asked. `called { name, artist }`: a music hit's bare name, for `same`.
+- `describe(subject, lang, found?)` → `{ name, artist?, year, overview, posterUrl, seasons: [{ number, episodes, aired }], alt, waiting? }`
   or null (TMDB, cached a day). `waiting: { expected }`: not to be had at home yet, and from which day (null: not
   known); find passes it on, so the sheet says it before sending. A series that has not started can be asked for whole.
 - `have(subject, libraries, since?, found?)` (`since`: only files that arrived or were written since count) → `{ titleId, languages: [{ lang, items, of, seasons: [{ number, items, episodes? }] }] }` (`episodes`: the numbers present) from
@@ -306,7 +325,7 @@ Without a hook (Catodi Music before M6) search, find and create answer `request.
 |---|---|---|---|
 | `searchRequestable`, `findRequestable` | `request_find` | `requests` | – |
 | `createRequest` | `request_create` | `requests` | – |
-| `listRequests`, `getRequest`, `cancelRequest` (own, pending) | `requests` | `requests` | – |
+| `listRequests`, `getRequest`, `cancelRequest` (own: pending, or an artist's new albums) | `requests` | `requests` | – |
 | `approveRequest`, `declineRequest`, `cancelRequest`, `retryRequest`, `countRequests` | `request_decide` | `requests.manage` | – |
 | `listRequestTargets`, `testRequestTarget` (stored target only) | `request_targets` | `admin.read` | – |
 | `createRequestTarget`, `updateRequestTarget`, `deleteRequestTarget`, `setRequestTargetSecret`, `connectRequestTargetHook`, `disconnectRequestTargetHook` | `request_targets_manage` | `admin.write` | delete: 1 |
@@ -342,6 +361,7 @@ check. `receiveRequestHook` is public and needs no tool.
 | `request.already-requested` | 409 | An active request covers it (`params.requestId`) |
 | `request.already-available` | 409 | The library has it in that language (`params.titleId`) |
 | `request.invalid-state` | 409 | The transition table does not allow it (also a lost race) |
+| `request.cannot-stop` | 409 | An artist's new albums at a target that cannot let go of an artist (§4a) |
 | `request.target-not-found` | 404 | No such target |
 | `request.target-taken` | 409 | Another enabled target has that kind and language, or that name |
 | `request.kind-unserved` | 400 | The request service does not serve the target's kind (token page, test) |
@@ -354,7 +374,7 @@ check. `receiveRequestHook` is public and needs no tool.
 
 ## 11. Limits
 
-20 s per call to a service; at most 10 MB read per answer; no redirects. Sync every 5 minutes, 200 requests a run.
+20 s per call to a service (a search 6 s); at most 10 MB read per answer; no redirects. Sync every 5 minutes, 200 requests a run.
 At most 20 targets. Search: 2 to 200 characters, 20 results. Decline reason 500 characters. Seasons 100 per
 request. Webhook 1 MB, 60 a minute per target. Secrets never in a URL, log, error or answer (the hook secret only
 in `hookUrl`, for admins).
@@ -379,6 +399,7 @@ a refused submit fails with the code and retry sends again; the sync job's phase
 of an unsent request make no call to the target, and of a sent one withdraw only what no other request wants; someone else's request is 404; a kids profile is refused; **a webhook import flips a
 request to available and rescans one folder** (a temp media root, the fake's import webhook); a
 wrong hook secret is 404; the target secret never appears in a log line, error or response (planted-secret test);
-**changing a target's URL clears its secret and disables it**, and a following `testRequestTarget {targetId}` sends
+music: the target's search first and the catalogue when it finds nothing or fails, one
+album under two IDs requested once, an artist's new albums on and off; **changing a target's URL clears its secret and disables it**, and a following `testRequestTarget {targetId}` sends
 nothing to the new URL (409 `request.target-no-secret`; a second fake service records that no call came) until the
 secret is set again.

@@ -10,7 +10,7 @@ import {
   musicBrainzUserAgent,
 } from "../enrich/musicbrainz.ts";
 import { fakeSources, track } from "../taste/testkit.ts";
-import { albumFor, missingTracks, musicCatalog } from "./catalog.ts";
+import { albumFor, artistMbid, missingTracks, musicCatalog } from "./catalog.ts";
 import {
   createMusicBrainz,
   luceneEscape,
@@ -74,6 +74,7 @@ describe("catalogue", () => {
         subject: `mbid:release-group:${RG}`,
         kind: "album",
         name: "Northern Lights · Ada Vale",
+        called: { name: "Northern Lights", artist: "Ada Vale" },
         year: 2021,
         posterUrl: `https://coverartarchive.org/release-group/${RG}/front-250`,
         titleId: "al-ada",
@@ -244,6 +245,7 @@ describe("tracks and artists", () => {
         subject: `mbid:recording:${REC}`,
         kind: "track",
         name: "Song a1 · Ada Vale",
+        called: { name: "Song a1", artist: "Ada Vale" },
         year: 2021,
         posterUrl: null,
         titleId: "a1",
@@ -254,6 +256,67 @@ describe("tracks and artists", () => {
     expect((await cat.have(`mbid:recording:${REC}`, null)).titleId).toBe("a1");
     expect((await cat.have(`mbid:artist:${ART}`, null)).titleId).toBe("ar-ada");
     expect((await cat.have("mbid:artist:c3c3c3c3-0000-4000-8000-00000000000f", null)).titleId).toBeNull();
+  });
+
+  test("a target's own items go by name; what came since may have the shorter one", async () => {
+    const own = (subject: string, name: string, artist: string | null = "Ada Vale") => ({
+      subject,
+      name,
+      artist,
+      year: null,
+    });
+    const have = async (f: ReturnType<typeof own>, since?: Date, c = cat) =>
+      (await c.have(f.subject, null, since, f)).titleId;
+    expect(await have(own("tidal:album:1", "Northern Lights"))).toBe("al-ada");
+    expect(await have(own("tidal:track:1", "Song a1"))).toBe("a1");
+    expect(await have(own("tidal:track:1", "Song a1", "Cleo Marsh"))).toBeNull();
+    expect(await have(own("tidal:artist:1", "ada vale", null))).toBe("ar-ada");
+    expect(await have(own("tidal:artist:1", "Nobody", null))).toBeNull();
+    // The deluxe version is not the plain one, unless a file of it came after it was asked for.
+    const deluxe = own("tidal:album:2", "Northern Lights (Deluxe)");
+    expect(await have(deluxe)).toBeNull();
+    expect(await have(deluxe, new Date())).toBeNull();
+    const came = musicCatalog(
+      mb2,
+      () => fakeSources(lib).sources,
+      async () => true,
+    );
+    expect(await have(deluxe, new Date(), came)).toBe("al-ada");
+  });
+
+  test("same: one thing under MusicBrainz' and the target's ID, by name and artist", () => {
+    const x = (subject: string, name: string, artist: string | null) => ({ subject, name, artist });
+    const mbAlbum = x(`mbid:release-group:${RG}`, "Northern Lights", "Ada Vale & Bo Lind");
+    const same = (a: typeof mbAlbum, b: typeof mbAlbum) => cat.same?.(a, b);
+    expect(same(mbAlbum, x("tidal:album:1", "northern lights", "Ada Vale"))).toBe(true);
+    expect(same(x("tidal:album:1", "Northern Lights", "Ada Vale"), mbAlbum)).toBe(true);
+    expect(same(mbAlbum, x("tidal:album:1", "Northern Lights (Deluxe)", "Ada Vale"))).toBe(false);
+    expect(same(mbAlbum, x("tidal:album:1", "Northern Lights", "Cleo Marsh"))).toBe(false);
+    expect(same(mbAlbum, x("tidal:album:1", "Northern Lights", null))).toBe(false);
+    const ada = x("tidal:artist:1", "Ada Vale", null);
+    expect(same(x(`mbid:artist:${ART}`, "Ada Vale", null), ada)).toBe(true);
+    // Within one catalogue its IDs tell: a single and its album, two artists of one name.
+    expect(same(mbAlbum, { ...mbAlbum, subject: `mbid:release-group:${RG2}` })).toBe(false);
+    const own = x("tidal:album:1", "Northern Lights", "Ada Vale");
+    expect(same(own, { ...own, subject: "tidal:album:2" })).toBe(false);
+    expect(same(ada, { ...ada, subject: "tidal:artist:2" })).toBe(false);
+  });
+
+  test("a library artist's MusicBrainz ID: from the tags, else the artist of exactly this name", async () => {
+    const at = (artists: unknown[]) =>
+      createMusicBrainz({
+        log: createLogger("error", () => {}),
+        fetch: (async () => Response.json({ artists })) as unknown as typeof fetch,
+        baseUrl: "http://mb.test/ws/2",
+        clock,
+      });
+    const src = fakeSources(lib).sources;
+    const other = { ...artist, id: REC, name: "Ada Vale Trio", score: 100 };
+    expect(await artistMbid(at([other, { ...artist, score: 90 }]), src, "ar-ada")).toBe(ART);
+    expect(await artistMbid(at([other]), src, "ar-ada")).toBeNull();
+    expect(await artistMbid(at([]), src, "ar-unknown")).toBeNull();
+    const tagged = fakeSources([track("a1", { main: ["ar-ada"], artistMbids: [REC] })]).sources;
+    expect(await artistMbid(at([]), tagged, "ar-ada")).toBe(REC);
   });
 });
 
