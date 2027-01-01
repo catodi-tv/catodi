@@ -163,6 +163,7 @@ const ADMIN: Record<string, { path: string; body?: unknown }> = {
   getLibraryHealth: { path: "/api/v1/library-health" },
   listHealthIssues: { path: "/api/v1/library-health/issues?kind=missing" },
   retryUnreadable: { path: "/api/v1/library-health/retry-unreadable" },
+  forgetMissing: { path: "/api/v1/library-health/forget-missing", body: { files: ["mf_0000000000000000"] } },
   getDiscFilms: { path: "/api/v1/library-health/discs/mf_0000000000000000" },
   repackDisc: { path: "/api/v1/library-health/discs/mf_0000000000000000/repack", body: {} },
   cancelRepackDisc: { path: "/api/v1/library-health/discs/mf_0000000000000000/repack" },

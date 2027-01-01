@@ -56,6 +56,7 @@ import { art, ContinueCard, HomeHero, homeHero, openTitle as open, Spotlight } f
 import { t } from "../src/i18n";
 import { chipStore } from "../src/library";
 import { placeRow, usePlace } from "../src/place-ui";
+import { useExplores } from "../src/requests-ui";
 import { useHome } from "../src/screens";
 import { useSession } from "../src/session";
 import { Failed, useBarChips, useBarOverHero, useBarScroll, useRowReveal } from "../src/ui";
@@ -233,6 +234,7 @@ function useSections(home: HomeScreen | undefined): { items: SectionItem[]; gap:
   const { me } = useSession();
   const { width } = useWindowDimensions();
   const { menu, upNext: upNextMenu, sheet } = useTitleMenu();
+  const explores = useExplores();
   const phone = width < 768;
   const gap = phone ? 40 : space[16];
   if (!home) return { items: [], gap, sheet };
@@ -270,7 +272,7 @@ function useSections(home: HomeScreen | undefined): { items: SectionItem[]; gap:
             title={t("rowRecent")}
             arrows={arrows}
             level={3}
-            more={{ label: t("homeSeeAll"), onPress: () => go("/discover") }}
+            more={explores ? { label: t("homeSeeAll"), onPress: () => go("/discover") } : undefined}
           >
             {dayGroups(home.recent, Date.now()).flatMap((g) => [
               <DayMark key={g.key} label={t(g.key)} />,

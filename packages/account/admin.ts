@@ -68,15 +68,35 @@ export function jobName(kind: string, l: Lang): string {
   return kind;
 }
 
-/** Every unfinished or failed job, and only the newest finished one of each kind: thirty "done" rows say nothing. */
-export function tidyJobs<J extends { kind: string; state: string }>(jobs: J[]): J[] {
-  const seen = new Set<string>();
-  return jobs.filter((j) => {
-    if (j.state === "running" || j.state === "queued" || j.state === "failed") return true;
-    if (seen.has(j.kind)) return false;
-    seen.add(j.kind);
-    return true;
-  });
+/**
+ * The Tasks page in parts, one row per plain name (reading a file is four kinds): what runs, what comes up (soonest
+ * first; `ids` are all a "Run now" starts, `waiting` how many are in line) and how each ended last (failed first, then
+ * newest).
+ */
+export function splitJobs<
+  J extends { id: string; kind: string; state: string; runAt: string; finishedAt: string | null; waiting?: number },
+>(jobs: readonly J[], l: Lang) {
+  const named = (list: J[]) => {
+    const rows = new Map<string, J & { ids: string[]; waiting: number }>();
+    for (const j of list) {
+      const name = jobName(j.kind, l);
+      const row = rows.get(name) ?? { ...j, ids: [], waiting: 0 };
+      row.ids.push(j.id);
+      row.waiting += j.waiting ?? 1;
+      rows.set(name, row);
+    }
+    return [...rows.values()];
+  };
+  const failedFirst = (a: J, b: J) => Number(b.state === "failed") - Number(a.state === "failed");
+  return {
+    running: jobs.filter((j) => j.state === "running"),
+    coming: named(jobs.filter((j) => j.state === "queued").sort((a, b) => Date.parse(a.runAt) - Date.parse(b.runAt))),
+    recent: named(
+      jobs
+        .filter((j) => j.finishedAt)
+        .sort((a, b) => failedFirst(a, b) || Date.parse(b.finishedAt ?? "") - Date.parse(a.finishedAt ?? "")),
+    ),
+  };
 }
 
 /** The word for a job's state (the Music admin's keys, shared). */

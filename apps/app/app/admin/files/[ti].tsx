@@ -51,6 +51,8 @@ export default function Files() {
     .join(" · ");
   const [only] = shown;
   const folder = shown.length === 1 && season === null ? only?.folder?.split("/").at(-1) : undefined;
+  // Nothing can change in a folder Catodi may only read, which its card says.
+  const locked = !shown.some((f) => f.writable);
   let left = rows;
 
   return (
@@ -94,24 +96,28 @@ export default function Files() {
                 label={t("filesTidy")}
                 variant="outline"
                 onPress={() => files.ask({ change: { action: "tidy", ...scope }, name })}
+                disabled={locked}
               />
               {folder ? (
                 <Button
                   label={t("filesRenameFolder")}
                   variant="outline"
                   onPress={() => files.ask({ change: { action: "rename", ...scope }, name, now: folder })}
+                  disabled={locked}
                 />
               ) : null}
               <Button
                 label={t("filesMove")}
                 variant="outline"
                 onPress={() => files.ask({ change: { action: "move", ...scope }, name })}
+                disabled={locked}
               />
               <Button
                 label={t("filesDelete")}
                 variant="outline"
                 danger
                 onPress={() => files.ask({ change: { action: "trash", ...scope }, name })}
+                disabled={locked}
               />
             </View>
           ) : null}
@@ -144,13 +150,13 @@ function FolderCard({ f, files, ask }: { f: Folder & { files: File[] }; files: F
         {f.writable ? null : <Notice text={t("files.read-only")} danger />}
       </View>
       {files.map((x) => (
-        <FileRow key={x.id} file={x} path={x.path.slice(base.length)} ask={ask} />
+        <FileRow key={x.id} file={x} path={x.path.slice(base.length)} ask={ask} locked={!f.writable} />
       ))}
     </View>
   );
 }
 
-function FileRow({ file, path, ask }: { file: File; path: string; ask: Ask }) {
+function FileRow({ file, path, ask, locked }: { file: File; path: string; ask: Ask; locked: boolean }) {
   const [at, setAt] = useState<MenuAt | null>(null);
   const more = useRef<ComponentRef<typeof View>>(null);
   const wide = useWindowDimensions().width >= 768;
@@ -170,6 +176,7 @@ function FileRow({ file, path, ask }: { file: File; path: string; ask: Ask }) {
           icon="more"
           iconOnly
           variant="ghost"
+          disabled={locked}
           onPress={() =>
             more.current?.measureInWindow((x, y, w, h) =>
               setAt({ x: x + w, y: y + h + space[1], up: y, from: "button" }),

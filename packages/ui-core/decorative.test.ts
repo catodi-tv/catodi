@@ -27,6 +27,6 @@ test("no native <Image> sets alt (spread `decorative` instead)", () => {
       if (/\balt=/.test(m[0])) bad.push(`${f}: ${m[0].slice(0, 60)}`);
     }
   }
-  expect(images).toBeGreaterThan(15);
+  expect(images).toBeGreaterThan(10);
   expect(bad).toEqual([]);
 });

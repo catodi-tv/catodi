@@ -92,6 +92,16 @@ const yearOf = (d: string | null | undefined) => (d && /^\d{4}/.test(d) ? Number
 const dateOf = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null);
 const uniq = <T>(xs: T[]) => [...new Set(xs)];
 /** Postgres takes at most 65,534 parameters per statement: id lists go in slices of BATCH. */
+/** Where each first letter starts in a list sorted by name; `#`: digits, signs and other scripts. */
+export function letterStarts(names: readonly string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  names.forEach((name, i) => {
+    const first = name.trim().normalize("NFKD").charAt(0).toUpperCase();
+    out[first >= "A" && first <= "Z" ? first : "#"] ??= i;
+  });
+  return out;
+}
+
 const BATCH = 500;
 const chunks = <T>(xs: T[]) =>
   Array.from({ length: Math.ceil(xs.length / BATCH) }, (_, i) => xs.slice(i * BATCH, (i + 1) * BATCH));
@@ -1190,7 +1200,12 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
     once(v, `ratings:${kind ?? ""}`, async () => ratingsOf((await allTitles(v, kind)).map((t) => t.id)));
 
   /** The visible titles a browse or smart-list query matches, sorted. */
-  async function matching(v: Viewer, q: Omit<TitleQuery, "cursor" | "limit">): Promise<TitleRow[]> {
+  async function matching(
+    v: Viewer,
+    q: Omit<TitleQuery, "cursor" | "limit">,
+    /** Filled with what it sorted by, by title, when that is the name. */
+    names = new Map<string, string>(),
+  ): Promise<TitleRow[]> {
     // ponytail: filters and sorts the visible titles in memory (household libraries: a few thousand titles);
     // move to SQL with keyset cursors if a library grows past ~20k titles.
     let rows = (await allTitles(v, q.kind)).filter(
@@ -1232,7 +1247,6 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
     }
     const min = q.minRating;
     if (min !== undefined) rows = rows.filter((t) => (ratings.get(t.id) ?? -1) >= min);
-    const names = new Map<string, string>();
     if (q.sort === "name") {
       const ids = rows.map((t) => t.id);
       const [tx, fn] = await Promise.all([texts(ids), fallbackNames(ids)]);
@@ -1299,12 +1313,14 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
     },
 
     async cards(v, q) {
-      const sorted = await matching(v, q);
+      const names = new Map<string, string>();
+      const sorted = await matching(v, q, names);
       const offset = Math.max(0, Number(q.cursor) || 0);
       const page = sorted.slice(offset, offset + q.limit);
       return {
         items: await cardsFor(v, page),
         nextCursor: offset + q.limit < sorted.length ? String(offset + q.limit) : null,
+        ...(q.sort === "name" ? { letters: letterStarts(sorted.map((t) => names.get(t.id) ?? "")) } : {}),
       };
     },
 

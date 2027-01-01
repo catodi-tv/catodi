@@ -22,7 +22,7 @@ files (`media_file`, `media_stream`), reached through the `Files` handle.
   translation's title, TMDB's alternative titles (`lang`: what most people of their country read, `languageOfCountry`), and the parsed name of each file (`kind: file`) so a title is
   found by its folder name too.
 - `image`: TMDB file path, size, `lang` (null = textless), rank. Served at the TMDB width that fits, never resized
-  (poster 342; backdrop 780 on phones, else 1280; still 300; logo 300; profile 185). An `Image.url` is the cache key
+  (poster 342; backdrop 780 on phones and on Home's continue cards, else 1280; still 300; logo 300; profile 185). An `Image.url` is the cache key
   `w342/abc.jpg` until core/share signs it: W2.7 calls `signImagesWith(key → /s/{token}/…)` once at start. The file
   is fetched from TMDB's image host on first use into `$CATODI_DATA/images/<key>` (`imageFile(key)`); a key outside
   the width list or with a path in it is refused.

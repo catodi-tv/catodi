@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ago, healthLines, jobName, progressText, splitJobs, tidyJobs } from "./admin.ts";
+import { ago, healthLines, jobName, progressText } from "./admin.ts";
 
 test("progress reads as done of total; none without a total", () => {
   expect(progressText({ done: 1204, total: 1880 }, "en")).toBe("1,204 of 1,880");
@@ -23,38 +23,6 @@ test("job names come from the language files; unknown kinds show as they are", (
   expect(jobName("music.podcasts.refresh", "en")).toContain("podcasts");
   expect(jobName("library.scan", "it")).toBe("Scansione di una libreria");
   expect(jobName("x.thing", "en")).toBe("x.thing");
-});
-
-test("the job list keeps open and failed jobs and the newest finished one per kind", () => {
-  const j = (kind: string, state: string, n: number) => ({ kind, state, n });
-  const out = tidyJobs([
-    j("a", "done", 1),
-    j("a", "done", 2),
-    j("a", "running", 3),
-    j("b", "failed", 4),
-    j("b", "done", 5),
-  ]);
-  expect(out.map((x) => x.n)).toEqual([1, 3, 4, 5]);
-  expect(jobName("music.enrich", "en")).not.toBe("music.enrich");
-});
-
-test("tasks split into what comes up, soonest first and one of a kind, and what runs or ended", () => {
-  const job = (id: string, kind: string, state: string, hour = 0) => ({
-    id,
-    kind,
-    state,
-    runAt: new Date(Date.UTC(2027, 0, 1, hour)).toISOString(),
-  });
-  const { coming, recent } = splitJobs([
-    job("a", "backup.nightly", "queued", 4),
-    job("b", "music.scan", "done"),
-    job("c", "music.enrich", "queued", 9),
-    job("d", "music.enrich", "queued", 2),
-    job("e", "music.scan", "done"),
-    job("f", "music.loudness", "running"),
-  ]);
-  expect(coming.map((j) => j.id)).toEqual(["d", "a"]);
-  expect(recent.map((j) => j.id)).toEqual(["f", "b"]);
 });
 
 test("a health issue names its file, its album's folder or its playlist", () => {

@@ -325,14 +325,14 @@ const pickCatalog = (ts: T[]) => {
       }) as unknown as Title,
   } as unknown as Catalog;
 };
-const pickHome = (ts: T[], over: Partial<ScreenDeps> = {}, profileId = PR) =>
+const pickHome = (ts: T[], over: Partial<ScreenDeps> = {}, profileId = PR, who = viewer) =>
   createScreens({
     catalog: pickCatalog(ts),
     watched: async () => new Set(),
     arrived: async () => [],
     now: () => clock,
     ...over,
-  }).home(viewer, profileId);
+  }).home(who, profileId);
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
 
 test("the hero picks unwatched titles with a backdrop in the viewer's languages, new or well rated", async () => {
@@ -651,6 +651,24 @@ test("continue cards: the episode still (no resume frame: owner, 13 Dec), else t
   expect(home.continue[0]?.art).toEqual(entries[0]?.item.still ?? null); // the still beats the backdrop
   expect(home.continue[1]?.art).toEqual(entries[1]?.item.still ?? null);
   expect(home.continue[2]?.art).toEqual(entries[2]?.poster ?? null);
+});
+
+test("a continue card's backdrop is the 780 px picture, except on a TV, where it fills the stage", async () => {
+  const t = mk(500);
+  const catalog = {
+    ...pickCatalog([t]),
+    backdrops: async (v: Viewer, ids: string[]) =>
+      new Map(ids.map((id) => [id, { url: id, w: v.device === "phone" ? 780 : 1280, h: 720 }])),
+  } as unknown as Catalog;
+  const nextUp = async () => [nextUpOf(t.id, false)];
+  for (const [device, w] of [
+    ["web", 780],
+    ["tablet", 780],
+    ["tv", 1280],
+  ] as const) {
+    const home = await pickHome([t], { catalog, nextUp }, PR, { ...viewer, device });
+    expect(home.continue[0]?.art?.w).toBe(w);
+  }
 });
 
 test("a full browse page stays under 30 KB gzipped", async () => {

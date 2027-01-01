@@ -5,14 +5,17 @@
 /** Window widths: phone below 768, tablet and desktop from there (README "Space, shape and layout"). */
 const PHONE = 768;
 
+/** The page's side padding by window width: phone 16, tablet 24, desktop 48 (tokens.ts `gutter` adds the TV). */
+export const sidePad = (width: number) => (width < PHONE ? 16 : width < 1024 ? 24 : 48);
+
 /**
- * Where Back's outer edge sits (README build default 7), from the safe area's top left: desktop and tablet 48px from
- * the left, centred in the 72px top row; phone 16px in and 16px under the safe area; TV the TV safe area. Every page,
- * the player and the top bar take it from here, so Back never jumps when the page changes.
+ * Where Back's outer edge sits (README build default 7), from the safe area's top left: on the page's own left edge
+ * (`sidePad`), centred in the 72px top row; on a phone 16px under the safe area; TV the TV safe area. Every page, the
+ * player and the top bar take it from here, so Back never jumps when the page changes.
  */
 export function backPlace(width: number, tv = false): { left: number; top: number } {
   if (tv) return { left: 96, top: 54 };
-  return width < PHONE ? { left: 16, top: 16 } : { left: 48, top: (72 - 44) / 2 };
+  return { left: sidePad(width), top: width < PHONE ? 16 : (72 - 44) / 2 };
 }
 
 /**
@@ -357,6 +360,31 @@ export function tabScroll(
   const right = tab.x + tab.w <= pos.x + pos.view - (pos.x < most - 1 ? fade : 0);
   return left && right ? null : Math.min(most, Math.max(0, tab.x - (pos.view - tab.w) / 2));
 }
+
+/** The letters beside a list sorted by name: `#` is digits, signs and other scripts. */
+export const LETTERS = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] as const;
+
+/** Where a tap on `letter` goes: where it starts, or the next one that has an entry; null past the end. */
+export function letterStart(letter: string, starts: Record<string, number>): number | null {
+  const on = LETTERS.slice((LETTERS as readonly string[]).indexOf(letter)).find((l) => l in starts);
+  return on ? (starts[on] as number) : null;
+}
+
+/** The letter under a finger at `y` on a rail `height` high; past its ends the first or the last. */
+export const letterAt = (y: number, height: number) =>
+  LETTERS[Math.max(0, Math.min(LETTERS.length - 1, Math.floor((y / height) * LETTERS.length)))] as string;
+
+/**
+ * The rows to draw of a list with its full height on the page: from a screen above to a screen and a half below what
+ * shows, `top` px of the list being above the screen (the page tells it every half screen, `halfScreens`).
+ */
+export function rowsNear(top: number, screen: number, step: number, rows: number) {
+  const row = (y: number) => Math.max(0, Math.min(rows, y / step));
+  return { from: Math.floor(row(top - screen)), to: Math.ceil(row(top + 2.5 * screen)) };
+}
+
+/** How far a page is scrolled, told every half screen only. */
+export const halfScreens = (y: number, screen: number) => Math.max(0, Math.floor((2 * y) / screen)) * (screen / 2);
 
 /**
  * How much of a virtualised list is mounted (FlatList): the first render holds `initial` items, then `window`

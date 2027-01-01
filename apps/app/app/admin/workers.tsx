@@ -1,8 +1,8 @@
 // Admin → Workers: transcode workers waiting to join (approve when the code matches the worker's log) and the ones
-// that joined (revoke).
+// that joined: working or offline, and how the last self-test went (revoke).
 import { Button, Empty, Notice, Row, Section } from "@catodi/ui-core";
-import { parallelKeys } from "../../src/admin";
-import { AdminPage } from "../../src/admin-ui";
+import { parallelKeys, workerRows } from "../../src/admin";
+import { AdminPage, Status } from "../../src/admin-ui";
 import { api, call } from "../../src/api";
 import { useAction, useLoad } from "../../src/hooks";
 import { t, when } from "../../src/i18n";
@@ -10,6 +10,7 @@ import { Confirm } from "../../src/ui";
 
 export default function Workers() {
   const list = useLoad(() => call(api().GET("/api/v1/workers")), []);
+  const tests = useLoad(() => call(api().GET("/api/v1/playback/selftests")), []);
   const act = useAction();
   const approve = (userCode: string) =>
     act.run(async () => {
@@ -23,9 +24,7 @@ export default function Workers() {
     });
 
   const waiting = list.data?.enrolments ?? [];
-  const workers = (list.data?.workers ?? []).filter((w) => !w.stale);
-  // Workers that went quiet (an old container id after a redeploy) sit apart so they do not read as the live ones.
-  const gone = (list.data?.workers ?? []).filter((w) => w.stale);
+  const rows = workerRows(list.data?.workers ?? [], tests.data?.items ?? [], t);
   return (
     <AdminPage title={t("adminWorkers")}>
       {waiting.length ? (
@@ -43,46 +42,48 @@ export default function Workers() {
           ))}
         </Section>
       ) : null}
-      {list.data && !workers.length && !gone.length && !waiting.length ? (
+      {list.data && !rows.length && !waiting.length ? (
         <Empty title={t("workersNone")} body={t("workersNoneBody")} />
       ) : null}
-      {[
-        { list: workers, title: "workersRegistered" as const },
-        { list: gone, title: "workersGone" as const },
-      ].map((g) =>
-        g.list.length ? (
-          <Section key={g.title} title={t(g.title)}>
-            {g.list.map((w) => (
-              <Row
-                key={w.id}
-                title={w.name}
-                detail={[
-                  t(w.stale ? "workerStale" : "workerSeen", {
-                    backend: w.capabilities.backend,
-                    when: when(w.lastSeenAt),
-                  }),
-                  w.sameHost ? t("workerSameHost") : null,
-                  w.parallel && !w.stale
-                    ? t("workerParallel", {
-                        list: parallelKeys(w.parallel)
-                          .map(([key, n]) => t(key, { n }))
-                          .join(", "),
+      {rows.length ? (
+        <Section title={t("workersRegistered")}>
+          {rows.map(({ w, name, testedAt, off }) => (
+            <Row
+              key={w.id}
+              title={name}
+              detail={[
+                w.stale
+                  ? t("workerStale", { when: when(w.lastSeenAt) })
+                  : w.parallel &&
+                    t("workerParallel", {
+                      list: parallelKeys(w.parallel)
+                        .map(([key, n]) => t(key, { n }))
+                        .join(", "),
+                    }),
+                !testedAt
+                  ? t("workerTestNone")
+                  : off.length
+                    ? t("workerTestOff", {
+                        when: when(testedAt),
+                        cases: off.slice(0, 3).join(", ") + (off.length > 3 ? ` +${off.length - 3}` : ""),
                       })
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                end={
-                  w.sameHost ? null : (
+                    : t("workerTestOk", { when: when(testedAt) }),
+              ]
+                .filter(Boolean)
+                .join("\n")}
+              end={
+                <>
+                  <Status kind={w.stale ? "danger" : "ok"} text={t(w.stale ? "workerOffline" : "workerWorking")} />
+                  {w.sameHost ? null : (
                     <Confirm label={t("workerRevoke")} ask={t("workerRevokeAsk")} onConfirm={() => revoke(w.id)} />
-                  )
-                }
-              />
-            ))}
-          </Section>
-        ) : null,
-      )}
-      <Notice text={act.error ?? list.error ?? null} danger />
+                  )}
+                </>
+              }
+            />
+          ))}
+        </Section>
+      ) : null}
+      <Notice text={act.error ?? list.error ?? tests.error ?? null} danger />
     </AdminPage>
   );
 }

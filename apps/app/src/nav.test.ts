@@ -16,6 +16,7 @@ import {
   settingsSections,
   tabCurrent,
   tabIndex,
+  tabsFor,
   topTabs,
   webTab,
 } from "./nav.ts";
@@ -162,6 +163,9 @@ test("a move ends on its incoming page's transitionEnd or the timer, never on a 
 test("Discover is in the phone's bar and Lists in the top bar only; both have Discover last before search", () => {
   expect(libraryTabs.map((x) => x.href)).toEqual(["/", "/browse/movie", "/browse/series", "/discover", "/search"]);
   expect(topTabs.map((x) => x.href)).toEqual(["/", "/browse/movie", "/browse/series", "/lists", "/discover"]);
+  // With nothing to request it would only repeat Home.
+  expect(tabsFor(libraryTabs, false).map((x) => x.href)).toEqual(["/", "/browse/movie", "/browse/series", "/search"]);
+  expect(tabsFor(topTabs, true)).toBe(topTabs);
   // Lists opened from a phone's profile menu lights no tab.
   expect(
     tabIndex(

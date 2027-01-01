@@ -124,6 +124,8 @@ export type Files = {
   restore(fileId: string, by: string, o?: ChangeOptions): Promise<{ itemId: string | null; libraryId: string }>;
   /** Deletes a trashed file for good now. */
   purge(fileId: string, by: string, o?: ChangeOptions): Promise<void>;
+  /** Takes missing files out of Catodi before their 30 days are over (rows only, never a file). Returns how many. */
+  forget(fileIds: string[], by: string): Promise<number>;
   /** Health counts per library (present files only, except `missing` and `trashed`) and in total. */
   health(): Promise<{ libraries: Map<string, FileHealth>; totals: FileHealth }>;
   /** The files behind the `missing` or `probeFailed` count, oldest first. */
@@ -254,6 +256,7 @@ export const filesModule = defineModule<OpenAPIHono, Files>({
       restorable: sc.restorable,
       restore: sc.restore,
       purge: sc.purge,
+      forget: sc.forget,
       health: sc.health,
       issues: sc.issues,
       rescanFolder: sc.rescanFolder,

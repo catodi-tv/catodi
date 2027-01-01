@@ -1,9 +1,10 @@
-// Admin → Playback (products/video/reports/spec.md): who plays what now (stop asks again), the problem
-// reports by state, and every worker's last self-test against the expected results. Now playing refreshes every 10 s.
+// Admin → Playback (products/video/reports/spec.md): who plays what now (stop asks again), the problem reports that
+// are not solved (the same problem once, with a count) or the solved ones. Now playing refreshes every 10 s.
 import { Badge, Choice, color, Empty, Notice, Progress, Row, radius, Section, space, type } from "@catodi/ui-core";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { groupReports, workerHost } from "../../src/admin";
 import { AdminPage } from "../../src/admin-ui";
 import { api, call } from "../../src/api";
 import { useAction, useLoad } from "../../src/hooks";
@@ -11,15 +12,18 @@ import { platformName, t, when } from "../../src/i18n";
 import { clock, modeKey, triggerKey } from "../../src/player";
 import { Confirm } from "../../src/ui";
 
-type State = "kept" | "sent" | "resolved";
+type State = "open" | "resolved";
 
 const triggers = (ts: readonly string[]) => ts.map((x) => (triggerKey[x] ? t(triggerKey[x]) : x)).join(", ");
 
 export default function Playback() {
   const now = useLoad(() => call(api().GET("/api/v1/playback-sessions")), []);
-  const [state, setState] = useState<State>("sent");
-  const reports = useLoad(() => call(api().GET("/api/v1/playback-reports", { params: { query: { state } } })), [state]);
-  const selftests = useLoad(() => call(api().GET("/api/v1/playback/selftests")), []);
+  const [state, setState] = useState<State>("open");
+  // shortcut: the newest 200, a page's most; add "Show more" when a household has more open at once.
+  const reports = useLoad(
+    () => call(api().GET("/api/v1/playback-reports", { params: { query: { state, limit: 200 } } })),
+    [state],
+  );
   const act = useAction();
   const reloadNow = now.reload;
   useEffect(() => {
@@ -61,7 +65,7 @@ export default function Playback() {
                   .join(" · ")}
               </Text>
               <Text style={[type.caption, { color: s.mode === "transcode" ? color.requested : color.available }]}>
-                {[t(modeKey[s.mode]), s.worker ? `${s.worker.name} · ${s.worker.backend}` : null]
+                {[t(modeKey[s.mode]), s.worker && workerHost(s.worker.name), s.worker?.backend]
                   .filter(Boolean)
                   .join(" · ")}
               </Text>
@@ -83,13 +87,12 @@ export default function Playback() {
           value={state}
           onChange={setState}
           options={[
-            { value: "sent", label: t("reportStateSent") },
-            { value: "kept", label: t("reportStateKept") },
-            { value: "resolved", label: t("reportStateResolved") },
+            { value: "open", label: t("reportsOpen") },
+            { value: "resolved", label: t("reportsSolved") },
           ]}
         />
         {reports.data && !reports.data.items.length ? <Notice text={t("reportsNone")} /> : null}
-        {reports.data?.items.map((r) => (
+        {groupReports(reports.data?.items ?? []).map((r) => (
           <Row
             key={r.id}
             title={r.itemName || r.sessionId}
@@ -103,7 +106,8 @@ export default function Playback() {
               [t(modeKey[r.mode as keyof typeof modeKey] ?? "playerModeTranscode"), r.errorCode]
                 .filter(Boolean)
                 .join(" · "),
-              r.note,
+              r.ids.length > 1 ? t("reportTimes", { n: r.ids.length, since: when(r.since) }) : null,
+              ...r.notes,
             ]
               .filter(Boolean)
               .join("\n")}
@@ -113,42 +117,7 @@ export default function Playback() {
           />
         ))}
       </Section>
-
-      <Section title={t("selftestTitle")}>
-        {selftests.data && !selftests.data.items.length ? <Empty title={t("selftestNone")} /> : null}
-        {selftests.data?.items.map((w) => {
-          const count = (o: string) => w.cases.filter((c) => c.outcome === o).length;
-          const off = w.cases.filter((c) => c.outcome !== c.expected && c.outcome !== "skipped");
-          return (
-            <Row
-              key={w.workerId}
-              title={[w.workerName, w.device].filter(Boolean).join(" · ")}
-              detail={[
-                t("selftestLine", {
-                  backend: w.backend,
-                  when: w.at ? when(w.at) : t("selftestNever"),
-                  pass: count("pass"),
-                  fail: count("fail"),
-                  unsupported: count("unsupported"),
-                }),
-                off.length
-                  ? t("selftestOff", {
-                      // Case ids only; the outcome and code are in the worker's own report, not on every row.
-                      cases:
-                        off
-                          .slice(0, 3)
-                          .map((c) => c.id)
-                          .join(", ") + (off.length > 3 ? ` +${off.length - 3}` : ""),
-                    })
-                  : null,
-              ]
-                .filter(Boolean)
-                .join("\n")}
-            />
-          );
-        })}
-      </Section>
-      <Notice text={act.error ?? now.error ?? reports.error ?? selftests.error ?? null} danger />
+      <Notice text={act.error ?? now.error ?? reports.error ?? null} danger />
     </AdminPage>
   );
 }

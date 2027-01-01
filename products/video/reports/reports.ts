@@ -471,14 +471,18 @@ export function createReports(deps: ReportsDeps) {
       return { reportId: out.id, sentTo: await deps.adminNames() };
     },
 
-    /** Kept, sent and resolved reports, newest first; `cursor` is the last ID of the previous page. */
-    async list(q: { state?: PlaybackReport["state"]; cursor?: string; limit: number }) {
+    /** Reports, newest first (`open`: not resolved yet); `cursor` is the last ID of the previous page. */
+    async list(q: { state?: PlaybackReport["state"] | "open"; cursor?: string; limit: number }) {
       const rows = await d
         .select()
         .from(report)
         .where(
           and(
-            q.state ? eq(report.state, q.state) : ne(report.state, "draft"),
+            q.state === "open"
+              ? inArray(report.state, ["kept", "sent"])
+              : q.state
+                ? eq(report.state, q.state)
+                : ne(report.state, "draft"),
             q.cursor ? lt(report.id, q.cursor) : undefined,
           ),
         )
@@ -497,6 +501,7 @@ export function createReports(deps: ReportsDeps) {
           note: x.note,
           recoveredBy: x.recoveredBy ?? null,
           itemName: x.itemName,
+          versionId: x.file.versionId,
           platform: x.client.platform,
           mode: x.decision.mode,
           errorCode: x.errorCode,

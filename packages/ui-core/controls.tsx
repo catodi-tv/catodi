@@ -37,8 +37,8 @@ import { font, isTV, isWeb, radius, size, space, type } from "./tokens.ts";
  * ring, TV scale) comes on top and keeps the on/off look (`chipLook`).
  */
 /**
- * `focus`: takes the remote's focus when it appears (TV). Without `on` the chip is a link (a genre on a details page):
- * the off look without the ring, a real link with `href`.
+ * `focus`: takes the remote's focus when it appears (TV). Without `on` the chip is no toggle: the off look without the
+ * ring, a real link with `href` (a genre on a details page), else a button (a suggested search).
  */
 export function Chip({
   label,
@@ -54,24 +54,24 @@ export function Chip({
   href?: string;
 }) {
   const on = !!state;
-  const link = state === undefined;
+  const plain = state === undefined;
   const look = chipLook(on, {});
   const disc = isTV ? 30 : 20;
   return (
     <Focusable
       hasTVPreferredFocus={focus}
-      role={link ? "link" : "button"}
+      role={href ? "link" : "button"}
       aria-pressed={state}
       aria-label={label}
       {...(isWeb && href ? ({ href } as object) : {})}
       onPress={linkPress(href, onPress)}
       style={(s: PressState) => [
         styles.chip,
-        link && styles.chipLink,
+        plain && styles.chipLink,
         { backgroundColor: chipLook(on, s).fill, borderColor: look.border },
       ]}
     >
-      {link ? null : (
+      {plain ? null : (
         <View
           style={[
             styles.chipMark,

@@ -14,7 +14,7 @@ import {
   useState,
 } from "react";
 import { useWindowDimensions, View } from "react-native";
-import { rowsNear } from "./az.ts";
+import { rowsNear } from "./rows.ts";
 import { usePageWidth } from "./shell.tsx";
 import { usePageScroll } from "./ui.tsx";
 

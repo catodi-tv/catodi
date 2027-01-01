@@ -89,12 +89,8 @@ export default function Security() {
           ) : oidc.linked ? null : (
             <Notice text={t("securityOidcWebOnly")} />
           )}
-          {notice ? (
-            <>
-              <Notice text={t(notice.key, notice)} danger />
-              <Button label={t("securityOidcNoticeOk")} onPress={s.dismissNotice} />
-            </>
-          ) : null}
+          {notice ? <Notice text={t(notice.key, notice)} danger /> : null}
+          {notice ? <Button label={t("securityOidcNoticeOk")} onPress={s.dismissNotice} /> : null}
           {s.unlinked ? <Notice text={s.unlinked} /> : null}
           {s.linkError ? <Notice text={s.linkError} danger /> : null}
         </Section>

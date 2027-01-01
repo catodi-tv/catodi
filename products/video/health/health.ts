@@ -124,7 +124,7 @@ export function createHealth(deps: {
   db: Db;
   files: Pick<
     Files,
-    "libraries" | "scanSummary" | "health" | "issues" | "trashList" | "versionsOf" | "retryUnreadable"
+    "libraries" | "scanSummary" | "health" | "issues" | "trashList" | "versionsOf" | "retryUnreadable" | "forget"
   >;
   /** core/requests `targetsHealth()`; none until a requests module is enabled. */
   targets?: () => Promise<TargetHealth[]>;
@@ -199,6 +199,7 @@ export function createHealth(deps: {
   return {
     /** Reads the unreadable files again (core/files clears their mark and scans). */
     retryUnreadable: (by: string) => files.retryUnreadable(by),
+    forget: (ids: string[], by: string) => files.forget(ids, by),
 
     async library(): Promise<LibraryHealth> {
       const [libs, h, perLib, [all], targets, analysis, [queue]] = await Promise.all([

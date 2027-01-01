@@ -56,7 +56,7 @@ User 1000 needs write access to the folder. The film also needs free space twice
 
 ## The worker is missing
 
-The worker prepares and converts films. It should be in the list in Admin → Workers. If it is not:
+The worker prepares and converts films. Admin → Workers should list it as Working. If it says Offline, or the list is empty:
 
 ```
 docker compose up -d

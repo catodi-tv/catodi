@@ -330,6 +330,24 @@ test("a schedule queues its kind once per period", async () => {
   expect(next?.runAt.getTime()).toBe((open[0]?.runAt.getTime() ?? 0) + 3600_000);
 });
 
+test("the overview: everything running, each kind's next job with how many wait, and the one that ended last", async () => {
+  const jobs = jobsWith({ "test.line": {}, "test.ends": { run: async () => {} } });
+  const old = await jobs.enqueue("test.ends");
+  await jobs.runDue();
+  clock += 1000;
+  const last = await jobs.enqueue("test.ends");
+  await jobs.runDue();
+  const later = await jobs.enqueue("test.line", null, { runAt: new Date(clock + 9000) });
+  const next = await jobs.enqueue("test.line", null, { runAt: new Date(clock + 5000) });
+  const mine = (await jobs.overview()).filter((j) => j.kind === "test.line" || j.kind === "test.ends");
+  expect(mine.map((j) => [j.id, j.state, j.waiting])).toEqual([
+    [next.id, "queued", 2],
+    [last.id, "done", undefined],
+  ]);
+  expect(mine.map((j) => j.id)).not.toContain(old.id);
+  expect(mine.map((j) => j.id)).not.toContain(later.id);
+});
+
 test("the runner runs handlers, stores results, and fails a final error", async () => {
   const seen: unknown[] = [];
   const jobs = jobsWith({

@@ -165,7 +165,7 @@ export function RequestTargetEdit({ id, open, back }: { id: string | null; open:
       libraries={libraries.data.items}
       open={open}
       back={back}
-      saved={(t) => targets.setData({ items: [t] })}
+      saved={(t) => targets.setData({ items: [t], kinds: [] })}
     />
   );
 }

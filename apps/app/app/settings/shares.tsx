@@ -1,12 +1,12 @@
 // Share links (core/share), in the lists and sharing language (W6.6): your active guest links, newest first, each with its address and a revoke; admins can
 // show everyone's. A guest playing a revoked link stops at the next heartbeat.
-import { Choice, Empty, Notice, Page, Row, Section, space } from "@catodi/ui-core";
+import { Choice, Empty, Notice, Row, Section, space } from "@catodi/ui-core";
 import { useState } from "react";
 import { View } from "react-native";
+import { SidePage } from "../../src/admin-ui";
 import { api, call } from "../../src/api";
 import { useAction, useLoad } from "../../src/hooks";
 import { t, when } from "../../src/i18n";
-import { BackTo } from "../../src/listparts";
 import { useSession } from "../../src/session";
 import { Confirm, Failed } from "../../src/ui";
 
@@ -26,7 +26,7 @@ export default function Shares() {
     });
 
   return (
-    <Page title={t("sharesTitle")} top={<BackTo to="/settings" />}>
+    <SidePage kind="settings" title={t("sharesTitle")}>
       {me?.role === "admin" ? (
         <Choice<"true" | "false">
           label={t("sharesWhose")}
@@ -61,6 +61,6 @@ export default function Shares() {
       </Section>
       <Notice text={act.error} danger />
       <Failed of={links} />
-    </Page>
+    </SidePage>
   );
 }

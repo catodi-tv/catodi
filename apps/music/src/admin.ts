@@ -1,21 +1,6 @@
 // Words for the admin page (board DeskAdmin): the shared ones of packages/account/admin.ts, kept under this path for
 // the screens and the test that already import them, and what only the Music pages need.
-import { tidyJobs } from "@catodi/account";
-
-export { ago, jobName, progressText, tidyJobs } from "@catodi/account";
-
-/**
- * The admin page's two lists of background tasks: `coming` holds the next run of each kind, soonest first; `recent` the
- * running ones, then what ended, newest first (only the last finished one of a kind, every failed one).
- */
-export function splitJobs<J extends { kind: string; state: string; runAt: string }>(jobs: readonly J[]) {
-  const queued = jobs.filter((j) => j.state === "queued").sort((a, b) => Date.parse(a.runAt) - Date.parse(b.runAt));
-  const rest = tidyJobs(jobs.filter((j) => j.state !== "queued"));
-  return {
-    coming: queued.filter((j, i) => queued.findIndex((x) => x.kind === j.kind) === i),
-    recent: [...rest.filter((j) => j.state === "running"), ...rest.filter((j) => j.state !== "running")].slice(0, 30),
-  };
-}
+export { ago, jobName, progressText } from "@catodi/account";
 
 /** A health issue (contract `MusicHealthIssue`, the part the page shows). */
 export type HealthIssue = {

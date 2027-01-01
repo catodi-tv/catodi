@@ -897,7 +897,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The newest 100 jobs, optionally of one state */
+        /** Every running job with each kind's next and last one, or the newest 100 of one state */
         get: operations["listJobs"];
         put?: never;
         post?: never;
@@ -1147,6 +1147,26 @@ export interface paths {
         post: operations["repackDisc"];
         /** Stop repackaging a disc image and delete what was made so far */
         delete: operations["cancelRepackDisc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-health/forget-missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take missing files out of the library now instead of after 30 days
+         * @description Only Catodi's entry goes, never a file. A file that is there again stays and comes back with the next scan. Refused while the library folder is unavailable (files.folder-unavailable).
+         */
+        post: operations["forgetMissing"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3302,8 +3322,20 @@ export interface components {
                 titles: number;
             }[];
             items: components["schemas"]["Card"][];
+            /**
+             * @description Only by name: the position of the first title of each letter; `#` is digits, signs and other scripts.
+             * @example {
+             *       "#": 0,
+             *       "A": 12,
+             *       "B": 40
+             *     }
+             */
+            letters?: {
+                [key: string]: number;
+            };
             /** @description Titles that match the filters ("38 von 412"); equals total without filters. */
             matches: number;
+            /** @description A position in the whole list: any number from 0 opens the page that starts there. */
             nextCursor: string | null;
             /** @description Titles of the kind in the chips' languages, every genre. */
             total: number;
@@ -4416,6 +4448,8 @@ export interface components {
              */
             startedAt: string | null;
             state: components["schemas"]["JobState"];
+            /** @description Only in the overview (`listJobs` without a state), on a queued job: how many of its kind queue. */
+            waiting?: number;
         };
         /** @enum {string} */
         JobState: "queued" | "running" | "done" | "failed" | "cancelled";
@@ -5409,6 +5443,11 @@ export interface components {
             state: components["schemas"]["ReportState"];
             /** @description Every trigger that fired, first first. */
             triggers: components["schemas"]["ReportTrigger"][];
+            /**
+             * @description The file that played.
+             * @example mf_vqcpgmb1ewsq2bbd
+             */
+            versionId: string;
         };
         /**
          * @description tap: someone pressed Report a problem; stall: over 5 s; fallback: direct play to transcode, or hardware to CPU.
@@ -8261,7 +8300,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Newest first. */
+            /** @description Newest first. Without `state`: everything running, and of each kind the next queued job and the one that ended last. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8697,6 +8736,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscRepack"];
+                };
+            };
+        };
+    };
+    forgetMissing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    files: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description How many entries went. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        files: number;
+                    };
                 };
             };
         };
@@ -9999,8 +10066,8 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: number;
-                /** @description kept: a trigger fired, nobody sent it; sent: a person tapped; resolved: an admin closed it. */
-                state?: components["schemas"]["ReportState"];
+                /** @description `open`: everything not resolved yet (kept and sent). Absent: every report. */
+                state?: "open" | "kept" | "sent" | "resolved";
             };
             header?: never;
             path?: never;
@@ -10596,6 +10663,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["RequestTarget"][];
+                        /** @description The kinds an enabled target takes, the same for everyone. */
+                        kinds: components["schemas"]["RequestKind"][];
                     };
                 };
             };

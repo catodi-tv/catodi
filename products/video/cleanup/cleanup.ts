@@ -989,13 +989,17 @@ export function createCleanup(deps: {
       return state(id);
     },
 
-    /** A title's files per library folder, in order of its episodes. */
+    /**
+     * A title's files per library folder, in the order of the episodes their names say. Not of the episodes they are
+     * placed on: when TMDB numbers a season anew, an episode takes its file along to its new number.
+     */
     async titleFiles(id: string): Promise<TitleFiles> {
       const [t] = await d.select({ kind: title.kind }).from(title).where(eq(title.id, id));
       if (!t) throw new Problem(catalogErrors.notFound, { id });
       const { parts, items } = await look({ title: id });
       const libs = new Map((await files.libraries()).map((l) => [l.id, l.name]));
       const trashed = items.length ? await files.located({ items: items.map((i) => i.id), trashed: true }) : [];
+      const first = (f: Placed) => episodesOf(f, new Map())[0] ?? [1e9, 1e9];
       const folders = await Promise.all(
         parts.map(async (p) => {
           const own = uniq([...foldersOf(p, true).values()]);
@@ -1009,14 +1013,15 @@ export function createCleanup(deps: {
               () => false,
             ),
             files: p.files
-              .map((f) => ({
+              .map((f) => ({ f, at: first(f) }))
+              .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1])
+              .map(({ f }) => ({
                 id: f.id,
                 path: rel(f),
                 size: f.size,
                 season: f.item?.season ?? null,
                 episode: f.item?.number ?? null,
-              }))
-              .sort((a, b) => (a.season ?? 1e9) - (b.season ?? 1e9) || (a.episode ?? 1e9) - (b.episode ?? 1e9)),
+              })),
           };
         }),
       );

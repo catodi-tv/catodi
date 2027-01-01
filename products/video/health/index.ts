@@ -38,6 +38,8 @@ const HealthInput = z.object({
 });
 type HealthInput = z.infer<typeof HealthInput>;
 
+const ForgetInput = z.object({ files: z.array(mf).min(1).max(200) });
+
 const DiscInput = z.object({
   action: z
     .enum(["look", "start", "cancel"])
@@ -113,6 +115,10 @@ export const healthModule = defineModule<OpenAPIHono, Health>({
       const by = await gate(c.req.raw);
       return c.json({ files: await started().retryUnreadable(by) }, 200);
     });
+    app.openapi(routes.forgetMissing, async (c) => {
+      const by = await gate(c.req.raw);
+      return c.json({ files: await started().forget(c.req.valid("json").files, by) }, 200);
+    });
     app.openapi(routes.getDiscFilms, async (c) => {
       await gate(c.req.raw);
       return c.json({ films: (await started().discs.films(c.req.valid("param").mf)).map(film) }, 200);
@@ -144,6 +150,17 @@ export const healthModule = defineModule<OpenAPIHono, Health>({
       scope: "admin.write",
       covers: ["retryUnreadable"],
       run: async (_input: unknown, tctx) => ({ files: await started().retryUnreadable(tctx.agent) }),
+    },
+    {
+      name: "library_forget_missing",
+      description:
+        "Take files that are gone from disk out of the library now; without this they go by themselves 30 days after they went missing. Only Catodi's entry goes, never a file, and watched marks stay. Give the fileIds of library_health (issues: missing). A file that is there again is left alone (library_scan brings it back); refused while the library folder is unavailable. Returns how many went.",
+      scope: "admin.write",
+      input: ForgetInput,
+      covers: ["forgetMissing"],
+      run: async (input: z.infer<typeof ForgetInput>, tctx) => ({
+        files: await started().forget(input.files, tctx.agent),
+      }),
     },
     {
       name: "disc_repack",

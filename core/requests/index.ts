@@ -194,7 +194,7 @@ export const requestsModule = defineModule<OpenAPIHono, Requests>({
     );
 
     app.openapi(contract.listRequestTargets, async (x) =>
-      x.json({ items: await c().targets.list(await me(x.req.raw)) }, 200),
+      x.json({ items: await c().targets.list(await me(x.req.raw)), kinds: [...(await c().targets.wishKinds())] }, 200),
     );
     app.openapi(contract.createRequestTarget, async (x) => {
       const by = await audit.admin(x.req.raw);

@@ -7,7 +7,8 @@
 /** The query families (the key part after the scope) an event makes stale, or none; `*` is all of them. */
 export function staleFor(type: string): string[] {
   if (type === "reset") return ["*"];
-  if (type === "request.available") return ["requests", "screen"];
+  // A new target brings request buttons and Discover, the last one gone takes them away.
+  if (type === "request.available" || type === "request-target.changed") return ["requests", "screen"];
   if (type.startsWith("request.")) return ["requests"];
   // Continue watching and the title page (screen), episode rows (season), next up, and history once watched.
   if (type === "play-state.updated") return ["screen", "season", "next-up", "history"];
@@ -24,6 +25,7 @@ export const LIVE_TYPES = [
   "request.failed",
   "request.available",
   "request.phase-changed",
+  "request-target.changed",
   "title.added",
   "title.updated",
   "title.removed",

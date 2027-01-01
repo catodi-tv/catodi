@@ -1,14 +1,14 @@
 // A request target's secret page (core/requests spec §3): the admin types the target's API key here, never through
 // an agent (`request_targets_manage set-secret` answers this page's address). The key is never shown back.
-import { Button, Field, Notice, Page } from "@catodi/ui-core";
+import { Button, buttonRows, Field, Notice } from "@catodi/ui-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { SidePage } from "../../../../../src/admin-ui";
 import { api, call } from "../../../../../src/api";
 import { useLoad } from "../../../../../src/hooks";
 import { t } from "../../../../../src/i18n";
 import { useSession } from "../../../../../src/session";
 import { useStepUp } from "../../../../../src/stepup";
-import { Back } from "../../../../../src/ui";
 
 export default function TargetSecret() {
   const { tg } = useLocalSearchParams<{ tg: string }>();
@@ -30,13 +30,8 @@ export default function TargetSecret() {
     });
 
   return (
-    <Page
-      title={t("secretTitle")}
-      top={<Back to={admin ? { pathname: "/admin/requests/targets/[tg]", params: { tg } } : "/"} />}
-    >
-      {!admin ? (
-        <Notice text={t("access.forbidden")} danger />
-      ) : targets.data && !target ? (
+    <SidePage kind="admin" title={t("secretTitle")}>
+      {targets.data && !target ? (
         <Notice text={t("request.target-not-found")} danger />
       ) : target ? (
         <>
@@ -51,11 +46,13 @@ export default function TargetSecret() {
             autoCapitalize="none"
             autoFocus
           />
-          <Button label={t("secretStore")} onPress={store} primary disabled={act.busy || act.asking || !value} />
+          {buttonRows(
+            <Button label={t("secretStore")} onPress={store} primary disabled={act.busy || act.asking || !value} />,
+          )}
           {act.field}
         </>
       ) : null}
       <Notice text={act.error ?? targets.error ?? null} danger={!!(act.error ?? targets.error)} />
-    </Page>
+    </SidePage>
   );
 }

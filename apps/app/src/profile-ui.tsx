@@ -107,12 +107,7 @@ function LanguageControls({ profile, onSaved }: { profile: Profile; onSaved: (p:
       {rest.length ? (
         <Chips label={t("profileAudioAdd")}>
           {rest.map((c) => (
-            <Chip
-              key={c}
-              label={`+ ${langName(c)}`}
-              on={false}
-              onPress={() => save({ audioLanguages: [...audio, c] })}
-            />
+            <Chip key={c} label={`+ ${langName(c)}`} onPress={() => save({ audioLanguages: [...audio, c] })} />
           ))}
         </Chips>
       ) : null}

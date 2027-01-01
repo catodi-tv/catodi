@@ -1,6 +1,6 @@
 // Small app-level pieces shared by several screens, and the navigation shell (components/Navigation): the top bar
 // or tab bar of the library (src/nav.ts says which) and the profile menu. Admin and Settings frames: src/admin-ui.tsx.
-import { oidcNotice } from "@catodi/account";
+import { loadAgain, oidcNotice } from "@catodi/account";
 import { Landed } from "@catodi/account-ui";
 import {
   Avatar,
@@ -10,6 +10,7 @@ import {
   BarScroll,
   Button,
   barGlass,
+  buttonRows,
   color,
   duration,
   Empty,
@@ -19,6 +20,7 @@ import {
   MenuPopover,
   Notice,
   offStage,
+  PageGuard,
   PhoneHeader,
   radius,
   routePath,
@@ -35,6 +37,7 @@ import {
   tvSafe,
   type,
 } from "@catodi/ui-core";
+import { useQuery } from "@tanstack/react-query";
 import { type Href, router, useIsFocused, usePathname } from "expo-router";
 import {
   type ComponentRef,
@@ -51,8 +54,8 @@ import {
 } from "react";
 import { BackHandler, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { account, errorKey, passing } from "./api.ts";
-import { droppedOut } from "./cache.ts";
+import { account, api, errorKey, passing } from "./api.ts";
+import { droppedOut, isPage } from "./cache.ts";
 import { ChipBar } from "./cards.tsx";
 import { t } from "./i18n.ts";
 import { type Chips, chipStore } from "./library.ts";
@@ -70,12 +73,13 @@ import {
   type Tab,
   tabCurrent,
   tabIndex,
+  tabsFor,
   topTabs,
   webTab,
 } from "./nav.ts";
 import { queryClient } from "./query.tsx";
 import { canManage, canRequest, showRequests } from "./requests.ts";
-import { useRequestCounts, useTargets } from "./requests-ui.tsx";
+import { useExplores, useRequestCounts, useTargets } from "./requests-ui.tsx";
 import { useSession } from "./session.tsx";
 import { toasts } from "./toast.ts";
 
@@ -270,7 +274,9 @@ export function PageFrame({
                 </Banner>
               </View>
             ) : null}
-            <View style={[styles.fill, { paddingTop: top }]}>{children}</View>
+            <View style={[styles.fill, { paddingTop: top }]}>
+              <PageGuard failed={<PageMissing />}>{children}</PageGuard>
+            </View>
             {own ? (
               <View onLayout={(e) => chrome.measureTabBar(e.nativeEvent.layout.height)}>{chrome.tabBar(path)}</View>
             ) : tabs ? (
@@ -370,6 +376,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { width } = useWindowDimensions();
   const { me, status } = useSession();
+  const explores = useExplores();
+  const phoneTabs = tabsFor(libraryTabs, explores);
+  const barTabs = tabsFor(topTabs, explores);
   const [menu, setMenu] = useState(false);
   const [chips, setChips] = useState<Chips | null>(null);
   const [glassy, setGlassy] = useState(false);
@@ -437,7 +446,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const goHome = useRef((): boolean => false);
   goHome.current = () => {
     if (!backHome(path, router.canGoBack())) return false;
-    goTab(libraryTabs, "/");
+    goTab(phoneTabs, "/");
     return true;
   };
   useEffect(() => {
@@ -452,10 +461,10 @@ export function Shell({ children }: { children: ReactNode }) {
   });
   const phone = {
     header: () => (
-      <PhoneHeader home={home(libraryTabs)} end={<BarEnd open={() => setMenu((m) => !m)} opened={menu} phone />} />
+      <PhoneHeader home={home(phoneTabs)} end={<BarEnd open={() => setMenu((m) => !m)} opened={menu} phone />} />
     ),
     tabBar: (at: string) => (
-      <TabBar label={t("libraryNav")} items={tabsAt(libraryTabs, at)} bottomInset={insets.bottom} />
+      <TabBar label={t("libraryNav")} items={tabsAt(phoneTabs, at)} bottomInset={insets.bottom} />
     ),
     owner,
     landed,
@@ -466,9 +475,9 @@ export function Shell({ children }: { children: ReactNode }) {
     bar === "top" || bar === "back" ? (
       <TopBar
         width={width}
-        home={home(topTabs)}
+        home={home(barTabs)}
         label={t("libraryNav")}
-        tabs={tabsAt(topTabs, path)}
+        tabs={tabsAt(barTabs, path)}
         back={bar === "back" ? { label: t("back"), onPress: goBack } : undefined}
         end={
           <>
@@ -648,6 +657,22 @@ function ProfileMenu({ close, top }: { close: () => void; top: number }) {
   );
 }
 
+/** A page whose code did not load (`PageGuard`): says so like any failed load, and loads the app again. */
+function PageMissing() {
+  const again = useQuery({
+    queryKey: ["page code"],
+    queryFn: () => loadAgain(api().GET("/api/v1/health")).then(() => null),
+    enabled: true,
+    gcTime: 0,
+    staleTime: 0,
+  });
+  return (
+    <Screen>
+      <Failed of={again} />
+    </Screen>
+  );
+}
+
 /** How often a load that failed because nothing (or nothing in time) answered tries again by itself. */
 export const AUTO_RETRY_MS = 10_000;
 
@@ -680,7 +705,8 @@ export function Failed({ of }: { of: Loadable }) {
   useEffect(() => {
     if (!auto) return;
     const go = () => again.current?.();
-    const timer = setInterval(go, AUTO_RETRY_MS);
+    // A browser that knows it is offline waits for `online`: each try would swap the message for placeholders.
+    const timer = setInterval(() => globalThis.navigator?.onLine !== false && go(), AUTO_RETRY_MS);
     globalThis.addEventListener?.("online", go);
     return () => {
       clearInterval(timer);
@@ -704,20 +730,23 @@ export function Failed({ of }: { of: Loadable }) {
 /** A destructive button that asks once more before it acts. */
 export function Confirm({ label, ask, onConfirm }: { label: string; ask: string; onConfirm: () => void }) {
   const [asking, setAsking] = useState(false);
-  if (!asking) return <Button label={label} onPress={() => setAsking(true)} danger />;
+  if (!asking) return buttonRows(<Button label={label} onPress={() => setAsking(true)} danger />);
   return (
     <View style={styles.confirm}>
       <Notice text={ask} />
-      <Button
-        label={t("confirmYes")}
-        onPress={() => {
-          setAsking(false);
-          onConfirm();
-        }}
-        danger
-        autoFocus
-      />
-      <Button label={t("cancel")} onPress={() => setAsking(false)} />
+      {buttonRows([
+        <Button
+          key="yes"
+          label={t("confirmYes")}
+          onPress={() => {
+            setAsking(false);
+            onConfirm();
+          }}
+          danger
+          autoFocus
+        />,
+        <Button key="no" label={t("cancel")} onPress={() => setAsking(false)} />,
+      ])}
     </View>
   );
 }
@@ -767,7 +796,8 @@ export function Toasts() {
 }
 
 const cache = queryClient.getQueryCache();
-const droppedNow = () => droppedOut(cache.getAll().map((q) => q.state));
+const droppedNow = () =>
+  droppedOut(cache.getAll().map((q) => ({ ...q.state, page: q.isActive() && isPage(q.queryKey) })));
 
 /**
  * The server dropped out while the screens show what they loaded (src/cache.ts `droppedOut`): true until it answers
@@ -776,8 +806,12 @@ const droppedNow = () => droppedOut(cache.getAll().map((q) => q.state));
 function useDroppedOut() {
   const out = useSyncExternalStore(cache.subscribe, droppedNow, droppedNow);
   useEffect(() => {
-    if (!out) return;
     const go = () => void queryClient.refetchQueries({ type: "active" });
+    // The browser lost its network: ask at once, so the banner comes now and not with the next page.
+    if (!out) {
+      globalThis.addEventListener?.("offline", go);
+      return () => globalThis.removeEventListener?.("offline", go);
+    }
     const timer = setInterval(go, AUTO_RETRY_MS);
     globalThis.addEventListener?.("online", go);
     return () => {

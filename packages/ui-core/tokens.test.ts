@@ -71,5 +71,6 @@ test("the top bar's tabs are TV buttons on TV, the size of Search and Wünsche b
 test("on TV the page edge is the TV safe area, not the desktop gutter", () => {
   expect(gutter(1920, true)).toBe(tvSafe.x);
   expect(gutter(1920)).toBe(space[12]);
+  expect(gutter(800)).toBe(space[6]);
   expect(gutter(375)).toBe(space[4]);
 });

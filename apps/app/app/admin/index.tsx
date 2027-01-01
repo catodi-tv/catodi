@@ -19,7 +19,7 @@ import {
 } from "@catodi/ui-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { signInKeys } from "../../src/admin";
 import { AdminPage, Table } from "../../src/admin-ui";
 import { account } from "../../src/api";
@@ -85,6 +85,8 @@ export default function Users() {
       users.reload();
     });
 
+  const phone = useWindowDimensions().width < 768;
+  const seen = (u: { lastSeenAt: string | null }) => (u.lastSeenAt ? when(u.lastSeenAt) : t("usersNever"));
   const people = users.data?.items ?? [];
   const openInvites = invites.data?.items ?? [];
   return (
@@ -128,26 +130,38 @@ export default function Users() {
         rows={people.map((u, i) => ({
           key: u.id,
           onPress: () => router.push({ pathname: "/admin/users/[us]", params: { us: u.id } }),
+          // On a phone the name and one line about it; the rest is on the person's page.
           cells: [
             <View key="p" style={styles.person}>
               <Avatar name={u.name} index={i} small />
               <View style={styles.grow}>
                 <Text style={type.label}>{u.name}</Text>
                 <Text style={type.meta}>
-                  {u.id === me?.person.id
-                    ? t("usersYou")
-                    : u.access.disabled
-                      ? t("userDisabled")
-                      : (languageNames[u.language as Lang] ?? u.language)}
+                  {[
+                    phone && t(roleKey[u.access.role]),
+                    u.id === me?.person.id
+                      ? t("usersYou")
+                      : u.access.disabled
+                        ? t("userDisabled")
+                        : phone
+                          ? seen(u)
+                          : (languageNames[u.language as Lang] ?? u.language),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </Text>
               </View>
             </View>,
-            t(roleKey[u.access.role]),
-            signInKeys(u)
-              .map((k) => t(k))
-              .join(" · "),
-            String(u.devices),
-            u.lastSeenAt ? when(u.lastSeenAt) : t("usersNever"),
+            ...(phone
+              ? []
+              : [
+                  t(roleKey[u.access.role]),
+                  signInKeys(u)
+                    .map((k) => t(k))
+                    .join(" · "),
+                  String(u.devices),
+                  seen(u),
+                ]),
           ],
         }))}
       />

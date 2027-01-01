@@ -102,7 +102,8 @@ failed; never a name or path). Event `library.changed` for the libraries touched
 | `getTitleFiles`, `planFileChange`, `startFileChange`, `listFileChanges`, `cancelFileChange` | `library_files` (`look`, `trash`, `rename`, `tidy`, `move`, `status`, `cancel`) | `admin.write` | every change 1 |
 | `listTrashTitles`, `listTrash` (core.files') | `trash` (`list`, `restore`, `purge`) | `admin.write` | `restore` 1, `purge` 2 |
 
-`dryRun` shows 50 files at a time (`cursor`). A wrong match and details are `title_identify` and `title_fix`, a better
+`getTitleFiles` lists by the episode in a file's name, not the one it is placed on: TMDB renumbers seasons, and the file
+keeps both its episode and its old name. `dryRun` shows 50 files at a time (`cursor`). A wrong match and details are `title_identify` and `title_fix`, a better
 copy is `request_create`; the app has all of them in the title's More menu.
 
 ## In the app

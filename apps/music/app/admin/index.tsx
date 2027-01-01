@@ -1,8 +1,8 @@
 // Admin (board DeskAdmin, "Scans and background tasks"): each library with its last scan and Scan now, the library's
-// health in counts that open their lists, the way to the request targets, and the background jobs: coming up and recent. Everything else an admin does has an MCP tool
-// (docs/reference/mcp-tools.md). Admins only; everyone else is sent to settings.
+// health in counts that open their lists, the way to the request targets, and the background jobs: coming up and recent.
+// Everything else an admin does has an MCP tool (docs/reference/mcp-tools.md). Admins only; everyone else is sent to settings.
 
-import { jobLine, jobName, jobStateKey, spaceLine, spaceLow } from "@catodi/account";
+import { jobLine, jobName, jobStateKey, spaceLine, spaceLow, splitJobs } from "@catodi/account";
 import { useEvents } from "@catodi/account-ui/events";
 import type { Schemas } from "@catodi/client";
 import { Badge, Button, color, radius, SectionHead, space, type } from "@catodi/ui-core";
@@ -10,7 +10,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Redirect, router } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { splitJobs } from "../../src/admin";
 import { About, Backups } from "../../src/admin-system";
 import { api, call, errorKey, music } from "../../src/api";
 import { HealthCounts } from "../../src/health-counts";
@@ -73,7 +72,7 @@ export default function Admin() {
     await qc.invalidateQueries({ queryKey: ["admin"] });
   };
   const counts = health.data?.counts;
-  const { coming, recent } = splitJobs(jobs.data?.items ?? []);
+  const { running, coming, recent } = splitJobs(jobs.data?.items ?? [], lang());
   return (
     <Scroll width={width}>
       <Text role="heading" aria-level={1} style={[type.t1, { fontSize: width < 768 ? 26 : 30 }]}>
@@ -123,8 +122,8 @@ export default function Admin() {
             line={Date.parse(j.runAt) <= now ? t("musicJobNext") : when(j.runAt)}
           />
         ))}
-        {recent.length ? <SectionHead title={t("musicJobsRecent")} /> : null}
-        {recent.map((j) => (
+        {running.length + recent.length ? <SectionHead title={t("musicJobsRecent")} /> : null}
+        {[...running, ...recent].map((j) => (
           <JobRow
             key={j.id}
             name={jobName(j.kind, lang())}

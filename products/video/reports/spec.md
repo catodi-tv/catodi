@@ -42,13 +42,15 @@ worker), `/s/` tokens (paths keep their shape: `/s/…/hls/jb_…/seg_00042.m4s`
 
 | Route | Tool |
 |---|---|
-| `GET /api/v1/playback-reports?state=&cursor=&limit=` (`listPlaybackReports`) | `playback_reports` (`list`) |
+| `GET /api/v1/playback-reports?state=&cursor=&limit=` (`listPlaybackReports`): `state=open` is everything not resolved (kept and sent), absent every report | `playback_reports` (`list`; `state` is `open` when left out, `all` for every report) |
 | `GET /api/v1/playback-reports/{rp}` (`getPlaybackReport`) | `playback_reports` (`get`) |
 | `POST /api/v1/playback-reports/{rp}/resolve` (`resolvePlaybackReport`) | `playback_reports` (`resolve`, `admin.write`) |
 | `POST /api/v1/playback-diagnoses` (`diagnosePlayback`) | `playback_diagnose`: how an item would play on a device (a sent profile, else the newest one a real client of that platform and model year reported, else its reference profile; `profileSource` says which), every version with its reasons in plain words |
 | `GET /api/v1/playback/selftests` (`listSelftests`) | `playback_selftests`: each worker's last golden-set run against `EXPECTED`; the AV1 encode counts as unsupported on a chip whose worker registered without AV1 |
 
-The admin Playback page (W3.7) reads these plus now playing (`video.playback`).
+The admin Playback page (W3.7) reads these plus now playing (`video.playback`). It opens on what is not solved and
+never says kept or sent: a report's triggers tell whether a person reported it. The same person, file (`versionId`) and
+error is one row with a count (apps/app `groupReports`), solved together.
 
 ## Retention (no setting)
 

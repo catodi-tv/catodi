@@ -2,6 +2,7 @@
 // Every number a screen uses comes from here.
 import { Platform, type TextStyle } from "react-native";
 import { color } from "./palette.ts";
+import { sidePad } from "./rules.ts";
 
 export const isWeb = Platform.OS === "web";
 /** Android TV and Apple TV builds (react-native-tvos). LG and Samsung run apps/tv-web, not this app. */
@@ -69,12 +70,11 @@ export const heroFocusY = 0.33;
 export const opacity = { disabled: 0.4, scanline: 0.18 } as const;
 
 /**
- * Content max width on desktop, and the page gutter by window width (phone `space-4`, desktop `space-12`); with
- * `tv`, the TV safe area's `tvSafe.x`.
+ * Content max width on desktop, and the page gutter by window width (phone `space-4`, tablet `space-6`, desktop
+ * `space-12`); with `tv`, the TV safe area's `tvSafe.x`.
  */
 export const maxContent = isTV ? 1920 - 2 * tvSafe.x : 1600;
-export const gutter = (width: number, tv = false) =>
-  tv ? tvSafe.x : width < 768 ? space[4] : width < 1024 ? space[6] : space[12];
+export const gutter = (width: number, tv = false) => (tv ? tvSafe.x : sidePad(width));
 
 type Weight = 400 | 700 | 800;
 /**

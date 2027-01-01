@@ -275,6 +275,19 @@ export const resolveContentReport = createRoute({
   ...admin,
 });
 
+export const forgetMissing = createRoute({
+  method: "post",
+  path: "/api/v1/library-health/forget-missing",
+  operationId: "forgetMissing",
+  tags: ["health"],
+  summary: "Take missing files out of the library now instead of after 30 days",
+  description:
+    "Only Catodi's entry goes, never a file. A file that is there again stays and comes back with the next scan. Refused while the library folder is unavailable (files.folder-unavailable).",
+  request: { body: body(z.object({ files: z.array(cid("mf")).min(1).max(200) })) },
+  responses: { 200: json(z.object({ files: z.int().min(0) }), "How many entries went.") },
+  ...admin,
+});
+
 export const retryUnreadable = createRoute({
   method: "post",
   path: "/api/v1/library-health/retry-unreadable",

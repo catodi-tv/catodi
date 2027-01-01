@@ -133,7 +133,7 @@ test("jobs: listed, run now and cancelled by the admin and by an agent, each nam
   const list = booted.mcpTools.get("jobs") as NonNullable<ReturnType<typeof booted.mcpTools.get>>;
   const sum = (await list.run({} as never, ctx)) as { summary: Record<string, Record<string, number>> };
   expect(sum.summary["transcode.probe"]).toEqual({ cancelled: 2 });
-  expect(Object.keys(sum)).toEqual(["summary", "failed"]);
+  expect(Object.keys(sum)).toEqual(["summary", "next", "failed"]);
   const rows = (await list.run({ kind: "transcode.", limit: 1 } as never, ctx)) as { items: { id: string }[] };
   expect(rows.items.map((j) => j.id)).toEqual([b.id]);
   expect(((await list.run({ kind: "transcode" } as never, ctx)) as { items: unknown[] }).items).toEqual([]);

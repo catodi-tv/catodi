@@ -133,7 +133,7 @@ export default function Search() {
             </Text>
             <Chips label={t("searchSuggest")}>
               {suggestions.data.popular.map((name) => (
-                <Chip key={name} label={name} on={false} onPress={() => setText(name)} />
+                <Chip key={name} label={name} onPress={() => setText(name)} />
               ))}
             </Chips>
           </View>

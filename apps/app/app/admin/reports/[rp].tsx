@@ -6,6 +6,7 @@ import { Button, Field, Notice, Row, Section, type } from "@catodi/ui-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Platform, StyleSheet, Text } from "react-native";
+import { groupReports } from "../../../src/admin";
 import { AdminPage } from "../../../src/admin-ui";
 import { api, call } from "../../../src/api";
 import { useAction, useLoad } from "../../../src/hooks";
@@ -18,11 +19,18 @@ export default function Report() {
   const [resolution, setResolution] = useState("");
   const act = useAction();
   const r = report.data;
+  // The same problem again (the list shows them as one): solved together.
+  const open = useLoad(
+    () => call(api().GET("/api/v1/playback-reports", { params: { query: { state: "open", limit: 200 } } })),
+    [],
+  );
+  const same = groupReports(open.data?.items ?? []).find((g) => g.ids.includes(rp))?.ids ?? [rp];
   const resolve = () =>
     act.run(async () => {
-      await call(
-        api().POST("/api/v1/playback-reports/{rp}/resolve", { params: { path: { rp } }, body: { resolution } }),
-      );
+      for (const id of same)
+        await call(
+          api().POST("/api/v1/playback-reports/{rp}/resolve", { params: { path: { rp: id } }, body: { resolution } }),
+        );
       report.reload();
     });
 
@@ -36,7 +44,7 @@ export default function Report() {
               when(r.createdAt),
               r.triggers.map((x) => (triggerKey[x] ? t(triggerKey[x]) : x)).join(", "),
               r.note ? `${t("reportNote")}: ${r.note}` : null,
-              r.resolution ? `${t("reportStateResolved")}: ${r.resolution}` : null,
+              r.resolution ? `${t("reportsSolved")}: ${r.resolution}` : null,
             ]
               .filter(Boolean)
               .join("\n")}
@@ -105,6 +113,7 @@ export default function Report() {
           ) : null}
           {r.state !== "resolved" ? (
             <Section title={t("reportResolve")}>
+              {same.length > 1 ? <Text style={type.body}>{t("reportSame", { n: same.length })}</Text> : null}
               <Field label={t("reportResolution")} value={resolution} onChangeText={setResolution} maxLength={2000} />
               <Button label={t("reportResolve")} onPress={resolve} primary disabled={act.busy || !resolution.trim()} />
             </Section>

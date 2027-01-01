@@ -7,6 +7,9 @@ import {
   Empty,
   Focusable,
   Icon,
+  LETTER_COLUMN,
+  LetterColumn,
+  LetterRail,
   type MenuAt,
   MenuPopover,
   navLink,
@@ -22,12 +25,10 @@ import { router, useLocalSearchParams } from "expo-router";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type Album, type Artist, isWeb, music, type Page, type Track } from "../src/api";
-import { LETTERS, target } from "../src/az";
 import { Chips } from "../src/chips";
 import { t } from "../src/i18n";
 import { cardHeight, LongList, type LongListRef, type Shown, songHeight, useCardGrid } from "../src/longlist";
 import { usePlayer } from "../src/player";
-import { LetterRail } from "../src/rail";
 import { go, MORE, TabTitle, useNav, useToast } from "../src/shell";
 import { AlbumCard, ArtistCard, Failed, playFrom, Scroll, shuffleList, TrackRow, useTrackRows } from "../src/ui";
 
@@ -92,10 +93,7 @@ export default function Library() {
   // The A–Z rail: for lists sorted by a name (not newest, year or genres).
   const letters = index.data?.letters ?? {};
   const named = Object.keys(letters).length > 0;
-  const jump = (letter: string) => {
-    const to = target(letter, letters);
-    if (to) list.current?.jump(letters[to] ?? 0);
-  };
+  const rail = { label: t("musicAZ"), letters, onJump: (index: number) => list.current?.jump(index) };
   const row = useTrackRows(tracks, { batch: PAGE });
   const songs = { kind: "tracks" as const, id: null, title: t("musicNavLibrary") };
   const sorts: [Sort, string][] = [
@@ -104,7 +102,7 @@ export default function Library() {
     ["artist", t("musicSortArtist")],
     ["year", t("musicSortYear")],
   ];
-  const grid = useCardGrid(named ? RAIL + space[3] : 0);
+  const grid = useCardGrid(named ? LETTER_COLUMN : 0);
   const { card } = grid;
   const cols = kind === "tracks" ? 1 : grid.cols;
   const gap = kind === "tracks" ? 0 : kind === "genres" ? space[3] : grid.gap;
@@ -149,10 +147,7 @@ export default function Library() {
     );
   };
   return (
-    <Scroll
-      width={width}
-      over={touchRail ? <LetterRail letters={letters} shown={shown.inside} onLetter={jump} /> : null}
-    >
+    <Scroll width={width} over={touchRail ? <LetterRail {...rail} shown={shown.inside} /> : null}>
       <View style={styles.title}>
         <TabTitle title={t("musicLibraryTitle")} />
         <Chips
@@ -231,26 +226,7 @@ export default function Library() {
             </LongList>
           )}
         </View>
-        {named && !touchRail && !phone ? (
-          <View role="navigation" aria-label={t("musicAZ")} style={[styles.rail, web({ position: "sticky", top: 0 })]}>
-            {LETTERS.map((l) => (
-              <Focusable
-                key={l}
-                accessibilityRole="link"
-                aria-label={l}
-                onPress={() => jump(l)}
-                style={(s: PressState) => [
-                  styles.letter,
-                  { backgroundColor: stateFill("transparent", color.cream, s) },
-                ]}
-              >
-                <Text style={[type.caption, { color: l in letters ? color.sand : color.dust, fontWeight: "700" }]}>
-                  {l}
-                </Text>
-              </Focusable>
-            ))}
-          </View>
-        ) : null}
+        {named && !touchRail && !phone ? <LetterColumn {...rail} /> : null}
       </View>
       <MenuPopover
         label={t("musicSortBy")}
@@ -282,13 +258,8 @@ const GenreTile = ({ genre, width }: { genre: Genre; width: number }) => (
   </Focusable>
 );
 
-const RAIL = 24;
-const web = (props: Record<string, unknown>) => (isWeb ? (props as object) : {});
-
 const styles = StyleSheet.create({
   withRail: { flexDirection: "row", gap: space[3], alignItems: "flex-start" },
-  rail: { width: RAIL, alignItems: "center", alignSelf: "flex-start" },
-  letter: { width: RAIL, minHeight: 20, alignItems: "center", justifyContent: "center", borderRadius: 6 },
   title: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space[3] },
   grow: { flex: 1, minWidth: 0 },
   genre: {

@@ -9,14 +9,18 @@ import {
   chapterStep,
   FILTER_FROM,
   filterSections,
+  halfScreens,
   heroLogoSize,
   heroStep,
   keySeek,
+  letterAt,
+  letterStart,
   menuFocusRow,
   menuPlace,
   menuStep,
   OFFSET,
   routePath,
+  rowsNear,
   scanGate,
   scrubAt,
   seatStack,
@@ -35,9 +39,9 @@ import {
   trickFit,
 } from "./rules.ts";
 
-test("Back sits on the gutter: desktop and tablet 48, phone 16, TV the safe area", () => {
+test("Back sits on the page's left edge: desktop 48, tablet 24, phone 16, TV the safe area", () => {
   expect(backPlace(1440)).toEqual({ left: 48, top: 14 });
-  expect(backPlace(800)).toEqual({ left: 48, top: 14 });
+  expect(backPlace(800)).toEqual({ left: 24, top: 14 });
   expect(backPlace(390)).toEqual({ left: 16, top: 16 });
   expect(backPlace(767)).toEqual({ left: 16, top: 16 });
   expect(backPlace(1920, true)).toEqual({ left: 96, top: 54 });
@@ -333,4 +337,18 @@ describe("page transitions (Android jank, 30 Nov)", () => {
     });
     expect(stackNow()).toEqual({ paths: ["/", "/title/ti_1"], top: "b" });
   });
+});
+
+test("the letter rail: a letter without entries goes to the next one, and the finger's ends are # and Z", () => {
+  const starts = { "#": 0, A: 12, C: 30 };
+  expect(["#", "A", "B", "C", "D"].map((l) => letterStart(l, starts))).toEqual([0, 12, 30, 30, null]);
+  expect([-5, 0, 135, 269, 400].map((y) => letterAt(y, 270))).toEqual(["#", "#", "M", "Z", "Z"]);
+});
+
+test("the rows near the screen: a screen above and one and a half below, never past the ends", () => {
+  expect(rowsNear(-200, 800, 200, 1000)).toEqual({ from: 0, to: 9 });
+  expect(rowsNear(20_000, 800, 200, 1000)).toEqual({ from: 96, to: 110 });
+  expect(rowsNear(199_500, 800, 200, 1000)).toEqual({ from: 993, to: 1000 });
+  expect(rowsNear(0, 800, 200, 0)).toEqual({ from: 0, to: 0 });
+  expect([0, 399, 400, 1250].map((y) => halfScreens(y, 800))).toEqual([0, 0, 400, 1200]);
 });

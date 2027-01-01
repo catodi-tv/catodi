@@ -10,10 +10,12 @@ import {
   Focusable,
   focusScale,
   isTV,
+  isWeb,
   Modal,
   Picture,
   type PressState,
   radius,
+  Section,
   space,
   type,
 } from "@catodi/ui-core";
@@ -175,6 +177,7 @@ export function SmartForm({ value, set }: { value: SmartFields; set: (v: SmartFi
 }
 
 const styles = StyleSheet.create({
+  newForm: { backgroundColor: color.ink2, borderRadius: radius.md, padding: space[5], maxWidth: 640 },
   scrim: { flex: 1, backgroundColor: "rgba(11,9,8,0.72)" },
   bottom: { justifyContent: "flex-end" },
   centre: { justifyContent: "center", alignItems: "center", padding: space[6] },
@@ -221,6 +224,23 @@ const styles = StyleSheet.create({
 export function usePageBack(to: Parameters<typeof Back>[0]["to"]) {
   const { width } = useWindowDimensions();
   return barFor(usePathname(), width) ? undefined : <Back to={to} />;
+}
+
+/** The form of "New list" and "New collection", under its button. Escape closes it from any of its fields (web). */
+export function NewForm({ title, onCancel, children }: { title: string; onCancel: () => void; children: ReactNode }) {
+  const keys = {
+    // While it goes down: a text field keeps its keys to itself (react-native-web).
+    onKeyDownCapture: (e: KeyboardEvent & { nativeEvent: KeyboardEvent }) => {
+      if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+      e.stopPropagation(); // the page's own Escape goes back
+      onCancel();
+    },
+  };
+  return (
+    <View style={styles.newForm} {...(isWeb ? (keys as object) : {})}>
+      <Section title={title}>{children}</Section>
+    </View>
+  );
 }
 
 export function BackTo({ to }: { to: Parameters<typeof Back>[0]["to"] }) {

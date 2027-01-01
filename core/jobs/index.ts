@@ -8,6 +8,7 @@ import { type Db, dbModule } from "@catodi/kernel/db";
 import { type Events, eventsModule, type Tx } from "@catodi/kernel/events";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, desc, eq, gte, inArray, lt, lte, not, notInArray, or, type SQL, sql } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { type JobRow, job, jobState } from "./schema.ts";
 
@@ -500,6 +501,40 @@ export function createJobs(deps: {
       return rows.map(view);
     },
 
+    /**
+     * What an admin wants to see: everything running, and of each kind the next queued job (`waiting`: how many
+     * queue) and the one that ended last, newest first.
+     */
+    async overview(): Promise<(Job & { waiting?: number })[]> {
+      const ended = inArray(job.state, ["done", "failed", "cancelled"]);
+      const one = (which: SQL | undefined, ...order: (SQL | PgColumn)[]) =>
+        db.db
+          .selectDistinctOn([job.kind], { id: job.id })
+          .from(job)
+          .where(which)
+          .orderBy(job.kind, ...order);
+      const [rows, queued] = await Promise.all([
+        db.db
+          .select()
+          .from(job)
+          .where(
+            or(
+              eq(job.state, "running"),
+              inArray(job.id, one(eq(job.state, "queued"), job.runAt, job.id)),
+              inArray(job.id, one(ended, desc(job.finishedAt))),
+            ),
+          )
+          .orderBy(desc(job.id)),
+        db.db
+          .select({ kind: job.kind, n: sql<number>`count(*)::int` })
+          .from(job)
+          .where(eq(job.state, "queued"))
+          .groupBy(job.kind),
+      ]);
+      const waiting = new Map(queued.map((q) => [q.kind, q.n]));
+      return rows.map((r) => (r.state === "queued" ? { ...view(r), waiting: waiting.get(r.kind) ?? 1 } : view(r)));
+    },
+
     /** How many `standing` jobs of each kind are in each state (ended jobs are deleted after a while, so recent ones). */
     async summary() {
       const rows = await db.db
@@ -643,7 +678,7 @@ const view = (r: JobRow): Job => ({
 });
 
 /** The JSON shape of a job (contract `Job`). */
-export const wireJob = (j: Job) => ({
+export const wireJob = <J extends Job>(j: J) => ({
   ...j,
   runAt: j.runAt.toISOString(),
   createdAt: j.createdAt.toISOString(),
@@ -698,7 +733,9 @@ export const jobsModule = defineModule<OpenAPIHono, Jobs>({
     const gate = (req: Request) => started().audit.admin(req);
     app.openapi(contract.listJobs, async (c) => {
       await gate(c.req.raw);
-      const items = await started().jobs.list({ state: c.req.valid("query").state });
+      const { jobs } = started();
+      const { state } = c.req.valid("query");
+      const items = state ? await jobs.list({ state }) : await jobs.overview();
       return c.json({ items: items.map(wireJob) }, 200);
     });
     app.openapi(contract.runJobNow, async (c) => {
@@ -715,9 +752,9 @@ export const jobsModule = defineModule<OpenAPIHono, Jobs>({
       name: "jobs",
       description: {
         video:
-          "Background jobs (scans, probes, transcodes, maintenance). Without arguments: how many of each kind are in each state, and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `transcode.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt. A failed job is left out once a later one for the same thing went well.",
+          "Background jobs (scans, probes, transcodes, maintenance). Without arguments: how many of each kind are in each state, when each kind runs next (with the job for job_manage), and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `transcode.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt. A failed job is left out once a later one for the same thing went well.",
         music:
-          "Background jobs (scans, loudness, enrichment, maintenance). Without arguments: how many of each kind are in each state, and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `music.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt. A failed job is left out once a later one for the same thing went well.",
+          "Background jobs (scans, loudness, enrichment, maintenance). Without arguments: how many of each kind are in each state, when each kind runs next (with the job for job_manage), and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `music.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt. A failed job is left out once a later one for the same thing went well.",
       },
       scope: "admin.read",
       input: z.object({
@@ -730,8 +767,13 @@ export const jobsModule = defineModule<OpenAPIHono, Jobs>({
         const { jobs } = started();
         if (input.state || input.kind || input.limit)
           return { items: (await jobs.list({ ...input, limit: input.limit ?? 20 })).map(wireJob) };
-        const [summary, failed] = await Promise.all([jobs.summary(), jobs.list({ state: "failed", limit: 5 })]);
-        return { summary, failed: failed.map(wireJob) };
+        const [summary, all, failed] = await Promise.all([
+          jobs.summary(),
+          jobs.overview(),
+          jobs.list({ state: "failed", limit: 5 }),
+        ]);
+        const next = all.filter((j) => j.state === "queued").map((j) => ({ job: j.id, kind: j.kind, runAt: j.runAt }));
+        return { summary, next, failed: failed.map(wireJob) };
       },
     },
     {

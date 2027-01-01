@@ -1,6 +1,6 @@
 // The viewer queries: the screen routes (video.screens) and search, keyed by server, person and profile (query.tsx)
 // plus their parameters. Admin pages use plain queries keyed under "admin".
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call, errorKey } from "./api.ts";
 import { type Explore, exploreQuery, type Filters, filterQuery, type HomeRow } from "./discover.ts";
 import { useHeld } from "./hooks.ts";
@@ -20,23 +20,49 @@ export function useHome() {
 
 export type Sort = "added" | "name" | "year" | "rating";
 
-export function useBrowse(kind: "movie" | "series", genre: string | undefined, sort: Sort, filters: Filters) {
+/** Cards per page of Browse (products/video/screens `PAGE`). */
+export const BROWSE_PAGE = 60;
+
+/**
+ * Browse by place in the whole list: `data` is the first page with the head (chips, genres, counts, letters), and
+ * `at(i)` the card at `i` once its page is in. Loads the pages that hold `from` to before `to`.
+ */
+export function useBrowse(
+  kind: "movie" | "series",
+  genre: string | undefined,
+  sort: Sort,
+  filters: Filters,
+  from: number,
+  to: number,
+) {
   const scope = useScope();
   const lang = useChipParam();
   const f = filterQuery(filters);
-  const q = useInfiniteQuery({
-    queryKey: [...scope, "screen", "browse", kind, lang ?? "", genre ?? "", sort, f],
-    queryFn: ({ pageParam }) =>
+  const page = (n: number) => ({
+    queryKey: [...scope, "screen", "browse", kind, lang ?? "", genre ?? "", sort, f, n],
+    queryFn: () =>
       call(
         api().GET("/api/v1/screens/browse", {
-          params: { query: { kind, lang, genre, sort, ...f, cursor: pageParam || undefined } },
+          params: { query: { kind, lang, genre, sort, ...f, cursor: n ? String(n * BROWSE_PAGE) : undefined } },
         }),
       ),
-    initialPageParam: "",
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-    placeholderData: (prev) => prev,
   });
-  return { ...q, data: useHeld(q.data) };
+  const first = useQuery({ ...page(0), placeholderData: (prev) => prev });
+  const data = useHeld(first.data);
+  const start = Math.max(1, Math.floor(from / BROWSE_PAGE));
+  const end = first.isPlaceholderData ? 0 : Math.ceil(Math.min(to, data?.matches ?? 0) / BROWSE_PAGE);
+  const more = useQueries({
+    // Not for a day like the rest: a walk through a big library would fill the device's cache.
+    queries: Array.from({ length: Math.max(0, end - start) }, (_, i) => ({ ...page(start + i), gcTime: 5 * 60_000 })),
+  });
+  const of = (i: number) => (i < BROWSE_PAGE ? undefined : more[Math.floor(i / BROWSE_PAGE) - start]);
+  return {
+    ...first,
+    data,
+    at: (i: number) => (i < BROWSE_PAGE ? data : of(i)?.data)?.items[i % BROWSE_PAGE],
+    /** The page of card `i` when it failed. */
+    failedAt: (i: number) => (of(i)?.error ? of(i) : undefined),
+  };
 }
 
 export function useTitleScreen(ti: string, season: number | undefined) {

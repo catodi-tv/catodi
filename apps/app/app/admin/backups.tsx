@@ -57,7 +57,7 @@ export default function Backups() {
             <View key={f.name} style={styles.item}>
               <Row
                 title={t(f.kind === "bundle" ? "backupData" : "backupDatabase")}
-                detail={`${when(f.at)} · ${bytesText(f.bytes)} · ${f.name}`}
+                detail={`${t(f.kind === "bundle" ? "backupDataFor" : "backupDatabaseFor")}\n${when(f.at)} · ${bytesText(f.bytes)} · ${f.name}`}
                 end={<Button label={t("backupRestore")} onPress={() => setOpen(open === f.name ? null : f.name)} />}
               />
               {open === f.name ? (

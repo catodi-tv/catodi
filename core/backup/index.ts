@@ -261,7 +261,7 @@ export const backupModule = defineModule<OpenAPIHono, Backup>({
     {
       name: "backups",
       description:
-        "The backup folder and the backups in it, newest first: each night a pg_dump (.dump) and a household bundle (.json). The schedule (`backup.every`) and how many of each are kept (`backup.keep`, 7 unless changed) come with the list; change them with the settings tools.",
+        "The backup folder and the backups in it, newest first: each night a pg_dump (.dump, the whole database, to go back on the same version) and a household bundle (.json, people, settings and what they watched, to move to a new server or a version with a new database). The schedule (`backup.every`) and how many of each are kept (`backup.keep`, 7 unless changed) come with the list; change them with the settings tools.",
       scope: "admin.read",
       covers: ["listBackups"],
       run: async () => handle().list(),

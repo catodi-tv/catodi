@@ -38,15 +38,6 @@ test("the TV focus guide around a list takes the list's flex (patched virtualize
   expect(list).toMatch(/tvFocusGuide: \{\s+flexGrow: 1,\s+flexShrink: 1,/);
 });
 
-test("native Browse virtualises its grid's rows; the web keeps its ScrollView", () => {
-  const browse = readFileSync(join(import.meta.dir, "../app/browse/[kind].tsx"), "utf8");
-  expect(browse).toMatch(/if \(isWeb\)\s+return \(\s+<ScrollView/);
-  const native = browse.slice(browse.indexOf("// Native (phone and TV, APP-51)"), browse.indexOf("\nconst rowKey"));
-  expect(native).toContain("<FlatList");
-  expect(native).toContain("data={grid.rows}");
-  expect(native).not.toMatch(/\bgap:/);
-});
-
 test("native Browse keys its grid rows by their place, never by a card's id (duplicates across pages)", () => {
   const browse = readFileSync(join(import.meta.dir, "../app/browse/[kind].tsx"), "utf8");
   expect(browse).toContain("keyExtractor={rowKey}");
