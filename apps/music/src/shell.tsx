@@ -691,7 +691,7 @@ function Controls({ compact = false }: { compact?: boolean }) {
 export function Progress({ thin = false, full = false }: { thin?: boolean; full?: boolean }) {
   const p = usePlayer();
   return (
-    <View style={[styles.progress, full && { maxWidth: "100%" }]}>
+    <View style={[styles.progress, (thin || full) && { maxWidth: "100%" }]}>
       {thin ? null : <Text style={styles.time}>{clock(p.positionMs)}</Text>}
       <View style={styles.grow}>
         <Scrubber
