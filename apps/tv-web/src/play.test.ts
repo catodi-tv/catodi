@@ -4,6 +4,7 @@ import type { S } from "./api.ts";
 import {
   activeMarker,
   audioSub,
+  barFocus,
   barKey,
   chapterAt,
   chapterStep,
@@ -23,6 +24,7 @@ import {
   hintSum,
   keepsSeekRow,
   keptPick,
+  offersStart,
   playerBack,
   playerCaption,
   playWith,
@@ -41,6 +43,7 @@ import {
   signedClock,
   signedMs,
   skipKey,
+  skipsToNext,
   stallWatch,
   startGuard,
   startProfile,
@@ -199,6 +202,33 @@ test("the skip button: none without markers, the marker's words inside one, gone
   expect(t(skipKey.credits)).toBe("Skip credits");
 });
 
+test("Skip credits starts the next episode: only the closing ones, and never after a film or the last episode", () => {
+  const credits = { kind: "credits", startMs: 2_400_000 } as const;
+  const episode = { kind: "episode" } as const;
+  expect(skipsToNext(credits, 2_520_000, episode)).toBe(true);
+  expect(skipsToNext(credits, 2_520_000, null)).toBe(false);
+  expect(skipsToNext(credits, 2_520_000, { kind: "movie" })).toBe(false); // a film's collection: its card asks first
+  expect(skipsToNext({ kind: "intro", startMs: 2_400_000 }, 2_520_000, episode)).toBe(false);
+  expect(skipsToNext({ kind: "credits", startMs: 60_000 }, 2_520_000, episode)).toBe(false); // opening credits
+});
+
+test("From the start: near the resume point only, and not for a few seconds", () => {
+  expect(offersStart(600_000, 600_000)).toBe(true);
+  expect(offersStart(629_000, 600_000)).toBe(true);
+  expect(offersStart(630_000, 600_000)).toBe(false);
+  expect(offersStart(0, 600_000)).toBe(false); // already at the start
+  expect(offersStart(12_000, 12_000)).toBe(false);
+  expect(offersStart(5_000, 0)).toBe(false); // no resume point
+});
+
+test("focus always lands on the next card, Still watching and the error; while playing it follows the bar", () => {
+  // The next card came up with no focus after a skip to the end: OK did nothing until an arrow key.
+  for (const bar of ["hidden", "peek", "pointer", "bar"] as const) expect(barFocus(false, bar)).toBe("land");
+  expect(barFocus(true, "bar")).toBe("land");
+  expect(barFocus(true, "peek")).toBe("drop");
+  expect(barFocus(true, "pointer")).toBe("keep");
+});
+
 test("track groups: the profile's languages in order, others by code, unknown last, commentary last", () => {
   const tr = (language: string | null, title: string | null = null, forced = false, hearingImpaired = false) => ({
     language,
@@ -295,6 +325,7 @@ test("the bar's caption: the episode, what you hear, the subtitles", () => {
   (session.subtitles[0] as S["SubtitleTrack"]).selected = true;
   expect(playerCaption(de, { ...item, kind: "movie" }, session)).toBe("Deutsch · Untertitel English");
   expect(playerCaption(de, null, null)).toBe("");
+  expect(playerCaption(de, { ...item, name: "4" }, null)).toBe("S2 · F4"); // the file gave only the number
 });
 
 test("twins get told apart: their own titles, else Spur n; a lone row keeps its line", () => {

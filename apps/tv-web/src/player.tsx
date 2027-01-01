@@ -19,7 +19,7 @@ import {
   startTurns,
   upNextItem,
 } from "@catodi/client/playback";
-import type { Key } from "@catodi/i18n";
+import { appLanguage, clockTime, type Key } from "@catodi/i18n";
 import { languageName, qualityBadge } from "@catodi/lang/streams";
 import { focus, focusFirst, isBack, isOk, keyDir, mediaKey, rectOf, TIZEN_MEDIA_KEYS, toPage } from "@catodi/ui-tv";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -30,6 +30,7 @@ import {
   activeMarker,
   audioSub,
   type Bar,
+  barFocus,
   barKey,
   type CopyPick,
   chapterAt,
@@ -41,6 +42,7 @@ import {
   cueLines,
   DEFAULT_PLAYBACK,
   detach,
+  episodeWords,
   errorBody,
   eventLog,
   type Fallback,
@@ -55,6 +57,7 @@ import {
   keptPick,
   loadScript,
   markerAction,
+  offersStart,
   playerCaption,
   playWith,
   pointerAt,
@@ -71,6 +74,7 @@ import {
   signedClock,
   signedMs,
   skipKey,
+  skipsToNext,
   stallWatch,
   startGuard,
   startProfile,
@@ -88,7 +92,7 @@ import { browserProbe, deviceProfile } from "./profile.ts";
 import { offsets, QualityButton, quality } from "./quality.tsx";
 import { REMOTE_EVENT, report as reportState, steered, type TvCommand } from "./remote.ts";
 import { art, episodesPath, type Screens, titlePath } from "./screens.ts";
-import { playLang } from "./title.ts";
+import { ownName, playLang } from "./title.ts";
 import { Episodes } from "./titleview.tsx";
 import "./player.css";
 
@@ -229,6 +233,8 @@ export function Player(props: {
   };
   /** Copies the server answered `playback.unsupported` for on this TV: greyed out, offered no more. */
   const [unplayable, setUnplayable] = useState<string[]>([]);
+  /** Copies that failed in this playback: the error screen offers only the others. */
+  const [broken, setBroken] = useState<string[]>([]);
   // Mutable state the media and timer callbacks read: the session, hls.js, the event log, stall flag.
   // Starts replace each other (`startTurns`): a stale start's session is ended as soon as it arrives.
   const [turns] = useState(() =>
@@ -305,12 +311,15 @@ export function Player(props: {
     /** OK or Play/Pause paused (or played) from a hidden or peeking bar: it comes up with Play focused, not the
      * scrubber (whose ring read as "OK jumps there" on the C1). */
     focusPlay: false,
+    /** The resume point this playback went on from (0: none): the bar offers "From the start" near it. */
+    resumedAt: 0,
     /** The resume point until playback reached it (play.ts `startGuard`). */
     guard: startGuard(0),
   });
   /** The player screen, for callbacks bound before it arrived. */
   const screenRef = useRef<Screen | null>(null);
   const upNext = useRef<UpNext | null>(null);
+  const fromStart = useRef(false);
   const [up, setUpState] = useState<UpNext | null>(null);
   const setUp = (x: UpNext) => {
     upNext.current = x;
@@ -329,6 +338,12 @@ export function Player(props: {
   // --- session life ---------------------------------------------------------------------------------------------
   /** `away`: the server could not be reached (`unreachable`): no other copy is offered, and `online` tries again. */
   function fail(message: string, code: string, away = false) {
+    const l = live.current;
+    const sc = screenRef.current;
+    // What did not play: the session's copy, else the one the start asked for, else the server's default.
+    const copy =
+      (l.session && l.session.copyId) || l.copyId || (l.version && l.version.copy) || (sc && sc.defaults.copyId);
+    if (copy && !away) setBroken((b) => b.concat(copy));
     halt();
     setMenu(null);
     setOsd("bar");
@@ -530,8 +545,8 @@ export function Player(props: {
         else if (what === "wait") l.expired = true;
         // The server ended the session because its conversion failed (the report is kept): say so at once.
         else if (what === "failed") {
-          l.session = null;
           fail(errorText(e), e.code);
+          l.session = null;
         }
         return e.code;
       },
@@ -646,6 +661,7 @@ export function Player(props: {
         });
         const remote = props.remote;
         const resumeMs = body.resume ? body.resume.positionMs : 0;
+        if (props.from !== 0) l.resumedAt = resumeMs;
         if (remote) {
           screenRef.current = body;
           setScreen(body);
@@ -816,6 +832,7 @@ export function Player(props: {
         heartbeat();
         const sc = screenRef.current;
         const up = upNext.current;
+        setMenu(null); // an open panel goes with the bar: what comes now has the focus
         if (!sc || !up) p.current.close();
         else if (run.ended()) setPhase({ at: "still", up, show: sc.titleName || sc.item.name, n: run.count });
         else setPhase({ at: "next", up, left: prefs.v.autoplayNextSeconds, of: prefs.v.autoplayNextSeconds });
@@ -895,8 +912,8 @@ export function Player(props: {
       () => {
         const v = video.current;
         if (v && !v.paused && !menuRef.current && !l.pointerOver && !rowRef.current) {
+          takePreview();
           setOsd("hidden");
-          setScrub(null);
         }
       },
       l.pointer ? POINTER_MS : OSD_MS,
@@ -978,7 +995,16 @@ export function Player(props: {
     clearTimeout(hintTimer.current);
     hintTimer.current = window.setTimeout(() => setHint(null), HINT_MS);
   };
-  /** TvSeek: Left and Right on the focused bar move the preview only; OK jumps there, Back lets it go. */
+  /**
+   * The D-pad's preview becomes the jump it shows: on OK, and when the bar hides or focus leaves it (only Back lets it
+   * go). The pointer's own preview is just a look.
+   */
+  const takePreview = () => {
+    const to = preview.current;
+    setScrub(null);
+    if (to !== null && !pointing.current) seekTo(to);
+  };
+  /** TvSeek: Left and Right on the focused bar move the preview only (`takePreview` jumps). */
   const movePreview = (ms: number) => {
     const dur = (live.current.session && live.current.session.durationMs) || 0;
     setScrub(previewAt(preview.current === null ? pos() : preview.current, ms, dur));
@@ -1049,14 +1075,17 @@ export function Player(props: {
         return;
       }
       if (isOk(e.keyCode)) l.okClick = !e.repeat;
-      // Any key is D-pad mode again: the pointer no longer holds the bar up. On the focused bar the key takes the
-      // pointer's preview over; anywhere else the preview goes (a peek never offers "OK jumps there").
-      l.pointer = false;
-      l.pointerOver = false;
-      if (pointing.current && osd !== "bar") setScrub(null);
-      pointing.current = false;
       const media = mediaKey(e.keyCode);
       const dir = keyDir(e.keyCode);
+      const at = document.activeElement as HTMLElement | null;
+      const onScrub = osd === "bar" && !menu && !!at && at.getAttribute("data-key") === "scrub";
+      // Any key is D-pad mode again: the pointer no longer holds the bar up. On the focused scrubber Left, Right and OK
+      // take the pointer's preview over (and Back lets it go); with any other key it goes, never a jump of its own.
+      l.pointer = false;
+      l.pointerOver = false;
+      if (pointing.current && !(onScrub && (dir === "left" || dir === "right" || isOk(e.keyCode) || isBack(e.keyCode))))
+        setScrub(null);
+      pointing.current = false;
       // The episode row (TV-2): Up or Back gives the bar back with Play focused; Left, Right and OK are the row's own.
       if (row && (dir === "up" || isBack(e.keyCode))) {
         e.preventDefault();
@@ -1068,7 +1097,6 @@ export function Player(props: {
       }
       // Down from the controls opens it, on the episode playing now.
       if (dir === "down" && osd === "bar" && !menu && !row && eps && eps.season && eps.season.items.length > 1) {
-        const at = document.activeElement as HTMLElement | null;
         if (at && at.closest && at.closest(".osd .controls")) {
           e.preventDefault();
           e.stopPropagation();
@@ -1090,6 +1118,7 @@ export function Player(props: {
         e.preventDefault();
         e.stopPropagation();
         const v = video.current;
+        if (media !== "stop") takePreview();
         if (media === "play" && v) v.play().catch(() => undefined);
         else if (media === "pause" && v) v.pause();
         else if (media === "playpause") toggle();
@@ -1119,23 +1148,21 @@ export function Player(props: {
         return seekStep(held.current);
       };
       // The bar's scrubber focused (TvSeek): Left and Right move the preview (W12.1's seek step, growing while held), OK
-      // jumps there, or plays and pauses without a preview, Back lets it go, Up gives the picture back, Down goes to Play.
-      if (osd === "bar" && !menu && (document.activeElement as HTMLElement).getAttribute("data-key") === "scrub") {
-        const d = keyDir(e.keyCode);
-        if (d === "left" || d === "right" || d === "up" || d === "down" || isOk(e.keyCode)) {
+      // jumps there, or plays and pauses without a preview, Up gives the picture back and Down goes to Play (both jump
+      // to the preview too); only Back lets it go.
+      if (onScrub) {
+        if (dir || isOk(e.keyCode)) {
           e.preventDefault();
           e.stopPropagation();
-          if (d === "left") movePreview(-step());
-          else if (d === "right") movePreview(step());
-          else if (d === "up" || d === "down") {
-            setScrub(null);
+          if (dir === "left") movePreview(-step());
+          else if (dir === "right") movePreview(step());
+          else if (dir) {
+            takePreview();
             const play = document.querySelector(".osd .controls .round") as HTMLElement | null;
-            if (d === "up") return setOsd("hidden");
+            if (dir === "up") return setOsd("hidden");
             if (play) focus(play);
-          } else if (preview.current !== null) {
-            seekTo(preview.current);
-            setScrub(null);
-          } else toggle();
+          } else if (preview.current !== null) takePreview();
+          else toggle();
           armOsd();
           return;
         }
@@ -1237,9 +1264,9 @@ export function Player(props: {
     const back =
       from && osd === "bar" && (document.querySelector(`.player .foot [data-key="${from}"]`) as HTMLElement | null);
     if (back) return void focus(back);
-    if (osd === "pointer") return; // the pointer's bar never moves the D-pad's focus
-    if (osd === "peek") {
-      // Nothing focused, so the next Left or Right seeks instead of moving between the controls.
+    const what = barFocus(phase.at === "playing", osd);
+    if (what === "keep") return;
+    if (what === "drop") {
       const el = document.activeElement as HTMLElement | null;
       if (el && el.blur) el.blur();
       return;
@@ -1415,10 +1442,17 @@ export function Player(props: {
     autoSkipped.current = autoSkip.startMs; // once: a seek back into it is the person's own
     seekTo(autoSkip.endMs);
   }, [autoSkip && autoSkip.startMs]);
-  /** Jumps past the running marker; the OSD comes up as after any key. */
+  /**
+   * Jumps past the running marker; the OSD comes up as after any key. The closing credits of an episode with another
+   * after it: that one starts at once (idea of 1 Jan 2027), and this one ends as watched, at the credits' end.
+   */
   const skip = () => {
     const v = video.current;
     if (!v || !marker) return showOsd();
+    if (up && skipsToNext(marker, duration, up.item)) {
+      live.current.leave = { ms: marker.endMs, paused: false };
+      return followOn(up);
+    }
     seekTo(marker.endMs);
     showOsd();
   };
@@ -1496,11 +1530,9 @@ export function Player(props: {
             (!!c.edition || !session.audio.some((a) => a.language === c.audioLanguage)),
         )
       : [];
-  /** After a refusal: the copies not refused yet, to try instead; none when the server cannot be reached (TV-N14). */
+  /** After a failure: the copies that did not fail yet, to try instead; none when the server is away (TV-N14). */
   const tryCopies =
-    screen && phase.at === "failed" && !phase.away
-      ? screen.copies.filter((c) => unplayable.indexOf(c.id) < 0 && (!session || c.id !== session.copyId))
-      : [];
+    screen && phase.at === "failed" && !phase.away ? screen.copies.filter((c) => broken.indexOf(c.id) < 0) : [];
   const copyLabel = (c: { audioLanguage: string | null; edition: string | null }) =>
     (c.audioLanguage ? languageName(c.audioLanguage) : t("tvUntagged")) + (c.edition ? ` · ${c.edition}` : "");
 
@@ -1508,12 +1540,13 @@ export function Player(props: {
   const nextLang = playingCopy ? playingCopy.audioLanguage : null;
   const title = screen ? screen.titleName || screen.item.name : "";
   const item = screen ? screen.item : null;
-  const episode = (it: S["Item"] | null) =>
-    it && it.kind === "episode" && it.season !== null && it.number !== null
-      ? `${t("playerEpisodeShort", { season: it.season, n: it.number })} · ${it.name}`
-      : "";
   /** The title's own picture behind the whole-screen start and error screens (TV rules: never small boxes on black). */
   const backdrop = info && info.backdrop && <img class="pbg" src={info.backdrop} alt="" />;
+  /** What plays next, as a picture: an episode's still, else its title's backdrop or poster (kept since `nextUp`). */
+  const picture = (it: S["Item"]) => {
+    const ts = props.screens.peek<S["TitleScreen"]>(titlePath(it.titleId));
+    return art(base, it.still || (ts ? ts.title.backdrop || ts.title.poster : null));
+  };
   const audioGroups = session ? trackGroups(session.audio, mine.audio) : [];
   const subGroups = session ? trackGroups(session.subtitles, mine.subtitles) : [];
   const subWords = session ? subtitleWords(t, session.subtitles) : () => ({ name: "", sub: "" });
@@ -1557,13 +1590,34 @@ export function Player(props: {
           .filter(Boolean)
           .join("\n")
       : "";
+  // "From the start" beside Play while the picture is still near the resume point. Settled while the bar is away: a
+  // button that went while it shows would take the focus with it.
+  if (starting || osd === "hidden") fromStart.current = offersStart(now.pos || startAt, live.current.resumedAt);
+  const startButton = fromStart.current && (
+    <button
+      type="button"
+      data-focusable
+      data-key="from-start"
+      onClick={() => {
+        live.current.resumedAt = 0;
+        fromStart.current = false;
+        const play = document.querySelector(".osd .controls .round") as HTMLElement | null;
+        if (play) focus(play);
+        seekTo(0);
+        if (video.current) video.current.play().catch(() => undefined);
+      }}
+    >
+      <Icon name="rew" />
+      {t("playerFromStart")}
+    </button>
+  );
   const skipButton = marker && (
     <button type="button" data-focusable onClick={skip}>
       <Icon name="skip" />
       {t(skipKey[marker.kind])}
     </button>
   );
-  const wall = (ms = 0) => new Date(Date.now() + ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const wall = (ms = 0) => clockTime(Date.now() + ms, appLanguage.get());
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the Magic Remote's pointer only brings the bar up; keys have their own handler
@@ -1599,7 +1653,7 @@ export function Player(props: {
             <div class="pveil" />
             <section class="pbody">
               {title && <h1 class="tv-hero">{title}</h1>}
-              {episode(item) && <p class="tv-title">{episode(item)}</p>}
+              {item && item.kind === "episode" && <p class="tv-title">{episodeWords(t, item)}</p>}
               <span class="pwait" aria-hidden="true">
                 <i />
               </span>
@@ -1704,9 +1758,9 @@ export function Player(props: {
       {phase.at === "still" && (
         <Still
           t={t}
-          base={base}
           show={phase.show}
           next={phase.up.item}
+          picture={picture(phase.up.item)}
           n={phase.n}
           go={() => followOn(phase.up)}
           stop={props.close}
@@ -1715,8 +1769,8 @@ export function Player(props: {
       {phase.at === "next" && (
         <NextCard
           t={t}
-          base={base}
           next={phase.up.item}
+          picture={picture(phase.up.item)}
           left={phase.left}
           of={phase.of}
           lang={nextLang}
@@ -1760,7 +1814,10 @@ export function Player(props: {
       {phase.at === "playing" && session && !starting && (osd !== "hidden" || menu) && (
         // A click never takes the D-pad's focus (it would ring a button or the scrubber the pointer touched).
         // biome-ignore lint/a11y/noStaticElementInteractions: only keeps focus where it is; no action
-        <div class={osd === "peek" && !menu ? "osd peek" : "osd"} onMouseDown={(e) => e.preventDefault()}>
+        <div
+          class={osd === "peek" && !menu ? "osd peek" : row ? "osd withrow" : "osd"}
+          onMouseDown={(e) => e.preventDefault()}
+        >
           <header>
             <div class="grow">
               <p class="tv-title clamp">{title}</p>
@@ -1856,6 +1913,7 @@ export function Player(props: {
                   >
                     <Icon name={now.paused ? "play" : "pause"} />
                   </button>
+                  {startButton}
                   {chapters.length > 1 && (
                     <button type="button" data-focusable onClick={() => stepChapter(-1)}>
                       <span class="flip">
@@ -2003,7 +2061,7 @@ export function Player(props: {
           {menu === "audio" && (
             <div class="poffset">
               <p class="pgroup overline">{t("playerOffset")}</p>
-              <div class="stepper">
+              <div class="stepper" data-repeat>
                 <button
                   type="button"
                   data-focusable
@@ -2111,8 +2169,8 @@ export function Player(props: {
 /** TvPlayer's next-episode card: still, season and episode, name, length, the two buttons and the countdown line. */
 function NextCard(p: {
   t: T;
-  base: string;
   next: S["Item"];
+  picture: string;
   left: number;
   /** The countdown's length; 0: no countdown, the card waits for OK. */
   of: number;
@@ -2133,12 +2191,14 @@ function NextCard(p: {
             : t(episode ? "tvNextEpisode" : "playerUpNext")}
         </p>
         <div class="next-row">
-          {next.still ? <img src={p.base + next.still.url} alt="" width={320} height={180} /> : <div class="noart" />}
+          {p.picture ? <img src={p.picture} alt="" width={320} height={180} /> : <div class="noart" />}
           <div>
             {next.season !== null && next.number !== null && (
               <p class="tv-caption glow">{t("playerEpisodeShort", { season: next.season, n: next.number })}</p>
             )}
-            <p class="tv-title clamp">{next.name}</p>
+            <p class="tv-title clamp">
+              {ownName(next) || (next.number !== null && t("episodeKicker", { n: next.number }))}
+            </p>
             {next.runtimeMs ? (
               <p class="tv-caption sand">
                 {t("tvMinutes", { n: Math.round(next.runtimeMs / 60000) })}
@@ -2167,7 +2227,15 @@ function NextCard(p: {
 }
 
 /** TvStillWatching: the next episode's picture dimmed, the question, two buttons; the screensaver answers for no one. */
-function Still(p: { t: T; base: string; show: string; next: S["Item"]; n: number; go: () => void; stop: () => void }) {
+function Still(p: {
+  t: T;
+  show: string;
+  next: S["Item"];
+  picture: string;
+  n: number;
+  go: () => void;
+  stop: () => void;
+}) {
   const { t, next } = p;
   const name =
     next.season !== null && next.number !== null
@@ -2175,7 +2243,7 @@ function Still(p: { t: T; base: string; show: string; next: S["Item"]; n: number
       : p.show;
   return (
     <div class="pscreen still" role="dialog" aria-label={t("tvStillTitle")}>
-      {next.still && <img class="pbg" src={p.base + next.still.url} alt="" />}
+      {p.picture && <img class="pbg" src={p.picture} alt="" />}
       <div class="pveil" />
       <section class="stillbody">
         <p class="tv-caption sand">{t("tvStillPaused", { name })}</p>
