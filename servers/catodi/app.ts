@@ -90,6 +90,8 @@ const TV_ROUTES = [
   "/api/v1/titles/*/related",
   // The title page's Version row (owner, 13 Dec 2026): the pick is remembered for the profile.
   "/api/v1/me/titles/*/version",
+  // "Mark the season up to here as watched" and a film's mark, in the TV's options panel.
+  "/api/v1/me/titles/*/watched",
   // Play on TV (products/video/remote): the TV's long poll and its state reports.
   "/api/v1/remote/*",
 ];
