@@ -35,7 +35,8 @@
    reasons; for `no-worker` and `no-space` the mode and reasons it would have played with) and `workers` (fresh count, encoders,
    tone-mappers, CPU cap), the error as a player error, then closed. It is listed like any kept report (admin API,
    MCP `playback_reports`).
-   **Cut off:** a Matroska file that ends before its header says (core/files `cutOff`) lost its seek index, so a start
+   **Cut off:** a Matroska file that ends before its header says, or with nothing but zeros (core/files `cutOff`), lost
+   its seek index, so a start
    further in reads everything before it first (staging, 30 Dec: a 27 GB film with 20 GB there, resumed at 1:27 h:
    five 503s and no picture). `whole` leaves such versions out while the copy has a whole one; alone, a start past
    60 s (`CUT_OFF_FROM_MS`) is `422 playback.unreadable` with `probe.incomplete`, and one from the front plays up to

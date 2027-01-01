@@ -30,3 +30,11 @@ test("a Matroska file shorter than its Segment is cut off; whole, longer, unsize
   expect(await check(Buffer.alloc(0))).toBe(false);
   expect(await check(mkv(thousand, 0).subarray(0, 14))).toBe(false); // ends inside the size: the probe fails on it
 });
+
+test("a file of the full size whose end was never written is cut off", async () => {
+  const size = [0x01, 0, 0, 0, 0, 0x03, 0, 0]; // 196,608 bytes
+  const b = mkv(size, 196_608);
+  expect(await check(b)).toBe(true);
+  b[b.length - 1] = 1;
+  expect(await check(b)).toBe(false);
+});

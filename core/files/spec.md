@@ -162,7 +162,8 @@ the folders, so `scanSummary` keeps showing the last full scan.
 - A probe that fails for good (`probe.unreadable`; `probe.file-not-found` when the worker has no such file, mostly a
   media folder not mounted in its container, read again by itself when a worker registers) sets `probeError`; the file counts as
   unreadable in the summary and stays playable-unknown. An `.iso` keeps whatever ffprobe can say (often nothing).
-- A Matroska file that ends before its header says (`cutoff.ts`: an unfinished copy or download; its seek index sat at
+- A Matroska file that ends before its header says, or whose last 64 KB are all zero (`cutoff.ts`: an unfinished copy
+  or download, the second kind with its full size reserved; its seek index sat at
   the end) keeps its probe and also gets `probeError` `probe.incomplete`: Health lists it, no sprites or prepared
   work reads it, and it still plays from the start. A changed file is probed again and loses the mark; "read again"
   (`retryUnreadable`) probes it again too.
