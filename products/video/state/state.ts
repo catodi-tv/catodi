@@ -468,6 +468,7 @@ export function createState(deps: StateDeps) {
         .select({ itemId: playState.itemId, finishedAt: playState.finishedAt, titleId: item.titleId })
         .from(playState)
         .innerJoin(item, eq(item.id, playState.itemId))
+        .leftJoin(season, eq(season.id, item.seasonId))
         .where(
           and(
             eq(playState.profileId, profileId),
@@ -476,7 +477,8 @@ export function createState(deps: StateDeps) {
             titleId ? eq(item.titleId, titleId) : undefined,
           ),
         )
-        .orderBy(desc(playState.finishedAt));
+        // A season marked in one go shares one moment: its last episode counts, not any of them.
+        .orderBy(desc(playState.finishedAt), sql`${season.number} desc nulls last, ${item.number} desc nulls last`);
       const startedTitles = new Set(
         (started.length
           ? await d

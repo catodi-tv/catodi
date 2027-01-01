@@ -1,6 +1,6 @@
 // Admin → Playback (products/video/reports/spec.md): who plays what now (stop asks again), the problem reports that
 // are not solved (the same problem once, with a count) or the solved ones. Now playing refreshes every 10 s.
-import { Badge, Choice, color, Empty, Notice, Progress, Row, radius, Section, space, type } from "@catodi/ui-core";
+import { Badge, Choice, color, Notice, Progress, Row, radius, Section, space, type } from "@catodi/ui-core";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";

@@ -56,7 +56,7 @@ export default function Collections() {
             label={t("listName")}
             value={name}
             onChangeText={setName}
-            onSubmitEditing={() => void (name.trim() && create())}
+            onSubmitEditing={() => void (name.trim() && !act.busy && create())}
             maxLength={80}
             autoFocus
           />

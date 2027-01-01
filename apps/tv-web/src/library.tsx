@@ -116,9 +116,16 @@ export function Library(props: {
   const [closed, setClosed] = useState(0);
   const top = stack[stack.length - 1] as Entry;
 
+  /** What the open panel was opened on: Back from a view one of its rows opened lands there, not on that row. */
+  const opener = useRef<string | undefined>(undefined);
   const here = () => {
+    if (panel) return opener.current;
     const el = document.activeElement;
     return el ? el.getAttribute("data-key") || undefined : undefined;
+  };
+  const openPanel = (p: Held | "profile") => {
+    opener.current = here();
+    setPanel(p);
   };
   /**
    * Another view comes up at the top of the page; one that kept a place gets it back as it lands (Landing). The page
@@ -238,7 +245,7 @@ export function Library(props: {
     setChips,
     who: props.profile ? props.profile.name : "",
   };
-  useCardKeys(ctx, setPanel);
+  useCardKeys(ctx, openPanel);
 
   if (exit) return <Leave t={t} stay={() => setExit(false)} />;
 
@@ -280,7 +287,7 @@ export function Library(props: {
           setLang={setLang}
           search={() => open({ at: "search" })}
           profile={profile}
-          avatar={() => setPanel("profile")}
+          avatar={() => openPanel("profile")}
           clear={v.at === "home"}
         />
       )}

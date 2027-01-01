@@ -190,7 +190,7 @@ export const fr: Strings = {
   adminAgents: "Agents",
   usersPeople: "Foyer",
   usersOnlyYou: "Vous seul pour l’instant",
-  usersOnlyYouBody: "Invitez ci-dessous les autres membres du foyer.",
+  usersOnlyYouBody: "Invitez les autres membres du foyer.",
   userDevices: "Appareils : {{n}}",
   userDisabled: "Désactivé",
   inviteTitle: "Inviter quelqu’un",

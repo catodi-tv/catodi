@@ -94,13 +94,16 @@ export function useSeasonItems(ti: string, n: number, enabled: boolean) {
   });
 }
 
+/** The most hits one search shows. */
+export const SEARCH_MAX = 50;
+
 /** `everywhere`: no language filter, for "N results in other languages". */
 export function useSearch(q: string, everywhere: boolean, chipLang: string | undefined) {
   const scope = useScope();
   const lang = everywhere ? undefined : chipLang;
   return useQuery({
     queryKey: [...scope, "search", q, lang ?? ""],
-    queryFn: () => call(api().GET("/api/v1/search", { params: { query: { q, lang, limit: 50 } } })),
+    queryFn: () => call(api().GET("/api/v1/search", { params: { query: { q, lang, limit: SEARCH_MAX } } })),
     enabled: q.trim().length > 0,
     placeholderData: (prev) => prev,
   });

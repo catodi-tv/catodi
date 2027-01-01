@@ -228,12 +228,15 @@ export function usePageBack(to: Parameters<typeof Back>[0]["to"]) {
 
 /** The form of "New list" and "New collection", under its button. Escape closes it from any of its fields (web). */
 export function NewForm({ title, onCancel, children }: { title: string; onCancel: () => void; children: ReactNode }) {
+  // The button that opened it: Escape gives the focus back.
+  const opener = useRef(isWeb ? (document.activeElement as HTMLElement | null) : null);
   const keys = {
     // While it goes down: a text field keeps its keys to itself (react-native-web).
     onKeyDownCapture: (e: KeyboardEvent & { nativeEvent: KeyboardEvent }) => {
       if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
       e.stopPropagation(); // the page's own Escape goes back
       onCancel();
+      opener.current?.focus();
     },
   };
   return (
