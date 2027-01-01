@@ -111,7 +111,7 @@ Run a queued job now (instead of waiting for its retry time), or cancel a queued
 - Input: `{"type":"object","properties":{"state":{"type":"string","enum":["queued","running","done","failed","cancelled"]},"kind":{"type":"string","minLength":1,"maxLength":60},"limit":{"type":"integer","minimum":1,"maximum":100}},"additionalProperties":false}`
 - Covers: `listJobs`
 
-Background jobs (scans, probes, transcodes, maintenance). Without arguments: how many of each kind are in each state, and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `transcode.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt.
+Background jobs (scans, probes, transcodes, maintenance). Without arguments: how many of each kind are in each state, and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `transcode.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt. A failed job is left out once a later one for the same thing went well.
 
 ## `libraries`
 
@@ -308,7 +308,7 @@ The person's own requests, newest change first (list; filter by status such as p
 - Scope: `read`
 - Input: `{"type":"object","properties":{"q":{"type":"string","minLength":1,"maxLength":200},"kind":{"type":"string","enum":["movie","series"]},"lang":{"type":"string","pattern":"^([a-z]{2,3}(-[A-Z]{2})?)(,[a-z]{2,3}(-[A-Z]{2})?)*$"},"limit":{"default":20,"type":"integer","minimum":1,"maximum":50}},"required":["q","limit"],"additionalProperties":false}`
 
-Search the library by any title in any language (original, translated, alternative) and by words of the overview. Returns cards grouped by title, plus how many hits are in languages outside the chosen ones. Sees what the token's owner sees (their libraries, their first profile). title_get gives a title's items and copies.
+Search the library by title and by words of the overview. Titles count in the original language, the languages of this household and as file names; in any other language only the whole title does. Returns cards grouped by title, plus how many hits are in languages outside the chosen ones. Sees what the token's owner sees (their libraries, their first profile). title_get gives a title's items and copies.
 
 ## `secret_set`
 

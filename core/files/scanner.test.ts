@@ -317,7 +317,9 @@ test("an unmounted or emptied folder marks nothing missing and fails with files.
   expect(r["mnt/a/x.mkv"]?.missingSince).toBeNull();
   expect(r["mnt/b/z.mkv"]).toBeDefined();
   mkdirSync(join(root, "mnt/a"));
-  expect(await code(scanner.run(l.id))).toBe("files.folder-unavailable");
+  const err = await scanner.run(l.id).catch((e) => e);
+  expect(err.code).toBe("files.folder-unavailable");
+  expect(err.retryable).not.toBe(false); // the queue tries again: the disks may mount after the server started
   expect((await rows(l.id))["mnt/a/x.mkv"]?.missingSince).toBeNull();
   rmSync(join(root, "mnt/a"), { recursive: true });
   renameSync(join(tmp, "unmounted"), join(root, "mnt/a"));

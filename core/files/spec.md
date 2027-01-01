@@ -112,8 +112,10 @@ and counts in the result's `skipped`, which the admin's scan line and health sho
   as its key, so both get their own ID and keep it.
 
 **Unavailable folders.** When a library folder is missing, not a directory, or empty while rows exist under it, the
-scan marks nothing missing under that folder, finishes the other folders, and ends `failed` with
-`files.folder-unavailable` (params: the path) so the admin page warns. An empty folder with no rows is fine.
+scan marks nothing missing under that folder, finishes the other folders, and fails with
+`files.folder-unavailable` (params: the path). It is tried again after 30 s and once more a minute later (after a
+restart the disks may mount later than the server starts); then it ends `failed` and the admin page warns until a
+later scan goes well. An empty folder with no rows is fine.
 A folder emptied (or removed) because its files were moved into another folder of the same library is not
 unavailable: when every present row under it turned up in the walk (same `(dev, inode, size)` or same `fp_quick` and
 size), the scan goes on and those rows move with their files (LIB-2). If only some turned up, it still waits.

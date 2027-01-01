@@ -470,3 +470,24 @@ test("a background job queued while the clock ticks is not hurried: runAt and cr
   expect(await ticking.claim({ kinds: ["test.tick"], by: "w", below: BACKGROUND })).toBeNull();
   expect(await ticking.claim({ kinds: ["test.tick"], by: "w" })).toMatchObject({ id });
 });
+
+test("a failed job is listed until a later one for the same thing goes well", async () => {
+  const jobs = jobsWith({ "test.settle": { maxAttempts: 1 } });
+  const run = async (dedupeKey: string, ok: boolean) => {
+    clock += 1000;
+    const { id } = await jobs.enqueue("test.settle", null, { dedupeKey });
+    const c = await jobs.claim({ kinds: ["test.settle"], by: "w" });
+    if (ok) await jobs.complete(id, c?.attempt ?? 0);
+    else await jobs.fail(id, c?.attempt ?? 0, { code: "test.down", retryable: true });
+    return id;
+  };
+  const failed = async () => (await jobs.list({ state: "failed", kind: "test.settle" })).map((j) => j.id);
+  await run("a", true);
+  const a = await run("a", false);
+  const b = await run("b", false);
+  expect(await failed()).toEqual([b, a]);
+  await run("a", true);
+  expect(await failed()).toEqual([b]);
+  expect((await jobs.list({ kind: "test.settle" })).map((j) => j.state)).toEqual(["done", "failed", "done"]);
+  expect((await jobs.summary())["test.settle"]).toEqual({ done: 2, failed: 1 });
+});

@@ -83,7 +83,8 @@ All in the same transaction as the change, audience `admins`, subject the job ID
 
 Behind the admin gate (`core.audit`), so `core.jobs` needs `core.audit`:
 
-- `GET /api/v1/jobs?state` (`listJobs`): the newest 100, optionally of one state.
+- `GET /api/v1/jobs?state` (`listJobs`): the newest 100, optionally of one state. A failed job is left out (here, in
+  the `jobs` tool and its counts) once a later job with the same kind and dedupe key is done: it is no problem any more.
 - `POST /api/v1/jobs/{jb}/run-now` (`runJobNow`) and `POST /api/v1/jobs/{jb}/cancel` (`cancelJob`): answer the job
   after the call. A call that changes nothing (run now on a job that is not queued, cancel on an ended one) returns
   the job unchanged; an unknown job is `404 job.not-found`. A change writes `job.run-now` or `job.cancelled` (subject

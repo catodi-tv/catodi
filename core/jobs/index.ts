@@ -89,6 +89,10 @@ export function createJobs(deps: {
       (select min(q.run_at) - interval '1 millisecond' from job q where q.state = 'queued' and q.run_at >= q.created_at))`;
   /** Kinds whose result may be known before a worker runs them (`answerFrom`). */
   const answers = new Map<string, (payload: unknown, id: string) => Promise<unknown>>();
+  /** Not a failed job that a later one with its kind and dedupe key made good: that is history, not a problem. */
+  const standing = sql`(${job.state} <> 'failed' or ${job.id} not in (select f.id from job f
+    join job n on n.kind = f.kind and n.dedupe_key = f.dedupe_key and n.state = 'done' and n.created_at > f.created_at
+    where f.state = 'failed'))`;
   const emit = (t: Tx, type: string, id: string, data: unknown) =>
     events.emit(t, { type, subject: id, audience: "admins", data });
 
@@ -476,7 +480,7 @@ export function createJobs(deps: {
       return row ?? null;
     },
 
-    /** Newest first, at most 100; `kind` is a kind or a kind prefix ending in a dot (`transcode.`). */
+    /** Newest first, at most 100, `standing` only; `kind` is a kind or a kind prefix ending in a dot (`transcode.`). */
     async list(
       opts: { state?: (typeof jobState.enumValues)[number]; kind?: string; limit?: number } = {},
     ): Promise<Job[]> {
@@ -485,6 +489,7 @@ export function createJobs(deps: {
         .from(job)
         .where(
           and(
+            standing,
             opts.state ? eq(job.state, opts.state) : undefined,
             opts.kind?.endsWith(".") ? sql`starts_with(${job.kind}, ${opts.kind})` : undefined,
             opts.kind && !opts.kind.endsWith(".") ? eq(job.kind, opts.kind) : undefined,
@@ -495,11 +500,12 @@ export function createJobs(deps: {
       return rows.map(view);
     },
 
-    /** How many jobs of each kind are in each state (ended jobs are deleted after a while, so recent ones). */
+    /** How many `standing` jobs of each kind are in each state (ended jobs are deleted after a while, so recent ones). */
     async summary() {
       const rows = await db.db
         .select({ kind: job.kind, state: job.state, n: sql<number>`count(*)::int` })
         .from(job)
+        .where(standing)
         .groupBy(job.kind, job.state)
         .orderBy(job.kind);
       const out: Record<string, Partial<Record<Job["state"], number>>> = {};
@@ -709,9 +715,9 @@ export const jobsModule = defineModule<OpenAPIHono, Jobs>({
       name: "jobs",
       description: {
         video:
-          "Background jobs (scans, probes, transcodes, maintenance). Without arguments: how many of each kind are in each state, and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `transcode.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt.",
+          "Background jobs (scans, probes, transcodes, maintenance). Without arguments: how many of each kind are in each state, and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `transcode.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt. A failed job is left out once a later one for the same thing went well.",
         music:
-          "Background jobs (scans, loudness, enrichment, maintenance). Without arguments: how many of each kind are in each state, and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `music.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt.",
+          "Background jobs (scans, loudness, enrichment, maintenance). Without arguments: how many of each kind are in each state, and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `music.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt. A failed job is left out once a later one for the same thing went well.",
       },
       scope: "admin.read",
       input: z.object({

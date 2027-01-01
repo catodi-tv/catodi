@@ -706,11 +706,9 @@ export function createScanner(deps: {
       events.emit(tx, { type: "library.scanned", subject: libraryId, audience: "admins", data: result }),
     );
     await placed(libraryId);
+    // Tried again like any failure (30 s, then a minute): after a restart the disks may mount later than the server.
     if (down.length)
-      throw Object.assign(new Problem(scanErrors.unavailable, { paths: down }), {
-        code: scanErrors.unavailable.code,
-        retryable: false,
-      });
+      throw Object.assign(new Problem(scanErrors.unavailable, { paths: down }), { code: scanErrors.unavailable.code });
     return result;
   }
 
