@@ -101,7 +101,12 @@ export function EpisodeRow({ e, show, cover = false }: { e: Episode; show: Show;
               <View style={[styles.barFill, { width: `${fraction(e) * 100}%` }]} />
             </View>
           ) : null}
-          {e.progress?.completed ? <Badge label={t("musicEpisodePlayed")} /> : null}
+          {e.progress?.completed ? (
+            // In a View: a badge alone sits at the row's top.
+            <View>
+              <Badge label={t("musicEpisodePlayed")} />
+            </View>
+          ) : null}
         </View>
       </View>
       <View ref={more} collapsable={false}>
