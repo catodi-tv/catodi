@@ -1,13 +1,13 @@
-// Admin → Tasks (W14.8): the background jobs with plain names, how far they are, when they started and, for a failed
-// one, why. The words are packages/account/admin.ts, the same as in Catodi Music. Refreshes every 10 s.
-import { jobLine, jobName, jobStateKey, tidyJobs } from "@catodi/account";
-import { Button, Empty, Notice, Row } from "@catodi/ui-core";
+// Admin → Tasks (W14.8): the background jobs with plain names in parts (`splitJobs`): what runs, what comes up and when,
+// and how each ended last, failures first. The words and parts are packages/account/admin.ts, the same as in Catodi
+// Music. Refreshes every 10 s.
+import { jobLine, jobName, jobStateKey, splitJobs } from "@catodi/account";
+import { Button, Empty, Notice, Row, Section } from "@catodi/ui-core";
 import { useEffect } from "react";
-import { View } from "react-native";
 import { AdminPage, Status } from "../../src/admin-ui";
 import { api, call } from "../../src/api";
 import { useAction, useLoad } from "../../src/hooks";
-import { lang, t } from "../../src/i18n";
+import { lang, t, when } from "../../src/i18n";
 
 export default function Jobs() {
   const list = useLoad(() => call(api().GET("/api/v1/jobs", { params: { query: {} } })), []);
@@ -17,46 +17,73 @@ export default function Jobs() {
     const timer = setInterval(reload, 10_000);
     return () => clearInterval(timer);
   }, [reload]);
-  const jobs = tidyJobs(list.data?.items ?? []);
-  const post = (jb: string, what: "run-now" | "cancel") =>
+  const now = Date.now();
+  const { running, coming, recent } = splitJobs(list.data?.items ?? [], lang());
+  const runNow = (ids: string[]) =>
     act.run(async () => {
-      await call(
-        what === "cancel"
-          ? api().POST("/api/v1/jobs/{jb}/cancel", { params: { path: { jb } } })
-          : api().POST("/api/v1/jobs/{jb}/run-now", { params: { path: { jb } } }),
-      );
+      for (const jb of ids) await call(api().POST("/api/v1/jobs/{jb}/run-now", { params: { path: { jb } } }));
+      reload();
+    });
+  const cancel = (jb: string) =>
+    act.run(async () => {
+      await call(api().POST("/api/v1/jobs/{jb}/cancel", { params: { path: { jb } } }));
       reload();
     });
 
   return (
     <AdminPage title={t("adminJobs")} loading={!list.data && !list.error}>
-      {list.data && !jobs.length ? <Empty title={t("jobsEmpty")} /> : null}
-      {jobs.length ? (
-        <View style={{ gap: 8 }}>
-          {jobs.map((j) => (
+      {list.data && !list.data.items.length ? <Empty title={t("jobsEmpty")} /> : null}
+      {running.length ? (
+        <Section title={t("musicJobRunning")}>
+          {running.map((j) => (
             <Row
               key={j.id}
               title={jobName(j.kind, lang())}
-              detail={jobLine(j, Date.now(), lang())}
+              detail={jobLine(j, now, lang())}
+              end={<Button label={t("jobCancel")} onPress={() => cancel(j.id)} danger disabled={act.busy} />}
+            />
+          ))}
+        </Section>
+      ) : null}
+      {coming.length ? (
+        <Section title={t("musicJobsComing")}>
+          {coming.map((j) => {
+            const due = Date.parse(j.runAt) <= now;
+            return (
+              <Row
+                key={j.id}
+                title={jobName(j.kind, lang())}
+                detail={
+                  due
+                    ? [t("musicJobNext"), j.waiting > 1 ? t("jobsInLine", { n: j.waiting }) : null]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : when(j.runAt)
+                }
+                end={
+                  due ? undefined : <Button label={t("jobRunNow")} onPress={() => runNow(j.ids)} disabled={act.busy} />
+                }
+              />
+            );
+          })}
+        </Section>
+      ) : null}
+      {recent.length ? (
+        <Section title={t("musicJobsRecent")}>
+          {recent.map((j) => (
+            <Row
+              key={j.id}
+              title={jobName(j.kind, lang())}
+              detail={jobLine(j, now, lang())}
               end={
-                <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-                  {j.state === "queued" ? (
-                    <Button label={t("jobRunNow")} onPress={() => post(j.id, "run-now")} disabled={act.busy} />
-                  ) : null}
-                  {j.state === "running" ? (
-                    <Button label={t("jobCancel")} onPress={() => post(j.id, "cancel")} danger disabled={act.busy} />
-                  ) : null}
-                  <View>
-                    <Status
-                      kind={j.state === "failed" ? "danger" : j.state === "done" ? "ok" : "plain"}
-                      text={t(jobStateKey(j.state))}
-                    />
-                  </View>
-                </View>
+                <Status
+                  kind={j.state === "failed" ? "danger" : j.state === "done" ? "ok" : "plain"}
+                  text={t(jobStateKey(j.state))}
+                />
               }
             />
           ))}
-        </View>
+        </Section>
       ) : null}
       <Notice text={act.error ?? list.error ?? null} danger />
     </AdminPage>

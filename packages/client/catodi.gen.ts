@@ -897,7 +897,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The newest 100 jobs, optionally of one state */
+        /** Every running job with each kind's next and last one, or the newest 100 of one state */
         get: operations["listJobs"];
         put?: never;
         post?: never;
@@ -4416,6 +4416,8 @@ export interface components {
              */
             startedAt: string | null;
             state: components["schemas"]["JobState"];
+            /** @description Only in the overview (`listJobs` without a state), on a queued job: how many of its kind queue. */
+            waiting?: number;
         };
         /** @enum {string} */
         JobState: "queued" | "running" | "done" | "failed" | "cancelled";
@@ -8266,7 +8268,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Newest first. */
+            /** @description Newest first. Without `state`: everything running, and of each kind the next queued job and the one that ended last. */
             200: {
                 headers: {
                     [name: string]: unknown;

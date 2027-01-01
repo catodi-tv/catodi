@@ -155,6 +155,10 @@
             ],
             "format": "date-time",
             "example": "2026-11-24T20:15:00Z"
+          },
+          "waiting": {
+            "type": "integer",
+            "description": "Only in the overview (`listJobs` without a state), on a queued job: how many of its kind queue."
           }
         },
         "required": [
@@ -12168,7 +12172,7 @@
         "tags": [
           "jobs"
         ],
-        "summary": "The newest 100 jobs, optionally of one state",
+        "summary": "Every running job with each kind's next and last one, or the newest 100 of one state",
         "x-catodi-admin": true,
         "parameters": [
           {
@@ -12182,7 +12186,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Newest first.",
+            "description": "Newest first. Without `state`: everything running, and of each kind the next queued job and the one that ended last.",
             "content": {
               "application/json": {
                 "schema": {

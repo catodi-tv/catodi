@@ -78,6 +78,37 @@ export function tidyJobs<J extends { kind: string; state: string }>(jobs: J[]): 
   });
 }
 
+/**
+ * The Tasks page in parts, one row per plain name (reading a file is four kinds): what runs, what comes up (soonest
+ * first; `ids` are all a "Run now" starts, `waiting` how many are in line) and how each ended last (failed first, then
+ * newest).
+ */
+export function splitJobs<
+  J extends { id: string; kind: string; state: string; runAt: string; finishedAt: string | null; waiting?: number },
+>(jobs: readonly J[], l: Lang) {
+  const named = (list: J[]) => {
+    const rows = new Map<string, J & { ids: string[]; waiting: number }>();
+    for (const j of list) {
+      const name = jobName(j.kind, l);
+      const row = rows.get(name) ?? { ...j, ids: [], waiting: 0 };
+      row.ids.push(j.id);
+      row.waiting += j.waiting ?? 1;
+      rows.set(name, row);
+    }
+    return [...rows.values()];
+  };
+  const failedFirst = (a: J, b: J) => Number(b.state === "failed") - Number(a.state === "failed");
+  return {
+    running: jobs.filter((j) => j.state === "running"),
+    coming: named(jobs.filter((j) => j.state === "queued").sort((a, b) => Date.parse(a.runAt) - Date.parse(b.runAt))),
+    recent: named(
+      jobs
+        .filter((j) => j.finishedAt)
+        .sort((a, b) => failedFirst(a, b) || Date.parse(b.finishedAt ?? "") - Date.parse(a.finishedAt ?? "")),
+    ),
+  };
+}
+
 /** The word for a job's state (the Music admin's keys, shared). */
 export const jobStateKey = (state: string): Key =>
   state === "running"

@@ -83,13 +83,16 @@ All in the same transaction as the change, audience `admins`, subject the job ID
 
 Behind the admin gate (`core.audit`), so `core.jobs` needs `core.audit`:
 
-- `GET /api/v1/jobs?state` (`listJobs`): the newest 100, optionally of one state.
+- `GET /api/v1/jobs?state` (`listJobs`): without `state` the overview, everything running and of each kind the next
+  queued job (`waiting`: how many of its kind queue) and the one that ended last, so five hundred waiting probes never
+  hide the nightly backup; with it the newest 100 of that state.
 - `POST /api/v1/jobs/{jb}/run-now` (`runJobNow`) and `POST /api/v1/jobs/{jb}/cancel` (`cancelJob`): answer the job
   after the call. A call that changes nothing (run now on a job that is not queued, cancel on an ended one) returns
   the job unchanged; an unknown job is `404 job.not-found`. A change writes `job.run-now` or `job.cancelled` (subject
   the job, actor the admin's `us_` or the agent's `ag_`) in the same transaction. A server kind made due waits for
   the next 5 s tick; workers see it at their next claim.
-- MCP: `jobs` (`admin.read`, covers `listJobs`) and `job_manage` (`admin.write`, `run_now` or `cancel`, covers the
+- MCP: `jobs` (`admin.read`, covers `listJobs`; without arguments counts per kind and state, when each kind runs next
+  and the newest failures) and `job_manage` (`admin.write`, `run_now` or `cancel`, covers the
   other two). No tier: both are undoable by running the job again.
 
 The worker calls are in `workers/` (`workers/spec.md`). Tests: `jobs.test.ts` for the queue,

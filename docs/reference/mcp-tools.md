@@ -111,7 +111,7 @@ Run a queued job now (instead of waiting for its retry time), or cancel a queued
 - Input: `{"type":"object","properties":{"state":{"type":"string","enum":["queued","running","done","failed","cancelled"]},"kind":{"type":"string","minLength":1,"maxLength":60},"limit":{"type":"integer","minimum":1,"maximum":100}},"additionalProperties":false}`
 - Covers: `listJobs`
 
-Background jobs (scans, probes, transcodes, maintenance). Without arguments: how many of each kind are in each state, and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `transcode.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt.
+Background jobs (scans, probes, transcodes, maintenance). Without arguments: how many of each kind are in each state, when each kind runs next (with the job for job_manage), and the 5 newest failed ones. With state, kind (`files.scan`, or a prefix such as `transcode.`) or limit: those jobs newest first (default 20, at most 100), with attempts, progress and the error code of the last failed attempt.
 
 ## `libraries`
 

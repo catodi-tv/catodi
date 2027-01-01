@@ -17,6 +17,9 @@ export const Job = z
     createdAt: time(),
     startedAt: time().nullable(),
     finishedAt: time().nullable(),
+    waiting: z.int().optional().openapi({
+      description: "Only in the overview (`listJobs` without a state), on a queued job: how many of its kind queue.",
+    }),
   })
   .openapi("Job");
 
@@ -66,9 +69,14 @@ export const listJobs = createRoute({
   path: "/api/v1/jobs",
   operationId: "listJobs",
   tags: ["jobs"],
-  summary: "The newest 100 jobs, optionally of one state",
+  summary: "Every running job with each kind's next and last one, or the newest 100 of one state",
   request: { query: z.object({ state: JobState.optional() }) },
-  responses: { 200: json(z.object({ items: z.array(Job) }), "Newest first.") },
+  responses: {
+    200: json(
+      z.object({ items: z.array(Job) }),
+      "Newest first. Without `state`: everything running, and of each kind the next queued job and the one that ended last.",
+    ),
+  },
   ...admin,
 });
 
