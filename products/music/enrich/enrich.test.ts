@@ -8,11 +8,22 @@ import { eq, sql } from "drizzle-orm";
 import { libraryQueries } from "../library/query.ts";
 import * as librarySchema from "../library/schema.ts";
 import { hasFfmpeg, retagFlac } from "../scan/fixtures.ts";
+import { fillGenres, genreKey, genreName } from "../scan/genres.ts";
 import { album, artist } from "../scan/schema.ts";
 import { type MusicKit, musicKit } from "../scan/testkit.ts";
 import { createEnrich } from "./enrich.ts";
 import { ACOUSTID, COMMONS_ADA, fakeClock, fakeServices, IDS, MB, PHOTO } from "./fake.ts";
-import { editionOf, fitsArtist, pickArtist, releaseType } from "./match.ts";
+import {
+  albumQuery,
+  type Candidate,
+  editionOf,
+  fitsArtist,
+  genresOf,
+  pickAlbum,
+  pickArtist,
+  releaseType,
+  type Wanted,
+} from "./match.ts";
 import * as schema from "./schema.ts";
 import { albumInfo, artistDiscography, artistInfo, enrichItem, trackInfo } from "./schema.ts";
 import { commonsInfo, plainText } from "./sources.ts";
@@ -85,11 +96,12 @@ t("a run learns albums, artists and editions, keeps the limit, and changes no li
   expect(mb.length).toBeGreaterThan(5);
   expect(Math.min(...gaps(mb.map((c) => c.at)))).toBeGreaterThanOrEqual(1000);
   expect(new Set(mb.map((c) => c.userAgent))).toEqual(new Set(["CatodiMusic/1.2.3 ( https://music.example )"]));
-  // A compilation without a release ID is never searched.
-  expect(mb.some((c) => /Night|Various/.test(decodeURIComponent(c.url)))).toBe(false);
 
   const titleOf = async (id: string) => (await s.k.db.db.select().from(album).where(eq(album.id, id)))[0]?.title;
   const infos = await s.k.db.db.select().from(albumInfo);
+  // A compilation has no artist to look under: found as "Various Artists", "Vol. 1" being "Volume 1".
+  const night = infos.find((i) => i.releaseGroupMbid === IDS.nightDrive);
+  expect(await titleOf(night?.albumId ?? "")).toBe("Night Drive Vol. 1");
   const lr = [];
   for (const i of infos) if ((await titleOf(i.albumId))?.startsWith("The Long Room")) lr.push(i);
   expect(lr).toHaveLength(2);
@@ -135,6 +147,43 @@ t("a run learns albums, artists and editions, keeps the limit, and changes no li
   expect((await s.enrich.status()).queued).toBe(0);
 });
 
+t("a song without a genre gets the album's from MusicBrainz, else the artist's; the file's own wins", async () => {
+  const s = await setup();
+  const at = (rel: string) => s.k.at(`Ada Vale/${rel}`);
+  const deluxe = [0, 1, 2, 3, 9].map((i) => at(`The Long Room (Deluxe)/${i}.flac`));
+  for (const f of deluxe) retagFlac(f, { GENRE: null });
+  retagFlac(at("Hi-Res Sessions/01 - Ninety-Six.flac"), { GENRE: null });
+  await s.k.scan();
+  const q = libraryQueries(s.k.db, (id) => id);
+  const all = { libraries: null, kids: false };
+  const genresOf = async (albumTitle: string) => {
+    const { items } = await q.tracks(all, { sort: "title", order: "asc", limit: 100 });
+    return Object.fromEntries(
+      items.filter((x) => x.albumTitle === albumTitle).map((x) => [x.title, x.genres.map((g) => g.name).join()]),
+    );
+  };
+  const before = (await q.genres(all, { limit: 50 })).items;
+  await s.enrich.run();
+  const gaps = async () => (await s.enrich.status()).songsWithoutGenre;
+  const open = await gaps();
+  expect(await fillGenres(s.k.db)).toBeGreaterThan(0);
+  expect(await gaps()).toBe(open - 6);
+  // The genre the library has already comes first; the one vote ("drone") is noise.
+  expect((await genresOf("The Long Room (Deluxe Edition)"))["Bonus Room"]).toBe("Ambient,Dark Ambient");
+  // MusicBrainz has no genre for that album: the artist's, as the files spell it.
+  expect(await genresOf("Hi-Res Sessions")).toEqual({ "Ninety-Six": "Hip Hop" });
+  // No genre changed its ID or name, and nothing is left to do.
+  const after = (await q.genres(all, { limit: 50 })).items;
+  for (const g of before) expect(after).toContainEqual(expect.objectContaining({ id: g.id, name: g.name }));
+  expect(after).toHaveLength(before.length + 1);
+  expect(await fillGenres(s.k.db)).toBe(0);
+
+  retagFlac(deluxe[4] as string, { GENRE: "Drone" });
+  await s.k.scan();
+  await fillGenres(s.k.db);
+  expect((await genresOf("The Long Room (Deluxe Edition)"))["Bonus Room"]).toBe("Drone");
+});
+
 t("off: no call leaves the server, and the status says so", async () => {
   const s = await setup({ on: false });
   expect(await s.enrich.run()).toEqual({ done: 0, more: false });
@@ -151,7 +200,14 @@ t("MusicBrainz busy or away: the run stops, the items stay queued, the error is 
   expect(st.lastError).toBe("unreachable");
   expect(st.queued).toBeGreaterThan(0);
   s.net.unplug(false);
-  await s.enrich.run();
+  // Told to wait a minute: the run ends and says when to go on, so the next one is not started before.
+  s.net.failNext(MB, 503);
+  s.net.retryAfter(MB, 60);
+  const busy = await s.enrich.run();
+  expect(busy.more).toBe(true);
+  expect(busy.until).toBeGreaterThan(s.clock.now() + 30_000);
+  s.clock.advance(61_000);
+  expect((await s.enrich.run()).done).toBeGreaterThan(0);
   expect((await s.enrich.status()).lastError).toBeNull();
 });
 
@@ -164,7 +220,19 @@ t("opening something moves it to the front; recently done stays done", async () 
     .from(enrichItem)
     .where(eq(enrichItem.refId, a?.id ?? ""));
   expect(row?.priority).toBe(0);
+  // What an older rule matched it to goes when it is not found any more.
+  await s.k.db.db.insert(albumInfo).values({
+    albumId: a?.id ?? "",
+    releaseGroupMbid: IDS.longRoom,
+    fetchedAt: new Date(),
+  });
   await s.enrich.run();
+  expect(
+    await s.k.db.db
+      .select()
+      .from(albumInfo)
+      .where(eq(albumInfo.albumId, a?.id ?? "")),
+  ).toEqual([]);
   expect(await s.enrich.bump("album", a?.id ?? "")).toBe(false);
   expect(await s.enrich.state("album", a?.id ?? "")).toBe("none");
 });
@@ -238,6 +306,112 @@ test("match helpers: edition labels, release types, artist picks", () => {
   expect(releaseType("EP", ["Live"])).toBe("live");
   expect(releaseType("Album", ["Soundtrack"])).toBe("soundtrack");
   expect(pickArtist({ artists: [{ id: IDS.ada, name: "Ada Vale", score: 100 }] }, "ADA VALE")).toBe(IDS.ada);
+});
+
+test("an edition's name is split off a title, other music's is not", () => {
+  const base = (title: string) => editionOf(title).base;
+  for (const same of [
+    "Blue (feat. Ann Example)",
+    "Blue (Atmos Mix)",
+    "Blue (with Ann) [Dolby Atmos Mix]",
+    "Blue (Single Version) [Remastered]",
+    "Blue - 2011 Remaster",
+    "Blue - Single",
+    "Blue (Deluxe) [feat. Ann]",
+    "Blue: 25th Anniversary Edition",
+    "Blue Deluxe (Expanded Edition)",
+  ])
+    expect(base(same)).toBe("Blue");
+  for (const other of ["Blue (Live)", "Blue (Ann's Version)", "Blue (Acoustic Version)", "Blue [Remix]", "Blue EP"])
+    expect(base(other)).toBe(other);
+  expect(editionOf("Blue (Single Version) [Remastered]").label).toBe("Single Version, Remastered");
+});
+
+test("which release group an album is: title, size, whose it is; in doubt none", () => {
+  const songs = (n: number) => Array.from({ length: n }, (_, i) => `Song ${i + 1}`);
+  const want = (o: Partial<Wanted> = {}): Wanted => ({
+    title: "Blue",
+    year: 2001,
+    artists: [{ name: "Ann", mbid: null }],
+    various: false,
+    songs: songs(12),
+    numbered: o.songs?.length ?? 12,
+    ...o,
+  });
+  const group = (id: string, o: Partial<Candidate> = {}): Candidate => ({
+    id,
+    titles: ["Blue"],
+    type: "album",
+    years: [2001],
+    counts: [12],
+    by: "ours",
+    ...o,
+  });
+  const album = group("album");
+  const single = group("single", { type: "single", counts: [1, 2] });
+  // An album and its title track's single share a name: the size tells.
+  expect(pickAlbum([album, single], want())).toBe("album");
+  expect(pickAlbum([album, single], want({ songs: ["Blue (feat. Bea)"] }))).toBe("single");
+  // One song of an album: another title, or a track number beyond the songs there are.
+  expect(pickAlbum([album, single], want({ songs: ["Green"] }))).toBe("album");
+  expect(pickAlbum([album, single], want({ songs: ["Blue"], numbered: 5 }))).toBe("album");
+  expect(pickAlbum([album], want({ songs: ["Blue"] }))).toBeNull();
+  const sides = { ...single, id: "sides", titles: ["Blue / Green"] };
+  expect(pickAlbum([album, sides], want({ songs: ["Blue"] }))).toBe("sides");
+  expect(pickAlbum([sides, single], want({ title: "Blue (Atmos Mix)", songs: ["Blue"] }))).toBe("single");
+  expect(pickAlbum([single], want())).toBeNull();
+  // Without track counts (the artist's known releases) the type tells.
+  const bare = [album, single].map((c) => ({ ...c, counts: [] }));
+  expect(pickAlbum(bare, want())).toBe("album");
+  expect(pickAlbum(bare, want({ songs: ["Blue"] }))).toBe("single");
+  // Two as likely: none, unless the number of tracks or the year tells.
+  expect(pickAlbum([album, group("twin")], want())).toBeNull();
+  expect(pickAlbum([album, group("twin", { counts: [20] })], want())).toBe("album");
+  expect(pickAlbum([album, group("later", { years: [2015] })], want())).toBe("album");
+  // The title as it is beats the title without its edition; a re-recording is not the first recording.
+  const deluxe = group("deluxe", { titles: ["Blue (Deluxe)"] });
+  expect(pickAlbum([album, deluxe], want({ title: "Blue (Deluxe)" }))).toBe("deluxe");
+  expect(pickAlbum([album], want({ title: "Blue (Ann's Version)" }))).toBeNull();
+  // Under another credit only the exact number of tracks proves it.
+  const va = group("va", { by: "various", type: "compilation" });
+  expect(pickAlbum([va], want({ various: true }))).toBe("va");
+  expect(pickAlbum([va], want({ various: true, songs: songs(9) }))).toBeNull();
+  const namesake = { ...va, id: "namesake", counts: [30], years: [1990] };
+  expect(pickAlbum([va, namesake], want({ various: true }))).toBe("va");
+  expect(pickAlbum([va, namesake], want({ various: true, year: 2010 }))).toBeNull();
+  // A few songs of it: several artists' count, one artist's may be from an album of that name.
+  expect(pickAlbum([va], want({ various: true, artists: [], songs: songs(2) }))).toBe("va");
+  expect(pickAlbum([va], want({ various: true, songs: songs(2) }))).toBeNull();
+  const film = group("film", { titles: ["Blue: Original Motion Picture Soundtrack"], type: "soundtrack", by: "other" });
+  expect(pickAlbum([film], want({ title: "Blue (Music from the Motion Picture)" }))).toBe("film");
+  expect(pickAlbum([film], want({ title: "Blue (Soundtrack)", songs: songs(5) }))).toBeNull();
+  expect(pickAlbum([{ ...film, type: "album", by: "ours" }], want())).toBeNull();
+  expect(albumQuery(want({ title: "The Score, Vol. 2" }))).toBe(
+    '(release:"The Score, Vol. 2" OR release:"The Score, Volume 2") AND (artist:"Ann")',
+  );
+  expect(albumQuery(want({ title: "Blue (Original Soundtrack)", various: true }))).toBe(
+    '(release:"Blue") AND (artist:"Ann" OR arid:89ad4ac3-39f7-470e-963a-56509c546377 OR secondarytype:soundtrack)',
+  );
+});
+
+test("genres: most votes first, those with less than half of them are noise", () => {
+  const genres = [
+    { name: "pop", count: 2 },
+    { name: "rock", count: 5 },
+    { name: "jazz", count: 0 },
+    { name: "indie rock", count: 3 },
+  ];
+  expect(genresOf({ genres })).toEqual(["rock", "indie rock"]);
+  expect(genresOf({ genres: [{ name: "jazz", count: 0 }] })).toEqual([]);
+  expect(["Hip-Hop", "hip hop", "HipHop"].map(genreKey)).toEqual(["hiphop", "hiphop", "hiphop"]);
+  expect([genreKey("R&B"), genreKey("Drum and Bass")]).toEqual([genreKey("RnB"), genreKey("drum & bass")]);
+  expect(["k-pop", "r&b", "drum and bass", "uk garage", "children's music"].map(genreName)).toEqual([
+    "K-Pop",
+    "R&B",
+    "Drum and Bass",
+    "UK Garage",
+    "Children's Music",
+  ]);
 });
 
 test("Commons: the thumbnail and credit of an imageinfo answer, only on Wikimedia's own hosts", () => {

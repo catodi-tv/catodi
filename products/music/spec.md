@@ -8,7 +8,7 @@ module.
 |---|---|---|---|
 | `music.library` | `library/` | W7.1 | the library reads (albums, artists, tracks, genres, search, credits), cover art, library health |
 | `music.scan` | `scan/` | W7.1 | music tags, MusicBrainz IDs, credits and loudness on top of `core.files`' scan; the one writer of the library tables |
-| `music.enrich` | `enrich/` | W7.1 | MusicBrainz, Wikipedia and AcoustID enrichment, edition grouping |
+| `music.enrich` | `enrich/` | W7.1 | MusicBrainz, Wikipedia and AcoustID enrichment, genres for songs without one, edition grouping |
 | `music.lyrics` | `lyrics/` | W7.1 | sidecar, tag and LRCLIB lyrics |
 | `music.stream` | `stream/` | W7.2 | signed audio streams (`core.share`), the in-server audio transcode (D21) |
 | `music.queue` | `queue/` | W7.2 | the play queue and play state |

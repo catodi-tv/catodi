@@ -134,19 +134,20 @@ t("health for admins, and the music tools over /mcp", async () => {
   );
 });
 
-t("a file retagged after a smart playlist was read: the next scan's genre counts there too", async () => {
+/** Retags Bo Lind's song, scans, and answers how many songs a smart playlist of `genre` had before and has then. */
+async function retagged(genre: string, changes: Record<string, string | null>) {
   // The genre exists before the retag: only the kept track facts can be behind.
   const genres = (await call("/api/v1/genres")).json.items as { id: string; name: string }[];
-  const ambient = genres.find((g) => g.name === "Ambient")?.id;
+  const id = genres.find((g) => g.name === genre)?.id;
   const total = async () =>
     (
       await call("/api/v1/me/playlists/preview", {
-        body: { match: "all", rules: [{ field: "genre", op: "is", value: ambient }] },
+        body: { match: "all", rules: [{ field: "genre", op: "is", value: id }] },
       })
     ).json.total;
   const before = await total();
   expect(before).toBeGreaterThan(0);
-  retagFlac(join(media, "music", "Bo Lind/Rough Cut/01 - Loud Mouth.flac"), { GENRE: "Ambient" });
+  retagFlac(join(media, "music", "Bo Lind/Rough Cut/01 - Loud Mouth.flac"), changes);
   const [lb] = (await call("/api/v1/libraries")).json.items;
   expect((await call(`/api/v1/libraries/${lb.id}/scans`, { body: {} })).status).toBeLessThan(300);
   let after = before;
@@ -154,6 +155,19 @@ t("a file retagged after a smart playlist was read: the next scan's genre counts
     await Bun.sleep(100);
     after = await total();
   }
+  return { before, after };
+}
+
+t("a file retagged after a smart playlist was read: the next scan's genre counts there too", async () => {
+  const { before, after } = await retagged("Ambient", { GENRE: "Ambient" });
+  expect(after).toBe(before + 1);
+});
+
+t("a song whose file has no genre any more counts under its artist's from MusicBrainz", async () => {
+  await pg.unsafe(`insert into "${schema}".artist_info (artist_id, genres)
+    select id, '{hip-hop}' from "${schema}".artist where name = 'Bo Lind'
+    on conflict (artist_id) do update set genres = excluded.genres`);
+  const { before, after } = await retagged("Hip Hop", { GENRE: null });
   expect(after).toBe(before + 1);
 });
 

@@ -535,7 +535,11 @@ export const EnrichStatus = z
     acoustid: z.boolean().openapi({ description: "AcoustID is on and its key is set." }),
     queued: z.int(),
     done: z.int(),
+    notFound: z.int().openapi({ description: "Of `done`: what MusicBrainz or AcoustID does not know." }),
     failed: z.int(),
+    songsWithoutGenre: z.int().openapi({
+      description: "Songs with no genre in their file, nor one MusicBrainz gave their album or artist.",
+    }),
     lastRunAt: time().nullable(),
     lastError: z.string().nullable(),
     musicbrainzRetryAt: time().nullable(),
