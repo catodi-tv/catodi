@@ -1588,7 +1588,10 @@ export function createScanner(deps: {
         isNotNull(mediaFile.missingSince),
       );
       const left = await db.db.transaction(async (tx) => {
-        const left = await tx.delete(mediaFile).where(still).returning({ id: mediaFile.id, libraryId: mediaFile.libraryId });
+        const left = await tx
+          .delete(mediaFile)
+          .where(still)
+          .returning({ id: mediaFile.id, libraryId: mediaFile.libraryId });
         for (const f of left) await audit.record(tx, { kind: scanActivities.forgotten, actor: by, subject: f.id });
         for (const subject of new Set(left.map((f) => f.libraryId)))
           await events.emit(tx, { type: "library.changed", subject, audience: "everyone" });
