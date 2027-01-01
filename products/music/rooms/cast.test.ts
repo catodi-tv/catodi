@@ -159,6 +159,7 @@ test("the fake renderer plays a queue of three tracks, gapless, each from a sign
     },
   });
   const { queue: q } = await queue.snapshot(anna);
+  if (!q) throw new Error("no queue");
   const choice = chooseStream(profile, {
     codec: "flac",
     lossless: true,
@@ -212,7 +213,7 @@ test("the fake renderer plays a queue of three tracks, gapless, each from a sign
   await until(() => fetched.length >= 3);
   expect(fetched.map((x) => x.status)).toEqual([200, 200, 200]);
   expect(fetched.every((x) => /^\/s\/[^/]+\/c\//.test(x.path))).toBe(true);
-  expect((await queue.snapshot(anna)).queue.currentId).toBe("item-1-queue");
+  expect((await queue.snapshot(anna)).queue?.currentId).toBe("item-1-queue");
 }, 20_000);
 
 /** mean and max volume (dBFS) of what a URL delivers, by ffmpeg's volumedetect. */

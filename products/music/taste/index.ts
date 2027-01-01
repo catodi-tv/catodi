@@ -7,7 +7,7 @@ import { dbModule } from "@catodi/kernel/db";
 import { profilesModule } from "@catodi/profiles";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
-import { libraryModule } from "../library/index.ts";
+import { libraryModule, queueIds } from "../library/index.ts";
 import { compact } from "../library/mcp.ts";
 import { scanModule } from "../scan/index.ts";
 import { syncModule } from "../sync/index.ts";
@@ -91,6 +91,10 @@ export const tasteModule = defineModule<OpenAPIHono, TasteCore & { follow: Follo
     app.openapi(routes.listFavourites, async (c) =>
       c.json(await started().favourites(await who.of(c.req.raw), c.req.valid("param").kind, c.req.valid("query")), 200),
     );
+    app.openapi(routes.listFavouriteTrackIds, async (c) => {
+      const p = c.req.valid("query");
+      return c.json(queueIds(await started().favouriteTrackIds(await who.of(c.req.raw), p.sort), p), 200);
+    });
     app.openapi(routes.autoplay, async (c) =>
       c.json({ trackIds: await started().autoplay(await who.of(c.req.raw), c.req.valid("json").trackIds) }, 200),
     );

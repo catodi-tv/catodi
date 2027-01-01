@@ -6,7 +6,8 @@ listen; `music.discover`, W7.3, reads it for history, charts and mixes).
 
 No websocket per device: every change is an HTTP call and every device of the person hears of it
 on core's event stream (`GET /api/v1/events?topics=me`, architecture §9), which re-checks the session and closes
-on revocation. Events are thin; the app refetches `GET /api/v1/music/queue`.
+on revocation. Events are thin; the app refetches `GET /api/v1/music/queue`. With `?have=<version>` the answer's
+`queue` is null unless the server's is newer (a place reported every 10 s fetched 5000 items each time).
 
 ## Rules
 
@@ -22,7 +23,8 @@ on revocation. Events are thin; the app refetches `GET /api/v1/music/queue`.
   app refetches. The row is locked for the op, so two devices editing at once converge.
 - **Items.** Each names its track, origin, place in the context's unshuffled order (`index`) and, set by the app,
   `heard` (counted as a listen in this play session; the app's shuffle leaves it out). The server keeps both as
-  sent; shuffling is the app's rule (`apps/music/src/queue.ts`), sent up as `replace`.
+  sent; shuffling is the app's rule (`apps/music/src/queue.ts`), sent up as `replace`. `setCurrent` takes the keys
+  `heard` since, so the next song is one small op. At most 5000 items.
 - **Exactly once.** The newest op ids are kept per device (500 each, 2 000 in all): a resend after a lost answer gets
   its first version back and changes nothing.
 - **Protocol.** Every op names `protocol: 1`; another answers `music.queue-protocol`.

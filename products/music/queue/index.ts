@@ -45,7 +45,9 @@ export const queueModule = defineModule<OpenAPIHono, Queue>({
   routes: (app, ctx) => {
     const identity = ctx.need(identityModule);
     const me = (req: Request) => identity.requireMe(req);
-    app.openapi(playback.getQueue, async (c) => c.json(await started().snapshot(await me(c.req.raw)), 200));
+    app.openapi(playback.getQueue, async (c) =>
+      c.json(await started().snapshot(await me(c.req.raw), c.req.valid("query").have), 200),
+    );
     app.openapi(playback.applyQueueOpRoute, async (c) =>
       c.json(await started().op(await me(c.req.raw), c.req.valid("json")), 200),
     );

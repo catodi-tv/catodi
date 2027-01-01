@@ -4,6 +4,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { admin, body, id, json, noContent, page, pageQuery, time } from "../core/common.ts";
 import { Art, Artist, ArtistDetail, Genre, mid } from "./library.ts";
+import { MAX_QUEUE_ITEMS, TrackIds, TrackIdsQuery } from "./playback.ts";
 
 const tags = ["music"];
 
@@ -59,6 +60,16 @@ export const listFavourites = createRoute({
   summary: "Favourite tracks, albums or artists, newest liked first or by `sort`",
   request: { params: z.object({ kind: CardKind }), query: pageQuery.extend({ sort: FavouriteSort.default("liked") }) },
   responses: { 200: json(page(Card), "A page of cards.") },
+});
+
+export const listFavouriteTrackIds = createRoute({
+  method: "get",
+  path: "/api/v1/me/favourites/track/ids",
+  operationId: "listMusicFavouriteTrackIds",
+  tags,
+  summary: "All favourite tracks by ID, in the order of `sort`, for the play queue",
+  request: { query: TrackIdsQuery.extend({ sort: FavouriteSort.default("liked") }) },
+  responses: { 200: json(TrackIds, "The IDs, in the list's order.") },
 });
 
 export const autoplay = createRoute({
@@ -170,7 +181,8 @@ export const Playlist = z
 
 /** Made by the client that adds it, so a track can be in a playlist twice and an edit sent twice changes nothing. */
 const ItemId = z.string().min(1).max(64);
-const adds = z.array(z.object({ id: ItemId, trackId: LibraryId })).max(1000);
+/** A whole list fits (a long playlist or an artist added to another playlist). */
+const adds = z.array(z.object({ id: ItemId, trackId: LibraryId })).max(MAX_QUEUE_ITEMS);
 
 export const PlaylistItem = z
   .object({
@@ -282,6 +294,15 @@ export const listPlaylistItems = createRoute({
   request: { params: pl, query: pageQuery },
   responses: { 200: json(page(PlaylistItem), "A page of items.") },
 });
+export const listPlaylistTrackIds = createRoute({
+  method: "get",
+  path: "/api/v1/me/playlists/{ls}/ids",
+  operationId: "listMusicPlaylistTrackIds",
+  tags,
+  summary: "All tracks of a playlist by ID, in order, for the play queue",
+  request: { params: pl, query: TrackIdsQuery },
+  responses: { 200: json(TrackIds, "The IDs, in the list's order.") },
+});
 export const editPlaylist = createRoute({
   method: "post",
   path: "/api/v1/me/playlists/{ls}/edit",
@@ -306,6 +327,16 @@ export const listHistory = createRoute({
   summary: "What the profile played, newest first",
   request: { query: pageQuery },
   responses: { 200: json(page(HistoryEntry), "A page of plays.") },
+});
+
+export const listHistoryTrackIds = createRoute({
+  method: "get",
+  path: "/api/v1/me/history/ids",
+  operationId: "listMusicHistoryTrackIds",
+  tags,
+  summary: "The track of every play by ID, newest first, for the play queue",
+  request: { query: TrackIdsQuery },
+  responses: { 200: json(TrackIds, "The IDs, in the list's order.") },
 });
 
 export const RadioSeed = z

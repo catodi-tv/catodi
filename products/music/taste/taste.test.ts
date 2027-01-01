@@ -156,6 +156,7 @@ test("favourites by sort: key, then newest liked; the cursor is a row's key, so 
       out.push(...p.items.map((c) => c.id));
       cursor = p.nextCursor ?? undefined;
     } while (cursor);
+    expect(await mine.favouriteTrackIds(OTHER, sort)).toEqual(out);
     return out;
   };
   expect(await all("liked")).toEqual(["s4", "s3", "s2", "s1"]);

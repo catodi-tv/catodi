@@ -3,6 +3,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { admin, body, json, page, pageQuery, time } from "../core/common.ts";
 import { FolderSpace } from "../core/files.ts";
+import { TrackIds, TrackIdsQuery } from "./playback.ts";
 
 /** A music ID (products/music/scan/spec.md "IDs"): `tr_` track, `al_` album, `ar_` artist, `ge_` genre. */
 export const mid = (prefix: "tr" | "al" | "ar" | "ge") =>
@@ -185,22 +186,62 @@ export const getArtist = createRoute({
   responses: { 200: json(ArtistDetail, "The artist.") },
 });
 
+const trackList = {
+  sort: z.enum(["title", "artist", "album", "duration"]).default("title"),
+  order,
+  album: mid("al").optional(),
+  artist: mid("ar").optional().openapi({ description: "The artist's own songs (a main credit)." }),
+  genre: mid("ge").optional(),
+};
 export const listTracks = createRoute({
   method: "get",
   path: "/api/v1/tracks",
   operationId: "listTracks",
   tags,
   summary: "Tracks; sort album keeps disc and track order inside each album",
+  request: { query: pageQuery.extend(trackList) },
+  responses: { 200: json(page(Track), "A page of tracks.") },
+});
+
+export const listTrackIds = createRoute({
+  method: "get",
+  path: "/api/v1/tracks/ids",
+  operationId: "listTrackIds",
+  tags,
+  summary: "The whole of that list by ID, for the play queue",
+  request: { query: TrackIdsQuery.extend(trackList) },
+  responses: { 200: json(TrackIds, "The IDs, in the list's order.") },
+});
+
+/** Where a list of the library (`listAlbums`, `listArtists`, `listTracks`, `listGenres`) ends and each letter starts. */
+export const getLibraryIndex = createRoute({
+  method: "get",
+  path: "/api/v1/library-index",
+  operationId: "getLibraryIndex",
+  tags,
+  summary: "How long a list of the library is and at which row each letter starts, for a list that opens anywhere",
   request: {
-    query: pageQuery.extend({
-      sort: z.enum(["title", "artist", "album", "duration"]).default("title"),
-      order,
-      album: mid("al").optional(),
-      artist: mid("ar").optional(),
-      genre: mid("ge").optional(),
+    query: z.object({
+      of: z.enum(["albums", "artists", "tracks", "genres"]),
+      sort: z.enum(["title", "artist", "year", "addedAt"]).default("title").openapi({
+        description: "albums: their order, title and artist going up; the other lists go by name.",
+      }),
     }),
   },
-  responses: { 200: json(page(Track), "A page of tracks.") },
+  responses: {
+    200: json(
+      z
+        .object({
+          total: z.int(),
+          letters: z.record(z.string(), z.int()).openapi({
+            description:
+              "Row (the list's `cursor`) of the first entry per letter, A to Z and # for the rest; none for a list not in a name's order.",
+          }),
+        })
+        .openapi("MusicLibraryIndex"),
+      "The list's length and letters.",
+    ),
+  },
 });
 
 export const TRACK_LOOKUP_BATCH = 200;
@@ -224,8 +265,14 @@ export const listGenres = createRoute({
   responses: { 200: json(page(Genre), "A page of genres.") },
 });
 
+export const SearchKind = z.enum(["artists", "albums", "tracks"]);
 export const SearchResult = z
-  .object({ artists: z.array(Artist), albums: z.array(Album), tracks: z.array(Track) })
+  .object({
+    artists: z.array(Artist),
+    albums: z.array(Album),
+    tracks: z.array(Track),
+    nextCursor: z.string().nullable().openapi({ description: "With `kind`, when there is more of it." }),
+  })
   .openapi("MusicSearchResult");
 
 export const searchMusic = createRoute({
@@ -238,9 +285,21 @@ export const searchMusic = createRoute({
     query: z.object({
       q: z.string().trim().min(1).max(200),
       limit: z.coerce.number().int().min(1).max(50).default(10),
+      kind: SearchKind.optional().openapi({ description: "Only this kind, all of it: page on with `cursor`." }),
+      cursor: z.string().optional(),
     }),
   },
   responses: { 200: json(SearchResult, "Best first, per kind.") },
+});
+
+export const searchTrackIds = createRoute({
+  method: "get",
+  path: "/api/v1/search/tracks/ids",
+  operationId: "searchMusicTrackIds",
+  tags,
+  summary: "All tracks a search finds by ID, best first, for the play queue (none for look-alikes of a typo)",
+  request: { query: TrackIdsQuery.extend({ q: z.string().trim().min(1).max(200) }) },
+  responses: { 200: json(TrackIds, "The IDs, in the search's order.") },
 });
 
 // --- Credits ----------------------------------------------------------------------------------------------------

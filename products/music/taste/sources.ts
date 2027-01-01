@@ -63,6 +63,8 @@ export type MusicSources = {
   /** Cards in the order of `ids`; what does not exist, is in a library the person may not see or a kids profile may
    * not see is left out. */
   cards(kind: CardKind, ids: readonly string[], v: Pick<Viewer, "personId" | "kids">): Promise<Card[]>;
+  /** Those of these tracks that `cards` would show the viewer, without reading them. */
+  visible(ids: readonly string[], v: Pick<Viewer, "personId" | "kids">): Promise<Set<string>>;
   /** A profile's plays (or everyone's), `from` inclusive, `to` exclusive. */
   plays(q: { profileId?: string; from?: number; to?: number }): Promise<Play[]>;
   /** A profile's listens (the scrobble rule on each play's track length) in one count: at least what reading its
@@ -103,6 +105,7 @@ export const EMPTY_SOURCES: MusicSources = {
   find: async () => [],
   names: async () => new Map(),
   cards: async () => [],
+  visible: async () => new Set(),
   plays: async () => [],
   listens: async () => 0,
   topPlayed: async () => [],

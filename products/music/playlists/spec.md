@@ -38,5 +38,6 @@ Plain and smart playlists per profile, shared with the household or collaborativ
   the MCP tool). `create` with `from: ls_…` (plain only) starts a playlist of one's own with what that playlist holds
   for the profile now: the app's "Duplicate to my playlists" in the playlist's ⋯.
 
-Routes under `/api/v1/me/playlists` (list, create, preview, get, update, delete, items, edit). MCP `music_playlists`
+Routes under `/api/v1/me/playlists` (list, create, preview, get, update, delete, items, edit, and `{ls}/ids`: all its
+tracks the profile may play, by ID, for the play queue). MCP `music_playlists`
 (`watch`). Tests: `playlists.test.ts`, `import.test.ts` (generated FLACs and playlist files).

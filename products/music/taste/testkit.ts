@@ -147,6 +147,13 @@ export function fakeSources(tracks: TrackFact[] = library(), plays: Omit<Play, "
         const c = card(kind, id);
         return c && !(v.kids && c.explicit) ? [c] : [];
       }),
+    visible: async (ids, v) =>
+      new Set(
+        ids.filter((id) => {
+          const t = byId.get(id);
+          return t && !(v.kids && t.explicit);
+        }),
+      ),
     plays: async (q) =>
       all.filter(
         (p) =>

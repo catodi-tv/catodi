@@ -8,7 +8,7 @@ import { dbModule } from "@catodi/kernel/db";
 import { profilesModule } from "@catodi/profiles";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
-import { libraryModule } from "../library/index.ts";
+import { libraryModule, queueIds } from "../library/index.ts";
 import { compact } from "../library/mcp.ts";
 import { scanModule } from "../scan/index.ts";
 import { tasteModule } from "../taste/index.ts";
@@ -137,6 +137,9 @@ export const playlistsModule = defineModule<OpenAPIHono, Playlists>({
     });
     app.openapi(routes.listPlaylistItems, async (c) =>
       c.json(await s().items(await who.of(c.req.raw), c.req.valid("param").ls, c.req.valid("query")), 200),
+    );
+    app.openapi(routes.listPlaylistTrackIds, async (c) =>
+      c.json(queueIds(await s().trackIds(await who.of(c.req.raw), c.req.valid("param").ls), c.req.valid("query")), 200),
     );
     app.openapi(routes.editPlaylist, async (c) =>
       c.json(await s().edit(await who.of(c.req.raw), c.req.valid("param").ls, c.req.valid("json")), 200),

@@ -15,12 +15,12 @@ import { streamModule } from "../stream/index.ts";
 import { createArt, isArtSize } from "./art.ts";
 import { createHealth, type HealthKind } from "./health.ts";
 import { compact } from "./mcp.ts";
-import { type LibraryQueries, libraryQueries, type Viewer } from "./query.ts";
+import { type LibraryQueries, libraryQueries, queueIds, type Viewer } from "./query.ts";
 import * as schema from "./schema.ts";
 
 export { createArt, embeddedPicture, limiter, seedColor } from "./art.ts";
 export { createHealth } from "./health.ts";
-export { type LibraryQueries, libraryQueries, scope, type Viewer } from "./query.ts";
+export { type LibraryQueries, libraryQueries, queueIds, scope, type Viewer } from "./query.ts";
 export * from "./schema.ts";
 
 export const libraryErrors = {
@@ -124,6 +124,13 @@ export const libraryModule = defineModule<OpenAPIHono, Library>({
     app.openapi(routes.listTracks, async (c) =>
       c.json(await s().q.tracks(await v(c.req.raw), c.req.valid("query")), 200),
     );
+    app.openapi(routes.listTrackIds, async (c) => {
+      const p = c.req.valid("query");
+      return c.json(queueIds(await s().q.trackIds(await v(c.req.raw), p), p), 200);
+    });
+    app.openapi(routes.getLibraryIndex, async (c) =>
+      c.json(await s().q.index(await v(c.req.raw), c.req.valid("query")), 200),
+    );
     app.openapi(routes.lookupTracks, async (c) =>
       c.json({ items: await s().q.tracksByIds(await v(c.req.raw), c.req.valid("json").ids) }, 200),
     );
@@ -132,7 +139,11 @@ export const libraryModule = defineModule<OpenAPIHono, Library>({
     );
     app.openapi(routes.searchMusic, async (c) => {
       const p = c.req.valid("query");
-      return c.json(await s().q.search(await v(c.req.raw), p.q, p.limit), 200);
+      return c.json(await s().q.search(await v(c.req.raw), p.q, p.limit, p.kind, p.cursor), 200);
+    });
+    app.openapi(routes.searchTrackIds, async (c) => {
+      const p = c.req.valid("query");
+      return c.json(queueIds(await s().q.searchTrackIds(await v(c.req.raw), p.q), p), 200);
     });
     app.openapi(routes.getTrackCredits, async (c) =>
       c.json(found(await s().q.trackCredits(await v(c.req.raw), c.req.valid("param").tr)) as never, 200),
@@ -170,11 +181,11 @@ export const libraryModule = defineModule<OpenAPIHono, Library>({
     {
       name: "music_search",
       description:
-        "Search the music library by artist, album or track words (the last word may be cut short): the best artists, albums and tracks (limit per kind, default 10), one short row each with its ID. Sees what the token's owner sees.",
+        "Search the music library by artist, album or track words (the last word may be cut short): the best artists, albums and tracks (limit per kind, default 10), one short row each with its ID; with kind, all of that kind, page by page (cursor). Sees what the token's owner sees.",
       scope: "read",
       input: routes.searchMusic.request.query,
-      run: async (input: { q: string; limit: number }, ctx) =>
-        compact(await s().q.search(await s().agentViewer(ctx.person), input.q, input.limit)),
+      run: async (input: z.infer<typeof routes.searchMusic.request.query>, ctx) =>
+        compact(await s().q.search(await s().agentViewer(ctx.person), input.q, input.limit, input.kind, input.cursor)),
     },
     {
       name: "music_browse",

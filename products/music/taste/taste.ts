@@ -151,6 +151,35 @@ export function createTaste(deps: { db: Db; now?: () => number }) {
     return next;
   }
 
+  /** The profile's favourites of a kind as rows, in the order of `sort`. */
+  async function favouriteRows(v: Viewer, kind: CardKind, sort: FavouriteSort): Promise<FavRow[]> {
+    const liked = await d
+      .select({ id: musicTaste.refId, at: musicTaste.favouritedAt })
+      .from(musicTaste)
+      .where(and(eq(musicTaste.profileId, v.profileId), eq(musicTaste.kind, kind), eq(musicTaste.favourite, true)));
+    const keys =
+      sort === "liked"
+        ? new Map<string, SortKey>()
+        : await sources.sortKeys(
+            kind,
+            liked.map((r) => r.id),
+            v.profileId,
+          );
+    const rows: FavRow[] = liked.map((r) => {
+      const k = keys.get(r.id);
+      const by =
+        sort === "played"
+          ? (k?.plays ?? 0)
+          : sort === "released"
+            ? (k?.year ?? null)
+            : sort === "title"
+              ? (k?.title ?? "")
+              : null;
+      return { id: r.id, at: r.at?.getTime() ?? 0, by };
+    });
+    return rows.sort(favouriteOrder(sort));
+  }
+
   return {
     useSources(s: MusicSources) {
       sources = s;
@@ -229,32 +258,8 @@ export function createTaste(deps: { db: Db; now?: () => number }) {
      */
     async favourites(v: Viewer, kind: CardKind, page: { cursor?: string; limit: number; sort?: FavouriteSort }) {
       const sort = page.sort ?? "liked";
-      const liked = await d
-        .select({ id: musicTaste.refId, at: musicTaste.favouritedAt })
-        .from(musicTaste)
-        .where(and(eq(musicTaste.profileId, v.profileId), eq(musicTaste.kind, kind), eq(musicTaste.favourite, true)));
-      const keys =
-        sort === "liked"
-          ? new Map<string, SortKey>()
-          : await sources.sortKeys(
-              kind,
-              liked.map((r) => r.id),
-              v.profileId,
-            );
-      const rows: FavRow[] = liked.map((r) => {
-        const k = keys.get(r.id);
-        const by =
-          sort === "played"
-            ? (k?.plays ?? 0)
-            : sort === "released"
-              ? (k?.year ?? null)
-              : sort === "title"
-                ? (k?.title ?? "")
-                : null;
-        return { id: r.id, at: r.at?.getTime() ?? 0, by };
-      });
+      const rows = await favouriteRows(v, kind, sort);
       const cmp = favouriteOrder(sort);
-      rows.sort(cmp);
       const after = readCursor(page.cursor, sort);
       const start = after ? rows.findIndex((r) => cmp(r, after) > 0) : 0;
       // Cards drop what the profile may not see; only the page's stretch is looked up.
@@ -266,6 +271,13 @@ export function createTaste(deps: { db: Db; now?: () => number }) {
       );
       const next = got.nextCursor === null ? null : (got.items.at(-1)?.[0] ?? null);
       return { items: got.items.map(([, card]) => card), nextCursor: next && writeCursor(sort, next) };
+    },
+
+    /** Every favourite track the profile may see, by ID, in that order. */
+    async favouriteTrackIds(v: Viewer, sort: FavouriteSort) {
+      const ids = (await favouriteRows(v, "track", sort)).map((r) => r.id);
+      const seen = await sources.visible(ids, v);
+      return ids.filter((id) => seen.has(id));
     },
 
     /** Favourites and ratings of one profile (radio and mixes weigh them). */

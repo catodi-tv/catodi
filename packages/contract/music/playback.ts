@@ -388,6 +388,28 @@ export const answerTakeOver = createRoute({
 export const QUEUE_PROTOCOL = 1;
 export const MAX_QUEUE_ITEMS = 5000;
 
+/** What a queue takes of a whole list (a playlist, the liked songs, the library): see `queueIds` in music.library. */
+export const TrackIdsQuery = z.object({
+  at: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .default(0)
+    .openapi({
+      description: `The place in the list of the song to play. Of a list longer than ${MAX_QUEUE_ITEMS}, the IDs around it.`,
+    }),
+  shuffle: z
+    .stringbool()
+    .optional()
+    .openapi({ description: "Of a longer list a random pick from all of it instead, still in the list's order." }),
+});
+export const TrackIds = z
+  .object({
+    ids: z.array(TrackId).max(MAX_QUEUE_ITEMS),
+    at: z.int().nonnegative().openapi({ description: "Where that song is in `ids`." }),
+  })
+  .openapi("MusicTrackIds");
+
 /** One place in the queue, made by the client (a UUID): a track can be queued twice. */
 export const QueueItemId = z.string().regex(/^[A-Za-z0-9_-]{8,40}$/);
 export const QueueOrigin = z.enum(["user", "context", "autoplay"]);
@@ -442,7 +464,11 @@ export const QueueOp = z
     z.object({ type: z.literal("remove"), ids }),
     z.object({ type: z.literal("move"), ids, afterId: QueueItemId.nullable(), origin: QueueOrigin.optional() }),
     z.object({ type: z.literal("order"), ids }),
-    z.object({ type: z.literal("setCurrent"), id: QueueItemId }),
+    z.object({
+      type: z.literal("setCurrent"),
+      id: QueueItemId,
+      heard: ids.optional().openapi({ description: "Items heard since the last op, marked along with it." }),
+    }),
     z.object({ type: z.literal("setModes"), shuffle: z.boolean().optional(), repeat: RepeatMode.optional() }),
   ])
   .openapi("MusicQueueOp");
@@ -472,7 +498,7 @@ export const QueueSnapshot = z
     profileId: id("pr").openapi({
       description: "Whose queue this is: the session's profile, or the person's first when none is selected.",
     }),
-    queue: QueueState,
+    queue: QueueState.nullable().openapi({ description: "null: not newer than the version the caller has (`have`)." }),
     playback: Playback,
     devices: z.array(PresenceDevice),
     now: time(),
@@ -504,6 +530,13 @@ export const getQueue = createRoute({
   operationId: "getMusicQueue",
   tags,
   summary: "The caller's queue, where playback is and which of their devices are here",
+  request: {
+    query: z.object({
+      have: z.coerce.number().int().min(0).optional().openapi({
+        description: "The queue version the caller has: the queue is left out (null) unless it is newer.",
+      }),
+    }),
+  },
   responses: { 200: json(QueueSnapshot, "The snapshot.") },
 });
 

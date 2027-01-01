@@ -8,7 +8,8 @@ port (music.taste).
 
 - `GET /api/v1/me/history`: the profile's plays, newest first, as cards; what it may not see is left out. `?limit=50`
   is the queue's "Zuletzt gespielt"; the web app's Listening history page (MUSIC-37) pages through it. Cards are looked
-  up only for the page's stretch of plays (`cardPage`); the cursor is an index into the plays.
+  up only for the page's stretch of plays (`cardPage`); the cursor is an index into the plays. `/me/history/ids`:
+  the newest plays' tracks by ID, for the play queue.
 - `GET /api/v1/me/artists/{id}/play?count=`: what an artist's Abspielen plays (build answer 19): Beliebt (the artist's
   tracks most played here by the household, `GET /api/v1/charts/artists/{id}?source=local`) first, then the artist's
   radio without repeating them; `popular` says how many leading tracks are Beliebt. No local plays: the artist's

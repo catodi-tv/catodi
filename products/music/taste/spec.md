@@ -58,6 +58,7 @@ Home's "Neu von Künstlern, denen du folgst"). The sources port has `newAlbums(a
 ## Routes and tool
 
 `PUT /api/v1/me/taste/{kind}/{id}`, `POST /api/v1/me/taste/lookup`, `GET /api/v1/me/favourites/{kind}`,
+`GET /api/v1/me/favourites/track/ids` (all liked songs by ID, for the play queue),
 `POST /api/v1/me/autoplay`. MCP `music_taste` (scope `watch`, the token owner's first profile; `favourites` takes the same `sort`). No settings.
 
 Tests: `taste.test.ts` (Postgres, fake sources), `library.test.ts` (the real port on the scanned fixture library; the

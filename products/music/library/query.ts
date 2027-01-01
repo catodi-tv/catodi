@@ -1,7 +1,7 @@
 // The library reads. Every query starts with `scope(viewer)`, the one place the per-viewer filter lives: tracks
 // whose file is present, in a library the viewer may read, and not explicit on a kids profile. Queries select tracks
 // from `vt`, albums from `va` (albums with a visible track) and artists from `vr`, never from the raw tables.
-import type { library as contract } from "@catodi/contract/music";
+import { type library as contract, playback } from "@catodi/contract/music";
 import type { Db } from "@catodi/kernel/db";
 import { type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
@@ -132,6 +132,9 @@ const albumCols = sql`a.id, a.title, a.year, a.is_compilation as "isCompilation"
     where ai.primary_album_id is not null and ed.primary_album_id = ai.primary_album_id) as "versions"`;
 const albumFrom = sql`va a left join album_art art on art.album_id = a.id left join album_info ai on ai.album_id = a.id`;
 
+/** The artists the lists show: those with an album of their own (from `vr r`). */
+const albumArtists = sql`exists (select 1 from album_artist aa join va on va.id = aa.album_id where aa.artist_id = r.id)`;
+
 /** An edition is left out of lists while its primary edition is visible, so a release shows once. */
 const primaryOnly = sql`not exists (select 1 from album_info x join va p on p.id = x.primary_album_id
   where x.album_id = a.id and x.primary_album_id <> a.id)`;
@@ -208,6 +211,60 @@ export function closestFirst<T extends { search: string }>(typed: string, rows: 
     .map((r, i) => ({ r, i, c: cost(r.search) }))
     .sort((x, y) => x.c - y.c || x.i - y.i)
     .map((x) => x.r);
+}
+
+/** What a search is made of: its words with a letter or digit in them, as `search` columns have them. */
+const wordsOf = (text: string) =>
+  norm(text)
+    .split(" ")
+    .filter((w) => /[\p{L}\p{N}]/u.test(w));
+/** Every word starts a word of `col`, the last one may be cut short. */
+const holds = (words: readonly string[], col: SQL) =>
+  sql.join(
+    words.map((w, i) => {
+      const esc = w.replace(/[\\%_]/g, (c) => `\\${c}`);
+      // One padded expression for both, the one the `*_search_trgm` indexes cover.
+      return sql`(' ' || ${col} || ' ') like ${i === words.length - 1 ? `% ${esc}%` : `% ${esc} %`}`;
+    }),
+    sql` and `,
+  );
+const bestTracks = sql`length(t.search), t.sort_title collate "C", t.id`;
+
+/** Songs before the one to play that a longer list keeps, for Back. */
+const QUEUE_BACK = 100;
+
+/**
+ * What a play queue takes of a whole list, in its order: all of it up to `max`; of a longer one the songs from just
+ * before `at` (the one to play) on, or for `shuffle` a random pick from everywhere. `at` is that song's place in it.
+ */
+export function queueIds(
+  all: string[],
+  o: { at: number; shuffle?: boolean },
+  max = playback.MAX_QUEUE_ITEMS,
+  random: () => number = Math.random,
+): { ids: string[]; at: number } {
+  if (all.length <= max) return { ids: all, at: Math.min(o.at, Math.max(0, all.length - 1)) };
+  if (o.shuffle) {
+    // Every song is as likely as any other, and the order stays (selection sampling).
+    let need = max;
+    return { ids: all.filter((_, i) => random() * (all.length - i) < need && need-- > 0), at: 0 };
+  }
+  const from = Math.max(0, Math.min(o.at - QUEUE_BACK, all.length - max));
+  return { ids: all.slice(from, from + max), at: Math.min(o.at, all.length - 1) - from };
+}
+
+/** The list's length and where each letter starts, from how many rows each first character of the sort key has (null:
+ * no key, sorted last). Sort keys are lower case without accents in the `C` order: signs and digits, a to z, the rest. */
+export function letterStarts(counts: readonly { c: string | null; n: number }[]) {
+  const rank = (c: string | null) => (c === null ? 3 : c < "a" ? 0 : c <= "z" ? 1 : 2);
+  const sorted = [...counts].sort((x, y) => rank(x.c) - rank(y.c) || ((x.c ?? "") < (y.c ?? "") ? -1 : 1));
+  const letters: Record<string, number> = {};
+  let total = 0;
+  for (const { c, n } of sorted) {
+    if (c !== null) letters[rank(c) === 1 ? c.toUpperCase() : "#"] ??= total;
+    total += n;
+  }
+  return { total, letters };
 }
 
 /** `artUrl(id)` signs the picture URL of an album or artist (music.library: `/s/{token}/art/<al or ar>`). */
@@ -406,6 +463,31 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
     album: sql`a.sort_title collate "C"`,
     duration: sql`t.duration_ms`,
   };
+  type TrackList = {
+    sort: keyof typeof trackSort;
+    order: "asc" | "desc";
+    album?: string;
+    artist?: string;
+    genre?: string;
+  };
+  function trackList(p: TrackList) {
+    const w: SQL[] = [sql`true`];
+    if (p.album) w.push(sql`t.album_id = ${p.album}`);
+    if (p.artist)
+      w.push(sql`exists (select 1 from track_artist ta
+        where ta.track_id = t.id and ta.artist_id = ${p.artist} and ta.role = 'main')`);
+    if (p.genre)
+      w.push(sql`exists (select 1 from track_genre tg where tg.track_id = t.id and tg.genre_id = ${p.genre})`);
+    // "album" keeps disc and track order inside each album whatever the direction.
+    const then =
+      p.sort === "album"
+        ? sql`a.id, t.disc_number, t.track_number nulls last, t.sort_title collate "C", t.id`
+        : sql`t.sort_title collate "C", t.id`;
+    return {
+      where: sql.join(w, sql` and `),
+      order: sql`${trackSort[p.sort]} ${dir(p.order)} nulls last, ${then}`,
+    };
+  }
 
   const q = {
     async albums(
@@ -425,7 +507,9 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
         w.push(sql`exists (select 1 from vt join track_genre tg on tg.track_id = vt.id
           where vt.album_id = a.id and tg.genre_id = ${p.genre})`);
       const order = sql`${albumSort[p.sort]} ${dir(p.order)} nulls last, a.sort_title collate "C", a.id`;
-      return paged(await toAlbums(v, await albumRows(v, sql.join(w, sql` and `), order, window(p))), p);
+      // The page first, then its counts: far down the list the rows before it cost nothing.
+      const onPage = sql`a.id in (select a.id from va a where ${sql.join(w, sql` and `)} order by ${order} ${window(p)})`;
+      return paged(await toAlbums(v, await albumRows(v, onPage, order)), p);
     },
 
     async album(v: Viewer, id: string): Promise<AlbumDetail | null> {
@@ -443,25 +527,21 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
       v: Viewer,
       p: PageQ & { sort: "name" | "albumCount"; order: "asc" | "desc"; all?: boolean; genre?: string },
     ): Promise<Page<Artist>> {
-      const w = [
-        p.all
-          ? sql`true`
-          : sql`exists (select 1 from album_artist aa join va on va.id = aa.album_id where aa.artist_id = r.id)`,
-      ];
+      const w = [p.all ? sql`true` : albumArtists];
       // A genre's artists: main credit on a visible track of it.
       if (p.genre)
         w.push(sql`exists (select 1 from track_artist ta join vt on vt.id = ta.track_id
           join track_genre tg on tg.track_id = vt.id where ta.artist_id = r.id and ta.role = 'main'
           and tg.genre_id = ${p.genre})`);
       const where = sql.join(w, sql` and `);
-      const sort = p.sort === "albumCount" ? sql`"albumCount"` : sql`r.sort_name collate "C"`;
-      const rows = await artistRows(
-        v,
-        where,
-        sql`${sort} ${dir(p.order)}, r.sort_name collate "C", r.id`,
-        window(p),
-        p.genre,
-      );
+      const byCount = p.sort === "albumCount";
+      const order = sql`${byCount ? sql`"albumCount"` : sql`r.sort_name collate "C"`} ${dir(p.order)},
+        r.sort_name collate "C", r.id`;
+      // By name the page comes first, then its counts (as for the albums).
+      const onPage = sql`r.id in (select r.id from vr r where ${where} order by ${order} ${window(p)})`;
+      const rows = byCount
+        ? await artistRows(v, where, order, window(p), p.genre)
+        : await artistRows(v, onPage, order, undefined, p.genre);
       return paged(await toArtists(v, rows), p);
     },
 
@@ -482,34 +562,46 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
       return { ...artist, albums, appearsOn };
     },
 
-    async tracks(
-      v: Viewer,
-      p: PageQ & {
-        sort: keyof typeof trackSort;
-        order: "asc" | "desc";
-        album?: string;
-        artist?: string;
-        genre?: string;
-      },
-    ): Promise<Page<Track>> {
-      const w: SQL[] = [sql`true`];
-      if (p.album) w.push(sql`t.album_id = ${p.album}`);
-      if (p.artist)
-        w.push(sql`exists (select 1 from track_artist ta where ta.track_id = t.id and ta.artist_id = ${p.artist})`);
-      if (p.genre)
-        w.push(sql`exists (select 1 from track_genre tg where tg.track_id = t.id and tg.genre_id = ${p.genre})`);
-      // "album" keeps disc and track order inside each album whatever the direction.
-      const then =
-        p.sort === "album"
-          ? sql`a.id, t.disc_number, t.track_number nulls last, t.sort_title collate "C", t.id`
-          : sql`t.sort_title collate "C", t.id`;
-      const rows = await trackRows(
-        v,
-        sql.join(w, sql` and `),
-        sql`${trackSort[p.sort]} ${dir(p.order)} nulls last, ${then}`,
-        window(p),
+    async tracks(v: Viewer, p: PageQ & TrackList): Promise<Page<Track>> {
+      const { where, order } = trackList(p);
+      return paged(await toTracks(v, await trackRows(v, where, order, window(p))), p);
+    },
+
+    /** Every track of that list, by ID only. */
+    async trackIds(v: Viewer, p: TrackList): Promise<string[]> {
+      const { where, order } = trackList(p);
+      const rows = await all<{ id: string }>(v, sql`select t.id from ${trackFrom} where ${where} order by ${order}`);
+      return rows.map((r) => r.id);
+    },
+
+    /** Those of these tracks the viewer may see. */
+    async visible(v: Viewer, ids: readonly string[]): Promise<Set<string>> {
+      if (!ids.length) return new Set();
+      return new Set(
+        (await all<{ id: string }>(v, sql`select vt.id from vt where vt.id = any(${pgArray(ids)})`)).map((r) => r.id),
       );
-      return paged(await toTracks(v, rows), p);
+    },
+
+    /** How long the app's list of `of` is, and at which row each letter starts (a list in a name's order). */
+    async index(v: Viewer, p: { of: "albums" | "artists" | "tracks" | "genres"; sort: keyof typeof albumSort }) {
+      const named = p.of === "artists" || p.of === "tracks" || (p.of === "albums" && /^(title|artist)$/.test(p.sort));
+      const [key, from] = {
+        albums: [p.sort === "artist" ? albumSort.artist : albumSort.title, sql`va a where ${primaryOnly}`],
+        artists: [sql`r.sort_name`, sql`vr r where ${albumArtists}`],
+        tracks: [sql`vt.sort_title`, sql`vt`],
+        genres: [
+          sql`g.name`,
+          sql`genre g where exists (select 1 from track_genre tg join vt on vt.id = tg.track_id
+          where tg.genre_id = g.id)`,
+        ],
+      }[p.of] as [SQL, SQL];
+      const { total, letters } = letterStarts(
+        await all<{ c: string | null; n: number }>(
+          v,
+          sql`select left(k, 1) as c, count(*)::int as n from (select ${key} as k from ${from}) x group by 1`,
+        ),
+      );
+      return { total, letters: named ? letters : {} };
     },
 
     async genres(v: Viewer, p: PageQ): Promise<Page<Genre>> {
@@ -521,32 +613,38 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
       return (await genreRows(v, sql`g.id = ${id}`))[0] ?? null;
     },
 
+    /** Every track a search finds word by word, by ID, in its order. */
+    async searchTrackIds(v: Viewer, text: string): Promise<string[]> {
+      const words = wordsOf(text);
+      if (!words.length) return [];
+      const rows = await all<{ id: string }>(
+        v,
+        sql`select t.id from ${trackFrom} where ${holds(words, sql`t.search`)} order by ${bestTracks}`,
+      );
+      return rows.map((r) => r.id);
+    },
+
     /**
      * Every word must start a word of the name (the last one may be cut short).
      * The trigram indexes on the padded `search` serve it (a short last word may still scan: few trigrams to go on).
+     * With `only`, a page (from `cursor`, a row) of that one kind.
      */
-    async search(v: Viewer, text: string, limit: number) {
-      const words = norm(text)
-        .split(" ")
-        .filter((w) => /[\p{L}\p{N}]/u.test(w));
-      if (!words.length) return { artists: [], albums: [], tracks: [] };
-      const like = (col: SQL) =>
-        sql.join(
-          words.map((w, i) => {
-            const esc = w.replace(/[\\%_]/g, (c) => `\\${c}`);
-            // One padded expression for both, the one the `*_search_trgm` indexes cover.
-            return sql`(' ' || ${col} || ' ') like ${i === words.length - 1 ? `% ${esc}%` : `% ${esc} %`}`;
-          }),
-          sql` and `,
-        );
+    async search(v: Viewer, text: string, limit: number, only?: "artists" | "albums" | "tracks", cursor?: string) {
+      const words = wordsOf(text);
+      if (!words.length) return { artists: [], albums: [], tracks: [], nextCursor: null };
+      const skip = only ? offsetOf({ cursor, limit }) : 0;
+      // One more than asked says whether there is more. Of the kinds not asked for one hit does: is the word found at all?
+      const rowsOf = (kind: typeof only) =>
+        !only || only === kind ? sql`limit ${limit + 1} offset ${skip}` : sql`limit 1`;
+      const like = (col: SQL) => holds(words, col);
       const [exactArtists, exactAlbums, exactTracks] = await Promise.all([
-        artistRows(v, like(sql`r.search`), sql`length(r.search), r.sort_name collate "C", r.id`, sql`limit ${limit}`),
+        artistRows(v, like(sql`r.search`), sql`length(r.search), r.sort_name collate "C", r.id`, rowsOf("artists")),
         all<{ id: string; primary: string | null }>(
           v,
           sql`select a.id, ai.primary_album_id as "primary" from va a left join album_info ai on ai.album_id = a.id
-            where ${like(sql`a.search`)} order by length(a.search), a.sort_title collate "C", a.id limit ${limit}`,
+            where ${like(sql`a.search`)} order by length(a.search), a.sort_title collate "C", a.id ${rowsOf("albums")}`,
         ),
-        trackRows(v, like(sql`t.search`), sql`length(t.search), t.sort_title collate "C", t.id`, sql`limit ${limit}`),
+        trackRows(v, like(sql`t.search`), bestTracks, rowsOf("tracks")),
       ]);
       // A typo ("beatels", "radwimsp") finds nothing exact: then near names, closest first. Only then, so a word
       // that finds something never drowns in look-alikes.
@@ -563,7 +661,8 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
             nearIds("track", typed, limit),
           ])
         : [[], [], []];
-      const near = <T extends { id: string }>(rows: T[], ids: string[]) => inOrder(rows, ids).slice(0, limit);
+      const near = <T extends { id: string }>(rows: T[], ids: string[]) =>
+        inOrder(rows, ids).slice(skip, skip + limit + 1);
       const artists = nearArtists.length
         ? near(await artistRows(v, sql`r.id = any(${pgArray(nearArtists)})`), nearArtists)
         : exactArtists;
@@ -580,19 +679,23 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
       const tracks = nearTracks.length
         ? near(await trackRows(v, sql`t.id = any(${pgArray(nearTracks)})`), nearTracks)
         : exactTracks;
+      const more = only ? { artists, albums: albumHits, tracks }[only].length > limit : false;
+      const shown = <T>(kind: typeof only, hits: T[]) => (!only || only === kind ? hits.slice(0, limit) : []);
+      const hits = shown("albums", albumHits);
       // A hit on an edition shows the release once, as its primary edition (when that one is visible).
-      const albumIds = [...new Set(albumHits.map((h) => h.primary ?? h.id))];
+      const albumIds = [...new Set(hits.map((h) => h.primary ?? h.id))];
       const found = albumIds.length ? await albumRows(v, sql`a.id = any(${pgArray(albumIds)})`, sql`a.id`) : [];
       const visible = new Set(found.map((a) => a.id));
-      const ids = [...new Set(albumHits.map((h) => (h.primary && visible.has(h.primary) ? h.primary : h.id)))];
-      const more = ids.filter((id) => !visible.has(id));
-      const rows = more.length
-        ? [...found, ...(await albumRows(v, sql`a.id = any(${pgArray(more)})`, sql`a.id`))]
+      const ids = [...new Set(hits.map((h) => (h.primary && visible.has(h.primary) ? h.primary : h.id)))];
+      const rest = ids.filter((id) => !visible.has(id));
+      const rows = rest.length
+        ? [...found, ...(await albumRows(v, sql`a.id = any(${pgArray(rest)})`, sql`a.id`))]
         : found;
       return {
-        artists: await toArtists(v, artists),
+        artists: await toArtists(v, shown("artists", artists)),
         albums: inOrder(await toAlbums(v, rows), ids),
-        tracks: await toTracks(v, tracks),
+        tracks: await toTracks(v, shown("tracks", tracks)),
+        nextCursor: more ? String(skip + limit) : null,
       };
     },
 
