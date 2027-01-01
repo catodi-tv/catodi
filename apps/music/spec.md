@@ -126,7 +126,7 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   is loaded and the rest joins around it (`restOf`, `queue.ts` `grow`); Shuffle draws from the whole list on the
   server (`…/ids?shuffle=true`), of a longer one a random 5000. An artist's Shuffle is all of their own songs. The
   rest are songs known by ID only (`bare`): the player looks them up 50 songs before they play, the queue's rows when
-  they show (100 at a time, "Show more").
+  they show (100 at a time, "Show more"); a speaker gets its next song looked up.
 - **Sharing a page** (`shareLink` in `src/ui.tsx`): the apps open the phone's share sheet, the web copies the link. A
   song leads to its album with the song marked, an episode to its podcast (`sharePath`). Opened signed out, the link comes
   back after the sign-in (`keepReturn`).

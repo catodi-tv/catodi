@@ -113,6 +113,8 @@ export function fill<T extends { id: string }>(
       return track ? { ...i, track } : i.key === current ? i : [];
     });
   const items = filled(q.items);
+  // Nothing to change (only the current song, and it is gone): a new queue here would ask for it again, for ever.
+  if (!tracks.size && items.length === q.items.length) return q;
   return { ...q, items, at: items.findIndex((i) => i.key === current), plain: q.plain && filled(q.plain) };
 }
 
