@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { SearchResult } from "./api.ts";
-import { topResult } from "./search.ts";
+import { finds, topResult } from "./search.ts";
 
 const res = (o: Partial<Record<"artists" | "albums" | "tracks", object[]>>) =>
   ({ artists: [], albums: [], tracks: [], ...o }) as unknown as SearchResult;
@@ -19,4 +19,15 @@ test("a name that starts with the text beats one that only holds it", () => {
     albums: [{ title: "Zelda: Ocarina of Time" }],
   });
   expect(topResult(r, "zelda")).toMatchObject({ kind: "album" });
+});
+
+test("playlists and podcasts are found by the start of any word, accents and case aside", () => {
+  expect(finds("road", ["Long Road Trip"])).toBe(true);
+  expect(finds("trip lo", ["Long Road Trip"])).toBe(true);
+  expect(finds("cafe", ["Café Sessions"])).toBe(true);
+  expect(finds("oad", ["Long Road Trip"])).toBe(false);
+  // A podcast is found by its maker too.
+  expect(finds("ada tide", ["Tide Talk", "Ada Vale"])).toBe(true);
+  expect(finds("tide", [null, undefined])).toBe(false);
+  expect(finds(" ! ", ["Anything"])).toBe(false);
 });
