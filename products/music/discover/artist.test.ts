@@ -15,6 +15,7 @@ import { librarySources, topPlayedQuery } from "../taste/library.ts";
 import * as tasteSchema from "../taste/schema.ts";
 import type { MusicSources } from "../taste/sources.ts";
 import { ADULT, KID, PEOPLE_TABLES, seedPeople } from "../taste/testkit.ts";
+import { createCache } from "./cache.ts";
 import { type Charts, createCharts } from "./charts.ts";
 import { ARTIST_POPULAR, artistScreen } from "./index.ts";
 import * as discoverSchema from "./schema.ts";
@@ -78,7 +79,7 @@ beforeAll(async () => {
   };
   charts = createCharts({
     db: k.db,
-    log: createLogger("error", () => {}),
+    cache: createCache({ db: k.db, log: createLogger("error", () => {}) }),
     sources,
     listenbrainz: { get: never } as never,
     accounts: {} as never,

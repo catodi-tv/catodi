@@ -187,6 +187,15 @@ export function librarySources(
       return query ? rows<TrackFact>(query) : [];
     },
 
+    async mbids() {
+      const found = await rows<{ id: string; mbid: string }>(sql`select r.id, coalesce(r.mbid, ai.mbid) as mbid
+        from artist r join (select artist_id, count(*) as n from track_artist where role = 'main' group by 1) ta
+          on ta.artist_id = r.id
+        left join artist_info ai on ai.artist_id = r.id
+        where coalesce(r.mbid, ai.mbid) is not null order by ta.n desc, r.id`);
+      return new Map(found.map((r) => [r.id, r.mbid]));
+    },
+
     async names(kind, want) {
       if (!want.length) return new Map();
       const table = sql.raw(kind);

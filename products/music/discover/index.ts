@@ -20,19 +20,23 @@ import { cardPage, type MusicSources, type Viewer } from "../taste/sources.ts";
 import type { TasteCore } from "../taste/taste.ts";
 import { viewers } from "../taste/viewer.ts";
 import { type Accounts, accountErrors, createAccounts, SCROBBLE_EVERY_MS, SCROBBLE_JOB } from "./accounts.ts";
+import { createCache } from "./cache.ts";
 import { type ChartRange, type Charts, createCharts } from "./charts.ts";
 import { createRadio, type Radio, type RadioSeed, radioErrors } from "./radio.ts";
 import * as schema from "./schema.ts";
 import { createLastfm, createListenBrainz } from "./services.ts";
+import { createSimilar, SIMILAR_JOB, type SimilarArtists } from "./similar.ts";
 import { createWrapped, wrappedErrors } from "./wrapped.ts";
 
 export * from "./accounts.ts";
+export * from "./cache.ts";
 export * from "./charts.ts";
 export * from "./match.ts";
 export * from "./pick.ts";
 export * from "./radio.ts";
 export * from "./schema.ts";
 export * from "./services.ts";
+export * from "./similar.ts";
 export * from "./wrapped.ts";
 
 // ponytail: reads the profile's whole play list per page (cards only for the page); a seek query on music.queue if
@@ -146,6 +150,7 @@ type Discover = {
   radio: Radio;
   wrapped: ReturnType<typeof createWrapped>;
   charts: Charts;
+  similar: SimilarArtists;
   accounts: Accounts;
   sources: () => MusicSources;
   playArtist(v: Viewer, artistId: string, count: number): ReturnType<typeof artistPlay>;
@@ -158,16 +163,28 @@ const started = () => {
 
 const Input = z.object({
   action: z
-    .enum(["history", "radio", "mixes", "mix", "wrapped", "chart", "artistTop", "artistPlay", "forYou", "accounts"])
+    .enum([
+      "history",
+      "radio",
+      "mixes",
+      "mix",
+      "wrapped",
+      "chart",
+      "artistTop",
+      "artistPlay",
+      "similar",
+      "forYou",
+      "accounts",
+    ])
     .describe(
-      "history: recent plays; radio: next tracks for a seed; mixes / mix: the daily mixes; wrapped: years, or one year with `year`; chart: the community Top 100; artistTop: an artist's top tracks (`local`: only what was played here); artistPlay: what the artist's Abspielen plays, Beliebt then its radio; forYou: ListenBrainz' playlists for them; accounts: their ListenBrainz and Last.fm state.",
+      "history: recent plays; radio: next tracks for a seed; mixes / mix: the daily mixes; wrapped: years, or one year with `year`; chart: the community Top 100; artistTop: an artist's top tracks (`local`: only what was played here); artistPlay: what the artist's Abspielen plays, Beliebt then its radio; similar: artists like this one, the library's and those it lacks (request `mbid:artist:<mbid>`); forYou: ListenBrainz' playlists for them; accounts: their ListenBrainz and Last.fm state.",
     ),
   seed: routes.RadioSeed.optional().describe("radio."),
   count: z.int().min(1).max(50).default(25),
   mix: z.string().optional().describe("mix: `mx_…` from mixes."),
   year: z.int().min(1970).max(2100).optional(),
   range: routes.ChartRange.default("week"),
-  artist: z.string().optional().describe("artistTop, artistPlay: the artist ID."),
+  artist: z.string().optional().describe("artistTop, artistPlay, similar: the artist ID."),
   local: z.boolean().optional().describe("artistTop: only the household's own plays."),
   cursor: z.string().optional(),
   limit: z.int().min(1).max(200).default(20).describe("history and chart: how many rows."),
@@ -200,6 +217,8 @@ async function tool(input: Input, personId: string) {
       return s.charts.artist(v, need(input.artist, "artist"), { local: input.local });
     case "artistPlay":
       return s.playArtist(v, need(input.artist, "artist"), input.count);
+    case "similar":
+      return s.similar.page(v, need(input.artist, "artist"));
     case "forYou": {
       const got = await s.charts.forYou(v);
       if (got.connected) return got;
@@ -249,6 +268,10 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
       everyMs: SCROBBLE_EVERY_MS,
       run: async (_p, ctx) => started().accounts.run(ctx.signal),
     },
+    [SIMILAR_JOB]: {
+      everyMs: 30 * 60_000,
+      run: async (_p, ctx) => started().similar.fill(ctx.signal, 5 * 60_000),
+    },
   },
   start: (ctx) => {
     const taste = ctx.need(tasteModule);
@@ -280,12 +303,21 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
             ),
           ),
       );
-    const radio = createRadio({ db, taste });
-    const charts = createCharts({ db, log: ctx.log, sources: taste.sources, listenbrainz, accounts });
+    const cache = createCache({ db, log: ctx.log });
+    const similar = createSimilar({
+      db,
+      cache,
+      sources: taste.sources,
+      ask: listenbrainz.similarArtists,
+      enabled: () => settings.get<boolean>("enrich.enabled"),
+    });
+    const radio = createRadio({ db, taste, near: similar.near });
+    const charts = createCharts({ db, cache, sources: taste.sources, listenbrainz, accounts });
     const d: Discover = {
       radio,
       wrapped: createWrapped({ sources: taste.sources }),
       charts,
+      similar,
       accounts,
       sources: taste.sources,
       playArtist: (v, artistId, count) =>
@@ -336,6 +368,9 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
         200,
       );
     });
+    app.openapi(routes.getSimilarArtists, async (c) =>
+      c.json(await started().similar.page(await v(c), c.req.valid("param").id), 200),
+    );
     app.openapi(routes.getGenreScreen, async (c) => {
       const library = ctx.need(libraryModule);
       const [tv, lv] = await Promise.all([v(c), library.viewer(c.req.raw)]);
@@ -379,7 +414,7 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
     {
       name: "music_discover",
       description:
-        "Discovery for the token owner (first profile): recent plays, a radio from a seed (never repeats within 100), the daily mixes, Wrapped, the ListenBrainz chart and an artist's top tracks (with what the library lacks, to request), ListenBrainz playlists made for them, and their ListenBrainz and Last.fm accounts. Accounts are connected in the app, never through an agent.",
+        "Discovery for the token owner (first profile): recent plays, a radio from a seed (never repeats within 100), the daily mixes, Wrapped, the ListenBrainz chart, an artist's top tracks and similar artists (with what the library lacks, to request), ListenBrainz playlists made for them, and their ListenBrainz and Last.fm accounts. Accounts are connected in the app, never through an agent.",
       scope: "watch",
       input: Input,
       run: async (input: Input, tctx) => compact(await tool(input, tctx.person)),

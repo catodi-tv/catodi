@@ -518,6 +518,22 @@ export const getArtistScreen = createRoute({
     ),
   },
 });
+export const getSimilarArtists = createRoute({
+  method: "get",
+  path: "/api/v1/me/artists/{id}/similar",
+  operationId: "getMusicSimilarArtists",
+  tags,
+  summary: "Artists like this one: those in the library, and those it lacks",
+  description:
+    "Who the same people listen to (ListenBrainz), closest first, at most 20 each. `missing` can be requested as `mbid:artist:<mbid>`; empty for a kids profile. Both empty when nobody knows the artist.",
+  request: { params: z.object({ id: LibraryId }) },
+  responses: {
+    200: json(
+      z.object({ artists: z.array(Card), missing: z.array(z.object({ mbid: z.string(), name: z.string() })) }),
+      "Similar artists.",
+    ),
+  },
+});
 export const getGenreScreen = createRoute({
   method: "get",
   path: "/api/v1/me/genres/{ge}/screen",

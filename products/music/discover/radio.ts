@@ -1,5 +1,5 @@
-// Radio and mixes (spec.md, "Radio"): everything comes from the library's tags and the profile's own history; no
-// outside service is asked. "May this play" is the autoplay rule alone (music.taste): nothing here decides it.
+// Radio and mixes (spec.md, "Radio"): the library's tags, the profile's own history and, for what is near, the similar
+// artists music.discover keeps (similar.ts). "May this play" is the autoplay rule alone (music.taste): nothing here decides it.
 import { newId } from "@catodi/ids";
 import { defineError, Problem } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
@@ -16,6 +16,8 @@ export const RADIO_MEMORY = 100;
 export const MIX_MIN_LISTENS = 10;
 const MIX_SIZE = 30;
 const MIX_MIN_TRACKS = 10;
+/** An album of more main artists than this is about its tracks, not about everything its artists ever made. */
+const COMPILATION = 3;
 
 export type RadioSeed =
   | { kind: "track" | "album" | "artist" | "genre"; id: string }
@@ -42,7 +44,14 @@ export const seedKey = (seed: RadioSeed) =>
 const add = (v: Vec, k: string, n = 1) => v.set(k, (v.get(k) ?? 0) + n);
 const RATING = [0.2, 0.4, 0.7, 1, 1.4, 1.8];
 
-export function createRadio(deps: { db: Db; taste: TasteCore; now?: () => number; random?: () => number }) {
+export function createRadio(deps: {
+  db: Db;
+  taste: TasteCore;
+  /** The library's artists near each of these (similar.ts); without it tags and the household's plays decide. */
+  near?: (artistIds: readonly string[]) => Promise<Map<string, Vec>>;
+  now?: () => number;
+  random?: () => number;
+}) {
   const d = deps.db.db;
   const now = deps.now ?? Date.now;
   const random = deps.random ?? Math.random;
@@ -170,24 +179,41 @@ export function createRadio(deps: { db: Db; taste: TasteCore; now?: () => number
       allowed,
     };
   }
-  type Lib = Awaited<ReturnType<typeof load>>;
+  type Loaded = Awaited<ReturnType<typeof load>>;
+  type Lib = Loaded & { alike: Map<string, Vec> };
+  const withNear = async (lib: Loaded, artists: readonly string[]): Promise<Lib> => ({
+    ...lib,
+    alike: (artists.length && (await deps.near?.(artists))) || new Map(),
+  });
+
+  /** The artists a seed is about; none for a genre, a decade or a compilation of many. */
+  function seedArtists(lib: Loaded, seed: RadioSeed): string[] {
+    if (seed.kind === "artist") return [seed.id];
+    if (seed.kind === "track") return lib.cands.get(seed.id)?.main ?? [];
+    if (seed.kind !== "album") return [];
+    const of = new Set([...lib.cands.values()].flatMap((c) => (c.albumId === seed.id ? c.main : [])));
+    return of.size > COMPILATION ? [] : [...of];
+  }
 
   /**
-   * The sound of some tracks, and the artists near `of`: who shares a track with them, and who the household plays
-   * right before or after them (they fit although tags may differ or be missing).
+   * The sound of some tracks, and the artists near `of`: who shares a track with them, who the household plays right
+   * before or after them, and who the same people listen to (they fit although tags may differ or be missing).
    */
   function soundOf(lib: Lib, tracks: Cand[], of: Set<string>) {
     const genres: Vec = new Map();
     const near: Vec = new Map();
     const years: number[] = [];
-    for (const a of of)
-      for (const [b, n] of lib.together.get(a) ?? [])
-        if (!of.has(b)) near.set(b, Math.max(near.get(b) ?? 0, 0.3 + 0.1 * Math.min(n, 3)));
+    const closer = (b: string, n: number) => {
+      if (!of.has(b)) near.set(b, Math.max(near.get(b) ?? 0, n));
+    };
+    for (const a of of) {
+      for (const [b, n] of lib.together.get(a) ?? []) closer(b, 0.3 + 0.1 * Math.min(n, 3));
+      for (const [b, n] of lib.alike.get(a) ?? []) closer(b, n);
+    }
     for (const c of tracks) {
       for (const g of c.genres) add(genres, g, lib.gw(g));
       if (c.year !== null) years.push(c.year);
-      if ([...c.main, ...c.featured].some((a) => of.has(a)))
-        for (const a of [...c.main, ...c.featured]) if (!of.has(a)) near.set(a, 0.6);
+      if ([...c.main, ...c.featured].some((a) => of.has(a))) for (const a of [...c.main, ...c.featured]) closer(a, 0.6);
     }
     const year = years.length ? years.reduce((a, b) => a + b, 0) / years.length : null;
     return { genres, year, near };
@@ -227,8 +253,7 @@ export function createRadio(deps: { db: Db; taste: TasteCore; now?: () => number
       case "album": {
         const tracks = all.filter((c) => c.albumId === seed.id);
         const of = new Set(tracks.flatMap((c) => c.main));
-        // A compilation is about its tracks, not about everything its twenty artists ever made.
-        const compilation = of.size > 3;
+        const compilation = of.size > COMPILATION;
         return {
           seed: compilation ? (c) => c.albumId === seed.id : (c) => c.main.some((a) => of.has(a)),
           share: compilation ? 0.2 : 0.3,
@@ -278,7 +303,7 @@ export function createRadio(deps: { db: Db; taste: TasteCore; now?: () => number
   }
 
   /** The seed's name; undefined when the profile cannot see it (null: a decade or deep cuts without an artist). */
-  async function seedName(v: Viewer, seed: RadioSeed, lib: Lib): Promise<string | null | undefined> {
+  async function seedName(v: Viewer, seed: RadioSeed, lib: Loaded): Promise<string | null | undefined> {
     if (seed.kind === "decade") return null;
     if (seed.kind === "deepCuts" && !seed.id) return null;
     const id = (seed as { id: string }).id;
@@ -309,7 +334,14 @@ export function createRadio(deps: { db: Db; taste: TasteCore; now?: () => number
   const building = new Map<string, Promise<void>>();
 
   async function rebuild(v: Viewer, listens: number, seen: string | null) {
-    const lib = listens >= MIX_MIN_LISTENS ? await load(v) : null;
+    const loaded = listens >= MIX_MIN_LISTENS ? await load(v) : null;
+    const top = [...(loaded?.artistPlays ?? [])].sort((a, b) => b[1] - a[1]).slice(0, 30);
+    const lib =
+      loaded &&
+      (await withNear(
+        loaded,
+        top.map(([a]) => a),
+      ));
     const rows: (typeof musicMix.$inferInsert)[] = [];
     if (lib && lib.listens >= MIX_MIN_LISTENS) {
       const all = [...lib.cands.values()];
@@ -348,7 +380,6 @@ export function createRadio(deps: { db: Db; taste: TasteCore; now?: () => number
       };
 
       // Daily mixes: the artists played most, grouped by sound; each group is one mix with what is like it.
-      const top = [...lib.artistPlays].sort((a, b) => b[1] - a[1]).slice(0, 30);
       const grouped = new Set<string>();
       let n = 0;
       for (const [centre] of top) {
@@ -357,7 +388,12 @@ export function createRadio(deps: { db: Db; taste: TasteCore; now?: () => number
         const sound = lib.artists.get(centre)?.genres ?? new Map();
         const group = new Set(
           top.flatMap(([a]) =>
-            !grouped.has(a) && (a === centre || cosine(lib.artists.get(a)?.genres ?? new Map(), sound) >= 0.5) ? a : [],
+            !grouped.has(a) &&
+            (a === centre ||
+              cosine(lib.artists.get(a)?.genres ?? new Map(), sound) >= 0.5 ||
+              (lib.alike.get(centre)?.get(a) ?? 0) >= 0.7)
+              ? a
+              : [],
           ),
         );
         for (const a of group) grouped.add(a);
@@ -456,9 +492,10 @@ export function createRadio(deps: { db: Db; taste: TasteCore; now?: () => number
 
   return {
     async radio(v: Viewer, seed: RadioSeed, count: number) {
-      const lib = await load(v);
-      const name = await seedName(v, seed, lib);
+      const loaded = await load(v);
+      const name = await seedName(v, seed, loaded);
       if (name === undefined) throw new Problem(radioErrors.seedNotFound);
+      const lib = await withNear(loaded, seedArtists(loaded, seed));
       const key = seedKey(seed);
       const ids = await d.transaction(async (tx) => {
         // The row lock keeps two requests of one profile from picking the same tracks.

@@ -5,6 +5,10 @@ import { createHash } from "node:crypto";
 import type { Logger } from "@catodi/kernel";
 
 export const LB_BASE_URL = "https://api.listenbrainz.org";
+/** ListenBrainz' data sets that have no place in its main API yet, run by the same people; no account. */
+export const LB_LABS_URL = "https://labs.api.listenbrainz.org";
+/** Sessions of the last years, the artists most often heard together in one: the data behind its similar artists. */
+const LB_SIMILAR = "session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30";
 export const LB_MIN_INTERVAL_MS = 1000;
 /** ListenBrainz takes up to 1000 listens per submit; smaller batches keep one bad listen from holding back many. */
 export const LB_MAX_BATCH = 100;
@@ -76,7 +80,7 @@ export function createListenBrainz(opts: ServiceOptions & { baseUrl?: string }) 
   async function request(
     method: "GET" | "POST",
     path: string,
-    o: { query?: Record<string, string>; body?: unknown; token?: string } = {},
+    o: { query?: Record<string, string>; body?: unknown; token?: string; root?: string } = {},
   ): Promise<{ status: number; body: unknown } | null> {
     await gate.wait();
     const qs = o.query ? `?${new URLSearchParams(o.query)}` : "";
@@ -84,7 +88,7 @@ export function createListenBrainz(opts: ServiceOptions & { baseUrl?: string }) 
     if (o.token) headers.authorization = `Token ${o.token}`;
     if (o.body !== undefined) headers["content-type"] = "application/json";
     try {
-      const res = await doFetch(`${base}/1/${path}${qs}`, {
+      const res = await doFetch(`${o.root ?? `${base}/1`}/${path}${qs}`, {
         method,
         headers,
         body: o.body === undefined ? undefined : JSON.stringify(o.body),
@@ -106,6 +110,12 @@ export function createListenBrainz(opts: ServiceOptions & { baseUrl?: string }) 
     /** GET as JSON; null when not found or unreachable. */
     async get(path: string, query?: Record<string, string>, token?: string): Promise<unknown | null> {
       const res = await request("GET", path, { query, token });
+      return res?.status === 200 ? res.body : null;
+    },
+    /** The artists people listen to in the same sessions (raw rows); null when unreachable. */
+    async similarArtists(mbid: string): Promise<unknown | null> {
+      const query = { artist_mbids: mbid, algorithm: LB_SIMILAR };
+      const res = await request("GET", "similar-artists/json", { query, root: LB_LABS_URL });
       return res?.status === 200 ? res.body : null;
     },
     /** `validate-token`: the account name, "invalid", or null when ListenBrainz could not be asked. */

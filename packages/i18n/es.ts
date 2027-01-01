@@ -1470,6 +1470,7 @@ export const es: Strings = {
   musicNextQueued: "Suena a continuación.",
   musicAlbums: "Álbumes",
   musicAppearsOn: "Aparece en",
+  musicSimilarArtists: "Artistas similares",
   musicSinglesEps: "Sencillos y EP",
   musicMoreReleases: "Recopilatorios y más",
   musicArtistKicker: "Artista",

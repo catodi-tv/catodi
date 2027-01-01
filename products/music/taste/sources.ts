@@ -58,6 +58,9 @@ export type MusicSources = {
    * anything a request answers. Without a criterion: none.
    */
   find(q: TrackQuery, who?: Pick<Viewer, "personId">): Promise<TrackFact[]>;
+  /** The MusicBrainz ID of every artist with a main credit that has one (the tags', else enrichment's), most tracks
+   * first. */
+  mbids(): Promise<Map<string, string>>;
   /** Display names of artists, genres or albums by ID. */
   names(kind: "artist" | "genre" | "album", ids: readonly string[]): Promise<Map<string, string>>;
   /** Cards in the order of `ids`; what does not exist, is in a library the person may not see or a kids profile may
@@ -103,6 +106,7 @@ export type TrackQuery = {
 export const EMPTY_SOURCES: MusicSources = {
   tracks: async () => [],
   find: async () => [],
+  mbids: async () => new Map(),
   names: async () => new Map(),
   cards: async () => [],
   visible: async () => new Set(),

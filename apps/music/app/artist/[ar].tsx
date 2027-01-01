@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { type ComponentRef, useRef, useState } from "react";
 import { Image, Linking, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { type ArtistDetail, artUrl, errorKey, music, type Track } from "../../src/api";
+import { type Artist, type ArtistDetail, artUrl, errorKey, music, type Track } from "../../src/api";
 import { releaseGroups } from "../../src/browse";
 import { t } from "../../src/i18n";
 import { MissingAlbumCard, useMissingAlbums } from "../../src/missing";
@@ -17,10 +17,12 @@ import { useMayRequest, useToast } from "../../src/shell";
 import { useFavourite } from "../../src/taste";
 import {
   AlbumCard,
+  ArtistCard,
   artistSource,
   DetailSkeleton,
   Failed,
   Head,
+  LackingArtistCard,
   loaded,
   Scroll,
   Shelf,
@@ -49,6 +51,17 @@ export default function ArtistPage() {
   const q = useQuery({ queryKey: key, queryFn: () => music<Screen>("GET", `/api/v1/me/artists/${ar}/screen`) });
   const mayAlbum = useMayRequest("album");
   const missing = useMissingAlbums(q.data?.artist.name ?? "", !!q.data && mayAlbum);
+  // Who the same people listen to: the last shelf, so nothing above it moves when it comes.
+  const alike = useQuery({
+    queryKey: ["artist", ar, "similar"],
+    queryFn: () =>
+      music<{ artists: Artist[]; missing: { mbid: string; name: string }[] }>(
+        "GET",
+        `/api/v1/me/artists/${ar}/similar`,
+      ),
+    staleTime: 3_600_000,
+  }).data;
+  const lacking = mayAlbum ? (alike?.missing ?? []) : [];
   const popular = q.data?.popular ?? [];
   const row = useTrackRows(popular, { artistId: ar });
   if (!q.data && q.error) return <Failed q={q} />;
@@ -202,6 +215,19 @@ export default function ArtistPage() {
           <Shelf label={t("musicAppearsOn")}>
             {a.appearsOn.map((al) => (
               <AlbumCard key={al.id} album={al} width={card} />
+            ))}
+          </Shelf>
+        </View>
+      ) : null}
+      {alike?.artists.length || lacking.length ? (
+        <View style={styles.section}>
+          <Head title={t("musicSimilarArtists")} />
+          <Shelf label={t("musicSimilarArtists")}>
+            {alike?.artists.map((x) => (
+              <ArtistCard key={x.id} artist={x} width={card} />
+            ))}
+            {lacking.map((x) => (
+              <LackingArtistCard key={x.mbid} name={x.name} width={card} />
             ))}
           </Shelf>
         </View>

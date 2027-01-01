@@ -63,6 +63,16 @@ t("track facts: album, main and featured artists with names, genres; names and c
   if (explicit) expect(await src.cards("track", [explicit.id], KID)).toEqual([]);
 });
 
+t("MusicBrainz IDs: enrichment's fills in where the tags have none", async () => {
+  const v = (await src.tracks()).find((x) => x.album === "High Current") as { main: string[] };
+  const id = v.main[0] as string;
+  const tagged = (await src.mbids()).get(id);
+  const found = "00000000-0000-4000-8000-000000000001";
+  await k.db.db.insert(enrichSchema.artistInfo).values({ artistId: id, mbid: found }).onConflictDoNothing();
+  expect((await src.mbids()).get(id)).toBe(tagged ?? found);
+  expect(tagged).toBeUndefined();
+});
+
 t("new albums of artists: the album that came in after `since`, by main credit", async () => {
   const v = (await src.tracks()).find((x) => x.album === "High Current") as {
     albumId: string;

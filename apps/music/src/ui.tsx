@@ -538,6 +538,21 @@ export function ArtistCard({ artist, width }: { artist: Artist; width: number })
   );
 }
 
+/** An artist the library lacks: opens the search for the name, where their albums can be requested. */
+export function LackingArtistCard({ name, width }: { name: string; width: number }) {
+  return (
+    <SquareCard
+      title={name}
+      meta={t("musicNotInLibrary")}
+      metaColor={color.requested}
+      href={`/search?q=${encodeURIComponent(name)}`}
+      width={width}
+      round
+      art={<Cover art={null} size={width} title={name} round={width / 2} initials />}
+    />
+  );
+}
+
 /** Main artists of a track ("Halden Vey feat. Mirela Okonjo" is left to the credits: names joined). */
 export { trackArtists };
 

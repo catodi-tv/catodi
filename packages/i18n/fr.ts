@@ -1482,6 +1482,7 @@ export const fr: Strings = {
   musicNextQueued: "Passe ensuite.",
   musicAlbums: "Albums",
   musicAppearsOn: "Apparaît sur",
+  musicSimilarArtists: "Artistes similaires",
   musicSinglesEps: "Singles et EP",
   musicMoreReleases: "Compilations et plus",
   musicArtistKicker: "Artiste",

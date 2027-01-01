@@ -34,6 +34,8 @@ port (music.taste).
   cuts) and how well everything else fits (genre cosine of the artist and the track, the era); a batch takes the seed's
   share, then what is like it, with at most two per artist and album while the batch allows it, and spaces artists in
   the play order. Weights: listens and skips, favourites, ratings, just heard, the household's plays.
+- What is near an artist (`near`) also comes from the similar artists below: for an artist, track or album radio
+  (not a compilation's) and for the daily mixes' artists, which are grouped by it too.
 - Genres weigh by how rare they are in the library (idf: "Pop" on half the tracks says little, "K-Pop" a lot). An
   untagged seed is not matched by era alone (it only orders what is left); artists the household plays right before
   or after the seed's in one session (30 min) count as near. The radio takes the library's facts from
@@ -58,6 +60,19 @@ port (music.taste).
   missing. Cached per profile; disconnecting drops them. "New releases of followed artists"
   needs W7.1's discographies; not built yet (MUSIC-20).
 
+## Similar artists
+
+- `similar.ts`: who the same people listen to, from ListenBrainz' sessions (its labs data set `similar-artists`, no
+  account), per MusicBrainz artist ID (the tag's, else enrichment's), at most 100, kept 30 days in
+  `music_discover_cache` (`similar:<mbid>`) and matched to the library's artists by ID on every read. An artist without
+  an ID has none.
+- `GET /api/v1/me/artists/{id}/similar`: the artist page's last shelf, closest first: the library's artists the profile
+  may see (`artists`) and those it lacks (`missing`, 20 each; none for a kids profile), which open the search.
+- Radio and mixes: a similar artist is 0.5 to 0.9 near, the ten closest ones' own neighbours up to 0.45, so an artist
+  whose files carry no genre still gets a fitting radio. A radio waits 2 s for an artist nobody asked about yet.
+- The job `music.similar` (every 30 minutes, at most 5) asks about the library's artists in turn, most tracks first,
+  and stops for that run when ListenBrainz does not answer. `enrich.enabled` off: nothing is asked, what is kept stays.
+
 ## Accounts and scrobbling
 
 - `music_connection(profile, service listenbrainz|lastfm, sealed token (core.tokenbox, bound to profile:service),
@@ -75,6 +90,6 @@ port (music.taste).
 
 ## Routes, tools
 
-Under `/api/v1/me/…` (history, radio, mixes, wrapped, for-you, accounts) and `/api/v1/charts…`; the admin route
+Under `/api/v1/me/…` (history, radio, mixes, similar artists, wrapped, for-you, accounts) and `/api/v1/charts…`; the admin route
 `GET /api/v1/admin/scrobbling` (`music_scrobbling`, `admin.read`). MCP `music_discover` (`watch`). Env:
-`LASTFM_API_KEY`, `LASTFM_API_SECRET`. Tests: `radio.test.ts`, `accounts.test.ts` (fake ListenBrainz and Last.fm).
+`LASTFM_API_KEY`, `LASTFM_API_SECRET`. Tests: `radio.test.ts`, `similar.test.ts`, `accounts.test.ts` (fake ListenBrainz and Last.fm).

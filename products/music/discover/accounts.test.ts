@@ -6,6 +6,7 @@ import { createLogger, Problem } from "@catodi/kernel";
 import { createTokenbox } from "@catodi/tokenbox";
 import { ADULT, fakeSources, KID, library, musicDb, OTHER, track } from "../taste/testkit.ts";
 import { createAccounts } from "./accounts.ts";
+import { createCache } from "./cache.ts";
 import { createCharts, mergeVersions, parsePlaylistList, parsePlaylistTracks, parseSitewide } from "./charts.ts";
 import { matchRecordings, normalize, recordingQuery, romanize } from "./match.ts";
 import {
@@ -338,7 +339,7 @@ describe("matching and charts", () => {
   test("the Top 100: one song in two recordings listed once with listens added; the kids filter applies", async () => {
     const charts = createCharts({
       db,
-      log,
+      cache: createCache({ db, log, now: () => now }),
       sources: () => fakeSources(lib).sources,
       listenbrainz,
       accounts,
@@ -367,7 +368,7 @@ describe("matching and charts", () => {
   test("cached and still shown when ListenBrainz is down; nothing kept and down: empty and stale", async () => {
     const charts = createCharts({
       db,
-      log,
+      cache: createCache({ db, log, now: () => now }),
       sources: () => fakeSources(lib).sources,
       listenbrainz,
       accounts,
@@ -394,7 +395,7 @@ describe("matching and charts", () => {
     );
     const charts = createCharts({
       db,
-      log,
+      cache: createCache({ db, log, now: () => now }),
       sources: () => fakeSources(withMbid).sources,
       listenbrainz,
       accounts,
@@ -418,7 +419,7 @@ describe("matching and charts", () => {
   test("created for you: names from ListenBrainz, the newest of each kind, matched and missing; not connected: empty", async () => {
     const charts = createCharts({
       db,
-      log,
+      cache: createCache({ db, log, now: () => now }),
       sources: () => fakeSources(lib).sources,
       listenbrainz,
       accounts,

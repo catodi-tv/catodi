@@ -137,6 +137,10 @@ export function fakeSources(tracks: TrackFact[] = library(), plays: Omit<Play, "
     return tracks.some((x) => x.main.includes(id) || x.featured.includes(id)) ? { id, name: NAMES[id] ?? id } : null;
   };
   const sources: MusicSources = {
+    mbids: async () =>
+      new Map(
+        tracks.flatMap((t) => t.main.flatMap((a, i) => (t.artistMbids[i] ? [[a, t.artistMbids[i]] as const] : []))),
+      ),
     tracks: async (ids) => (ids ? ids.flatMap((id) => byId.get(id) ?? []) : [...tracks]),
     // Every track is a superset of what a query can match; callers apply the exact rule.
     find: async () => [...tracks],

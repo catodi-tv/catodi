@@ -1485,6 +1485,7 @@ export const de: Strings = {
   musicNextQueued: "Kommt als Nächstes.",
   musicAlbums: "Alben",
   musicAppearsOn: "Mit dabei auf",
+  musicSimilarArtists: "Ähnliche Künstler",
   musicSinglesEps: "Singles und EPs",
   musicMoreReleases: "Compilations und mehr",
   musicArtistKicker: "Künstler",

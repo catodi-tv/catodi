@@ -4,6 +4,7 @@ import { createLogger, Problem } from "@catodi/kernel";
 import { musicTaste, musicTasteKind } from "../taste/schema.ts";
 import { createTaste } from "../taste/taste.ts";
 import { ADULT, fakeSources, KID, library, musicDb, OTHER, track } from "../taste/testkit.ts";
+import { createCache } from "./cache.ts";
 import { createCharts } from "./charts.ts";
 import { artistPlay, history, historyTrackIds } from "./index.ts";
 import { type Cand, pick } from "./pick.ts";
@@ -367,7 +368,7 @@ describe("artist play", () => {
     t.useSources(f.sources);
     const charts = createCharts({
       db,
-      log: createLogger("error", () => {}),
+      cache: createCache({ db, log: createLogger("error", () => {}), now }),
       sources: t.sources,
       listenbrainz: { get: async () => null } as never,
       accounts: { token: async () => null } as never,

@@ -3,11 +3,11 @@
 // at once; the kids filter of who asks applies). Answers are kept in `music_discover_cache` so the screens work
 // while ListenBrainz is down.
 
-import type { Logger } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
 import { and, eq, notInArray, sql } from "drizzle-orm";
 import type { Card, MusicSources, TopOf, Viewer } from "../taste/sources.ts";
 import type { Accounts } from "./accounts.ts";
+import { type Cache, RETRY_MS } from "./cache.ts";
 import { matchRecordings, normalize, type Recording, recordingQuery } from "./match.ts";
 import { musicDiscoverCache } from "./schema.ts";
 import type { ListenBrainz } from "./services.ts";
@@ -17,8 +17,6 @@ const HOUR = 3_600_000;
 export const TOP_TTL_MS = 6 * HOUR;
 export const ARTIST_TTL_MS = 7 * 24 * HOUR;
 export const LIST_TTL_MS = 6 * HOUR;
-/** After a failed refresh nobody asks again for this long; the cache is shown meanwhile. */
-export const RETRY_MS = 10 * 60_000;
 const TOP_TRACKS = 20;
 /** Asked for the Top 100: some fold into another version, the list still fills. */
 const TOP_FETCH = 150;
@@ -153,7 +151,7 @@ export function mergeVersions(entries: readonly ChartEntry[]): ChartEntry[] {
 
 export function createCharts(deps: {
   db: Db;
-  log: Logger;
+  cache: Cache;
   sources: () => MusicSources;
   listenbrainz: ListenBrainz;
   accounts: Accounts;
@@ -161,62 +159,12 @@ export function createCharts(deps: {
 }) {
   const d = deps.db.db;
   const now = deps.now ?? Date.now;
-  const failedAt = new Map<string, number>();
-  const inFlight = new Map<string, Promise<void>>();
-  const where = (owner: string, key: string) =>
-    and(eq(musicDiscoverCache.owner, owner), eq(musicDiscoverCache.key, key));
-
-  async function read<T>(owner: string, key: string) {
-    const [row] = await d.select().from(musicDiscoverCache).where(where(owner, key));
-    return row ? { body: row.body as T, fetchedAt: row.fetchedAt.getTime() } : null;
-  }
-  async function write(owner: string, key: string, body: unknown, fetchedAt = now()) {
-    const set = { body, fetchedAt: new Date(fetchedAt) };
-    await d
-      .insert(musicDiscoverCache)
-      .values({ owner, key, ...set })
-      .onConflictDoUpdate({ target: [musicDiscoverCache.owner, musicDiscoverCache.key], set });
-  }
-
-  /** In line once per key; a failure is remembered so nobody asks again for `RETRY_MS`. */
-  function refresh(key: string, run: () => Promise<boolean>): Promise<void> {
-    const running = inFlight.get(key);
-    if (running) return running;
-    const p = run()
-      .then((ok) => (ok ? failedAt.delete(key) : failedAt.set(key, now())))
-      .catch((err) => {
-        failedAt.set(key, now());
-        deps.log("warn", "discover refresh failed", { key: key.split(":")[0], err: (err as Error)?.name });
-      })
-      .then(() => undefined)
-      .finally(() => inFlight.delete(key));
-    inFlight.set(key, p);
-    return p;
-  }
-
-  /** Fresh: as is. Expired: as is while it refreshes in the background. Nothing yet: waits once. */
-  async function cached(key: string, ttl: number, load: () => Promise<Recording[] | null>) {
-    let row = await read<{ recordings: Recording[] }>("", key);
-    if (!row || now() - row.fetchedAt >= ttl) {
-      const failed = failedAt.get(key);
-      if (failed === undefined || now() - failed >= RETRY_MS) {
-        const run = refresh(key, async () => {
-          const recordings = await load();
-          if (recordings) await write("", key, { recordings });
-          return !!recordings;
-        });
-        if (!row) {
-          await run;
-          row = await read("", key);
-        }
-      }
-    }
-    return {
-      recordings: row?.body.recordings ?? [],
-      fetchedAt: row ? new Date(row.fetchedAt).toISOString() : null,
-      stale: failedAt.has(key),
-    };
-  }
+  const { read, write, refresh, cached, stale, idle } = deps.cache;
+  const kept = (key: string, ttl: number, load: () => Promise<Recording[] | null>) =>
+    cached(key, ttl, async () => {
+      const got = await load();
+      return got && { recordings: got };
+    }).then(({ body, ...rest }) => ({ recordings: body?.recordings ?? [], ...rest }));
 
   /** The first candidate the profile may see and may hear, per recording; null where none. */
   async function visible(v: Viewer, candidates: string[][]): Promise<(Card | null)[]> {
@@ -235,7 +183,7 @@ export function createCharts(deps: {
 
   return {
     async top(v: Viewer, range: ChartRange) {
-      const got = await cached(`charts:top:${range}`, TOP_TTL_MS, async () =>
+      const got = await kept(`charts:top:${range}`, TOP_TTL_MS, async () =>
         parseSitewide(
           await deps.listenbrainz.get("stats/sitewide/recordings", {
             range: LB_RANGE[range],
@@ -264,7 +212,7 @@ export function createCharts(deps: {
       const at = own.find((t) => t.main.includes(artistId));
       const mbid = at?.artistMbids[at.main.indexOf(artistId)] ?? null;
       if (!mbid) return { tracks: await local(), source: "local" as const, missing: [] };
-      const got = await cached(`charts:artist:${artistId}`, ARTIST_TTL_MS, async () =>
+      const got = await kept(`charts:artist:${artistId}`, ARTIST_TTL_MS, async () =>
         parseArtistTop(await deps.listenbrainz.get(`popularity/top-recordings-for-artist/${encodeURIComponent(mbid)}`)),
       );
       const matches = matchRecordings(own, got.recordings, artistId);
@@ -348,11 +296,11 @@ export function createCharts(deps: {
             .map((r) => ({ title: r.title, artist: r.artist, recordingMbid: r.recordingMbid })),
         });
       }
-      return { connected: true, playlists, stale: failedAt.has(key) };
+      return { connected: true, playlists, stale: stale(key) };
     },
 
     /** Resolves once no refresh is running (tests). */
-    idle: () => Promise.all(inFlight.values()).then(() => undefined),
+    idle,
   };
 }
 

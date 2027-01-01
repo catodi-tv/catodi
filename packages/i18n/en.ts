@@ -1445,6 +1445,7 @@ export const en = {
   musicNextQueued: "Plays next.",
   musicAlbums: "Albums",
   musicAppearsOn: "Appears on",
+  musicSimilarArtists: "Similar artists",
   musicSinglesEps: "Singles and EPs",
   musicMoreReleases: "Compilations and more",
   musicArtistKicker: "Artist",
