@@ -91,6 +91,7 @@ export {
   offStage,
   onStage,
   Page,
+  PageGuard,
   type PressState,
   PreviewState,
   Row,

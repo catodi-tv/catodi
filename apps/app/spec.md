@@ -401,7 +401,9 @@ person's language. Admin pages still use `useLoad` and are never persisted.
   skeleton or an empty page. When nothing answered, too slowly, or a gateway sent 502-504 (`passing`), it also tries
   again every 10 s and when the browser is back online, and says so. The "Cannot reach your server" cover does the
   same (`SessionProvider`, both apps). A browser without a network counts the same: its requests fail at once
-  (`networkMode: "always"`, both apps) instead of waiting behind placeholders for the network.
+  (`networkMode: "always"`, both apps) instead of waiting behind placeholders for the network. A page of the web app
+  whose code did not load (pages load on their first visit; no network, or the server was updated since) says the same
+  inside the shell (`PageGuard`, both apps) and loads the app again once the server answers.
 - When the server drops out while the screens show what they loaded (since its last answer a query that keeps its
   data failed that way: `droppedOut`), a small banner over the toasts says "Offline — showing what
   was loaded." and those screens' `Failed` stays away (a page that has nothing to show keeps its `Failed` and gets no

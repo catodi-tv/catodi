@@ -1,6 +1,6 @@
 // Small app-level pieces shared by several screens, and the navigation shell (components/Navigation): the top bar
 // or tab bar of the library (src/nav.ts says which) and the profile menu. Admin and Settings frames: src/admin-ui.tsx.
-import { oidcNotice } from "@catodi/account";
+import { loadAgain, oidcNotice } from "@catodi/account";
 import { Landed } from "@catodi/account-ui";
 import {
   Avatar,
@@ -19,6 +19,7 @@ import {
   MenuPopover,
   Notice,
   offStage,
+  PageGuard,
   PhoneHeader,
   radius,
   routePath,
@@ -35,6 +36,7 @@ import {
   tvSafe,
   type,
 } from "@catodi/ui-core";
+import { useQuery } from "@tanstack/react-query";
 import { type Href, router, useIsFocused, usePathname } from "expo-router";
 import {
   type ComponentRef,
@@ -51,7 +53,7 @@ import {
 } from "react";
 import { BackHandler, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { account, errorKey, passing } from "./api.ts";
+import { account, api, errorKey, passing } from "./api.ts";
 import { droppedOut, isPage } from "./cache.ts";
 import { ChipBar } from "./cards.tsx";
 import { t } from "./i18n.ts";
@@ -270,7 +272,9 @@ export function PageFrame({
                 </Banner>
               </View>
             ) : null}
-            <View style={[styles.fill, { paddingTop: top }]}>{children}</View>
+            <View style={[styles.fill, { paddingTop: top }]}>
+              <PageGuard failed={<PageMissing />}>{children}</PageGuard>
+            </View>
             {own ? (
               <View onLayout={(e) => chrome.measureTabBar(e.nativeEvent.layout.height)}>{chrome.tabBar(path)}</View>
             ) : tabs ? (
@@ -645,6 +649,22 @@ function ProfileMenu({ close, top }: { close: () => void; top: number }) {
         },
       ]}
     />
+  );
+}
+
+/** A page whose code did not load (`PageGuard`): says so like any failed load, and loads the app again. */
+function PageMissing() {
+  const again = useQuery({
+    queryKey: ["page code"],
+    queryFn: () => loadAgain(api().GET("/api/v1/health")).then(() => null),
+    enabled: true,
+    gcTime: 0,
+    staleTime: 0,
+  });
+  return (
+    <Screen>
+      <Failed of={again} />
+    </Screen>
   );
 }
 

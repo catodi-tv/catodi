@@ -2,6 +2,7 @@
 // above it; 768–1023 an 84px icon rail; 1024–1199 the rail plus a top bar with search; from 1200 the 240px labelled
 // sidebar, and from 1440 the 360px queue column. The 88px player bar runs along the bottom at every desktop width.
 
+import { loadAgain } from "@catodi/account";
 import { useEvents } from "@catodi/account-ui/events";
 import {
   Avatar,
@@ -18,6 +19,7 @@ import {
   mono,
   type NavItem,
   navLink,
+  PageGuard,
   type PressState,
   radius,
   routePath,
@@ -94,7 +96,7 @@ import { PlayerKeys } from "./shortcuts.tsx";
 import { TakeOverPrompt } from "./takeover.tsx";
 import { useFavourite, useTrackTaste } from "./taste.ts";
 import { nextRepeat, repeatIcon } from "./transport.ts";
-import { Cover, MusicGlyph, OutputChip, PlayGlyph, TrackRow, trackArtists } from "./ui.tsx";
+import { Cover, Failed, MusicGlyph, OutputChip, PlayGlyph, TrackRow, trackArtists } from "./ui.tsx";
 import { type MusicKind, requestKinds, showRequests } from "./wishes.ts";
 
 // --- Toasts ---------------------------------------------------------------------------------------------------------
@@ -1346,9 +1348,21 @@ export function PageFrame({
           </View>
         </View>
       ) : null}
-      {children}
+      <PageGuard failed={<PageMissing />}>{children}</PageGuard>
     </View>
   );
+}
+
+/** A page whose code did not load (`PageGuard`): says so like any failed load, and loads the app again. */
+function PageMissing() {
+  const q = useQuery({
+    queryKey: ["page code"],
+    queryFn: () => loadAgain(api().GET("/api/v1/health")).then(() => null),
+    enabled: true,
+    gcTime: 0,
+    staleTime: 0,
+  });
+  return q.error ? <Failed q={q} /> : null;
 }
 
 export function Shell({ children }: { children: ReactNode }) {

@@ -1,6 +1,7 @@
 // The primitives (docs/design/catodi/system, components/Button and friends): Focusable, Button, Screen, Page,
 // Section, Row, Notice and Empty.
 import {
+  Component,
   type ComponentRef,
   createContext,
   type ReactNode,
@@ -459,6 +460,21 @@ export function Screen({ children }: { children: ReactNode }) {
       {children}
     </View>
   );
+}
+
+/**
+ * The web loads a page's code on its first visit. When that fails (no network, or the server was updated since), only
+ * the page says so (`failed`), not the whole app, which went black for good. Any other error goes on up.
+ */
+export class PageGuard extends Component<{ failed: ReactNode; children: ReactNode }, { error: unknown }> {
+  override state = { error: null as unknown };
+  static getDerivedStateFromError = (error: unknown) => ({ error });
+  override render() {
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    if ((error as Error).name !== "AsyncRequireError") throw error;
+    return this.props.failed;
+  }
 }
 
 export { gutter };

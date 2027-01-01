@@ -77,6 +77,16 @@ export const passing = (e: unknown) =>
   e instanceof ApiError && (e.code === "network" || e.code === "timeout" || (e.status >= 502 && e.status <= 504));
 
 /**
+ * A web page whose code did not load (ui-core `PageGuard`): once `health` answers, the app loads again, with the
+ * code the server has now. Not in its first seconds, so a file that never comes cannot reload it in a loop.
+ */
+export async function loadAgain(health: Promise<{ data?: unknown; error?: unknown; response: Response }>) {
+  await call(health);
+  if (performance.now() < 5_000) throw new ApiError("network", 0);
+  (globalThis as { location?: { reload(): void } }).location?.reload();
+}
+
+/**
  * The query cache's `retry` for both apps: one more try after a network or server failure, none after a refusal
  * (a 404 or 401 answers the same the second time; the tour saw a missing title fetched three times) or a timeout
  * (another 20 s of skeleton; the screen offers Retry instead).

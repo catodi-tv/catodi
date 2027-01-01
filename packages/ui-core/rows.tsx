@@ -5,7 +5,16 @@
 import { type ComponentRef, useRef } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Text as SvgText } from "react-native-svg";
-import { ART_FOOT, CardImage, hoverOutline, Picture, PosterCard, type PosterCardProps, useReveal, web } from "./content.tsx";
+import {
+  ART_FOOT,
+  CardImage,
+  hoverOutline,
+  Picture,
+  PosterCard,
+  type PosterCardProps,
+  useReveal,
+  web,
+} from "./content.tsx";
 import { Icon } from "./icon.tsx";
 import { linkPress } from "./link.ts";
 import { color, genreColor, shadow, stateFill } from "./palette.ts";
