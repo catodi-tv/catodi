@@ -73,7 +73,7 @@ export const searchModule = defineModule<OpenAPIHono, Search>({
     {
       name: "search_library",
       description:
-        "Search the library by any title in any language (original, translated, alternative) and by words of the overview. Returns cards grouped by title, plus how many hits are in languages outside the chosen ones. Sees what the token's owner sees (their libraries, their first profile). title_get gives a title's items and copies.",
+        "Search the library by title and by words of the overview. Titles count in the original language, the languages of this household and as file names; in any other language only the whole title does. Returns cards grouped by title, plus how many hits are in languages outside the chosen ones. Sees what the token's owner sees (their libraries, their first profile). title_get gives a title's items and copies.",
       scope: "read",
       input: routes.search.request.query.pick({ q: true, kind: true, lang: true, limit: true }),
       run: async (input: Query, ctx) => started().search(await started().agentViewer(ctx.person), input.q, opts(input)),

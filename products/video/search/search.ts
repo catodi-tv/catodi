@@ -12,13 +12,20 @@ import type { Search } from "./index.ts";
 export const RRF_K = 60;
 /** Candidates per list. ponytail: cards are built for every visible candidate; fine at household size. */
 const LIST = 100;
+/** Plot-only hits kept behind a clear name hit: "friends" is a word of half the library's plots. */
+export const PLOTS = 6;
+/** How near (trigram similarity of the whole strings) a query must come to a name in a language nobody here uses. */
+const WHOLE_NAME = 0.6;
 /** Trigram word similarity a name hit needs (pg_trgm's default 0.6 misses one-letter typos like "padrno"). */
 const WORD_SIMILARITY = 0.5;
 /** A name hit below this share of the best visible one is noise ("deer" ~ "Der Pate" 0.5 next to "The Deer Tracker" 1). */
 export const NAME_CUTOFF = 0.75;
 
-/** Queries with fewer letters get no swapped-letter variants: "teh" would find every "The …". */
-const SWAP_MIN_LETTERS = 4;
+/**
+ * Queries with fewer letters match only the start of a name word, typo or not: "teh" would find every "The …", and
+ * half the trigrams of "mau" are any word starting with "ma".
+ */
+const TYPO_MIN_LETTERS = 4;
 
 /** German transliteration folded, the same as the generated `alias.folded` column (catalog/schema.ts). */
 export const fold = (s: string) =>
@@ -36,16 +43,18 @@ export function rrf(lists: string[][]): string[] {
 
 /**
  * The query with two neighbouring letters swapped, folded: "dnue" → "dune". Trigrams miss such a typo in a short
- * word ("dnue" and "dune" share one trigram) while they match obscure aliases with a word like "dni" or "dny".
+ * word ("dnue" and "dune" share one trigram) while they match obscure aliases with a word like "dni" or "dny". A swap
+ * that folding then shortens is none: "dune" → "duen" → "dun" found every name with a word starting with "dun".
  */
 export function swaps(normalised: string): string[] {
-  if (normalised.replace(/ /g, "").length < SWAP_MIN_LETTERS) return [];
+  if (normalised.replace(/ /g, "").length < TYPO_MIN_LETTERS) return [];
   const q = fold(normalised);
   const out = new Set<string>();
   for (let i = 0; i + 1 < normalised.length; i++) {
     const [a, b] = [normalised[i], normalised[i + 1]];
     if (a === b || a === " " || b === " ") continue;
-    out.add(fold(normalised.slice(0, i) + b + a + normalised.slice(i + 2)));
+    const swapped = fold(normalised.slice(0, i) + b + a + normalised.slice(i + 2));
+    if (swapped.length >= q.length) out.add(swapped);
   }
   out.delete(q);
   return [...out];
@@ -72,7 +81,8 @@ const OVERVIEWS = [
 /**
  * Real title matches first: name hits within `NAME_CUTOFF` of the best visible one, by tier (`NameHit.tier`), the
  * fused order within a tier; then the titles of the people the query names (`byPerson`, in its order); then overview
- * hits, unless the query names a person; weaker name-only hits are dropped. With no strong hit among the cards nothing
+ * hits, unless the query names a person, and only the best `PLOTS` after a clear name hit (tiers 0-2); weaker
+ * name-only hits are dropped. With no strong hit among the cards nothing
  * is dropped. A fuzzy hit on another alias needs more than the bare threshold (half the trigrams: "gomorra" ~ "Viva,
  * morra"); when the query names a person, only real title matches (tiers 0-2) stay ahead of their titles.
  */
@@ -99,7 +109,8 @@ export function strongFirst<T extends { id: string }>(
     return c && !listed.has(id) ? [c] : [];
   });
   const inOverview = new Set(byOverview);
-  return [...head, ...theirs, ...(named ? [] : cards.filter((c) => !strong(c) && inOverview.has(c.id)))];
+  const plots = named ? [] : cards.filter((c) => !strong(c) && inOverview.has(c.id));
+  return [...head, ...theirs, ...(head.some((c) => tier(c) <= SWAPPED) ? plots.slice(0, PLOTS) : plots)];
 }
 
 /**
@@ -125,7 +136,8 @@ export function whyOf(
 
 /**
  * `tier`: 0 a name is the query, 0.5 a file name is, 1 a name word starts with it, 2 the same with two letters swapped ("dnue" → Dune),
- * 3 fuzzy on a name in the viewer's languages or a file name, 4 fuzzy on another alias ("Złe dni" for "dnue").
+ * 3 fuzzy on a name in the viewer's languages or a file name, 4 fuzzy on a name in another household language, or the
+ * whole of a name in a language nobody here uses ("Demain tout commence"). `matched` is never one of the latter.
  */
 type NameHit = { id: string; ws: number; matched: string | null; tier: number };
 const SWAPPED = 2;
@@ -138,23 +150,30 @@ const PEOPLE = 10;
 /** Cast billed this high (0-based) counts as starring, as in catalog people search. */
 const BILLED = 5;
 
-export function createSearch(deps: { db: Db; catalog: Pick<Catalog, "cardsOf" | "people"> }): Search {
+export function createSearch(deps: { db: Db; catalog: Pick<Catalog, "cardsOf" | "people" | "languages"> }): Search {
   const { sql, db: d } = deps.db;
 
   /**
    * Name hits, best first, each with its word similarity (1 for the short-query prefix and swapped-letter matches)
    * and tier (`NameHit`). A file alias (a release name) finds a title but never names `matched` and lifts it to the
-   * fuzzy tier of the viewer's languages at most. `q` and `sw` are normalised: no LIKE wildcards in them.
+   * fuzzy tier of the viewer's languages at most. TMDB gives every title names in up to 126 languages: one in a
+   * language of neither the household (`here`) nor the title itself counts only as a whole, never for one word of it
+   * ("mau" found 31 films by a Vietnamese "máu"). `q` and `sw` are normalised: no LIKE wildcards in them.
    */
-  async function names(q: string, sw: string[], langs: string[]): Promise<NameHit[]> {
+  async function names(q: string, sw: string[], langs: string[], here: string[]): Promise<NameHit[]> {
     if (!q) return [];
-    if (q.length < 3)
+    const file = sql`a.kind = 'file'`;
+    const known = sql`(a.kind in ('file', 'original') or a.lang = t.original_language
+      or split_part(a.lang, '-', 1) = any(${here.map((l) => l.split("-")[0] ?? l)}::text[])) is true`;
+    if (q.length < TYPO_MIN_LETTERS && !sw.length)
       return sql<NameHit[]>`
-        select title_id as id, 1::real as ws, min(name) filter (where kind <> 'file') as matched,
-          case when bool_or(folded = ${q}) filter (where kind <> 'file') then 0
-            when bool_or(folded = ${q}) then ${FILE_EXACT}::real else 1 end::real as tier
-        from alias where ' ' || folded like ${`% ${q}%`}
-        group by title_id order by tier, bool_or(folded like ${`${q}%`}) desc, min(length(folded)), title_id limit ${LIST}`;
+        select a.title_id as id, 1::real as ws, min(a.name) filter (where ${known} and not ${file}) as matched,
+          min(case when not (${known}) then ${FUZZY_ELSEWHERE}::real when a.folded <> ${q} then 1
+            when ${file} then ${FILE_EXACT}::real else 0 end) as tier
+        from alias a join title t on t.id = a.title_id
+        where a.folded like any(${[`${q}%`, `% ${q}%`]}::text[]) and (${known} or a.folded = ${q})
+        group by a.title_id
+        order by tier, bool_or(a.folded like ${`${q}%`}) desc, min(length(a.folded)), a.title_id limit ${LIST}`;
     const swapped = sw.map((w) => `% ${w}%`);
     // Both arms on the bare column, which the trigram index serves; an `or` of the two scanned every alias.
     const swapLike = sw.flatMap((w) => [`${w}%`, `% ${w}%`]);
@@ -166,20 +185,26 @@ export function createSearch(deps: { db: Db; catalog: Pick<Catalog, "cardsOf" | 
           union
           select * from alias where folded like any(${swapLike}::text[])
         ), a as (
-          select title_id, kind, name, folded, word_similarity(${q}::text, folded) as ws,
+          select a.title_id, a.kind, a.name, a.folded, a.lang, ${known} as known, word_similarity(${q}::text, a.folded) as ws
+          from near a join title t on t.id = a.title_id
+        ), hit as (
+          select *,
             case when kind = 'file' and folded = ${q} then ${FILE_EXACT}::real
               when kind = 'file' then 3
+              when not known then ${FUZZY_ELSEWHERE}::real
               when folded = ${q} then 0
               when ' ' || folded like ${`% ${q}%`} then 1
               when ' ' || folded like any(${swapped}::text[]) then 2
               when lang = any(${langs}::text[]) then 3
-              else 4 end as tier
-          from near
+              else ${FUZZY_ELSEWHERE}::real end as tier
+          from a
+          where known or (similarity(${q}::text, folded) >= ${WHOLE_NAME}
+            and (${q.includes(" ")} or folded not like '% %'))
         )
         select title_id as id, greatest(max(ws), max(case when tier = 2 then 1 else 0 end)) as ws,
-          (array_agg(name order by tier, ws desc) filter (where kind <> 'file'))[1] as matched,
+          (array_agg(name order by tier, ws desc) filter (where known and kind <> 'file'))[1] as matched,
           min(tier)::real as tier
-        from a
+        from hit
         group by title_id
         order by tier, ws desc, max(similarity(${q}::text, folded)) desc, title_id
         limit ${LIST}`;
@@ -193,7 +218,7 @@ export function createSearch(deps: { db: Db; catalog: Pick<Catalog, "cardsOf" | 
   async function ownNames(q: string, sw: string[], hits: { name: string; ws: number }[]): Promise<boolean[]> {
     const own = hits.map((h) => fold(normaliseName(h.name)));
     const ws =
-      q.length < 3 || !own.length
+      q.length < TYPO_MIN_LETTERS || !own.length
         ? own.map(() => 0)
         : (
             await sql<{ ws: number }[]>`
@@ -236,7 +261,7 @@ export function createSearch(deps: { db: Db; catalog: Pick<Catalog, "cardsOf" | 
       const fq = fold(nq);
       const sw = swaps(nq);
       const [byName, byOverview, people] = await Promise.all([
-        names(fq, sw, viewer.textLangs),
+        deps.catalog.languages().then((here) => names(fq, sw, viewer.textLangs, [...here, ...viewer.textLangs])),
         overviews(q.trim()),
         q.trim() ? deps.catalog.people(viewer, q.trim(), PEOPLE) : [],
       ]);

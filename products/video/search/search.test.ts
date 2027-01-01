@@ -1,13 +1,16 @@
 import { afterAll, expect, test } from "bun:test";
 import { normaliseName } from "@catodi/ids";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Viewer } from "../catalog/index.ts";
 import { alias, credit, personV, textI18n, title, titleLanguage } from "../catalog/schema.ts";
 import { videoKit } from "../catalog/testkit.ts";
-import { createSearch, fold, rrf, strongFirst, swaps, whyOf } from "./search.ts";
+import { createSearch, fold, PLOTS, rrf, strongFirst, swaps, whyOf } from "./search.ts";
 
 const kit = await videoKit({ token: false });
 afterAll(() => kit.close());
-const search = createSearch({ db: kit.db, catalog: kit.catalog });
+// Someone here reads Italian and Spanish, a library is French; the viewer reads German and English.
+const languages = async () => ["de", "en", "es", "fr", "it"];
+const search = createSearch({ db: kit.db, catalog: { ...kit.catalog, languages } });
 
 const at = new Date("2026-11-24T10:00:00Z");
 let n = 0;
@@ -255,6 +258,35 @@ const penguins = [
   }),
 ];
 
+// Names TMDB has in languages nobody here uses: Vietnamese, Turkish, and an alternative title without a language.
+const tide = await seed({
+  names: [
+    ["en", "The Long Tide"],
+    ["vi", "Máu và Muối"],
+    ["tr", "Dünya Kıyısı"],
+    [null, "Zqort Tides"],
+  ],
+  langs: ["en"],
+});
+await kit.db.db
+  .update(alias)
+  .set({ kind: "alternative" })
+  .where(and(eq(alias.titleId, tide), isNull(alias.lang)));
+const maude = await seed({ names: [["en", "Maude's Orchard"]], langs: ["en"] });
+const dunmore = await seed({ names: [["en", "Dunmore Pier"]], langs: ["en"] });
+const thanh = await seed({ names: [["vi", "Thành Phố Muối"]], langs: ["vi"] });
+// Twelve films whose plot has the word a series is named after.
+const buddies = await seed({ kind: "series", names: [["en", "Buddies"]], langs: ["en"] });
+const plots: string[] = [];
+for (let i = 0; i < 12; i++)
+  plots.push(
+    await seed({
+      names: [["en", `Chapter ${String.fromCharCode(65 + i).repeat(5)}`]],
+      overview: ["en", "Two buddies row to a lighthouse."],
+      langs: ["en"],
+    }),
+  );
+
 const viewer: Viewer = {
   personId: "us_1",
   libraries: null,
@@ -400,6 +432,7 @@ test("the people come in the same answer as the titles (no second request whose 
     db: kit.db,
     catalog: {
       cardsOf: kit.catalog.cardsOf,
+      languages,
       people: async (_v, q, limit) => {
         asked.push(`${q}:${limit}`);
         return [{ id: "pe_0000000000000001", name: "Papa Smurf", photo: null, titles: 1 }];
@@ -433,7 +466,7 @@ test('LIB-13: "Also known as" only when the hit came through another name', asyn
   expect((await why("Dnue"))[dune]).toBeNull();
   expect((await why("captian philips"))[captain]).toBeNull();
   expect((await why("du"))[dune]).toBeNull();
-  expect((await why("birinci"))[dune]).toEqual({ kind: "title", text: "Dune: Birinci Hissə" });
+  expect((await why("giardino"))[garden]).toEqual({ kind: "title", text: "Il Giardino della Pioggia" });
 });
 
 test("VAPP-6: a person's name finds their titles after real title matches, the starring ones first", async () => {
@@ -453,7 +486,7 @@ test("VAPP-6: a person's name finds their titles after real title matches, the s
 
 test("VAPP-7: a fuzzy match on half the trigrams of a foreign alias is no hit", async () => {
   expect(await ids("gomorra")).toEqual([gomorrah]);
-  expect(await ids("viva morra repita")).toEqual([edge]);
+  expect(await ids("no limite do amanha viva morra repita")).toEqual([edge]);
 });
 
 test("AND-6: a title whose (file) name is the query comes first, and no chip hides it", async () => {
@@ -464,4 +497,31 @@ test("AND-6: a title whose (file) name is the query comes first, and no chip hid
   expect((await search.search(viewer, "garden", { langs: ["de"], limit: 20 })).otherLanguages.count).toBe(1);
   // Owner decision 12: a title's own name typed exactly shows with its language chip off (Leben is German only).
   expect((await search.search(viewer, "Leben", { langs: ["en"], limit: 20 })).items.map((c) => c.id)).toContain(leben);
+});
+
+test("one word of a name in a language nobody here uses is no hit; the whole name is, and never shown", async () => {
+  expect(await ids("mau")).toEqual([maude]);
+  expect(await ids("muoi")).toEqual([thanh]); // a film's original name always counts
+  for (const q of ["ma", "zq", "zqort", "dunya", "birinci"]) expect(await ids(q)).not.toContain(tide);
+  for (const q of ["Máu và Muối", "mau va mui", "dünya kıyısı", "zqort tides"]) {
+    const [hit] = (await search.search(viewer, q, { langs: [], limit: 20 })).items;
+    expect(hit).toMatchObject({ id: tide, why: null });
+  }
+  // Someone here reads Turkish: a word of that name counts, and is shown.
+  const turkish = createSearch({ db: kit.db, catalog: { ...kit.catalog, languages: async () => ["en", "tr"] } });
+  const [hit] = (await turkish.search(viewer, "dunya", { langs: [], limit: 20 })).items;
+  expect(hit).toMatchObject({ id: tide, why: { kind: "title", text: "Dünya Kıyısı" } });
+});
+
+test('"dune" does not find every word that starts with "dun" (the swap "duen" folds to it)', async () => {
+  expect(swaps("dune")).not.toContain("dun");
+  expect(await ids("dune")).toEqual([dune, duneTwo]);
+  expect(await ids("dunmore")).toEqual([dunmore]);
+});
+
+test("behind a clear name hit only the best plots follow; without one the plots are the answer", async () => {
+  const named = await ids("buddies", { limit: 50 });
+  expect(named[0]).toBe(buddies);
+  expect(named).toHaveLength(1 + PLOTS);
+  expect((await ids("lighthouse", { limit: 50 })).toSorted()).toEqual(plots.toSorted());
 });
