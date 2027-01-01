@@ -96,7 +96,8 @@ export function CardOptions({ ctx, held, close }: { ctx: Ctx; held: Held; close:
   const [play, setPlay] = useState<string | null | undefined>(undefined);
   /** The episode itself: its title screen's copy has a shortened description. */
   const [ep, setEp] = useState<{ item: S["Item"]; played?: Played } | null | undefined>(undefined);
-  const [listed, setListed] = useState<boolean | undefined>(undefined);
+  // Known from the page under it: the title's own Play button offers nothing else, and the focus needs a row to start on.
+  const [listed, setListed] = useState<boolean | undefined>(screen ? screen.onList : undefined);
   // A refused or unanswered action says why (the app's toast), and the panel stays open for another try.
   const [error, setError] = useState<string | null>(null);
   const fail = (e: unknown) => setError(t(errorKey(e)));

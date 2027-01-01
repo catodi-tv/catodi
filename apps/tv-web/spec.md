@@ -65,7 +65,8 @@ docs/specs/auth.md §10; code in `src/`.
   nothing plays), a held OK (500 ms) opens its options panel with the whole description: Play, Go to the title page,
   Add to / Remove from My list. Held on an episode of the title page (`heldOn`, `marks`; the app's episode menu):
   Play, Start over, Mark as watched or not watched, Mark the season up to here as watched; held on the page's Play:
-  what the page has no button for (a film watched or not, My list). The page reads itself again when the panel closes.
+  what the page has no button for (a film watched or not, My list). The page reads itself again when the panel closes;
+  Back from what one of its rows opened lands on the card it was held on.
   A held OK repeats only on a `data-repeat` control (search's Delete, the audio offset). A card without artwork is a quiet frame with the film glyph; the name is printed once, below. Play past the
   title page (a continue card's OK, ▶︎, the panel's Play) puts the title page under the player, an episode's show on
   its season (`playViews`): Back from the player lands there, the next Back where Play was pressed. On that title
