@@ -786,24 +786,34 @@ export const downloadEpisode = createRoute({
   request: { params: ep },
   responses: { 202: { description: "Queued." } },
 });
+/** What an episode outside its show's page says about the show. */
+const EpisodeShow = { podcast: z.string(), author: z.string().nullable(), artUrl: z.string().nullable() };
+export const LatestEpisode = Episode.extend(EpisodeShow).openapi("MusicLatestEpisode");
+export const latestEpisodes = createRoute({
+  method: "get",
+  path: "/api/v1/me/episodes",
+  operationId: "listMusicLatestEpisodes",
+  tags,
+  summary: "Every podcast in one list: the started episodes, last heard first, then the unplayed ones, newest first",
+  request: { query: pageQuery },
+  responses: { 200: json(page(LatestEpisode), "A page of episodes.") },
+});
 export const EpisodeTrack = z
   .object({
     id: id("ep"),
     podcastId: id("pc"),
     title: z.string(),
-    podcast: z.string(),
-    author: z.string().nullable(),
     durationMs: z.int(),
     explicit: z.boolean(),
-    artUrl: z.string().nullable(),
+    ...EpisodeShow,
   })
-  .openapi("MusicEpisodeTrack", { description: "A stored episode as a queue item: what the player shows." });
+  .openapi("MusicEpisodeTrack", { description: "An episode as a queue item: what the player shows." });
 export const lookupEpisodes = createRoute({
   method: "post",
   path: "/api/v1/me/episodes/lookup",
   operationId: "lookupMusicEpisodes",
   tags,
-  summary: "Queue items of episode IDs (only stored ones this profile may play; none is fetched)",
+  summary: "Queue items of episode IDs (those of the profile's podcasts, stored or not; none is fetched)",
   request: { body: body(z.object({ ids: z.array(id("ep")).max(200) })) },
   responses: { 200: json(z.object({ items: z.array(EpisodeTrack) }), "The episodes found.") },
 });

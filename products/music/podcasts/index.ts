@@ -57,12 +57,12 @@ const started = () => {
 
 const Input = z.object({
   action: z
-    .enum(["list", "subscribe", "unsubscribe", "episodes", "progress", "download", "refresh"])
+    .enum(["list", "subscribe", "unsubscribe", "latest", "episodes", "progress", "download", "refresh"])
     .describe(
-      "list: their podcasts; subscribe: by feed URL; unsubscribe; episodes: newest first; progress: the place in an episode; download: fetch an episode onto the server; refresh: fetch a feed again.",
+      "list: their podcasts; subscribe: by feed URL; unsubscribe; latest: across all their podcasts, started ones first, then the unplayed ones, newest first; episodes: of one podcast, newest first; progress: the place in an episode; download: fetch an episode onto the server; refresh: fetch a feed again.",
     ),
   podcast: z.string().optional().describe("`pc_…` from list."),
-  episode: z.string().optional().describe("`ep_…` from episodes."),
+  episode: z.string().optional().describe("`ep_…` from latest or episodes."),
   feedUrl: z
     .url({ protocol: /^https?$/ })
     .max(2000)
@@ -88,6 +88,8 @@ async function tool(input: Input, personId: string) {
     case "unsubscribe":
       await s.unsubscribe(v, need(input.podcast, "podcast"));
       return { unsubscribed: true };
+    case "latest":
+      return s.latest(v, input);
     case "episodes":
       return s.episodes(v, need(input.podcast, "podcast"), input);
     case "progress":
@@ -186,25 +188,10 @@ export const podcastsModule = defineModule<OpenAPIHono, Podcasts>({
       await s().requestDownload(await v(c), c.req.valid("param").ep);
       return c.body(null, 202);
     });
-    app.openapi(routes.lookupEpisodes, async (c) => {
-      const items = await s().playable(c.req.valid("json").ids, await v(c), false);
-      return c.json(
-        {
-          items: items.map((e) => ({
-            id: e.id,
-            podcastId: e.podcastId,
-            title: e.title,
-            podcast: e.album ?? "",
-            author: e.artist,
-            durationMs: e.durationMs,
-            explicit: e.explicit,
-            // playable() keeps the bare `pcart/<pc>` path for the cast, which signs it itself; the app needs it signed.
-            artUrl: e.art ? share.url(e.art) : null,
-          })),
-        },
-        200,
-      );
-    });
+    app.openapi(routes.latestEpisodes, async (c) => c.json(await s().latest(await v(c), c.req.valid("query")), 200));
+    app.openapi(routes.lookupEpisodes, async (c) =>
+      c.json({ items: await s().lookup(await v(c), c.req.valid("json").ids) }, 200),
+    );
     // Covers behind the signed URL the reads hand out: plain statuses with no body (an <img> never reads one).
     const sub = new Hono();
     sub.get("/s/:token/pcart/:pc", async (c) => {
@@ -225,7 +212,7 @@ export const podcastsModule = defineModule<OpenAPIHono, Podcasts>({
     {
       name: "music_podcasts",
       description:
-        "The token owner's podcasts (their first profile; podcast.off when an admin turned podcasts off with the setting podcasts.enabled): list, subscribe by feed URL (the server fetches the feed; private addresses are refused), unsubscribe, list episodes newest first (only unplayed ones if asked), read their place in an episode, download an episode onto the server, refresh a feed.",
+        "The token owner's podcasts (their first profile; podcast.off when an admin turned podcasts off with the setting podcasts.enabled): list, subscribe by feed URL (the server fetches the feed; private addresses are refused), unsubscribe, list the latest episodes across all podcasts (what they started on top) or one podcast's episodes newest first (only unplayed ones if asked), read their place in an episode, download an episode onto the server, refresh a feed.",
       scope: "watch",
       input: Input,
       run: async (input: Input, tctx) => tool(input, tctx.person),
