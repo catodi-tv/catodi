@@ -24,7 +24,16 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { requireNativeView, requireOptionalNativeModule } from "expo";
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Platform, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
+import {
+  ActivityIndicator,
+  Dimensions,
+  Platform,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { errorKey, isWeb, music } from "./api.ts";
 import { menuUp, roomState, switching, takeBackKey } from "./bar.ts";
 import { t, when } from "./i18n.ts";
@@ -78,7 +87,7 @@ export function PlayOnChip({
 }: {
   style?: ViewStyle;
   compact?: boolean;
-  /** In the 88px player bar: the popover opens above the bar's top edge, not the pill's (play-on-desk). */
+  /** In the player bar: the popover opens above the bar's top edge, not the pill's (play-on-desk). */
   bar?: boolean;
 }) {
   const p = usePlayer();
@@ -97,7 +106,7 @@ export function PlayOnChip({
         aria-label={away ? t("musicPlaysOnLabel", { name: room ?? other?.name ?? "" }) : t("musicThisDeviceLabel")}
         onPress={() =>
           ref.current?.measureInWindow((x, y, w, h) =>
-            setAt({ x: x + w, y: y + h + 4, up: menuUp(y, h, bar), from: "button" }),
+            setAt({ x: x + w, y: y + h + 4, up: menuUp(y, h, bar, Dimensions.get("window").width), from: "button" }),
           )
         }
         style={(s: PressState) => [

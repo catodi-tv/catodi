@@ -1,6 +1,6 @@
 // The frame around every page (README "Catodi Music layouts by width"): below 768 the tab bar with the mini player
 // above it; 768–1023 an 84px icon rail; 1024–1199 the rail plus a top bar with search; from 1200 the 240px labelled
-// sidebar, and from 1440 the 360px queue column. The 88px player bar runs along the bottom at every desktop width.
+// sidebar, and from 1440 the 360px queue column. The player bar runs along the bottom at every desktop width.
 
 import { loadAgain } from "@catodi/account";
 import { useEvents } from "@catodi/account-ui/events";
@@ -81,7 +81,7 @@ import {
   type Page,
   type Track,
 } from "./api.ts";
-import { barMid, barParts, barSide, canClear, playedBefore } from "./bar.ts";
+import { barMid, barParts, barSide, canClear, playedBefore, SEEK_ROW } from "./bar.ts";
 import { homeOf } from "./browse.ts";
 import { dropAt, landAt, type RowTops, removeClaims, shiftAt, swipeRemoves } from "./gestures.ts";
 import { COLUMN, layoutFor, lengthText, loadColumn, queueColumn, RAIL, SIDE, saveColumn } from "./home.ts";
@@ -688,10 +688,10 @@ function Controls({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function Progress({ thin = false }: { thin?: boolean }) {
+export function Progress({ thin = false, full = false }: { thin?: boolean; full?: boolean }) {
   const p = usePlayer();
   return (
-    <View style={styles.progress}>
+    <View style={[styles.progress, full && { maxWidth: "100%" }]}>
       {thin ? null : <Text style={styles.time}>{clock(p.positionMs)}</Text>}
       <View style={styles.grow}>
         <Scrubber
@@ -815,6 +815,7 @@ function QueueButton({ open, onPress }: { open: boolean; onPress: () => void }) 
 function DeskEmpty({ queueOpen, onQueue }: { queueOpen: boolean; onQueue?: () => void }) {
   const p = usePlayer();
   const toast = useToast();
+  const { bottom } = useSafeAreaInsets();
   // The home page's query: one cache, no second request.
   const history = useQuery({
     queryKey: ["history"],
@@ -835,7 +836,11 @@ function DeskEmpty({ queueOpen, onQueue }: { queueOpen: boolean; onQueue?: () =>
     }
   };
   return (
-    <View role="region" aria-label={t("musicNowPlaying")} style={[styles.pbar, styles.pbarIdle]}>
+    <View
+      role="region"
+      aria-label={t("musicNowPlaying")}
+      style={[styles.pbarBox, styles.pbar, styles.pbarIdle, { paddingBottom: bottom }]}
+    >
       <View style={styles.idleArt}>
         <Icon name="sound" size={18} tint={color.sand} />
       </View>
@@ -871,59 +876,69 @@ function DeskEmpty({ queueOpen, onQueue }: { queueOpen: boolean; onQueue?: () =>
  * The desktop bar (spec "Desktop Player Bar"): three columns `1fr auto 1fr` (bar.ts barSide), so the transport sits in
  * the window's middle at every width. Left: the cover (hover shows the expand badge), title and artist on one line
  * each with the quality, then dislike, heart and + Playlist from 1200 (the heart alone below). Right: lyrics, sleep,
- * the output pill, the track's ⋯, the queue and from 1200 mute and volume. `onQueue` undefined: no queue button.
+ * the output pill, the track's ⋯, the queue and from 1200 mute and volume. Below 1200 the scrubber runs across the whole
+ * bar, above the controls. It reaches the screen's bottom edge, its parts clear of an iPad's home indicator.
+ * `onQueue` undefined: no queue button.
  */
 function PlayerBar({ queueOpen, onQueue }: { queueOpen: boolean; onQueue?: () => void }) {
   const p = usePlayer();
   const { dislike } = useContext(DislikeCtx);
   const { width } = useWindowDimensions();
+  const { bottom } = useSafeAreaInsets();
   const tr = p.current;
   if (!tr) return <DeskEmpty queueOpen={queueOpen} onQueue={onQueue} />;
   const parts = barParts(width);
   return (
-    <View role="region" aria-label={t("musicNowPlaying")} style={styles.pbar}>
-      <View style={[barSide, styles.pbarNow]}>
-        <Focusable
-          accessibilityRole="link"
-          aria-label={t("musicOpenPlayer", { title: tr.title })}
-          onPress={() => go("/playing")}
-          style={styles.pbarLink}
-        >
-          {(st: PressState) => (
-            <>
-              <View>
-                <Cover art={tr.art} size={parts.cover} title={tr.title} />
-                {st.hovered || st.focused ? (
-                  <View style={styles.expand}>
-                    <Icon name="full" size={12} tint={color.cream} />
-                  </View>
-                ) : null}
-              </View>
-              <View style={styles.grow}>
-                <Text style={type.label} numberOfLines={1}>
-                  {tr.title}
-                </Text>
-                <Text style={type.meta} numberOfLines={1}>
-                  {width >= 1024 ? `${trackArtists(tr)} · ${quality(tr)}` : trackArtists(tr)}
-                </Text>
-              </View>
-            </>
-          )}
-        </Focusable>
-        {isEpisode(tr.id) ? null : parts.taste ? <BarTaste track={tr} /> : <BarHeart track={tr} />}
-        {/* The playing track's ⋯ (dislike, add to a playlist, radio, album, credits) right from the bar. */}
-        {parts.more ? <NowPlayingMore bar track={tr} onCredits={() => go("/playing")} onDislike={dislike} /> : null}
-      </View>
-      <View style={[barMid, styles.pbarMid, { width: parts.middle }]}>
-        <Controls compact={!parts.shuffleRepeat} />
-        <Progress thin={!parts.times} />
-      </View>
-      <View style={[barSide, styles.pbarEnd]}>
-        {parts.more ? <BarIcon label={t("musicLyrics")} icon="lyrics" onPress={() => go("/playing")} /> : null}
-        {parts.more ? <SleepButton bar /> : null}
-        <OutputChip bar compact={!parts.outputWords} style={styles.barPill} />
-        {onQueue ? <QueueButton open={queueOpen} onPress={onQueue} /> : null}
-        {parts.mute ? <Volume slider={parts.volumeSlider} /> : null}
+    <View role="region" aria-label={t("musicNowPlaying")} style={[styles.pbarBox, { paddingBottom: bottom }]}>
+      {parts.seekRow ? (
+        <View style={styles.seekRow}>
+          <Progress full />
+        </View>
+      ) : null}
+      <View style={[styles.pbar, parts.seekRow && styles.pbarLow]}>
+        <View style={[barSide, styles.pbarNow]}>
+          <Focusable
+            accessibilityRole="link"
+            aria-label={t("musicOpenPlayer", { title: tr.title })}
+            onPress={() => go("/playing")}
+            style={styles.pbarLink}
+          >
+            {(st: PressState) => (
+              <>
+                <View>
+                  <Cover art={tr.art} size={parts.cover} title={tr.title} />
+                  {st.hovered || st.focused ? (
+                    <View style={styles.expand}>
+                      <Icon name="full" size={12} tint={color.cream} />
+                    </View>
+                  ) : null}
+                </View>
+                <View style={styles.grow}>
+                  <Text style={type.label} numberOfLines={1}>
+                    {tr.title}
+                  </Text>
+                  <Text style={type.meta} numberOfLines={1}>
+                    {width >= 1024 ? `${trackArtists(tr)} · ${quality(tr)}` : trackArtists(tr)}
+                  </Text>
+                </View>
+              </>
+            )}
+          </Focusable>
+          {isEpisode(tr.id) ? null : parts.taste ? <BarTaste track={tr} /> : <BarHeart track={tr} />}
+          {/* The playing track's ⋯ (dislike, add to a playlist, radio, album, credits) right from the bar. */}
+          {parts.more ? <NowPlayingMore bar track={tr} onCredits={() => go("/playing")} onDislike={dislike} /> : null}
+        </View>
+        <View style={[barMid, styles.pbarMid, { width: parts.middle }]}>
+          <Controls compact={!parts.shuffleRepeat} />
+          {parts.seekRow ? null : <Progress />}
+        </View>
+        <View style={[barSide, styles.pbarEnd]}>
+          {parts.more ? <BarIcon label={t("musicLyrics")} icon="lyrics" onPress={() => go("/playing")} /> : null}
+          {parts.more ? <SleepButton bar /> : null}
+          <OutputChip bar compact={!parts.outputWords} style={styles.barPill} />
+          {onQueue ? <QueueButton open={queueOpen} onPress={onQueue} /> : null}
+          {parts.mute ? <Volume slider={parts.volumeSlider} /> : null}
+        </View>
       </View>
     </View>
   );
@@ -1658,8 +1673,9 @@ export function Shell({ children }: { children: ReactNode }) {
     onPress: () => goTab(path, n.href),
   }));
   const body = (
-    // A tablet (Android draws edge to edge): the side nav, top bar and player bar keep clear of the system bars.
-    <View style={[styles.fill, !phone && !bare && { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    // A tablet (Android draws edge to edge): the side nav and top bar keep clear of the system bars, the player bar
+    // itself at the bottom.
+    <View style={[styles.fill, !phone && !bare && { paddingTop: insets.top }]}>
       <View style={styles.row}>
         {chrome ? <SideNav path={path} wide={layout === "side"} /> : null}
         <View style={styles.fill}>
@@ -1882,15 +1898,10 @@ const styles = StyleSheet.create({
   queueSect: { flexDirection: "row", alignItems: "center", marginTop: 10, gap: space[2] },
   sectLabel: { marginTop: 0 },
   over: { ...type.overline, color: color.dust, marginTop: 10 },
-  pbar: {
-    minHeight: 88,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 20,
-    paddingHorizontal: 20,
-    backgroundColor: color.ink2,
-    boxShadow: `0 -1px 0 ${color.line}`,
-  },
+  pbarBox: { backgroundColor: color.ink2, boxShadow: `0 -1px 0 ${color.line}` },
+  pbar: { minHeight: 88, flexDirection: "row", alignItems: "center", gap: 20, paddingHorizontal: 20 },
+  pbarLow: { minHeight: 64 },
+  seekRow: { height: SEEK_ROW, justifyContent: "flex-end", paddingHorizontal: 20 },
   pbarIdle: { minHeight: 72, justifyContent: "space-between", gap: space[4] },
   idleArt: {
     width: 44,

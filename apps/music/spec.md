@@ -41,13 +41,14 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
 - **Layout by width** (`src/home.ts` `layoutFor`): below 768 the tab bar (Start · Mediathek · Suche · Playlists)
   with the mini player above it; 768–1023 an 84px icon rail (each name shows on hover); 1024–1199 the rail and a top bar (search with `/`,
   account); from 1200 the 240px sidebar; from 1440 the 360px queue column, which
-  stays closed or open as it was left (`loadColumn`, this device) and starts closed while the queue is empty. The 88px
-  player bar at every desktop width.
+  stays closed or open as it was left (`loadColumn`, this device) and starts closed while the queue is empty. The
+  player bar at every desktop width (88px from 1200, 92px below), down to the screen's edge on an iPad.
 - **Player bar and queue** (design `screens/music/player-v1-spec`, `src/bar.ts`): the desktop bar is three columns
   `1fr auto 1fr`, so the transport stays centred; each side's parts are budgeted to fit its share (`barParts`: taste
   row and mute from 1200, volume slider from 1440, ⋯ / lyrics / sleep from 1024, icon-only output at 768). Below 1200 the full player has shuffle, repeat, mute and
-  the volume under the title (`BarExtras`). Nothing
-  playing: "Nichts läuft" with the last album and a Weiterhören pill. The phone's mini player shows the room and has
+  the volume under the title (`BarExtras`), and the scrubber has a row of its own across the whole bar (owner, 1 Jan
+  2027: too small to seek on an iPad while browsing). Nothing
+  playing: "Nichts läuft" with the last album and a Weiterhören pill. The phone's mini player seeks on its progress line, shows the room and has
   Next. The queue is a sheet on the phone and the column or its drawer on desktop: now playing with its ⋯, a folded
   "Zuletzt gespielt (N)", rows that drag by their grip (touch: the grip, landing on the nearest row, `dropAt`; a mouse: the whole row).
   While a row is dragged the rows between move aside live (`gestures.ts` `rowShift`), so the gap shows where it lands.

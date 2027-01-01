@@ -23,6 +23,7 @@ import { type ComponentRef, type ReactNode, useCallback, useEffect, useRef, useS
 import {
   Animated,
   BackHandler,
+  Dimensions,
   type LayoutChangeEvent,
   PanResponder,
   Platform,
@@ -57,13 +58,13 @@ import { addToPlaylistItem, PlayGlyph, shareLink, startRadio } from "./ui.tsx";
 
 export type Panel = "lyrics" | "queue" | "credits";
 
-/** A button that opens a floating menu under it (`bar`: in the 88px player bar, above the bar's top edge). */
+/** A button that opens a floating menu under it (`bar`: in the player bar, above the bar's top edge). */
 function useMenuAt(bar = false) {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [at, setAt] = useState<MenuAt | null>(null);
   const open = () =>
     ref.current?.measureInWindow((x, y, w, h) =>
-      setAt({ x: x + w, y: y + h + 4, up: menuUp(y, h, bar), from: "button" }),
+      setAt({ x: x + w, y: y + h + 4, up: menuUp(y, h, bar, Dimensions.get("window").width), from: "button" }),
     );
   return { ref, at, open, close: () => setAt(null) };
 }
@@ -79,7 +80,7 @@ export function NowPlayingMore({
   track: Track;
   /** The round glass button of Now playing's header (now-playing-desk); the bar's is a ghost. */
   glass?: boolean;
-  /** In the 88px player bar: the menu opens above the bar's top edge. */
+  /** In the player bar: the menu opens above the bar's top edge. */
   bar?: boolean;
   onCredits: () => void;
   /** Dislike & skip with its undo (useDislikeSkip). */
@@ -164,7 +165,7 @@ export function SleepButton({
 }: {
   compact?: boolean;
   glass?: boolean;
-  /** In the 88px player bar: the menu opens above the bar's top edge. */
+  /** In the player bar: the menu opens above the bar's top edge. */
   bar?: boolean;
 }) {
   const p = usePlayer();

@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import {
-  BAR_H,
   barMid,
   barParts,
   barSide,
@@ -27,11 +26,11 @@ test("the bar's sides share the rest equally (1fr auto 1fr), so the transport is
 });
 
 test("the bar collapses at 1440, 1200, 1024 and 768", () => {
-  expect(barParts(1440)).toMatchObject({ taste: true, volumeSlider: true, mute: true, more: true, times: true });
+  expect(barParts(1440)).toMatchObject({ taste: true, volumeSlider: true, mute: true, more: true, seekRow: false });
   expect(barParts(1280)).toMatchObject({ taste: true, volumeSlider: false, mute: true, outputWords: true });
   expect(barParts(1100)).toMatchObject({ taste: false, mute: false, more: true, outputWords: true, middle: 200 });
   expect(barParts(800)).toMatchObject({ taste: false, more: false, outputWords: false, cover: 44 });
-  expect(barParts(1024)).toMatchObject({ times: false });
+  expect(barParts(1199)).toMatchObject({ seekRow: true });
 });
 
 test("each side's parts fit its 1fr share, so nothing pushes into the transport", () => {
@@ -133,10 +132,11 @@ test("the take-back names this device", () => {
   expect(takeBackKey("web", false)).toBe("musicTakeBackBrowser");
 });
 
-// Round 3: the bar's ⋯ and sleep menus opened above their own buttons and covered the 88px bar, as Rooms once did.
+// Round 3: the bar's ⋯ and sleep menus opened above their own buttons and covered the bar, as Rooms once did.
 test("a menu from a bar control opens above the bar's top edge; elsewhere above the control", () => {
-  // A 36px button centred in the bar, whose top edge is at 900: the button's top is at 926.
-  expect(menuUp(926, 36, true)).toBe(900);
-  expect(menuUp(926, 36, true)).toBe(926 + 18 - BAR_H / 2);
-  expect(menuUp(926, 36, false)).toBe(926);
+  // A 36px button centred in the 88px bar, whose top edge is at 900: the button's top is at 926.
+  expect(menuUp(926, 36, true, 1280)).toBe(900);
+  // Below 1200 the scrubber's 28px row comes first, then the controls' 64px one.
+  expect(menuUp(942, 36, true, 820)).toBe(900);
+  expect(menuUp(926, 36, false, 1280)).toBe(926);
 });

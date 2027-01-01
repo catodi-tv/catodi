@@ -12,26 +12,29 @@ import type { Renderer, RoomPresence } from "./rooms.ts";
 export const barSide = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } as const;
 export const barMid = { flexGrow: 0, flexShrink: 0 } as const;
 
-/** The desktop player bar's height; its controls sit in its middle. */
-export const BAR_H = 88;
 /**
- * Where a popover opened from a control opens upwards: above the control's top edge, or for a control in the 88px bar
+ * Where a popover opened from a control opens upwards: above the control's top edge, or for a control in the player bar
  * above the bar's top edge, so it never covers the bar (the Rooms, ⋯ and sleep menus did).
  */
-export const menuUp = (y: number, h: number, bar: boolean) => (bar ? y + h / 2 - BAR_H / 2 : y);
+export const menuUp = (y: number, h: number, bar: boolean, width: number) =>
+  bar ? y + h / 2 - barParts(width).rise : y;
 
+/** The height of the scrubber's own row. */
+export const SEEK_ROW = 28;
 /**
  * What the bar holds at a width. Each side gets (width − 80 − middle) / 2, so the parts are budgeted to fit it: from
  * 1200 dislike, heart and + Playlist, shuffle and repeat, the times and mute; the volume slider from 1440 (at 1200 it
  * would push into the transport); 1024–1199 the heart, ⋯, lyrics, sleep and the pill with words; at 768 the icon pill. The scrubber shows at every
- * width, thin below 1200 (the 768 bar had none: nothing showed how far a song was, MUS-8).
+ * width: under the transport from 1200, below it a row of its own across the bar (a 200 px one was hard to hit on an iPad).
  */
 export const barParts = (width: number) => ({
   /** Dislike and + Playlist beside the heart; below 1200 they stay in the ⋯ menu. */
   taste: width >= 1200,
   shuffleRepeat: width >= 1200,
-  /** The time row under the transport. */
-  times: width >= 1200,
+  /** The scrubber has a row of its own above the controls. */
+  seekRow: width < 1200,
+  /** From the bar's top edge down to the middle of its controls. */
+  rise: width < 1200 ? SEEK_ROW + 32 : 44,
   mute: width >= 1200,
   volumeSlider: width >= 1440,
   /** The track's ⋯ menu, lyrics and the sleep timer. */
