@@ -142,7 +142,7 @@ function JobRow({ name, line, end }: { name: string; line: string; end?: ReactNo
   return (
     <View style={styles.job}>
       <View style={styles.grow}>
-        <Text style={type.label} numberOfLines={1}>
+        <Text style={type.label} numberOfLines={2}>
           {name}
         </Text>
         <Text style={type.meta}>{line}</Text>

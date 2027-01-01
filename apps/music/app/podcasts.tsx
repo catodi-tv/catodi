@@ -133,7 +133,11 @@ export default function Podcasts() {
       {off ? <Notice text={t("podcast.off")} /> : null}
       {off
         ? null
-        : field || <Button label={`+ ${t("musicAddFeed")}`} variant="outline" onPress={() => setAdding(true)} />}
+        : field || (
+            <View style={styles.list}>
+              <Button label={`+ ${t("musicAddFeed")}`} variant="outline" onPress={() => setAdding(true)} />
+            </View>
+          )}
     </View>
   );
   return (

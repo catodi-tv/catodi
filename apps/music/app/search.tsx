@@ -407,7 +407,7 @@ function TopCard({ top }: { top: NonNullable<ReturnType<typeof topResult>> }) {
           {...({ href } as object)}
           onPress={open}
           {...hover}
-          style={{ alignSelf: "flex-start", borderRadius: radius.xs }}
+          style={{ alignSelf: "flex-start", maxWidth: "100%", borderRadius: radius.xs }}
         >
           <Text style={[type.t2, hot && { textDecorationLine: "underline" }]} numberOfLines={2}>
             {title}

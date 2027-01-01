@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     bottom: -space[2],
     opacity: 0.55,
   },
-  facts: { flex: 1, gap: 10, minWidth: 0 },
+  facts: { flex: 1, gap: 10, minWidth: 0, maxWidth: "100%" },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: space[2] },
   section: { gap: 14 },
   releases: { gap: space[8] },
