@@ -44,7 +44,7 @@ const ROW_IMAGES = new Set(["art", "poster", "posters", "backdrop", "photo", "st
 /** Answers as agents read them: in rows, no image fields and no null fields. */
 export function slim(v: unknown, inRow = false): unknown {
   if (Array.isArray(v)) return v.map((x) => slim(x, true));
-  if (!isObject(v)) return v;
+  if (!isObject(v) || v instanceof Date) return v;
   const out: Json = {};
   for (const [k, x] of Object.entries(v))
     if (!inRow || (x !== null && x !== undefined && !ROW_IMAGES.has(k))) out[k] = slim(x, inRow);

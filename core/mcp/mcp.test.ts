@@ -159,7 +159,16 @@ const tools = new Map<string, McpTool>(
         if (i.action === "set" && !i.name) throw new Problem(kernelErrors.invalidInput, { field: "name" });
         return {
           art: { url: "/a" },
-          items: [{ id: "al_1", art: { url: "/a" }, posterUrl: "/p", year: null, tracks: [{ n: 1, x: null }] }],
+          items: [
+            {
+              id: "al_1",
+              art: { url: "/a" },
+              posterUrl: "/p",
+              year: null,
+              at: new Date(0),
+              tracks: [{ n: 1, x: null }],
+            },
+          ],
         };
       },
     },
@@ -533,8 +542,11 @@ test("a refused call names the field, the allowed values or the ID kind, and the
   expect((await call("echo", { text: 1 })).detail).toBe("text: expected string, received number");
 });
 
-test("answers are text only, and rows carry no image fields or nulls", async () => {
+test("answers are text only, and rows carry no image fields or nulls, but dates", async () => {
   const res = (await rpc("tools/call", { name: "browse", arguments: { action: "rows" } })).result;
   expect(Object.keys(res ?? {})).toEqual(["content"]);
-  expect(parsed(res)).toEqual({ art: { url: "/a" }, items: [{ id: "al_1", tracks: [{ n: 1 }] }] });
+  expect(parsed(res)).toEqual({
+    art: { url: "/a" },
+    items: [{ id: "al_1", at: "1970-01-01T00:00:00.000Z", tracks: [{ n: 1 }] }],
+  });
 });
