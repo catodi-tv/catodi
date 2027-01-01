@@ -1,5 +1,5 @@
 // The library (board Library1900): albums or artists as a grid, newest first, 60 at a time. On phones it also
-// leads to what the four tabs leave out (playlists, charts, podcasts, requests, Wrapped), in one sideways row of chips.
+// leads to what the four tabs leave out (charts, podcasts, requests, Wrapped), in one sideways row of chips.
 import {
   Button,
   color,
@@ -25,7 +25,7 @@ import { firstOfEach, LETTERS, letterOf, reached, target } from "../src/az";
 import { Chips } from "../src/chips";
 import { t } from "../src/i18n";
 import { usePlayer } from "../src/player";
-import { go, MORE, useNav } from "../src/shell";
+import { go, MORE, TabTitle, useNav, usePageWidth } from "../src/shell";
 import { AlbumCard, ArtistCard, Failed, Scroll, TrackRow, useTrackRows } from "../src/ui";
 
 const KINDS = ["albums", "artists", "tracks", "genres"] as const;
@@ -106,19 +106,14 @@ export default function Library() {
     ["year", t("musicSortYear")],
   ];
   // Cards fill the content width: 2 columns on phones, then about 176px each.
-  const content = phone
-    ? width - 2 * space[4]
-    : width - (width >= 1200 ? 240 : 84) - (width >= 1440 ? 360 : 0) - 2 * space[8] - (named ? RAIL + space[3] : 0);
+  const content = usePageWidth() - 2 * space[phone ? 4 : 8] - (named && !phone ? RAIL + space[3] : 0);
   const cols = phone ? 2 : Math.max(2, Math.floor((content + space[6]) / (176 + space[6])));
   const gap = phone ? space[4] : space[6];
   const card = Math.floor((content - gap * (cols - 1)) / cols);
   return (
     <Scroll width={width}>
       <View style={styles.title}>
-        <Text role="heading" aria-level={1} style={[type.t1, { fontSize: phone ? 26 : 30 }]}>
-          {t("musicLibraryTitle")}
-        </Text>
-        <View style={styles.grow} />
+        <TabTitle title={t("musicLibraryTitle")} />
         <Chips
           label={t("musicNavLibrary")}
           value={kind}

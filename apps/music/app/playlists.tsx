@@ -25,7 +25,7 @@ import { t } from "../src/i18n";
 import { usePlayer } from "../src/player";
 import { PlaylistCover } from "../src/playlistcover";
 import { key } from "../src/queue";
-import { useToast } from "../src/shell";
+import { TabTitle, useToast } from "../src/shell";
 import { Failed, loaded, Scroll, SquareCard, useOnce } from "../src/ui";
 
 export type Playlist = {
@@ -127,9 +127,7 @@ export default function Playlists() {
   });
   return (
     <Scroll width={width}>
-      <Text role="heading" aria-level={1} style={[type.t1, { fontSize: phone ? 26 : 30 }]}>
-        {add ? t("musicAddToPlaylist") : t("musicPlaylists")}
-      </Text>
+      <TabTitle title={add ? t("musicAddToPlaylist") : t("musicPlaylists")} />
       {q.error ? <Failed compact q={q} /> : null}
       <View style={[styles.grid, { gap: phone ? space[4] : space[6] }]}>
         <View style={{ width: card, gap: 6 }}>

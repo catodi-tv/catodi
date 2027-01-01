@@ -6,11 +6,13 @@ import {
   homeRows,
   homeState,
   layoutFor,
+  loadColumn,
   minutes,
   mixFace,
   queueColumn,
   recentOnce,
   retryWhileDown,
+  saveColumn,
   wrappedSeason,
 } from "./home.ts";
 
@@ -81,4 +83,15 @@ test("Home offline shows the server-down state, not 'No music yet', and retries 
   expect(retryWhileDown({ state: { error: new ApiError("http", 502) } })).toBe(15_000);
   expect(retryWhileDown({ state: { error: new ApiError("server.no-such-id", 404) } })).toBe(false);
   expect(retryWhileDown({ state: { error: null } })).toBe(false);
+});
+
+test("the queue column is open until someone closes it, and that is remembered", () => {
+  const kept = new Map<string, string>();
+  const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+  expect(loadColumn(store)).toBe(true);
+  saveColumn(false, store);
+  expect(loadColumn(store)).toBe(false);
+  saveColumn(true, store);
+  expect(loadColumn(store)).toBe(true);
+  expect(loadColumn(null)).toBe(true);
 });

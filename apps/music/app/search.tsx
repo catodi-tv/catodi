@@ -27,7 +27,7 @@ import { t } from "../src/i18n";
 import { usePlayer } from "../src/player";
 import { type MusicKind, Requestables } from "../src/requests";
 import { topResult } from "../src/search";
-import { useRequestKinds, useToast } from "../src/shell";
+import { TabTitle, useRequestKinds, useToast } from "../src/shell";
 import {
   AlbumByline,
   AlbumCard,
@@ -101,9 +101,7 @@ export default function Search() {
   const asked = kinds.includes(kind) ? kind : (kinds[0] ?? kind);
   return (
     <Scroll width={width}>
-      <Text role="heading" aria-level={1} style={[type.t1, { fontSize: phone ? 26 : 30 }]}>
-        {t("musicNavSearch")}
-      </Text>
+      <TabTitle title={t("musicNavSearch")} />
       <View style={styles.field}>
         <Icon name="search" tint={color.sand} />
         <TextInput
