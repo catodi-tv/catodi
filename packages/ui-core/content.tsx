@@ -1347,7 +1347,8 @@ export function Skeleton({ style, delay = 300 }: { style: ViewStyle; delay?: num
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexShrink: 1, maxWidth: "100%" },
+  // Never lower than a tab: in a column without room (the player's episode list) the row was squashed to nothing.
+  tabs: { flexShrink: 1, maxWidth: "100%", minHeight: isTV ? size.tvButton : size.touch },
   // The scroller clips: room for the focus ring, taken back by the margins (as `scroller`).
   tabScroller: { flexGrow: 0, margin: -TRACK_PAD },
   // TV: focused pills are scaled up, so they need room between them.
