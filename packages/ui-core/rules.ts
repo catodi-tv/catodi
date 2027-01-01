@@ -345,6 +345,31 @@ export function tabScroll(
   return left && right ? null : Math.min(most, Math.max(0, tab.x - (pos.view - tab.w) / 2));
 }
 
+/** The letters beside a list sorted by name: `#` is digits, signs and other scripts. */
+export const LETTERS = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] as const;
+
+/** Where a tap on `letter` goes: where it starts, or the next one that has an entry; null past the end. */
+export function letterStart(letter: string, starts: Record<string, number>): number | null {
+  const on = LETTERS.slice((LETTERS as readonly string[]).indexOf(letter)).find((l) => l in starts);
+  return on ? (starts[on] as number) : null;
+}
+
+/** The letter under a finger at `y` on a rail `height` high; past its ends the first or the last. */
+export const letterAt = (y: number, height: number) =>
+  LETTERS[Math.max(0, Math.min(LETTERS.length - 1, Math.floor((y / height) * LETTERS.length)))] as string;
+
+/**
+ * The rows to draw of a list with its full height on the page: from a screen above to a screen and a half below what
+ * shows, `top` px of the list being above the screen (the page tells it every half screen, `halfScreens`).
+ */
+export function rowsNear(top: number, screen: number, step: number, rows: number) {
+  const row = (y: number) => Math.max(0, Math.min(rows, y / step));
+  return { from: Math.floor(row(top - screen)), to: Math.ceil(row(top + 2.5 * screen)) };
+}
+
+/** How far a page is scrolled, told every half screen only. */
+export const halfScreens = (y: number, screen: number) => Math.max(0, Math.floor((2 * y) / screen)) * (screen / 2);
+
 /**
  * How much of a virtualised list is mounted (FlatList): the first render holds `initial` items, then `window`
  * viewports' worth (half before, half after). A TV row keeps one screen of cards each side: enough for a held D-pad

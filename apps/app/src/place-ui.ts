@@ -8,12 +8,6 @@ import { capture, type Place, restore, type Scroller } from "./place.ts";
 /** Marks a row (wrap a ContentRow) so its sideways position comes back with the screen. */
 export const placeRow = (id: string) => (isWeb ? ({ dataSet: { row: id } } as object) : {});
 
-/** The nth card link (`data-card`) under `root` on the web, e.g. the first one "Mehr zeigen" brought. */
-export function cardAt(root: ComponentRef<typeof View> | null, n: number): HTMLElement | null {
-  if (!isWeb || !root) return null;
-  return (root as unknown as HTMLElement).querySelectorAll<HTMLElement>("[data-card]")[n] ?? null;
-}
-
 /** Frames a restore keeps trying while the content lands (about half a second). */
 const TRIES = 30;
 

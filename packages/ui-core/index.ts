@@ -20,6 +20,7 @@ export {
   PosterCard,
   type PosterCardProps,
   Progress,
+  posterHeight,
   posterWidth,
   RowFocus,
   rowGap,
@@ -59,6 +60,7 @@ export { Check, Choice, Field, FormScroll, Switch, useMountFocus } from "./forms
 export { AppIcon, Glyph, Icon, ProgressRing, TmdbLogo, Wordmark } from "./icon.tsx";
 export { type IconName, icons } from "./icons.ts";
 export { LAST_PAGE, lastPage, useLastPage } from "./last-page.ts";
+export { LETTER_COLUMN, LetterColumn, LetterRail } from "./letters.tsx";
 export { linkPress, navLink } from "./link.ts";
 export { BackButton, Banner, type NavItem, PhoneHeader, SideNav, TabBar, TopBar } from "./nav.tsx";
 export {
@@ -130,12 +132,14 @@ export {
   chapterStep,
   FILTER_FROM,
   filterSections,
+  halfScreens,
   heroStep,
   KEY_PEEK_MS,
   listWindow,
   menuPlace,
   OFFSET,
   routePath,
+  rowsNear,
   seatStack,
   sheetFoot,
   signedMs,

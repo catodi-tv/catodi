@@ -180,7 +180,17 @@ export const BrowseScreen = z
       .min(0)
       .openapi({ description: 'Titles that match the filters ("38 von 412"); equals total without filters.' }),
     items: z.array(Card),
-    nextCursor: z.string().nullable(),
+    nextCursor: z.string().nullable().openapi({
+      description: "A position in the whole list: any number from 0 opens the page that starts there.",
+    }),
+    letters: z
+      .record(z.string(), z.int())
+      .optional()
+      .openapi({
+        description:
+          "Only by name: the position of the first title of each letter; `#` is digits, signs and other scripts.",
+        example: { "#": 0, A: 12, B: 40 },
+      }),
   })
   .openapi("BrowseScreen");
 

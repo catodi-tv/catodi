@@ -5,6 +5,7 @@ import { createFakeTmdb, FAKE_TMDB_TOKEN } from "@catodi/fake-tmdb";
 import { library, libraryPath } from "@catodi/files";
 import { catalogueId, copyId, keys } from "@catodi/ids";
 import { eq, inArray } from "drizzle-orm";
+import { letterStarts } from "./catalog.ts";
 import { alias, image, item, textI18n, title, titleLanguage } from "./schema.ts";
 import { videoKit } from "./testkit.ts";
 import { createTmdb } from "./tmdb.ts";
@@ -168,9 +169,19 @@ test("season items list TMDB's episodes, the ones without a file unavailable", a
   ]);
 });
 
+test("the letters of a list sorted by name: accents count as their letter, digits, signs and other scripts as #", () => {
+  expect(letterStarts(["(Not) Now", "1001 Nights", "Ärger", "Azure", "Émile", "zebra", "Ночь"])).toEqual({
+    "#": 0,
+    A: 2,
+    E: 4,
+    Z: 5,
+  });
+});
+
 test("cards, filters, sort and chips", async () => {
   const all = await k.catalog.cards(viewer, { langs: [], sort: "name", limit: 50 });
   expect(all.items.map((c) => c.name)).toEqual(["Der Pate", "Friends"]);
+  expect(all.letters).toEqual({ D: 0, F: 1 });
   expect(all.items[0]).toMatchObject({ langs: ["de", "en", "it"], moreLangs: 0, availability: "available" });
   const page = await k.catalog.cards(viewer, { langs: [], sort: "added", limit: 1 });
   expect(page.nextCursor).toBe("1");

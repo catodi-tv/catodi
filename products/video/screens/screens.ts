@@ -577,6 +577,7 @@ export function createScreens(deps: ScreenDeps) {
         matches: matching ? matching.length : all.length,
         items: page.items,
         nextCursor: page.nextCursor,
+        letters: page.letters,
       };
     },
 

@@ -120,7 +120,11 @@ export type Catalog = {
   viewer(me: Me, device?: Viewer["device"]): Promise<Viewer>;
   /** A copy of the viewer for one screen: its reads share one read of the titles, their languages and ratings. */
   shared(viewer: Viewer): Viewer;
-  cards(viewer: Viewer, query: TitleQuery): Promise<{ items: Card[]; nextCursor: string | null }>;
+  /** By name also where each first letter starts in the whole list (`letters`). */
+  cards(
+    viewer: Viewer,
+    query: TitleQuery,
+  ): Promise<{ items: Card[]; nextCursor: string | null; letters?: Record<string, number> }>;
   /** Every title ID the query matches, in its order (no paging): smart lists count and page these. */
   titleIds(viewer: Viewer, query: Omit<TitleQuery, "cursor" | "limit">): Promise<string[]>;
   /** The newest titles in some languages (none: all), with when they were added (Home's recently added). */

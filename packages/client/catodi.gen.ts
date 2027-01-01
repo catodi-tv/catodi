@@ -3302,8 +3302,20 @@ export interface components {
                 titles: number;
             }[];
             items: components["schemas"]["Card"][];
+            /**
+             * @description Only by name: the position of the first title of each letter; `#` is digits, signs and other scripts.
+             * @example {
+             *       "#": 0,
+             *       "A": 12,
+             *       "B": 40
+             *     }
+             */
+            letters?: {
+                [key: string]: number;
+            };
             /** @description Titles that match the filters ("38 von 412"); equals total without filters. */
             matches: number;
+            /** @description A position in the whole list: any number from 0 opens the page that starts there. */
             nextCursor: string | null;
             /** @description Titles of the kind in the chips' languages, every genre. */
             total: number;

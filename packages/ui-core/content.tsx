@@ -463,7 +463,11 @@ export function PosterCard({
 }
 
 /** Text line heights of a card under its art: name (one line) and meta. */
-const CARD_TEXT = isTV ? [30, 28] : [20, 18];
+const CARD_TEXT = isTV ? [30, 28] : ([20, 18] as const);
+
+/** The most a poster card `width` wide takes: two lines of name and one of meta, as large as the person reads. */
+export const posterHeight = (width: number, fontScale: number) =>
+  width * 1.5 + 2 * CARD_GAP + (2 * (CARD_TEXT[0] as number) + (CARD_TEXT[1] as number)) * fontScale;
 
 /** A card while it loads: the art box and one line each for name and meta, in the card's exact size. */
 export function CardSkeleton({ width, wide = false }: { width: number; wide?: boolean }) {

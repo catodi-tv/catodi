@@ -1,37 +1,48 @@
 // Browse films or shows (boards DeskBrowse and PhoneBrowse): the heading with the order and genre selects, the
-// language chips and a grid that fills the width (3 columns on a phone, 7 at 1440), 60 cards at a time. Every card
-// has the card menu; "Mehr zeigen" keeps the place and moves the focus to the first new card; Back from a title
-// lands where the person was (src/place-ui.ts).
+// language chips and a grid that fills the width (3 columns on a phone, 7 at 1440). The grid has its full height from
+// the start; only the rows near the screen are drawn and loaded, 60 cards at a time, so by name a letter lands at once
+// in any library and scrolling goes on both ways from there. Every card has the card menu; Back from a title lands
+// where the person was (src/place-ui.ts). A TV adds 60 cards per "Show more".
 import {
   Button,
+  CardSkeleton,
   color,
   Empty,
   gutter,
+  halfScreens,
   isTV,
   isWeb,
+  LETTER_COLUMN,
+  LetterColumn,
+  LetterRail,
   listWindow,
   type MenuAt,
   MenuPopover,
+  posterHeight,
+  rowsNear,
   space,
   type,
 } from "@catodi/ui-core";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
 import { FlatList, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useTitleMenu } from "../../src/cardmenu";
-import { CardGrid, ChipBar, GridRow, useGridRows } from "../../src/cards";
+import { CardGrid, ChipBar, GridRow, TitleCard, useGridRows } from "../../src/cards";
 import { activeChips, type Filters, filterCount, filterLine, filterQuery, filtersFrom } from "../../src/discover";
 import { ActiveFilters, FilterButton, FilterPanel, filterWords, Select } from "../../src/filter-ui";
+import { chunk } from "../../src/home";
 import { lang, t } from "../../src/i18n";
 import { chipStore } from "../../src/library";
-import { cardAt, usePlace } from "../../src/place-ui";
-import { type Sort, useBrowse } from "../../src/screens";
+import { usePlace } from "../../src/place-ui";
+import { BROWSE_PAGE, type Sort, useBrowse } from "../../src/screens";
 import { Failed, Gone } from "../../src/ui";
 
 const SORTS: readonly Sort[] = ["added", "name", "year", "rating"];
 
 /** The page's widest column. */
 const MAX = isTV ? 1920 : 1600;
+/** Cards that stand in while the first page loads. */
+const LOADING = 14;
 
 export default function Browse() {
   const params = useLocalSearchParams<{
@@ -57,21 +68,14 @@ export default function Browse() {
   };
   // The open menu floats over the grid (MenuPopover): nothing on the page moves.
   const [open, setOpen] = useState<{ which: "sort" | "genre" | "filter"; at: MenuAt } | null>(null);
-  const browse = useBrowse(kind, genre ?? undefined, sort, filters);
-  const { width } = useWindowDimensions();
+  // The cards asked for.
+  const [want, setWant] = useState({ from: 0, to: BROWSE_PAGE });
+  const browse = useBrowse(kind, genre ?? undefined, sort, filters, want.from, want.to);
+  const { width, height, fontScale } = useWindowDimensions();
   const phone = width < 768;
-  const first = browse.data?.pages[0];
-  const cards = browse.data?.pages.flatMap((p) => p.items) ?? [];
+  const first = browse.data;
   const { menu: cardMenu, sheet } = useTitleMenu();
-  const place = usePlace(!!browse.data);
-  // "Mehr zeigen": the index of the first card the next page brings, focused once it is there.
-  const firstNew = useRef<number | null>(null);
-  useEffect(() => {
-    const n = firstNew.current;
-    if (n === null || cards.length <= n) return;
-    firstNew.current = null;
-    cardAt(place.current, n)?.focus({ preventScroll: true });
-  }, [cards.length, place]);
+  const place = usePlace(!!first);
   const sorts: { value: Sort; label: string }[] = [
     { value: "added", label: t("sortAdded") },
     { value: "name", label: t("sortName") },
@@ -94,8 +98,39 @@ export default function Browse() {
   );
 
   const pad = gutter(width, isTV);
-  const frame = { paddingHorizontal: pad, paddingTop: phone ? space[4] : 40, paddingBottom: space[16] };
-  const grid = useGridRows(cards, Math.min(width, MAX) - 2 * pad);
+  const padTop = phone ? space[4] : 40;
+  const frame = { paddingHorizontal: pad, paddingTop: padTop, paddingBottom: space[16] };
+  const count = first?.matches ?? (browse.error ? 0 : LOADING);
+  // By name a long list has its letters: a column beside it, on a phone and a tablet a rail under the finger.
+  const letters = count > BROWSE_PAGE ? first?.letters : undefined;
+  const side = letters ? (phone || !isWeb ? space[3] : LETTER_COLUMN) : 0;
+  const [measured, setMeasured] = useState(0);
+  const grid = useGridRows([], (measured || Math.min(width, MAX) - 2 * pad) - side);
+  const step = posterHeight(grid.card, fontScale) + grid.gap.row;
+  const rows = Math.ceil(count / grid.cols);
+  // Where the page is, and where the list starts in it.
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [headHeight, setHeadHeight] = useState(0);
+  const listTop = padTop + headHeight + space[6];
+  const [y, setY] = useState(0);
+  const [inside, setInside] = useState(false);
+  const near = rowsNear(y - listTop, height, step, rows);
+  const from = near.from * grid.cols;
+  const to = near.to * grid.cols;
+  // At once while scrolling; on the way through the list (the letters, the scroll bar) only where it stops.
+  useEffect(() => {
+    if (isTV) return;
+    const timer = setTimeout(() => setWant({ from, to }), from <= want.to && to >= want.from ? 0 : 80);
+    return () => clearTimeout(timer);
+  }, [from, to, want]);
+  const jump = (index: number) =>
+    page.current?.scrollTo({ y: listTop + Math.floor(index / grid.cols) * step - space[4], animated: false });
+  const line =
+    first && (first.matches !== first.total || genre)
+      ? [t("filterOf", { n: first.matches, total: first.total }), filterLine(filters, filterWords, lang())]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
   const head = (
     <>
       <View style={styles.head}>
@@ -103,16 +138,15 @@ export default function Browse() {
           <Text role="heading" aria-level={1} style={[type.t1, !phone && styles.bigTitle]}>
             {t(kind === "series" ? "navShows" : "navMovies")}
           </Text>
-          {/* Always there (a space when empty), so the heading's height never changes under an open Filter panel. */}
-          <Text style={[phone ? type.caption : type.body, { color: color.sand }]} numberOfLines={phone ? 2 : 1}>
-            {(first && (first.matches !== first.total || genre)
-              ? [t("filterOf", { n: first.matches, total: first.total }), filterLine(filters, filterWords, lang())]
-                  .filter(Boolean)
-                  .join(" · ")
-              : "") || "\u00a0"}
-          </Text>
+          {/* Always there on a wide screen (a space when empty), so the heading's height never changes under an open
+              Filter panel; on a phone that panel is a sheet, and a blank line only costs room. */}
+          {line || !phone ? (
+            <Text style={[phone ? type.caption : type.body, { color: color.sand }]} numberOfLines={phone ? 2 : 1}>
+              {line || "\u00a0"}
+            </Text>
+          ) : null}
         </View>
-        <View style={styles.selects}>
+        <Selects pad={phone ? pad : 0}>
           <FilterButton
             n={filterCount(filters)}
             open={open?.which === "filter"}
@@ -135,7 +169,7 @@ export default function Browse() {
               onOpen={(at) => setOpen({ which: "genre", at })}
             />
           ) : null}
-        </View>
+        </Selects>
       </View>
       <ActiveFilters chips={activeChips(filters, filterWords)} set={setFilters} />
       <FilterPanel
@@ -150,7 +184,7 @@ export default function Browse() {
       {open?.which === "genre" ? menu(t("browseGenre"), genres, genre, setGenre) : null}
       {browse.error ? null : <ChipBar chips={first?.chips} onChange={chipStore.set} />}
       <Failed of={browse} />
-      {browse.data && cards.length === 0 ? (
+      {first && !count ? (
         Object.values(filters).some((v) => (Array.isArray(v) ? v.length : v)) ? (
           <Empty title={t("filterNone")} body={t("filterNoneBody")} />
         ) : (
@@ -159,33 +193,69 @@ export default function Browse() {
       ) : null}
     </>
   );
-  const skeletons = !browse.data && !browse.error ? 14 : 0;
-  const more = browse.hasNextPage ? (
-    <Button
-      label={t("browseMore")}
-      onPress={() => {
-        firstNew.current = cards.length;
-        browse.fetchNextPage();
-      }}
-      disabled={browse.isFetchingNextPage}
-    />
-  ) : null;
   if (params.kind !== "movie" && params.kind !== "series")
     return <Gone title={t("notFoundTitle")} body={t("notFoundBody")} />;
-  // The web keeps one ScrollView: its place restore and "Mehr zeigen"'s focus find the cards in the DOM.
-  if (isWeb)
+  if (!isTV) {
+    const row = (n: number) => {
+      const failed = browse.failedAt(n * grid.cols);
+      return failed && n % 3 === 0 ? (
+        <Failed of={failed} />
+      ) : (
+        Array.from({ length: Math.min(grid.cols, count - n * grid.cols) }, (_, i) => {
+          const card = browse.at(n * grid.cols + i);
+          return card ? (
+            <TitleCard key={card.id} card={card} width={grid.card} menu={cardMenu(card)} />
+          ) : (
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders without identity
+            <CardSkeleton key={i} width={grid.card} />
+          );
+        })
+      );
+    };
     return (
-      <ScrollView style={styles.page}>
-        <View ref={place} role="main" style={[styles.column, styles.stack, frame]}>
-          {head}
-          {cards.length || !browse.data ? <CardGrid cards={cards} menu={cardMenu} skeletons={skeletons} /> : null}
-          {more}
-          {sheet}
-        </View>
-      </ScrollView>
+      <View style={styles.page}>
+        <ScrollView
+          ref={page}
+          style={styles.page}
+          scrollEventThrottle={16}
+          onScroll={(e) => {
+            const at = e.nativeEvent.contentOffset.y;
+            setY(halfScreens(at, height));
+            setInside(at > listTop - 120);
+          }}
+        >
+          <View ref={place} role="main" style={[styles.column, styles.stack, frame]}>
+            <View style={styles.stack} onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}>
+              {head}
+            </View>
+            <View style={styles.withLetters} onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}>
+              <View
+                style={[styles.grid, { height: Math.max(0, rows * step - grid.gap.row) }]}
+                aria-busy={!first || undefined}
+                accessibilityLabel={first ? undefined : t("loading")}
+              >
+                {Array.from({ length: near.to - near.from }, (_, i) => near.from + i).map((n) => (
+                  <View key={n} style={[styles.row, { top: n * step, columnGap: grid.gap.column }]}>
+                    {row(n)}
+                  </View>
+                ))}
+              </View>
+              {letters && !phone && isWeb ? (
+                <LetterColumn label={t("musicAZ")} letters={letters} onJump={jump} />
+              ) : null}
+            </View>
+            {sheet}
+          </View>
+        </ScrollView>
+        {letters && (phone || !isWeb) ? (
+          <LetterRail label={t("musicAZ")} letters={letters} onJump={jump} shown={inside} />
+        ) : null}
+      </View>
     );
-  // Native (phone and TV, APP-51): the grid's rows are a virtualised list, so only the rows near the screen mount.
-  // Each row's gap is its own top margin, never `gap` on the list (the spacers of unmounted rows would get one too).
+  }
+  // TV (APP-51): the grid's rows are a virtualised list, so only the rows near the screen mount, and "Show more" adds
+  // a page. Each row's gap is its own top margin, never `gap` on the list (the spacers of unmounted rows would get one).
+  const cards = Array.from({ length: Math.min(want.to, count) }, (_, i) => browse.at(i)).filter((c) => !!c);
   return (
     <FlatList
       style={styles.page}
@@ -194,10 +264,10 @@ export default function Browse() {
       ListHeaderComponent={
         <View role="main" style={styles.stack}>
           {head}
-          {skeletons ? <CardGrid cards={[]} skeletons={skeletons} /> : null}
+          {first || browse.error ? null : <CardGrid cards={[]} skeletons={LOADING} />}
         </View>
       }
-      data={grid.rows}
+      data={chunk(cards, grid.cols)}
       keyExtractor={rowKey}
       renderItem={({ item, index }) => (
         <View style={{ marginTop: index ? grid.gap.row : space[6] }}>
@@ -206,11 +276,32 @@ export default function Browse() {
       )}
       ListFooterComponent={
         <View style={{ marginTop: space[6] }}>
-          {more}
+          {want.to < count ? (
+            <Button
+              label={t("browseMore")}
+              onPress={() => setWant({ from: 0, to: want.to + BROWSE_PAGE })}
+              disabled={cards.length < want.to}
+            />
+          ) : null}
           {sheet}
         </View>
       }
     />
+  );
+}
+
+/** Filter, order and genre: on a phone (`pad`, the page's side padding) one row that scrolls sideways, edge to edge. */
+function Selects({ pad, children }: { pad: number; children: ReactNode }) {
+  if (!pad) return <View style={styles.selects}>{children}</View>;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ marginHorizontal: -pad, flexBasis: "100%" }}
+      contentContainerStyle={{ gap: space[2], paddingHorizontal: pad }}
+    >
+      {children}
+    </ScrollView>
   );
 }
 
@@ -222,6 +313,9 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   column: { width: "100%", maxWidth: MAX, alignSelf: "center" },
   stack: { gap: space[6] },
+  withLetters: { flexDirection: "row", justifyContent: "space-between" },
+  grid: { flex: 1 },
+  row: { position: "absolute", left: 0, right: 0, flexDirection: "row" },
   head: {
     flexDirection: "row",
     flexWrap: "wrap",

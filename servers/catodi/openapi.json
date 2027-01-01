@@ -5771,7 +5771,20 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "A position in the whole list: any number from 0 opens the page that starts there."
+          },
+          "letters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Only by name: the position of the first title of each letter; `#` is digits, signs and other scripts.",
+            "example": {
+              "#": 0,
+              "A": 12,
+              "B": 40
+            }
           }
         },
         "required": [
