@@ -930,7 +930,7 @@ function PlayerBar({ queueOpen, onQueue }: { queueOpen: boolean; onQueue?: () =>
 }
 
 /** The phone's mini player (spec mobile-mini): cover, title, artist · room, the output chip, play and next; the
- * progress runs inside the card under the row, inset by its padding, so the rounded corners never cut it. */
+ * scrubber runs inside the card under the row, inset by its padding, so the rounded corners never cut it. */
 function MiniPlayer() {
   const p = usePlayer();
   const room = useRoom();
@@ -939,7 +939,6 @@ function MiniPlayer() {
   const swipe = useSkipSwipe(width);
   const tr = p.current;
   if (!tr) return null;
-  const part = p.durationMs > 0 ? Math.min(1, p.positionMs / p.durationMs) : 0;
   return (
     <View role="region" aria-label={t("musicNowPlaying")} style={styles.miniWrap}>
       <View style={styles.mini} {...swipe.handlers}>
@@ -985,8 +984,9 @@ function MiniPlayer() {
             <Icon name="skipLine" size={20} tint={color.cream} />
           </Focusable>
         </View>
-        <View style={styles.miniTrack} aria-hidden>
-          <View style={[styles.miniFill, { width: `${part * 100}%` }]} />
+        {/* Seeks while browsing; a drag on it is never the card's skip swipe (Scrubber keeps its touch). */}
+        <View style={styles.miniTrack}>
+          <Progress thin />
         </View>
       </View>
     </View>
@@ -1945,9 +1945,8 @@ const styles = StyleSheet.create({
   mini: {
     // A mouse drag would select the titles, and a selection ends the swipe on the web.
     userSelect: "none",
-    gap: space[2],
     padding: space[2],
-    paddingBottom: space[3],
+    paddingBottom: 0,
     borderRadius: radius.md,
     backgroundColor: color.ink2,
     boxShadow: `inset 0 0 0 1px ${color.line}`,
@@ -1956,14 +1955,7 @@ const styles = StyleSheet.create({
   miniNow: { flex: 1, flexDirection: "row", alignItems: "center", gap: space[3], minWidth: 0 },
   // The swiped cover and titles slide out of the card, not over the play button.
   miniClip: { overflow: "hidden" },
-  miniTrack: {
-    height: 3,
-    marginHorizontal: space[1],
-    borderRadius: 9999,
-    backgroundColor: color.line,
-    overflow: "hidden",
-  },
-  miniFill: { height: 3, borderRadius: 9999, backgroundColor: color.amber },
+  miniTrack: { marginHorizontal: space[1] },
   toast: { position: "absolute", left: space[4] },
   dock: { position: "absolute", left: 0, right: 0, bottom: 0 },
   undoSlot: { position: "absolute", left: 0, right: 0, height: 0 },
