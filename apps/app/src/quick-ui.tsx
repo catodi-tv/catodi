@@ -207,7 +207,8 @@ function Palette({ close, sheet }: { close: () => void; sheet: () => void }) {
     close();
     router.push(r.href as Href);
   };
-  const onKeyDown = (e: KeyboardEvent) => {
+  const onKeyDown = (e: KeyboardEvent & { nativeEvent: KeyboardEvent }) => {
+    if (e.nativeEvent.isComposing) return; // Enter and the arrows pick a word of the keyboard's own list
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       setSel(moveSel(at, e.key === "ArrowDown" ? 1 : -1, rows.length));
@@ -243,6 +244,8 @@ function Palette({ close, sheet }: { close: () => void; sheet: () => void }) {
               value={text}
               onChangeText={setText}
               ref={field}
+              // The field keeps its keys from the dialog around it (react-native-web), so it answers them itself.
+              onKeyPress={(e) => onKeyDown(e as never)}
               autoCorrect={false}
               inputMode="search"
               placeholder={t("quickPlaceholder")}

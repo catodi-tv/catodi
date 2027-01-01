@@ -664,7 +664,7 @@ export type PlayerKey =
   | { frame: -1 | 1 }
   | { chapter: -1 | 1 }
   | { volume: number }
-  | { act: "toggle" | "fullscreen" | "mute" | "subtitles" | "pip" | "keys" };
+  | { act: "toggle" | "fullscreen" | "mute" | "subtitles" | "next" | "pip" | "keys" };
 
 /** The player's keys and what they do, in the order the `?` sheet lists them. */
 export const PLAYER_KEYS: readonly { keys: string[]; label: Key; does: PlayerKey }[] = [
@@ -680,6 +680,7 @@ export const PLAYER_KEYS: readonly { keys: string[]; label: Key; does: PlayerKey
   { keys: ["."], label: "keysFrameForward", does: { frame: 1 } },
   { keys: ["PgUp"], label: "keysChapterPrev", does: { chapter: -1 } },
   { keys: ["PgDn"], label: "keysChapterNext", does: { chapter: 1 } },
+  { keys: ["Shift + N"], label: "playerNext", does: { act: "next" } },
   { keys: ["P"], label: "keysPip", does: { act: "pip" } },
   { keys: ["?"], label: "keysTitle", does: { act: "keys" } },
 ];
@@ -696,14 +697,16 @@ for (const k of PLAYER_KEYS) for (const c of k.keys) if (c.length === 1) BY_KEY[
 
 /**
  * The action of a key in the player, or null (the browser's): never with a modifier (Cmd + F, Ctrl + K stay the
- * browser's), never while typing. Arrows on a focused slider (the scrub bar) are the slider's own.
+ * browser's), never while typing. Arrows on a focused slider (the scrub bar) are the slider's own. Next episode takes
+ * Shift, as an N by mistake would leave the picture; a native keyboard names no Shift, its capital N is the one.
  */
 export function playerKey(
-  e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean },
+  e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey?: boolean },
   target: { typing: boolean; slider: boolean },
 ): PlayerKey | null {
   if (e.metaKey || e.ctrlKey || e.altKey || target.typing) return null;
   if (target.slider && e.key.startsWith("Arrow")) return null;
+  if (e.key.toLowerCase() === "n") return (e.shiftKey ?? e.key === "N") ? { act: "next" } : null;
   return BY_KEY[e.key.length === 1 ? e.key.toLowerCase() : e.key] ?? null;
 }
 
@@ -854,6 +857,19 @@ export const upNextShown = (
   hasNext: boolean,
   cancelled: boolean,
 ) => hasNext && !cancelled && durationMs > 0 && posMs >= upNextAt(markers, durationMs);
+
+/**
+ * Whether "Skip credits" starts the next episode instead of jumping past them: an episode follows, and these are the
+ * closing credits (in the second half, as for `upNextAt`).
+ */
+export const skipsToNext = (m: Pick<Marker, "kind" | "startMs">, durationMs: number, next: { kind: string } | null) =>
+  m.kind === "credits" && m.startMs >= durationMs / 2 && next?.kind === "episode";
+
+/** How long after a resume "From the start" is offered, and the least it must be worth. */
+const FROM_START_MS = 30_000;
+/** Whether the controls offer "From the start": the playback opened at a resume point and is still about there. */
+export const offersStart = (posMs: number, startMs: number) =>
+  startMs >= FROM_START_MS && Math.abs(posMs - startMs) < FROM_START_MS;
 
 /** The i18n key of each `trackNotes` note (packages/lang). The TV's twin is apps/tv-web/src/play.ts. */
 export const noteKey = {

@@ -514,6 +514,7 @@ export const it: Strings = {
   playerTrackSdh: "{{lang}}, per non udenti",
   playerTrackUnknown: "Lingua sconosciuta",
   playerNext: "Prossimo episodio",
+  playerFromStart: "Dall'inizio",
   playerReport: "Segnala un problema",
   playerReportNote: "Cosa non ha funzionato? (facoltativo)",
   playerReportSend: "Invia",
@@ -1383,6 +1384,7 @@ export const it: Strings = {
   markedWatched: "Segnato come visto.",
   markedUnwatched: "Segnato come non visto.",
   episodeMore: "Altro su {{name}}",
+  episodeAbout: "Informazioni sull'episodio",
   shareShort: "Condividi",
   tvBackToPlay: "Torna a riprodurre",
   // W8.10: the admin's section menu on a phone (no tabs beside Back).

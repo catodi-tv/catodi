@@ -1214,10 +1214,10 @@ export function HeroDots({ count, index, label, onChange, item }: HeroDotsProps)
 
 /**
  * EpisodeRow: 16:9 still with progress, a kicker (number and state; amber for the next one), the name, a meta line
- * and, from tablet up, the overview. `next` gets the glow-fill ground (one per list); `missing` fades the still and
+ * and the overview (two lines on a phone, three above). `next` gets the glow-fill ground (one per list); `missing` fades the still and
  * has no play action. `menu` (the episode's ⋯ menu: mark watched, the season up to here) opens like a card's: the ⋯
  * button at the row's right on hover or focus, a right-click, Shift + F10, or a long press on touch. A click plays; hover or
- * focus shows a play mark on the still (VAPP-37).
+ * focus shows a play mark on the still (VAPP-37). A missing episode has nothing to play: a click opens its menu.
  */
 export function EpisodeRow({
   still,
@@ -1253,6 +1253,7 @@ export function EpisodeRow({
   const reveal = useReveal(box);
   const got = useRef(false);
   useTvFocus(box, focus, got);
+  const press = !missing ? onPress : menu && !isTV ? (finePointer() ? m.fromButton : m.sheet) : undefined;
   return (
     <View {...events} {...m.events}>
       <Focusable
@@ -1263,11 +1264,11 @@ export function EpisodeRow({
         }}
         // TV: the ring lies inside the row; outside, the screen's edge cut it.
         focusInside
-        accessibilityRole={missing ? undefined : "button"}
+        accessibilityRole={missing && !press ? undefined : "button"}
         aria-label={[kicker, title, meta].filter(Boolean).join(", ")}
-        onPress={missing ? undefined : onPress}
+        onPress={press}
         onLongPress={menu && !isTV ? m.sheet : undefined}
-        disabled={missing || !onPress}
+        disabled={!press}
         hasTVPreferredFocus={focus}
         style={(s: PressState) => [
           styles.ep,
@@ -1294,8 +1295,8 @@ export function EpisodeRow({
           <Text style={[type.overline, { color: next ? color.amber : color.sand }]}>{kicker}</Text>
           <Text style={isTV ? type.tvLabel : type.t3}>{title}</Text>
           {meta ? <Text style={type.meta}>{meta}</Text> : null}
-          {overview && !phone ? (
-            <Text style={[type.body, { color: color.sand }]} numberOfLines={3}>
+          {overview ? (
+            <Text style={[phone ? type.meta : type.body, { color: color.sand }]} numberOfLines={phone ? 2 : 3}>
               {overview}
             </Text>
           ) : null}
@@ -1347,7 +1348,8 @@ export function Skeleton({ style, delay = 300 }: { style: ViewStyle; delay?: num
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexShrink: 1, maxWidth: "100%" },
+  // Never lower than a tab: in a column without room (the player's episode list) the row was squashed to nothing.
+  tabs: { flexShrink: 1, maxWidth: "100%", minHeight: isTV ? size.tvButton : size.touch },
   // The scroller clips: room for the focus ring, taken back by the margins (as `scroller`).
   tabScroller: { flexGrow: 0, margin: -TRACK_PAD },
   // TV: focused pills are scaled up, so they need room between them.

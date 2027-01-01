@@ -500,6 +500,7 @@ export const en = {
   playerTrackSdh: "{{lang}}, for the hard of hearing",
   playerTrackUnknown: "Unknown language",
   playerNext: "Next episode",
+  playerFromStart: "From the start",
   playerReport: "Report a problem",
   playerReportNote: "What went wrong? (optional)",
   playerReportSend: "Send",
@@ -1353,6 +1354,7 @@ export const en = {
   markedWatched: "Marked as watched.",
   markedUnwatched: "Marked as not watched.",
   episodeMore: "More for {{name}}",
+  episodeAbout: "About this episode",
   shareShort: "Share",
   tvBackToPlay: "Back to play",
   // W8.10: the admin's section menu on a phone (no tabs beside Back).

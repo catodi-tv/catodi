@@ -2,7 +2,8 @@
 // worker over generated fixtures (tools/fixtures' ffmpeg recipe, 30 s each; never real media):
 //   a film in MP4 plays directly → a film in Matroska plays as a direct stream (HLS) → switch the sound to German (Deutsch) (a
 //   new stream) → English subtitles drawn from WebVTT → Italian image subtitles burned in (a transcode) → report a
-//   problem with a note → the admin Playback page shows it → the next-episode card starts the next one. W8.4: the resume
+//   problem with a note → the admin Playback page shows it → the next-episode card starts the next one. The subtitle
+//   menu's filter field: ↓ and Esc. W8.4: the resume
 //   dialog by keyboard (focus on Resume, Esc goes back, Enter resumes at the point, the title link last in the tab
 //   order and absent with from=title). W10.4: the player's keys and a click on the picture.
 // Each player state is shot at five widths with axe.
@@ -58,6 +59,8 @@ const FIXTURES: Fixture[] = [
     subs: [
       { lang: "eng", kind: "srt" },
       { lang: "ita", kind: "pgs" },
+      // Enough rows for the menu's filter field.
+      ...["dan", "dut", "fin", "fre", "por", "spa", "swe"].map((lang) => ({ lang, kind: "srt" as const })),
     ],
   },
   // Long enough for a resume point (video.state keeps none under 60 s).
@@ -323,6 +326,20 @@ try {
   console.log("✓ sound switched to German (new stream)");
 
   // 4. English subtitles: WebVTT drawn by the player; the cue runs from 0.5 s to 1.5 s.
+  // The menu opens with the focus in its filter field (a mouse) or on its ticked row (touch); the field gives the arrows
+  // to the list, and Escape closes the menu from it.
+  await press("anna", en.playerSubtitles);
+  await waitFor("!!document.activeElement?.closest('#player-panel')", "the focus in the menu");
+  const inField = `(document.querySelector('#player-panel input').focus(), true)`;
+  await js("anna", inField);
+  await ab("anna", "press", "ArrowDown");
+  await waitFor(
+    "document.activeElement?.getAttribute('role') === 'menuitemradio'",
+    "↓ leaves the filter field for the list",
+  );
+  await js("anna", inField);
+  await ab("anna", "press", "Escape");
+  await waitFor("!document.querySelector('[role=menu]')", "Esc closes the menu from its filter field");
   await press("anna", en.playerSubtitles);
   await radio("English");
   await js("anna", `(${VIDEO}.pause(), ${VIDEO}.currentTime = 1.0, true)`);

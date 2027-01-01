@@ -14,7 +14,7 @@ import { isWeb } from "./api.ts";
 import { device } from "./device";
 import { playStart, queueOffline, useMySaved, useWho } from "./downloads.tsx";
 import { t } from "./i18n.ts";
-import { langName } from "./library.ts";
+import { trackLang } from "./library.ts";
 import { type Saved, startOf } from "./offline.ts";
 import { clock } from "./player.ts";
 import { AirPlayButton, useFullscreen, useLandscapeOnPhone, Video, type VideoHandle } from "./Video";
@@ -71,8 +71,8 @@ export function OfflineItem({ dl, play = false, start }: { dl: string; play?: bo
       {s.overview ? <Text style={type.body}>{s.overview}</Text> : null}
       <Text style={type.meta}>
         {[
-          ...s.audio.map((a) => langName(a.lang ?? "und")),
-          ...s.subtitles.map((x) => `CC ${x.lang?.toUpperCase() ?? ""}`),
+          ...s.audio.map((a) => trackLang(a.lang, t)),
+          ...s.subtitles.map((x) => `CC ${x.lang?.toUpperCase() ?? t("playerTrackUnknown")}`),
         ].join(" · ")}
       </Text>
       <Button
@@ -227,7 +227,7 @@ function OfflinePlayer({ s, start: from, onClose }: { s: Saved; start?: number; 
                 setStart(posRef.current);
                 setAudio(n);
               }}
-              options={s.audio.map((a, i) => ({ value: i, label: langName(a.lang ?? "und") }))}
+              options={s.audio.map((a, i) => ({ value: i, label: trackLang(a.lang, t) }))}
             />
           ) : null}
           {s.subtitles.length ? (
@@ -237,7 +237,7 @@ function OfflinePlayer({ s, start: from, onClose }: { s: Saved; start?: number; 
               onChange={setSub}
               options={[
                 { value: null, label: t("playerSubtitlesOff") },
-                ...s.subtitles.map((x, i) => ({ value: i, label: langName(x.lang ?? "und") })),
+                ...s.subtitles.map((x, i) => ({ value: i, label: trackLang(x.lang, t) })),
               ]}
             />
           ) : null}

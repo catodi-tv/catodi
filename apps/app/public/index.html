@@ -112,6 +112,10 @@
         outline: 3px solid #f6b648 !important;
         outline-offset: 3px !important;
       }
+      /* A menu scrolls inside its box, which cuts a ring around its rows: theirs lies on the edge. */
+      [role^="menuitem"]:focus-visible {
+        outline-offset: -3px !important;
+      }
       input:focus-visible,
       textarea:focus-visible,
       :focus:not(:focus-visible) {

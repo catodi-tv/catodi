@@ -101,7 +101,7 @@ import { playStart, useRecords, useWho } from "../../src/downloads";
 import { CHAIN_MS, levelAt, nextTap, pinched, pinchFill, TAP2_MS, type Taps } from "../../src/gestures";
 import { lang, t } from "../../src/i18n";
 import { HardwareKeys } from "../../src/keys";
-import { artUrl, langName } from "../../src/library";
+import { artUrl, langName, trackLang } from "../../src/library";
 import { savedItem } from "../../src/offline";
 import {
   absolute,
@@ -132,6 +132,7 @@ import {
   type NativeBuild,
   nativeKey,
   noteKey,
+  offersStart,
   PLAYER_KEYS,
   type PlayerKey,
   pickCopy,
@@ -149,6 +150,7 @@ import {
   sdrOnly,
   seekStep,
   skipKey,
+  skipsToNext,
   speedLabel,
   startGuard,
   startProfile,
@@ -1416,9 +1418,11 @@ export function Playing(p: {
       if (on) lastSub.current = on.index;
       const next = subtitleToggle(session.subtitles, lastSub.current, p.mine?.subtitles ?? [], langName);
       if (on || next !== null) switchTracks.mutate({ subtitle: next });
+    } else if (k.act === "next") {
+      if (p.next) goNext();
     } else if (k.act === "keys") setPanel(panel === "keys" ? null : "keys");
   };
-  // Keyboard (web, desktop; owner 26 Nov): Space/K, ←/→ 10 s, ↑/↓ volume, M, F, C, `,`/`.` a frame, `?`.
+  // Keyboard (web, desktop; owner 26 Nov): Space/K, ←/→ 10 s, ↑/↓ volume, M, F, C, `,`/`.` a frame, Shift + N, `?`.
   useEffect(() => {
     if (!isWeb || isTV) return;
     // In the capture phase, before the focused control: the player's keys are the player's whichever control has focus.
@@ -1439,6 +1443,8 @@ export function Playing(p: {
   // no such hook, so the web build calls a no-op (the platform never changes, so the hook order holds).
   // A seek with the controls hidden brings them up with the scrubber focused, where the arrows keep seeking (ATV-7).
   const upRef = useRef(false);
+  /** The controls offer "From the start". */
+  const fromStart = useRef(offersStart(p.startMs, p.startMs));
   const scrubFocused = useRef(false);
   // The button over the bare picture that has the focus (tvKey `offer`), and when OK took it: the same press reaches
   // the remote's events too, after the button is gone, and would pause.
@@ -1500,23 +1506,33 @@ export function Playing(p: {
     paddingLeft: insets.left + at.left,
     paddingRight: insets.right + at.left,
   };
+  // Skip stands over the controls, however many rows their bar takes (an upright tablet's two).
+  const [footH, setFootH] = useState(142);
+  const overFoot = isTV ? 260 : tall ? 96 : footH + space[2];
   const windowTop = insets.top + 148;
   const windowH = Math.round(width * (9 / 16));
   const windowBox = { position: "absolute", left: 0, right: 0, top: windowTop, height: windowH } as const;
 
   // Keyboard (web): Escape closes a menu; an opened menu takes the focus on its chosen row, so arrows and Tab start
-  // there. D-pad builds move into it by spatial focus.
+  // there, unless its filter field has it already (with a mouse only: on a phone that brings the keyboard up). D-pad
+  // builds move into it by spatial focus.
   useEffect(() => {
     if (!isWeb || !panel) return;
-    const el = document.querySelector<HTMLElement>(
-      '#player-panel [aria-checked="true"], #player-panel [role^="menuitem"], #player-panel input',
-    );
-    el?.focus();
+    const box = document.getElementById("player-panel");
+    if (box && !box.contains(document.activeElement))
+      for (const row of ['[aria-checked="true"]', '[role^="menuitem"]', "input"]) {
+        const el = box.querySelector<HTMLElement>(row);
+        if (el) {
+          el.focus();
+          break;
+        }
+      }
+    // In the capture phase: a text field (the filter, the report's note) keeps every key to itself.
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPanel(null);
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, [panel]);
   // TV: a closed menu hands the focus back to the bar button that opened it (More, also for Quality, Info and Report
   // opened from there); its focused row is gone, and Android would put the focus on Back. `refocus` is true for one
@@ -1592,6 +1608,8 @@ export function Playing(p: {
     !(pipOn && Platform.OS === "android") &&
     (shown || (!playing && !clearStill) || !!panel);
   upRef.current = up;
+  // Settled while the controls are away: a button that went while they show would take the remote's focus with it.
+  if (!up) fromStart.current = offersStart(pos, p.startMs);
   offer.current = broken || panel || still !== null ? null : cardOn ? "next" : marker ? "skip" : null;
   // "Starting…", "Preparing the stream…", a stall's "Loading…": one big button's height below the centre Play/Pause
   // (AND-5). With a phone's controls up that button sits in their middle row, not the screen's centre, so the line
@@ -1616,6 +1634,15 @@ export function Playing(p: {
     </Text>
   ) : null;
   const statusMid = compact && up;
+  // Over the picture; while the controls show, over their veil and under the title bar, where no button hides it, but
+  // never over an open menu.
+  const cueBox = cue ? (
+    <View pointerEvents="none" style={[styles.cueBox, up ? styles.cueHigh : null]}>
+      <Text style={[styles.cue, cueLook(look, isTV)]} testID="cue">
+        {cue}
+      </Text>
+    </View>
+  ) : null;
   const toggleOf = (x: Exclude<Panel, null>) => () => setPanel(panel === x ? null : x);
   const remembered = io.guest ? undefined : t("playerRemembered", { title: p.title });
   const mine = p.mine ?? { audio: [], subtitles: [] };
@@ -1629,7 +1656,6 @@ export function Playing(p: {
     .join(" · ");
   const audioMenu = session && (
     <Menu
-      fill={compact}
       label={t("playerAudio")}
       note={remembered}
       filter={t("playerTrackFilter")}
@@ -1637,7 +1663,7 @@ export function Playing(p: {
         (g): MenuSection => ({
           title: groupTitle(g, t("playerAudio"), audioGroups.length === 1),
           items: g.tracks.map((a) => ({
-            label: a.language ? langName(a.language) : t("playerTrackUnknown"),
+            label: trackLang(a.language, t),
             detail: [
               a.language && a.language === p.originalLanguage ? t("playerOriginal") : null,
               codecName(a.codec),
@@ -1658,7 +1684,7 @@ export function Playing(p: {
   const subNotes = session ? trackNotes(session.subtitles) : [];
   const subWords = (x: Session["subtitles"][number]) => {
     const { notes, n } = subNotes[session?.subtitles.indexOf(x) ?? -1] ?? { notes: [], n: 0 };
-    const lang = x.language ? langName(x.language) : t("playerTrackUnknown");
+    const lang = trackLang(x.language, t);
     return {
       label: n > 1 ? t("playerTrackNth", { lang, n: String(n) }) : lang,
       sub: notes.map((k) => t(noteKey[k])).join(" · ") || undefined,
@@ -1669,7 +1695,6 @@ export function Playing(p: {
   const fileNotes = trackNotes(fileSubs);
   const subtitleMenu = session && (
     <Menu
-      fill={compact}
       label={t("playerSubtitles")}
       note={remembered}
       filter={t("playerTrackFilter")}
@@ -1700,7 +1725,7 @@ export function Playing(p: {
               {
                 title: t("playerSubtitlesOtherFile"),
                 items: fileSubs.map((x, i) => ({
-                  label: x.language ? langName(x.language) : t("playerTrackUnknown"),
+                  label: trackLang(x.language, t),
                   sub: (fileNotes[i]?.notes ?? []).map((k) => t(noteKey[k])).join(" · ") || undefined,
                   selected: false,
                   onPress: () => toFile(x),
@@ -1744,7 +1769,6 @@ export function Playing(p: {
   });
   const qualityMenu = (
     <Menu
-      fill={compact}
       label={t("playerQuality")}
       sections={[
         {
@@ -1913,13 +1937,32 @@ export function Playing(p: {
     ) : (
       <Button label={label} icon={icon} variant="glass" onPress={onPress} />
     );
+  const nextButton = (iconOnly: boolean) =>
+    p.next ? glass(t(p.next.kind === "episode" ? "playerNext" : "playerUpNext"), "skip", goNext, iconOnly) : null;
+  // A playback that resumed (it never asks): one press starts over. The controls go with it, so on a TV the focus is
+  // back on the picture, not on a button that is gone.
+  const startButton =
+    fromStart.current && began && session ? (
+      <Button
+        label={t("playerFromStart")}
+        icon="rew"
+        variant="glass"
+        onPress={() => {
+          offerTaken.current = Date.now();
+          seek(0);
+          video.current?.play();
+          setShown(false);
+        }}
+        testID="from-start"
+      />
+    ) : null;
   // PG-9: a series' episodes, without leaving the player.
   const episodesButton =
     p.season != null && p.titleId && !io.guest
       ? glass(t("playerEpisodes"), "list", () => setPanel(panel === "episodes" ? null : "episodes"))
       : null;
   // A menu button that remembers where it sits, so its menu opens above it (V32).
-  const menuButton = (x: "audio" | "subtitles" | "quality", label: string, icon: IconName) => (
+  const menuButton = (x: "audio" | "subtitles", label: string, icon: IconName, iconOnly: boolean) => (
     <View
       ref={(el: unknown) => {
         anchors.current[x] = el as View | null;
@@ -1928,6 +1971,7 @@ export function Playing(p: {
       <Button
         label={label}
         icon={icon}
+        iconOnly={iconOnly}
         variant="glass"
         autoFocus={refocus === x}
         onPress={() => {
@@ -1942,6 +1986,24 @@ export function Playing(p: {
       />
     </View>
   );
+  const soundButton = (iconOnly = false) =>
+    session && (session.audio.length > 1 || offsetBox)
+      ? menuButton("audio", t("playerAudio"), "sound", iconOnly)
+      : null;
+  const subtitlesButton = (iconOnly = false) =>
+    session?.subtitles.length || fileSubs.length
+      ? menuButton("subtitles", t("playerSubtitles"), "sub", iconOnly)
+      : null;
+  const fullButton =
+    isWeb && !isTV
+      ? glass(t(full ? "playerExitFullscreen" : "playerFullscreen"), "full", fullscreen, true, { end: !compact })
+      : null;
+  // A phone's bar: Sound and Subtitles share what the icons leave, with their words while each has room for them;
+  // else every button is an icon and they spread over the row.
+  const phoneIcons = [nextButton(true), episodesButton, qualityButton, moreButton, fullButton].filter(Boolean).length;
+  const phoneMenus = [soundButton(), subtitlesButton()].filter(Boolean).length;
+  const words = phoneMenus > 0 && (width - 2 * at.left - phoneIcons * 52) / phoneMenus >= 150;
+  const roomy = (b: React.ReactNode) => (b && words ? <View style={styles.grow}>{b}</View> : b);
   // Other copies to try on the error screen: every one not refused on this device yet.
   // None when the server cannot be reached (TV-N14): another language cannot help then.
   const others =
@@ -2172,6 +2234,7 @@ export function Playing(p: {
           )}
 
           <View
+            onLayout={(e) => setFootH(e.nativeEvent.layout.height)}
             style={[
               styles.foot,
               compact && styles.footCompact,
@@ -2203,20 +2266,17 @@ export function Playing(p: {
                   <Text style={[type.mono, { color: color.sand }]}>{clock(pos)}</Text>
                   <Text style={[type.mono, { color: color.sand }]}>−{clock(Math.max(0, dur - pos))}</Text>
                 </View>
-                <View style={styles.bar}>
-                  {session && (session.audio.length > 1 || offsetBox) ? (
-                    <View style={styles.grow}>{menuButton("audio", t("playerAudio"), "sound")}</View>
-                  ) : null}
-                  {session?.subtitles.length || fileSubs.length ? (
-                    <View style={styles.grow}>{menuButton("subtitles", t("playerSubtitles"), "sub")}</View>
-                  ) : null}
+                <View style={[styles.bar, !words && styles.barIcons]}>
+                  {roomy(soundButton(!words))}
+                  {roomy(subtitlesButton(!words))}
+                  {nextButton(true)}
                   {episodesButton}
                   {qualityButton}
                   {moreButton}
-                  {isWeb && !isTV
-                    ? glass(t(full ? "playerExitFullscreen" : "playerFullscreen"), "full", fullscreen)
-                    : null}
+                  {fullButton}
                 </View>
+                {/* Upright the page below the bar is empty. */}
+                {tall && startButton && !marker ? <View style={styles.underBar}>{startButton}</View> : null}
               </>
             ) : (
               <View style={styles.bar}>
@@ -2228,34 +2288,28 @@ export function Playing(p: {
                 <Text style={[isTV ? type.tvCaption : type.mono, styles.clock]}>
                   {clock(pos)} / {clock(dur)}
                 </Text>
+                {startButton}
                 <View style={styles.grow} />
-                {session && (session.audio.length > 1 || offsetBox)
-                  ? menuButton("audio", t("playerAudio"), "sound")
-                  : null}
-                {session?.subtitles.length || fileSubs.length
-                  ? menuButton("subtitles", t("playerSubtitles"), "sub")
-                  : null}
-                {p.next
-                  ? glass(t(p.next.kind === "episode" ? "playerNext" : "playerUpNext"), "skip", goNext, false)
-                  : null}
+                {soundButton()}
+                {subtitlesButton()}
+                {nextButton(false)}
                 {episodesButton}
                 {qualityButton}
                 {moreButton}
-                {isWeb && !isTV
-                  ? glass(t(full ? "playerExitFullscreen" : "playerFullscreen"), "full", fullscreen, true, {
-                      end: true,
-                    })
-                  : null}
+                {fullButton}
               </View>
             )}
           </View>
 
+          {cueBox}
           {panel && (session || panel === "quality") ? (
             <View
               nativeID="player-panel"
               style={[
                 styles.panel,
                 isTV ? styles.panelTv : compact ? styles.panelSheet : styles.panelFloat,
+                // A long menu takes the whole height over the buttons.
+                !isTV && !compact && { maxHeight: height - insets.top - PANEL_FOOT - space[4] },
                 // The episode list is wider and as tall as the page allows (PG-9).
                 panel === "episodes" && !isTV && !compact && styles.panelEpisodes,
                 // The phone's sheet clears the navigation bar (its last row, Quality, sat under it) and the side bars.
@@ -2374,8 +2428,8 @@ export function Playing(p: {
         <View
           style={[
             styles.skip,
-            up && (compact ? styles.skipUpCompact : styles.skipUp),
-            { marginRight: insets.right, marginBottom: insets.bottom },
+            up && { bottom: overFoot },
+            { marginRight: insets.right, marginBottom: up && !tall ? 0 : insets.bottom },
           ]}
         >
           <Button
@@ -2385,17 +2439,21 @@ export function Playing(p: {
             autoFocus={isTV && !up}
             onPress={() => {
               offerTaken.current = Date.now();
-              seek(marker.endMs);
+              if (skipsToNext(marker, dur, p.next)) goNext();
+              else seek(marker.endMs);
             }}
             testID="skip"
           />
         </View>
+      ) : up && compact && !tall && !cardOn && !panel && !broken ? (
+        // A phone held sideways: its bar is full.
+        <View style={[styles.skip, { bottom: overFoot, marginRight: insets.right }]}>{startButton}</View>
       ) : null}
 
       {/* Above the controls while they show, so it covers none of their buttons. */}
       {cardOn && p.next && !broken && !panel && still === null ? (
         <NextCard
-          up={up && !compact}
+          over={up && !compact ? overFoot : null}
           foot={tall ? insets.bottom + space[4] : null}
           focus={isTV && !up}
           next={p.next}
@@ -2412,14 +2470,7 @@ export function Playing(p: {
         />
       ) : null}
 
-      {/* Above the controls; while they show, under the title bar so no button hides it. */}
-      {cue ? (
-        <View pointerEvents="none" style={[styles.cueBox, up ? styles.cueHigh : null]}>
-          <Text style={[styles.cue, cueLook(look, isTV)]} testID="cue">
-            {cue}
-          </Text>
-        </View>
-      ) : null}
+      {up ? null : cueBox}
 
       {flash && !broken ? (
         <View pointerEvents="none" style={styles.flash}>
@@ -2622,11 +2673,14 @@ function Casting(p: {
         ps = s.id;
         if (over) return;
         setSession(s);
-        const c = await castLoad(castMedia(s, serverBase(), p.title, langName), (x) => {
-          at.current = x.positionMs || at.current;
-          budget.played(at.current);
-          setState(x);
-        });
+        const c = await castLoad(
+          castMedia(s, serverBase(), p.title, (code) => trackLang(code, t)),
+          (x) => {
+            at.current = x.positionMs || at.current;
+            budget.played(at.current);
+            setState(x);
+          },
+        );
         if (over) c.stop();
         else ctl.current = c;
       })
@@ -2739,7 +2793,8 @@ function Sheet({ title, children, onClose }: { title: string; children: React.Re
 
 /** The next-episode card: its still, season and episode, name, length and language, and the countdown line. */
 function NextCard(p: {
-  up: boolean;
+  /** Its place from the bottom while the controls show, above them. */
+  over: number | null;
   /** An upright phone: its place from the bottom, under the controls (they sit right below the picture). */
   foot: number | null;
   /** TV: over the bare picture the play button takes the remote's focus. */
@@ -2766,7 +2821,7 @@ function NextCard(p: {
       aria-label={label}
       style={[
         styles.next,
-        p.up ? styles.nextUp : null,
+        p.over === null ? null : { bottom: p.over },
         p.foot === null ? null : [styles.nextPhone, { bottom: p.foot }],
       ]}
     >
@@ -2846,6 +2901,8 @@ function Report({ ps }: { ps: string }) {
 }
 
 const edge = isTV ? tvSafe.x : space[8];
+/** Where a desktop menu's foot stands, over the bar's buttons. */
+const PANEL_FOOT = 128;
 
 const styles = StyleSheet.create({
   black: { flex: 1, backgroundColor: "#000" },
@@ -2872,6 +2929,8 @@ const styles = StyleSheet.create({
   footCompact: { gap: space[2] },
   times: { flexDirection: "row", justifyContent: "space-between" },
   bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: isTV ? space[4] : space[2] },
+  underBar: { alignItems: "center", marginTop: space[3] },
+  barIcons: { justifyContent: "space-between", gap: 0 },
   clock: { marginLeft: space[2], fontVariant: ["tabular-nums"] },
   play: {
     width: isTV ? 96 : 52,
@@ -2892,7 +2951,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   panel: { position: "absolute", gap: space[2] },
-  panelFloat: { right: edge, bottom: 128, width: 360, maxWidth: "90%" },
+  panelFloat: { right: edge, bottom: PANEL_FOOT, width: 360, maxWidth: "90%" },
   panelEpisodes: { width: 560, top: 96, justifyContent: "flex-end" },
   panelSheet: { left: 0, right: 0, bottom: 0, maxHeight: "90%" },
   panelTv: { top: tvSafe.y, bottom: tvSafe.y, right: tvSafe.x, width: 640, justifyContent: "flex-end" },
@@ -2955,8 +3014,6 @@ const styles = StyleSheet.create({
     padding: space[4],
   },
   skip: { position: "absolute", right: edge, bottom: isTV ? tvSafe.y : 48 },
-  skipUp: { bottom: isTV ? 260 : 150 },
-  skipUpCompact: { bottom: 96, right: 44 },
   cueBox: { position: "absolute", left: 0, right: 0, bottom: "12%", alignItems: "center", paddingHorizontal: space[6] },
   cueHigh: { bottom: undefined, top: isTV ? 160 : 96 },
   cue: {
@@ -2976,7 +3033,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: "rgba(11,9,8,0.88)",
   },
-  nextUp: { bottom: isTV ? 260 : 156 },
   nextPhone: { left: space[4], right: space[4], width: "auto", maxWidth: "100%" },
   nextRow: { flexDirection: "row", gap: isTV ? space[6] : space[4], alignItems: "flex-start" },
   nextArt: { width: isTV ? 320 : 140 },

@@ -1,7 +1,17 @@
 // Small controls of the design system: Chip (filter), LangChip, Badge, Avatar, Menu, Toast, RequestStatus and the
 // LanguageTable. Each follows its components/<Name>/README.md; screens pass words, never colours.
-import { type ReactNode, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMountFocus } from "./forms.tsx";
 import { Icon } from "./icon.tsx";
@@ -9,7 +19,16 @@ import type { IconName } from "./icons.ts";
 import { linkPress } from "./link.ts";
 import { chipLook, color, shadow, stateFill } from "./palette.ts";
 import { Focusable, finePointer, glass, Modal, onStage, type PressState } from "./parts.tsx";
-import { FILTER_FROM, filterSections, menuFocusRow, menuPlace, sheetFoot } from "./rules.ts";
+import {
+  FILTER_FROM,
+  filterSections,
+  menuFocusRow,
+  menuPlace,
+  menuStep,
+  rowEdges,
+  sameEdges,
+  sheetFoot,
+} from "./rules.ts";
 import { font, isTV, isWeb, radius, size, space, type } from "./tokens.ts";
 
 /**
@@ -193,12 +212,15 @@ export type MenuSection = { title?: string; items: readonly MenuItem[] };
 /** Row height of a menu item: 48, TV 72. */
 const MI = isTV ? 72 : 48;
 
+/** How far a menu's list fades out where more rows follow. */
+const FADE = isTV ? 72 : 40;
+
 /**
  * A floating Menu on `glass-layer` with the `float` shadow (README build default 3). Sections with an overline head
  * that sticks while the menu scrolls; items with `selected` are single-choice radios (glow-fill plus an amber check),
- * the others actions; `sub` is a second line. At most `min(60vh, 480px)` tall (TV: seven rows), scrolling inside.
- * With `filter` (its label, "Sprache suchen") and 12 rows or more, a filter field sits on top, focused on open
- * where there is a keyboard; never on TV. Placement is the caller's.
+ * the others actions; `sub` is a second line. As tall as its container lets it be (TV: seven rows), scrolling inside
+ * and fading out where more rows follow. With `filter` (its label, "Sprache suchen") and 12 rows or more, a filter
+ * field sits on top, focused on open where there is a keyboard; never on TV. Placement is the caller's.
  */
 export function Menu({
   label,
@@ -207,27 +229,30 @@ export function Menu({
   filter,
   lead,
   dividers = false,
-  fill = false,
 }: {
   label: string;
   sections: readonly MenuSection[];
   /** Hairlines between the sections instead of a plain gap (the Music track menus, MusicCoreTrackItems). */
   dividers?: boolean;
-  /** As tall as its container lets it be, not 60% of the window (the player's sheet on a phone held sideways). */
-  fill?: boolean;
   /** A line above the first section ("Signed in as …" in the account menu). */
   lead?: string;
   /** A caption under a hairline at the foot ("Gemerkt für …" in the player's track menus). */
   note?: string;
   filter?: string;
 }) {
-  const win = useWindowDimensions();
   const [query, setQuery] = useState("");
   const rows = sections.reduce((n, s) => n + s.items.length, 0);
   const filtering = !!filter && !isTV && rows >= FILTER_FROM;
   const shown = filtering ? filterSections(sections, query) : sections;
   const field = useMountFocus(filtering && finePointer());
-  const maxHeight = isTV ? 7 * (MI + 2) + 20 : Math.min(win.height * 0.6, 480);
+  // Where the list stands: state changes only at an end (rules.ts rowEdges), not with every scroll event.
+  const pos = useRef({ y: 0, view: 0, content: 0 });
+  const [edges, setEdges] = useState({ start: true, end: true });
+  const moved = (next: Partial<typeof pos.current>) => {
+    const p = Object.assign(pos.current, next);
+    const now = rowEdges(p.y, p.view, p.content);
+    setEdges((was) => (sameEdges(was, now) ? was : now));
+  };
   const sticky: number[] = [];
   const body: ReactNode[] = [];
   // TV: the remote's focus moves into the menu when it opens, on its selected row (APP-12).
@@ -255,12 +280,12 @@ export function Menu({
     if (i < shown.length - 1)
       body.push(<View key={`g:${body.length}`} style={dividers ? styles.menuDivider : styles.menuGap} />);
   });
+  // A sticky head covers the rows above it: no fade over the head.
+  const fade = { start: edges.start || sticky.length ? 0 : FADE, end: edges.end ? 0 : FADE };
   return (
     <View
-      role="menu"
-      aria-label={label}
-      style={[styles.menu, glass("layer"), fill ? { flexShrink: 1 } : { maxHeight }]}
-      {...((isWeb ? { onKeyDown: menuKeys } : {}) as object)}
+      style={[styles.menu, glass("layer"), isTV && { maxHeight: 7 * (MI + 2) + 20 }]}
+      {...((isWeb ? { onKeyDownCapture: menuKeys } : {}) as object)}
     >
       {lead ? <Text style={[type.meta, styles.menuLead]}>{lead}</Text> : null}
       {filtering ? (
@@ -274,15 +299,25 @@ export function Menu({
           style={styles.filter}
         />
       ) : null}
-      <ScrollView
-        style={styles.menuScroll}
-        stickyHeaderIndices={sticky}
-        contentContainerStyle={styles.menuBody}
-        // Android hides the bar at rest, so rows under the fold looked cut off rather than scrollable.
-        persistentScrollbar={!isTV}
-      >
-        {body}
-      </ScrollView>
+      {/* The menu is its rows: a text field is none of its children (axe aria-required-children). */}
+      <View role="menu" aria-label={label} style={styles.menuList}>
+        <ScrollView
+          style={styles.menuScroll}
+          stickyHeaderIndices={sticky}
+          contentContainerStyle={styles.menuBody}
+          // Android hides the bar at rest, so rows under the fold looked cut off rather than scrollable.
+          persistentScrollbar={!isTV}
+          fadingEdgeLength={fade}
+          scrollEventThrottle={64}
+          onScroll={(e) => moved({ y: e.nativeEvent.contentOffset.y })}
+          onLayout={(e) => moved({ view: e.nativeEvent.layout.height })}
+          onContentSizeChange={(_, content) => moved({ content })}
+        >
+          {body}
+        </ScrollView>
+        {fade.start ? <MoreRows side="top" /> : null}
+        {fade.end ? <MoreRows side="bottom" /> : null}
+      </View>
       {note ? <Text style={[type.meta, styles.menuNote]}>{note}</Text> : null}
     </View>
   );
@@ -321,15 +356,34 @@ function MenuRow({ it, focus }: { it: MenuItem; focus: boolean }) {
   );
 }
 
-/** ↑ / ↓ move between a menu's items, Home / End to the first and last (web; TV moves with the D-pad). */
-function menuKeys(e: { key: string; currentTarget: unknown; preventDefault: () => void }) {
-  const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-  if (!step && e.key !== "Home" && e.key !== "End") return;
+/** More rows this way: the list fades out (Android fades the rows themselves, `fadingEdgeLength`) under an arrow. */
+const MoreRows = ({ side }: { side: "top" | "bottom" }) => (
+  <View
+    aria-hidden
+    pointerEvents="none"
+    style={[
+      styles.menuMore,
+      { [side]: 0, justifyContent: side === "top" ? "flex-start" : "flex-end" },
+      Platform.OS !== "android" &&
+        ({ backgroundImage: `linear-gradient(to ${side}, ${color.ink2}00, ${color.ink2})` } as ViewStyle),
+    ]}
+  >
+    <Icon name={side === "top" ? "up" : "down"} size={isTV ? 28 : 18} tint={color.sand} />
+  </View>
+);
+
+/**
+ * The keys of a menu (rules.ts menuStep; web, as TV moves with the D-pad). Heard on the way down (capture): a text
+ * field keeps every key to itself, so the arrows never left the filter.
+ */
+function menuKeys(e: { key: string; target: unknown; currentTarget: unknown; preventDefault: () => void }) {
   const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role^="menuitem"]')];
-  if (!items.length) return;
+  const ticked = (e.target as HTMLInputElement).value
+    ? -1
+    : items.findIndex((i) => i.getAttribute("aria-checked") === "true");
+  const next = menuStep(e.key, items.indexOf(document.activeElement as HTMLElement), items.length, ticked);
+  if (next === null) return;
   e.preventDefault();
-  const at = items.indexOf(document.activeElement as HTMLElement);
-  const next = step ? (at + step + items.length) % items.length : e.key === "Home" ? 0 : items.length - 1;
   items[next]?.focus();
 }
 
@@ -348,8 +402,9 @@ const MENU_WIDTH = isTV ? 420 : 300;
 
 /**
  * A Menu that floats over the page (a portal, so a row's clipping never cuts it): opened on click, never on hover;
- * Esc or a click outside closes it and the focus goes back to what opened it; ↑ / ↓ move, Enter picks; picking an
- * item closes it first. Below 768 px it is a bottom sheet. `at` null is closed.
+ * Esc or a click outside closes it and the focus goes back to what opened it. It opens with the focus on its ticked
+ * row, else the first (or in its filter field); ↑ / ↓ move, Enter picks; picking an item closes it first. As tall as
+ * the window has room for. Below 768 px it is a bottom sheet. `at` null is closed.
  */
 export function MenuPopover({
   label,
@@ -375,6 +430,14 @@ export function MenuPopover({
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [height, setHeight] = useState(0);
+  const box = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    const el = isWeb && opened ? (box.current as unknown as HTMLElement | null) : null;
+    if (!el || el.contains(document.activeElement)) return;
+    (
+      el.querySelector<HTMLElement>('[aria-checked="true"]') ?? el.querySelector<HTMLElement>('[role^="menuitem"]')
+    )?.focus();
+  }, [opened]);
   if (!opened) return null;
   // Openers measure in window dp; the popover is laid out on the TV stage.
   const at = {
@@ -401,10 +464,16 @@ export function MenuPopover({
     // The web's Modal is itself a role="dialog" (react-native-web): it takes the name too, or axe flags it.
     <Modal transparent visible onRequestClose={onClose} animationType="none" {...({ "aria-label": label } as object)}>
       <View
+        ref={box}
         style={
           sheet
-            ? [styles.sheet, sheetFoot(insets.bottom, space[2])]
-            : [styles.pop, { left, top, width: w, opacity: height ? 1 : 0 }]
+            ? // A strip of the page stays above it, to tap the sheet away.
+              [
+                styles.sheet,
+                sheetFoot(insets.bottom, space[2]),
+                { maxHeight: win.height - insets.top - insets.bottom - space[16] },
+              ]
+            : [styles.pop, { left, top, width: w, maxHeight: win.height - 2 * space[4], opacity: height ? 1 : 0 }]
         }
         onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
       >
@@ -651,8 +720,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.pill,
   },
-  menu: { borderRadius: radius.lg, padding: 10, boxShadow: shadow.float, gap: space[2], overflow: "hidden" },
-  menuScroll: { flexGrow: 0, flexShrink: 1 },
+  menu: {
+    flexShrink: 1,
+    borderRadius: radius.lg,
+    padding: 10,
+    boxShadow: shadow.float,
+    gap: space[2],
+    overflow: "hidden",
+  },
+  menuList: { flexShrink: 1 },
+  // The arrows bring a row clear of the fade and of the sticky head.
+  menuScroll: { flexGrow: 0, flexShrink: 1, ...(isWeb ? ({ scrollPaddingBlock: FADE } as ViewStyle) : {}) },
+  menuMore: { position: "absolute", left: 0, right: 0, height: FADE, alignItems: "center" },
   menuBody: { gap: 2 },
   menuGap: { height: space[2] },
   menuDivider: { height: 1, marginVertical: space[1], marginHorizontal: space[2], backgroundColor: color.line },

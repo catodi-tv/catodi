@@ -7,7 +7,7 @@ import { channelsName, codecName, rangeName } from "@catodi/lang/streams";
 import type { LanguageRow } from "@catodi/ui-core";
 import type { QueryClient } from "@tanstack/react-query";
 import { ratingValue } from "./household.ts";
-import { langName, minutes, resolution } from "./library.ts";
+import { langName, minutes, resolution, trackLang } from "./library.ts";
 import { ours, type Who } from "./offline.ts";
 
 type Screen = Schemas["TitleScreen"];
@@ -92,7 +92,7 @@ export function languageRows(
     s.title.kind === "movie"
       ? s.copies.map((c) => ({
           key: c.id,
-          title: [langName(c.audioLanguage ?? "und"), c.edition].filter(Boolean).join(" · "),
+          title: [trackLang(c.audioLanguage, t), c.edition].filter(Boolean).join(" · "),
           detail: copyDetail(c, original, t),
         }))
       : s.languages
