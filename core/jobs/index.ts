@@ -7,7 +7,7 @@ import { defineError, defineModule, type JobDef, type Logger, Problem } from "@c
 import { type Db, dbModule } from "@catodi/kernel/db";
 import { type Events, eventsModule, type Tx } from "@catodi/kernel/events";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, desc, eq, gte, inArray, lt, lte, not, notInArray, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, lte, max, not, notInArray, or, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { type JobRow, job, jobState } from "./schema.ts";
@@ -552,15 +552,17 @@ export function createJobs(deps: {
 
     /** Queues the scheduled kinds that are due and deletes old ended jobs. */
     async tick() {
+      // One read for every kind: one each (20 reads of the whole table every 5 s) kept Postgres busy all day.
+      const runs = await db.db
+        .select({ kind: job.kind, last: max(job.runAt) })
+        .from(job)
+        .where(eq(job.dedupeKey, SCHEDULE))
+        .groupBy(job.kind);
+      const lastOf = new Map(runs.map((r) => [r.kind, r.last]));
       for (const [kind, d] of kinds) {
         if (!d.everyMs) continue;
-        const [last] = await db.db
-          .select({ runAt: job.runAt })
-          .from(job)
-          .where(and(eq(job.kind, kind), eq(job.dedupeKey, SCHEDULE)))
-          .orderBy(desc(job.runAt))
-          .limit(1);
-        const next = last ? Math.max(now(), last.runAt.getTime() + d.everyMs) : now();
+        const last = lastOf.get(kind);
+        const next = last ? Math.max(now(), last.getTime() + d.everyMs) : now();
         await api.enqueue(kind, null, { dedupeKey: SCHEDULE, runAt: new Date(next) });
       }
       await db.db
