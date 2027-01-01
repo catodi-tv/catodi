@@ -18,6 +18,13 @@ registry=ghcr.io/catodi-tv
 build=$(git rev-parse HEAD)
 build=${build:0:12}
 
+# Twice: a download inside (ffmpeg, packages) that broke off must not fail a release. Finished steps come from the cache.
+build_image() {
+  docker buildx build --load --progress=plain "$@" && return
+  sleep 20
+  docker buildx build --load --progress=plain "$@"
+}
+
 image() {
   local which=$1 push=${2:-} repo out
   case $which in
@@ -28,7 +35,7 @@ image() {
   esac
   docker buildx version >/dev/null || { echo "::error::docker buildx is missing"; exit 1; }
   if [[ $which == music ]]; then
-    docker buildx build --load --progress=plain -f servers/music/Dockerfile --build-arg "CATODI_BUILD=$build" \
+    build_image -f servers/music/Dockerfile --build-arg "CATODI_BUILD=$build" \
       -t "$repo:$build" -t "$repo:latest" .
     # Without its database the bundle stops and says so: proves that it loads.
     out=$(timeout 60 docker run --rm -e DATABASE_URL=postgres://127.0.0.1:1/none "$repo:$build" 2>&1 || true)
@@ -37,10 +44,10 @@ image() {
     return
   fi
   # Both images, always: the install smoke needs the pair, and this commit's pair is the one to prove.
-  docker buildx build --load --progress=plain -f servers/catodi/Dockerfile --build-arg "CATODI_BUILD=$build" \
+  build_image -f servers/catodi/Dockerfile --build-arg "CATODI_BUILD=$build" \
     --build-arg "CATODI_TMDB_TOKEN=${TMDB_TOKEN:-}" \
     -t "$registry/catodi:$build" -t "$registry/catodi:latest" .
-  docker buildx build --load --progress=plain -f workers/transcode/Dockerfile \
+  build_image -f workers/transcode/Dockerfile \
     -t "$registry/catodi-worker:$build" -t "$registry/catodi-worker:latest" .
   # CPU smoke encode: libx264 from the pinned ffmpeg, inside the worker image as shipped.
   docker run --rm "$registry/catodi-worker:$build" \
