@@ -45,8 +45,16 @@ describe("radio", () => {
       { kind: "deepCuts" },
     ] as const) {
       const seen: string[] = [];
-      for (let i = 0; i < 3; i++) seen.push(...(await radio.radio(OTHER, s, 8)).trackIds);
+      for (let i = 0; i < 3; i++) seen.push(...(await radio.radio(OTHER, s, 4)).trackIds);
       expect(new Set(seen).size).toBe(seen.length);
+      // 29 tracks: it goes on instead of running dry, still without the half heard last.
+      if (s.kind === "deepCuts") continue;
+      for (let i = 0; i < 6; i++) {
+        const next = (await radio.radio(OTHER, s, 8)).trackIds;
+        expect(next).toHaveLength(8);
+        expect(next.filter((id) => seen.slice(-14).includes(id))).toEqual([]);
+        seen.push(...next);
+      }
     }
     expect(RADIO_MEMORY).toBe(100);
   });

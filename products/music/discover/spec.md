@@ -40,7 +40,7 @@ port (music.taste).
   untagged seed is not matched by era alone (it only orders what is left); artists the household plays right before
   or after the seed's in one session (30 min) count as near. The radio takes the library's facts from
   music.taste's shared copy (the autoplay rule takes them too), plays and likes from the database on every call.
-- A radio never repeats inside its last 100 (`music_radio_state`, per profile and seed, under a row lock). An unknown or
+- A radio never repeats inside its last 100, or half of what may play in a small library (`music_radio_state`, per profile and seed, under a row lock). An unknown or
   hidden seed is `radio.seed-not-found`. Answers `{ seed, name, trackIds, tracks }`; the client makes the title.
 - **Mixes** (`music_mix`): made on the first read of a day, replaced as a whole, none before 10 listens: up to three
   daily mixes (most played artists grouped by sound), the two top genres, rediscover, new; one track in one mix, at

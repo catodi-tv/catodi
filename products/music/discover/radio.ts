@@ -10,7 +10,7 @@ import { type Cand, coListened, cosine, ERA_ONLY, genreWeights, type Plan, pick,
 import { musicMix, musicRadioState } from "./schema.ts";
 
 const DAY = 86_400_000;
-/** A radio never repeats inside its last 100 tracks. */
+/** A radio never repeats inside its last 100 tracks, or half of what may play in a small library. */
 export const RADIO_MEMORY = 100;
 /** Listens a profile needs before mixes are made. */
 export const MIX_MIN_LISTENS = 10;
@@ -508,7 +508,9 @@ export function createRadio(deps: {
           .from(musicRadioState)
           .where(and(eq(musicRadioState.profileId, v.profileId), eq(musicRadioState.seed, key)))
           .for("update");
-        const recent = state?.recent ?? [];
+        // All of them remembered, a library of 100 tracks would run dry for good.
+        const memory = Math.min(RADIO_MEMORY, Math.floor(lib.allowed.size / 2));
+        const recent = memory ? (state?.recent ?? []).slice(-memory) : [];
         const picked = pick({
           cands: [...lib.cands.values()],
           allowed: lib.allowed,
