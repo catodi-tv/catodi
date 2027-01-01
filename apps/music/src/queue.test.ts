@@ -1,8 +1,12 @@
 import { expect, test } from "bun:test";
 import {
   addToQueue,
+  around,
   clearUpcoming,
   clock,
+  contextItems,
+  fill,
+  grow,
   heard,
   isListen,
   jumpKind,
@@ -10,6 +14,7 @@ import {
   key,
   keyMove,
   lineAt,
+  MAX_QUEUE,
   markHeard,
   move,
   nextIndex,
@@ -55,9 +60,9 @@ test("next and back with the repeat modes", () => {
 
 test("play next goes first, add to queue after what was queued, both before the context", () => {
   let q = start(tracks, 0, null);
-  q = addToQueue(q, "x");
-  q = addToQueue(q, "y");
-  q = playNext(q, "z");
+  q = addToQueue(q, ["x"]);
+  q = addToQueue(q, ["y"]);
+  q = playNext(q, ["z"]);
   expect(names(q)).toBe("azxybcde");
   const u = upcoming(q);
   expect(u.mine.map((m) => m.item.track).join("")).toBe("zxy");
@@ -82,7 +87,7 @@ test("Clear's undo brings the cleared items back after the current one, ahead of
   const back = unclear(cleared, before);
   expect(names(back)).toBe(names(before));
   expect(back.plain).toBe(before.plain);
-  const added = addToQueue(cleared, "x");
+  const added = addToQueue(cleared, ["x"]);
   const back2 = unclear(added, before);
   expect(names(back2)).toBe(`${names(before)}x`);
   expect(back2.plain).toBeNull();
@@ -90,7 +95,7 @@ test("Clear's undo brings the cleared items back after the current one, ahead of
 
 test("shuffle on keeps queued items first; off restores the context's order around them", () => {
   let q = start(tracks, 1, null);
-  q = playNext(q, "x");
+  q = playNext(q, ["x"]);
   q = setShuffle(q, true, random);
   expect(q.items[q.at]?.track).toBe("b");
   expect(q.items[q.at + 1]?.track).toBe("x");
@@ -151,7 +156,7 @@ test("shuffle leaves out what was heard in this session, before and after the cu
 
 test("shuffle keeps what the person queued, right after the current; off keeps it there too", () => {
   let q = start(tracks, 2, null);
-  q = addToQueue(playNext(q, "x"), "y");
+  q = addToQueue(playNext(q, ["x"]), ["y"]);
   q = setShuffle(q, true, random);
   expect(q.items[q.at]?.track).toBe("c");
   expect(upNext(q).slice(0, 2)).toBe("xy");
@@ -166,7 +171,7 @@ test("off keeps heard marks; a queued track playing goes on in plain order after
   q = setShuffle(q, false);
   expect(q.items[q.at]?.heard).toBe(true);
   let r = setShuffle(start(tracks, 0, null), true, random);
-  r = playNext(r, "x");
+  r = playNext(r, ["x"]);
   r = { ...r, at: 1 };
   const off = setShuffle(r, false);
   expect(off.shuffle).toBe(false);
@@ -176,10 +181,10 @@ test("off keeps heard marks; a queued track playing goes on in plain order after
 
 test("off keeps every queued track, played or dragged below the context, and never after the context", () => {
   let q = setShuffle(start(tracks, 0, null), true, random);
-  q = playNext(q, "x");
+  q = playNext(q, ["x"]);
   q = { ...q, at: 1 }; // x played
   q = { ...q, at: 2 }; // a shuffled track plays
-  q = addToQueue(q, "y");
+  q = addToQueue(q, ["y"]);
   q = move(q, q.at + 1, q.items.length - 1); // y dragged to the end
   const playing = q.items[q.at]?.track as string;
   const off = setShuffle(q, false);
@@ -234,7 +239,7 @@ test("next at the queue's end ends it like the last track ending; Undo seeks bac
 
 test("jumping ahead keeps what the person queued, right after the new current item", () => {
   let q = start(["a", "b", "c", "d"], 0, null);
-  q = playNext(q, "mine");
+  q = playNext(q, ["mine"]);
   // a ▶ · mine · b c d → jump to c: mine still comes next, b is passed.
   const j = jumpTo(q, 3);
   expect(j.items.map((i) => i.track)).toEqual(["a", "b", "c", "mine", "d"]);
@@ -262,4 +267,50 @@ test("a removed row comes back where it was, after the current item, and only on
   expect(reinsert(back, c, 2)).toBe(back);
   // The queue moved on past that place meanwhile: it comes back right after the current item.
   expect(reinsert({ ...gone, at: 2 }, c, 1).items.map((i) => i.track)).toEqual(["a", "b", "d", "c"]);
+});
+
+test("the rest of a list grows around what plays; with shuffle on it comes mixed at the end", () => {
+  const q = playNext(start(["c", "d"], 1, null), ["x"]);
+  const all = grow(q, contextItems(["a", "b"]), contextItems(["e", "f"]));
+  expect(names(all)).toBe("abcdxef");
+  expect(all.items[all.at]?.track).toBe("d");
+  const s = grow(setShuffle(start(["c", "d"], 1, null), true), contextItems(["a", "b"]), contextItems(["e", "f"]));
+  expect(s.items[s.at]?.track).toBe("d");
+  expect([...names(s)].sort().join("")).toBe("abcdef");
+  expect(names(setShuffle(s, false))).toBe("abcdef");
+});
+
+test("a full queue takes more: what has played goes first, then the end", () => {
+  const long = Array.from({ length: MAX_QUEUE }, (_, i) => i);
+  const q = playNext(start(long, 2, null), [-1, -2, -3]);
+  expect(q.items.length).toBe(MAX_QUEUE);
+  expect(q.items.slice(0, 5).map((i) => i.track)).toEqual([2, -1, -2, -3, 3]);
+  expect(q.items.at(-1)?.track).toBe(MAX_QUEUE - 2);
+  expect(q.at).toBe(0);
+});
+
+test("looked-up tracks fill their items; gone ones leave, except the current", () => {
+  const of = (id: string, title = "") => ({ id, title });
+  const q = start([of("a"), of("b"), of("c"), of("d")], 2, null);
+  const got = new Map([["b", of("b", "B")]]);
+  const f = fill(q, got, new Set(["a", "b", "c"]));
+  expect(f.items.map((i) => i.track)).toEqual([of("b", "B"), of("c"), of("d")]);
+  expect(f.at).toBe(1);
+  expect(f.items[1]?.key).toBe(q.items[2]?.key as string);
+});
+
+const songs = (ids: string) => [...ids].map((id) => ({ id }));
+const split = (ids: string, shown: string, first: number, at: number) => {
+  const r = around({ ids: [...ids], at }, songs(shown), first);
+  return [r.before.join(""), r.after.join("")];
+};
+
+test("what is loaded is not queued twice: the rest is what stands before and after it", () => {
+  expect(split("abcdefgh", "cde", 1, 3)).toEqual(["ab", "fgh"]);
+  expect(split("abcdefgh", "abc", 2, 2)).toEqual(["", "defgh"]);
+});
+
+test("a list that moved, or has the song more than once: its nearest place counts", () => {
+  expect(split("xabcdef", "abc", 0, 0)).toEqual(["x", "def"]);
+  expect(split("abacad", "aca", 0, 2)).toEqual(["ab", "d"]);
 });

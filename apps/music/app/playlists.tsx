@@ -19,9 +19,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { type Art, errorKey, music, type Page, type Track } from "../src/api";
-import { minutes } from "../src/home";
+import { type Art, errorKey, music } from "../src/api";
+import { playTime } from "../src/home";
 import { t } from "../src/i18n";
+import { allOf } from "../src/lists";
 import { usePlayer } from "../src/player";
 import { PlaylistCover } from "../src/playlistcover";
 import { key } from "../src/queue";
@@ -43,30 +44,31 @@ export type Playlist = {
   covers: Art[];
 };
 
-/** A playlist's tracks, for the card menu and the play button. */
-export const playlistTracks = async (id: string) =>
-  (await music<Page<{ track: Track }>>("GET", `/api/v1/me/playlists/${id}/items`, undefined, { limit: 200 })).items.map(
-    (i) => i.track,
-  );
+/** A playlist's songs, for the card menu and the play button. */
+export const playlistSource = (p: Pick<Playlist, "id" | "name">) => {
+  const songs = { path: `/api/v1/me/playlists/${p.id}/ids` };
+  return {
+    title: p.name,
+    ctx: { kind: "playlist" as const, id: p.id, title: p.name },
+    tracks: () => allOf(songs),
+    songs,
+  };
+};
 
 const meta = (p: Playlist) =>
   [
     p.isOwner ? null : p.owner?.name,
     p.kind === "smart" ? t("musicSmartPlaylist") : p.kind === "imported" ? t("musicImportedPlaylist") : null,
     t("musicTracks", { n: p.trackCount }),
-    t("musicMinutes", { n: minutes([p.durationMs]) }),
+    playTime([p.durationMs], t),
   ]
     .filter(Boolean)
     .join(" · ");
 
-function PlaylistCard({ p, card }: { p: Playlist; card: number }) {
+export function PlaylistCard({ p, card }: { p: Playlist; card: number }) {
   const player = usePlayer();
   const toast = useToast();
-  const h = loaded(player, toast, {
-    title: p.name,
-    ctx: { kind: "playlist", id: p.id, title: p.name },
-    tracks: () => playlistTracks(p.id),
-  });
+  const h = loaded(player, toast, playlistSource(p));
   return (
     <SquareCard
       title={p.name}

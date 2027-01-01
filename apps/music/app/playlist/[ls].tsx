@@ -9,13 +9,24 @@ import { type ComponentRef, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { errorKey, music, type Page, type Track } from "../../src/api";
 import { moveOp, movePages, playingRow } from "../../src/browse";
-import { minutes } from "../../src/home";
+import { playTime } from "../../src/home";
 import { t } from "../../src/i18n";
 import { usePlayer } from "../../src/player";
 import { PlaylistCover } from "../../src/playlistcover";
 import { backOr, MoveRow, useToast } from "../../src/shell";
-import { DetailSkeleton, Failed, loaded, Scroll, shuffleFrom, TrackRow, useOnce, useTrackRows } from "../../src/ui";
-import { type Playlist, playlistTracks } from "../playlists";
+import {
+  DetailSkeleton,
+  Failed,
+  loaded,
+  playFrom,
+  Scroll,
+  shuffleFrom,
+  shuffleList,
+  TrackRow,
+  useOnce,
+  useTrackRows,
+} from "../../src/ui";
+import { type Playlist, playlistSource } from "../playlists";
 
 type Item = { id: string; track: Track };
 
@@ -77,12 +88,11 @@ export default function PlaylistPage() {
   if (gone) return null;
   if (!head.data && head.error) return <Failed q={head} />;
   if (!p) return <DetailSkeleton width={width} cover={phone ? 200 : 232} />;
-  const ctx = { kind: "playlist" as const, id: p.id, title: p.name };
+  const source = playlistSource(p);
+  const { ctx } = source;
+  const play = (i: number) => playFrom(player, toast, items.hasNextPage ? source.songs : null, tracks, i, ctx);
   // Play next and Add to queue, as an album's ⋯ has them (MUS-18).
-  const queueItems = loaded(player, toast, { title: p.name, ctx, tracks: () => playlistTracks(p.id) }).items.slice(
-    2,
-    4,
-  );
+  const queueItems = loaded(player, toast, source).items.slice(2, 4);
   const lit = playingRow(rows, player.queue, ctx);
   const done = () => {
     setDialog(null);
@@ -148,25 +158,20 @@ export default function PlaylistPage() {
             {p.name}
           </Text>
           <Text style={type.meta}>
-            {[p.owner?.name, t("musicTracks", { n: p.trackCount }), t("musicMinutes", { n: minutes([p.durationMs]) })]
+            {[p.owner?.name, t("musicTracks", { n: p.trackCount }), playTime([p.durationMs], t)]
               .filter(Boolean)
               .join(" · ")}
           </Text>
           <View style={styles.buttons}>
-            <Button
-              label={t("play")}
-              icon="play"
-              primary
-              large
-              disabled={!tracks.length}
-              onPress={() => player.play(tracks, 0, ctx)}
-            />
+            <Button label={t("play")} icon="play" primary large disabled={!tracks.length} onPress={() => play(0)} />
             <Button
               label={t("musicShuffle")}
               icon="shuffle"
               large
               disabled={!tracks.length}
-              onPress={() => shuffleFrom(player, tracks, ctx)}
+              onPress={() =>
+                items.hasNextPage ? shuffleList(player, toast, source.songs, ctx) : shuffleFrom(player, tracks, ctx)
+              }
             />
             {p.isOwner || p.kind === "imported" ? (
               <View ref={more} collapsable={false}>
@@ -193,7 +198,7 @@ export default function PlaylistPage() {
             ...rowOf(r.track),
             cover: true,
             playing: i === lit,
-            onPress: () => player.play(tracks, i, ctx),
+            onPress: () => play(i),
           };
           if (!editable) return <TrackRow key={r.id} {...row} />;
           const items = [

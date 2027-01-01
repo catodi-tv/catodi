@@ -16,6 +16,7 @@ import { useMayRequest, useToast } from "../../src/shell";
 import { useFavourite } from "../../src/taste";
 import {
   AlbumCard,
+  artistSource,
   DetailSkeleton,
   Failed,
   Head,
@@ -30,10 +31,6 @@ import {
 
 /** The page's one answer: the artist with its discography, Beliebt and whether the profile follows. */
 type Screen = { artist: ArtistDetail; popular: Track[]; following: boolean };
-
-/** What Abspielen plays: Beliebt, then the radio; without local plays the discography shuffled (the server decides). */
-const playTracks = async (id: string) =>
-  (await music<{ tracks: Track[] }>("GET", `/api/v1/me/artists/${id}/play`, undefined, { count: 30 })).tracks;
 
 export default function ArtistPage() {
   const { ar } = useLocalSearchParams<{ ar: string }>();
@@ -71,12 +68,7 @@ export default function ArtistPage() {
     }
   });
   const ctx = { kind: "artist" as const, id: a.id, title: a.name };
-  const menu = loaded(player, toast, {
-    title: a.name,
-    ctx,
-    tracks: () => playTracks(a.id),
-    radio: { kind: "artist", id: a.id },
-  });
+  const menu = loaded(player, toast, artistSource(a));
   const wide = width >= 1200;
   const card = phone ? 140 : wide ? 150 : 176;
   const backdrop = artUrl(a.art, 1280);

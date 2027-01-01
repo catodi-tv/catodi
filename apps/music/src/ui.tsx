@@ -32,7 +32,16 @@ import {
   useNear,
 } from "@catodi/ui-core";
 import { router } from "expo-router";
-import { type ComponentRef, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ComponentRef,
+  createContext,
+  Fragment,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Image,
@@ -72,6 +81,7 @@ import {
 } from "./browse.ts";
 import { trackArtists } from "./credits.ts";
 import { t } from "./i18n.ts";
+import { allOf, ready, restOf, type SongList } from "./lists.ts";
 import { usePlayer } from "./player.tsx";
 import { PlaylistPickerHost, pickPlaylist } from "./playlistpicker.tsx";
 import { type Context, clock } from "./queue.ts";
@@ -301,16 +311,26 @@ export function Byline({
   artists,
   rest,
   various = false,
+  lines,
 }: {
   artists: readonly { artistId: string; name: string }[];
   /** What follows the names ("2024"). */
   rest?: string | number | null;
   various?: boolean;
+  /** At most this many lines: what does not fit is cut off. */
+  lines?: number;
 }) {
   const [wrapped, setWrapped] = useState(false);
+  const { fontScale } = useWindowDimensions();
   const slop = finePointer() ? undefined : wrapped ? bylineSlopWrapped : bylineSlop;
   return (
-    <View style={styles.byline} onLayout={(e) => setWrapped(e.nativeEvent.layout.height > bylineLine * 1.5)}>
+    <View
+      style={[
+        styles.byline,
+        wrapped && lines ? { maxHeight: lines * bylineLine * fontScale, overflow: "hidden" } : undefined,
+      ]}
+      onLayout={(e) => setWrapped(e.nativeEvent.layout.height > bylineLine * 1.5)}
+    >
       {artists.length ? (
         artists.map((a, i) => (
           <View key={a.artistId} style={styles.bylineItem}>
@@ -438,7 +458,7 @@ export const albumMeta = (a: Pick<Album, "artists" | "year" | "isCompilation">) 
 
 /** An album's artists and year as links (cards, the search's top result). */
 export const AlbumByline = ({ album }: { album: Pick<Album, "artists" | "year" | "isCompilation"> }) => (
-  <Byline artists={album.artists} rest={album.year} various={album.isCompilation} />
+  <Byline artists={album.artists} rest={album.year} various={album.isCompilation} lines={2} />
 );
 
 /** What playing an album fetches (its card, the Home quick tiles, the search's top result). */
@@ -455,6 +475,8 @@ export const artistSource = (artist: Pick<Artist, "id" | "name">) => ({
   ctx: { kind: "artist" as const, id: artist.id, title: artist.name },
   tracks: async () =>
     (await music<{ tracks: Track[] }>("GET", `/api/v1/me/artists/${artist.id}/play`, undefined, { count: 30 })).tracks,
+  // Shuffle: every song of their own, not only what Play starts with.
+  songs: { path: "/api/v1/tracks/ids", query: { artist: artist.id, sort: "album" } },
   radio: { kind: "artist" as const, id: artist.id },
 });
 
@@ -583,11 +605,14 @@ export function copyAlbumLink(tr: Pick<Track, "albumId">, toast: (s: string) => 
  */
 export function useTrackRows(
   tracks: readonly Track[],
-  o: { albumId?: string; artistId?: string; extra?: (tr: Track) => MenuSection[] } = {},
+  o: { albumId?: string; artistId?: string; extra?: (tr: Track) => MenuSection[]; batch?: number } = {},
 ) {
   const player = usePlayer();
   const toast = useToast();
-  const taste = useTrackTaste(tracks.map((x) => x.id));
+  const taste = useTrackTaste(
+    tracks.map((x) => x.id),
+    o.batch,
+  );
   const again = useMayRequest("track");
   return (tr: Track) => {
     const mine = taste.get(tr.id);
@@ -633,6 +658,44 @@ export const shuffleFrom = (
 ) => player.play(tracks, shuffleStart(tracks.length, random), ctx, { shuffle: true });
 
 /**
+ * Plays a long list from one of its rows: what is loaded (`shown`, whose first song is the list's row `from`) at
+ * once, the rest of the list around it as soon as its IDs are here. `list` null: `shown` is all of it.
+ */
+export const playFrom = (
+  player: ReturnType<typeof usePlayer>,
+  toast: (s: string) => void,
+  list: SongList | null,
+  shown: readonly Track[],
+  first: number,
+  ctx: Context,
+  from = 0,
+) =>
+  player.play(shown, first, ctx, {
+    rest: list
+      ? restOf(list, shown, first, from).catch((e) => {
+          toast(t(errorKey(e)));
+          return null;
+        })
+      : undefined,
+  });
+
+/** Shuffles a whole list, whatever of it is loaded (of one longer than the queue a random part). */
+export async function shuffleList(
+  player: ReturnType<typeof usePlayer>,
+  toast: (s: string) => void,
+  list: SongList,
+  ctx: Context,
+) {
+  try {
+    const all = await allOf(list, true);
+    const at = shuffleStart(all.length);
+    if (all.length) player.play(await ready(all, at), at, ctx, { shuffle: true });
+  } catch (e) {
+    toast(t(errorKey(e)));
+  }
+}
+
+/**
  * What a card's play button and its ⋯ menu do (answer 22): Abspielen, Zufällig, Als Nächstes, Zur Warteschlange,
  * Radio starten, Zur Playlist hinzufügen. The tracks are fetched when one is pressed, not for every card.
  */
@@ -643,27 +706,34 @@ export function loaded(
     title: string;
     ctx: Context;
     tracks: () => Promise<Track[]>;
+    /** What Shuffle draws from, when that is more than `tracks`. */
+    songs?: SongList;
     radio?: { kind: "track" | "album" | "artist" | "genre"; id: string };
   },
 ) {
   const run = (fn: (tracks: Track[]) => void) => async () => {
     try {
-      const tracks = await o.tracks();
+      const tracks = await ready(await o.tracks(), 0);
       if (tracks.length) fn(tracks);
     } catch (e) {
       toast(t(errorKey(e)));
     }
   };
   const seed = o.radio;
+  const { songs } = o;
   const play = run((tr) => player.play(tr, 0, o.ctx));
   const items: MenuItem[] = [
     { label: t("musicPlayShort"), icon: "play", onPress: play },
-    { label: t("musicShuffle"), icon: "shuffle", onPress: run((tr) => shuffleFrom(player, tr, o.ctx)) },
+    {
+      label: t("musicShuffle"),
+      icon: "shuffle",
+      onPress: songs ? () => shuffleList(player, toast, songs, o.ctx) : run((tr) => shuffleFrom(player, tr, o.ctx)),
+    },
     {
       label: t("musicPlayNext"),
       icon: "skip",
       onPress: run((tr) => {
-        for (const x of [...tr].reverse()) player.playNext(x);
+        player.playNext(...tr);
         toast(t("musicNextQueued"));
       }),
     },
@@ -671,7 +741,7 @@ export function loaded(
       label: t("musicAddToQueue"),
       icon: "queue",
       onPress: run((tr) => {
-        for (const x of tr) player.addToQueue(x);
+        player.addToQueue(...tr);
         toast(t("musicQueued"));
       }),
     },
@@ -991,20 +1061,56 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: space[3] },
 });
 
-/** A scrolling page (`mmain`): 24/32 padding on desktop, 16 on phones, sections 32 apart. */
-export function Scroll({ children, width }: { children: ReactNode; width: number }) {
+type PageScroll = {
+  /** Calls `f` at every scroll step; the answer stops it. */
+  onScroll(f: () => void): () => void;
+  /** Scrolls so that the place `offset` px below the top of `view` is at the page's top. */
+  toTop(view: ComponentRef<typeof View> | null, offset: number): void;
+};
+const PageScrollCtx = createContext<PageScroll | null>(null);
+/** The page's scroll, for a list that draws only what is near the screen (longlist.tsx). */
+export const usePageScroll = () => useContext(PageScrollCtx);
+
+/**
+ * A scrolling page (`mmain`): 24/32 padding on desktop, 16 on phones, sections 32 apart. `over` floats above it and
+ * does not scroll (the letter rail on phones).
+ */
+export function Scroll({ children, width, over }: { children: ReactNode; width: number; over?: ReactNode }) {
   const pad = width < 768 ? space[4] : space[8];
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const at = useRef(0);
+  const [heard] = useState(() => new Set<() => void>());
+  const [page] = useState<PageScroll>(() => ({
+    onScroll(f) {
+      heard.add(f);
+      return () => void heard.delete(f);
+    },
+    toTop: (view, offset) =>
+      frame.current?.measureInWindow((_x, top) =>
+        view?.measureInWindow((_vx, y) =>
+          scroller.current?.scrollTo({ y: Math.max(0, at.current + y - top + offset), animated: false }),
+        ),
+      ),
+  }));
   return (
-    <View style={pageStyles.fill}>
+    <View ref={frame} collapsable={false} style={pageStyles.fill}>
       <ScrollView
+        ref={scroller}
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          at.current = e.nativeEvent.contentOffset.y;
+          for (const f of heard) f();
+        }}
         // A tap on a result while the keyboard is up acts at once (the default spends it on closing the keyboard).
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: pad, paddingTop: width < 768 ? space[6] : space[6], gap: space[8] }}
       >
         <View role="main" style={pageStyles.main}>
-          {children}
+          <PageScrollCtx.Provider value={page}>{children}</PageScrollCtx.Provider>
         </View>
       </ScrollView>
+      {over}
       <PlaylistPickerHost />
       <AgainHost />
     </View>

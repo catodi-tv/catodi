@@ -21,6 +21,9 @@ export type Queue<T> = {
   plain: Item<T>[] | null;
 };
 
+/** The longest queue the server keeps (contract `MAX_QUEUE_ITEMS`; the test compares the two). */
+export const MAX_QUEUE = 5000;
+
 export const EMPTY: Queue<never> = { items: [], at: -1, shuffle: false, repeat: "off", context: null, plain: null };
 
 /** A short random key for queue items and listens (the server's id pattern: 8–40 of A–Z, a–z, 0–9, _ and -). */
@@ -48,7 +51,7 @@ export function start<T>(
   opts: { shuffle?: boolean; repeat?: Repeat; random?: () => number } = {},
 ): Queue<T> {
   const random = opts.random ?? Math.random;
-  const items: Item<T>[] = tracks.map((track) => ({ key: key(random), track, origin: "context" }));
+  const items = contextItems(tracks, random);
   const at = Math.max(0, Math.min(first, items.length - 1));
   if (!opts.shuffle) return { items, at, shuffle: false, repeat: opts.repeat ?? "off", context, plain: null };
   const head = items[at] as Item<T>;
@@ -57,6 +60,60 @@ export function start<T>(
     random,
   );
   return { items: [head, ...rest], at: 0, shuffle: true, repeat: opts.repeat ?? "off", context, plain: items };
+}
+
+/** Tracks as items of a list, for `grow`. */
+export const contextItems = <T>(tracks: readonly T[], random?: () => number): Item<T>[] =>
+  tracks.map((track) => ({ key: key(random), track, origin: "context" }));
+
+/** What goes before and after the loaded songs that play already: `shown[first]` is the song at `at` in the list. */
+export function around(
+  { ids, at }: { ids: readonly string[]; at: number },
+  shown: readonly { id: string }[],
+  first: number,
+) {
+  // The list may have moved since it was loaded (the history grew): that song's nearest place counts.
+  const places = ids.flatMap((id, i) => (id === shown[first]?.id ? [i] : []));
+  const here = places.reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a), places[0] ?? at);
+  return { before: ids.slice(0, Math.max(0, here - first)), after: ids.slice(here - first + shown.length) };
+}
+
+/** At most `MAX_QUEUE` items: what has played goes first, then the end. */
+function capped<T>(q: Queue<T>): Queue<T> {
+  const over = q.items.length - MAX_QUEUE;
+  if (over <= 0) return q;
+  const played = Math.min(over, Math.max(0, q.at));
+  return { ...q, items: q.items.slice(played, played + MAX_QUEUE), at: q.at - played };
+}
+
+/**
+ * The rest of a list whose loaded part already plays (lists.ts): the songs before that part and after it. With
+ * shuffle turned on meanwhile they come mixed at the end (by their random keys, so the same way every time).
+ */
+export function grow<T>(q: Queue<T>, before: Item<T>[], after: Item<T>[]): Queue<T> {
+  if (!q.shuffle) return capped({ ...q, items: [...before, ...q.items, ...after], at: q.at + before.length });
+  const rest = [...before, ...after].sort((a, b) => (a.key < b.key ? -1 : 1));
+  return capped({ ...q, items: [...q.items, ...rest], plain: q.plain && [...before, ...q.plain, ...after] });
+}
+
+/**
+ * Tracks looked up for items that only had an ID (`isBare`): `asked` are the IDs, `tracks` the answer. What is gone
+ * leaves the queue, except the current item (its stream says what is wrong).
+ */
+export function fill<T extends { id: string }>(
+  q: Queue<T>,
+  tracks: ReadonlyMap<string, T>,
+  asked: ReadonlySet<string>,
+) {
+  const current = q.items[q.at]?.key;
+  const filled = (items: Item<T>[]) =>
+    items.flatMap((i) => {
+      if (!asked.has(i.track.id)) return i;
+      const track = tracks.get(i.track.id);
+      return track ? { ...i, track } : i.key === current ? i : [];
+    });
+  const items = filled(q.items);
+  return { ...q, items, at: items.findIndex((i) => i.key === current), plain: q.plain && filled(q.plain) };
 }
 
 /** Where `next` goes: after an ended track `repeat: one` plays it again; at the end, `all` starts over, else null. */
@@ -117,16 +174,17 @@ const userEnd = (q: Queue<unknown>) => {
   return i;
 };
 
-const insert = <T>(q: Queue<T>, at: number, track: T, random?: () => number): Queue<T> => {
-  const items = [...q.items];
-  items.splice(at, 0, { key: key(random), track, origin: "user" });
-  return { ...q, items, at: Math.max(q.at, 0) };
+const insert = <T>(q: Queue<T>, at: number, tracks: readonly T[], random?: () => number): Queue<T> => {
+  const mine = tracks.map((track): Item<T> => ({ key: key(random), track, origin: "user" }));
+  return capped({ ...q, items: [...q.items.slice(0, at), ...mine, ...q.items.slice(at)], at: Math.max(q.at, 0) });
 };
 
 /** "Als Nächstes spielen": right after the current item, before what was queued earlier. */
-export const playNext = <T>(q: Queue<T>, track: T, random?: () => number) => insert(q, q.at + 1, track, random);
+export const playNext = <T>(q: Queue<T>, tracks: readonly T[], random?: () => number) =>
+  insert(q, q.at + 1, tracks, random);
 /** "Zur Warteschlange": after what the person queued so far, before the rest of the context. */
-export const addToQueue = <T>(q: Queue<T>, track: T, random?: () => number) => insert(q, userEnd(q), track, random);
+export const addToQueue = <T>(q: Queue<T>, tracks: readonly T[], random?: () => number) =>
+  insert(q, userEnd(q), tracks, random);
 
 /** Removes one item; removing the current one makes the next current (the player then plays it). */
 export function remove<T>(q: Queue<T>, index: number): Queue<T> {

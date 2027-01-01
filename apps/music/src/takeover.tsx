@@ -23,7 +23,7 @@ export function TakeOverPrompt() {
       if (q.choice !== "addToQueue" || !q.trackIds.length) return;
       music<{ items: Track[] }>("POST", "/api/v1/tracks/lookup", { ids: q.trackIds })
         .then((r) => {
-          for (const tr of r.items) p.addToQueue(tr);
+          p.addToQueue(...r.items);
         })
         .catch(() => {});
     },

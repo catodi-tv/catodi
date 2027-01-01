@@ -6,8 +6,8 @@ import {
   homeRows,
   homeState,
   layoutFor,
-  minutes,
   mixFace,
+  playTime,
   queueColumn,
   recentOnce,
   retryWhileDown,
@@ -48,7 +48,14 @@ test("greeting by the hour; layouts by width", () => {
   expect([390, 800, 1100, 1300].map(layoutFor)).toEqual(["phone", "rail", "railTop", "side"]);
   expect(queueColumn(1440)).toBe(true);
   expect(queueColumn(1439)).toBe(false);
-  expect(minutes([60_000, 30_000])).toBe(2);
+});
+
+test("how long a list is: minutes, from an hour on hours and minutes; the biggest day's sentence ends once", () => {
+  const de = translator("de");
+  expect(playTime([60_000, 30_000], de)).toBe("2 Min.");
+  expect(playTime([5_459 * 60_000], translator("en"))).toBe("90 h 59 min");
+  expect(playTime([60 * 60_000], de)).toBe("1 Std. 0 Min.");
+  expect(de("musicTopDay", { date: "3. Mai", time: playTime([200 * 60_000], de) })).toEndWith("3 Std. 20 Min.");
 });
 
 test("mix faces from the title parts", () => {

@@ -78,14 +78,18 @@ import {
 import { t } from "./i18n.ts";
 import { lan } from "./lan.ts";
 import { findHere } from "./lan-native.ts";
+import { bare, isBare, lookup } from "./lists.ts";
 import { NativeAudio } from "./native-audio.ts";
 import { onOutboxTry, putLater, scopeOf } from "./outbox.ts";
-import { type EpisodeTrack, episodeTrack, isEpisode, pausedEpisode, resumeFrom } from "./podcasts.ts";
+import { isEpisode, pausedEpisode, resumeFrom } from "./podcasts.ts";
 import {
   addToQueue,
   type Context,
   clearUpcoming,
+  contextItems,
   EMPTY,
+  fill,
+  grow,
   heard,
   type Item,
   isListen,
@@ -114,15 +118,14 @@ import { streamFault } from "./stream-fault.ts";
 import {
   freshAfter,
   fromServer,
+  opsFor,
   QUEUE_PROTOCOL,
   type Remote,
   remoteAt,
   remoteOf,
-  replaceOp,
   reportedMs,
   resumesAfterReload,
   type Snapshot,
-  sameQueue,
   shownActive,
   skipsThere,
 } from "./sync.ts";
@@ -151,7 +154,12 @@ type Prefs = z.output<typeof playback.PlaybackPrefs>;
 /** How often this device says it is here, and the active one where it is (products/music/queue spec). */
 const PRESENCE_MS = 30_000;
 const POSITION_MS = 10_000;
-const LOOKUP_BATCH = 200;
+/**
+ * Songs the queue knows by ID only (lists.ts) are looked up in one go around the current one (the server takes 200 at
+ * a time) once one of them is among the next `NEAR`: hours before it plays.
+ */
+const AROUND = { back: 50, on: 150 };
+const NEAR = 50;
 /** A crossfade's volume steps (20 a second: no audible steps, little work). */
 const FADE_TICK_MS = 50;
 /** A request that never reached the server, timed out or met a server fault: worth asking again. */
@@ -189,15 +197,23 @@ type Player = {
   buffering: boolean;
   positionMs: number;
   durationMs: number;
-  play(tracks: readonly Track[], first: number, context: Context | null, opts?: { shuffle?: boolean }): void;
+  /** `rest`: what comes before and after `tracks` in a longer list, once it is known (lists.ts `restOf`). */
+  play(
+    tracks: readonly Track[],
+    first: number,
+    context: Context | null,
+    opts?: { shuffle?: boolean; rest?: Promise<{ before: Track[]; after: Track[] } | null> },
+  ): void;
   toggle(): void;
   next(): void;
   previous(): void;
   seek(ms: number): void;
   /** `fromMs`: start the item there (dislike's undo returns to the place it was left). */
   jump(index: number, fromMs?: number): void;
-  playNext(t: Track): void;
-  addToQueue(t: Track): void;
+  playNext(...t: Track[]): void;
+  addToQueue(...t: Track[]): void;
+  /** Looks up the songs of these places (`from` to before `to`) that the queue knows by ID only. */
+  look(from: number, to: number): void;
   remove(index: number): void;
   /** Undo of a remove: the same item back at `index` (queue.ts `reinsert`). */
   restore(item: Item<Track>, index: number): void;
@@ -337,8 +353,34 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
   const warm = useRef<{ key: string; stream: Stream; fadeMs: number } | null>(null);
   /** The next item's stream asked for (`warmNext`): its key, so an answer for a queue that moved on is dropped. */
   const warming = useRef<string | null>(null);
+  /** A change that must not wait for a render (with the screen off Android may run none): `latest` has it at once. */
+  const change = useRef((f: (q: Queue<Track>) => Queue<Track>) => {
+    latest.current = f(latest.current);
+    setQueue(f);
+  });
+  const looking = useRef(new Set<string>());
+  const look = useRef((from: number, to: number) => {
+    const ids = latest.current.items
+      .slice(Math.max(0, from), to)
+      .flatMap((i) => (isBare(i.track) && !looking.current.has(i.track.id) ? [i.track.id] : []));
+    const ask = new Set(ids);
+    if (!ask.size) return;
+    for (const id of ask) looking.current.add(id);
+    lookup(ids)
+      .then((tracks) => change.current((q) => fill(q, tracks, ask)))
+      // Out of reach: the next song or queue change asks again.
+      .catch(() => {})
+      .finally(() => {
+        for (const id of ask) looking.current.delete(id);
+      });
+  });
+  const lookAhead = useRef((q: Queue<Track>) => {
+    if (q.items.slice(Math.max(0, q.at), q.at + NEAR).some((i) => isBare(i.track)))
+      look.current(q.at - AROUND.back, q.at + AROUND.on);
+  });
   /** Asks for the stream of the item after `q`'s current and loads it into the spare (gapless, crossfade). */
   const warmNext = useRef((q: Queue<Track>, prefs?: Prefs) => {
+    lookAhead.current(q);
     const n = nextToWarm(q);
     const next = n === null ? null : q.items[n];
     const cur = q.items[q.at]?.track;
@@ -942,6 +984,8 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
     else if (playing) warmNext.current(queue);
   }, [queue, playing, casting]);
 
+  useEffect(() => lookAhead.current(queue), [queue]);
+
   // While casting, a different current item (next, previous, a tap in the queue) goes to the speaker; any other queue
   // change refreshes what it is told to play next, and so does a sleep timer set or taken off (`stopsHere`).
   // biome-ignore lint/correctness/useExhaustiveDependencies: `sleep` changes what comes next
@@ -1221,7 +1265,16 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
         sendListen(false);
         stream.current = null;
         autoplay.current = true;
-        setQueue((q) => start(tracks, first, context, { shuffle: opts?.shuffle ?? false, repeat: q.repeat }));
+        const started = start(tracks, first, context, { shuffle: opts?.shuffle });
+        change.current((q) => ({ ...started, repeat: q.repeat }));
+        const mine = started.items[started.at]?.key;
+        void opts?.rest?.then((rest) => {
+          if (!rest) return;
+          const before = contextItems(rest.before);
+          const after = contextItems(rest.after);
+          // Something else was started meanwhile: that plays.
+          change.current((q) => (q.items.some((i) => i.key === mine) ? grow(q, before, after) : q));
+        });
       },
       toggle() {
         if (castState) {
@@ -1339,8 +1392,9 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
         if (k && fromMs) resumeAt.current = { key: k, ms: fromMs };
         go(index);
       },
-      playNext: (t) => setQueue((q) => (q.at < 0 ? start([t], 0, null) : playNext(q, t))),
-      addToQueue: (t) => setQueue((q) => (q.at < 0 ? start([t], 0, null) : addToQueue(q, t))),
+      playNext: (...t) => setQueue((q) => (q.at < 0 ? start(t, 0, null) : playNext(q, t))),
+      addToQueue: (...t) => setQueue((q) => (q.at < 0 ? start(t, 0, null) : addToQueue(q, t))),
+      look: (from, to) => look.current(from, to),
       remove(index) {
         if (index === queue.at) {
           sendListen(false);
@@ -1482,12 +1536,14 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
   const thisDevice = useRef(deviceId);
   thisDevice.current = deviceId;
   const load = useCallback(async (first: boolean) => {
-    const s = await music<Snapshot>("GET", "/api/v1/music/queue");
+    const s = await music<Snapshot>("GET", "/api/v1/music/queue", undefined, {
+      have: first ? undefined : version.current,
+    });
     setDevices(s.devices);
     setProfileId(s.profileId);
     setActive(s.playback.activeDeviceId);
     setRemote(remoteOf(s, thisDevice.current, Date.now()));
-    if (!first && s.queue.version <= version.current) return s;
+    if (!s.queue || (!first && s.queue.version <= version.current)) return s;
     version.current = s.queue.version;
     if (first && latest.current.at >= 0) {
       // Something started here before the server answered: this device's queue wins and goes up.
@@ -1495,22 +1551,13 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
       setQueue((q) => ({ ...q }));
       return s;
     }
-    const ids = [...new Set(s.queue.items.map((i) => i.trackId))].filter((id) => !isEpisode(id));
-    const tracks = new Map<string, Track>();
-    for (let i = 0; i < ids.length; i += LOOKUP_BATCH) {
-      const r = await music<{ items: Track[] }>("POST", "/api/v1/tracks/lookup", {
-        ids: ids.slice(i, i + LOOKUP_BATCH),
-      });
-      for (const t of r.items) tracks.set(t.id, t);
-    }
-    const eps = [...new Set(s.queue.items.map((i) => i.trackId))].filter(isEpisode);
-    for (let i = 0; i < eps.length; i += 200) {
-      const r = await music<{ items: EpisodeTrack[] }>("POST", "/api/v1/me/episodes/lookup", {
-        ids: eps.slice(i, i + 200),
-      });
-      for (const e of r.items) tracks.set(e.id, episodeTrack(e));
-    }
-    const q = fromServer(s.queue, tracks);
+    // Only what plays soon is looked up now; the rest as it comes near (`lookAhead`).
+    const have = new Map(latest.current.items.flatMap((i) => (isBare(i.track) ? [] : [[i.track.id, i.track]])));
+    const ids = s.queue.items.map((i) => i.trackId);
+    const at = s.queue.items.findIndex((i) => i.id === s.queue?.currentId);
+    const soon = new Set(ids.slice(Math.max(0, at - AROUND.back), at + AROUND.on).filter((id) => !have.has(id)));
+    const got = await lookup([...soon]);
+    const q = fromServer(s.queue, (id) => have.get(id) ?? got.get(id) ?? (soon.has(id) ? undefined : bare(id)));
     synced.current = q;
     const current = q.items[q.at]?.key;
     // Kept playing when the current item stays; anything else is made ready here, not played.
@@ -1596,12 +1643,14 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
     };
   }, [deviceId, load, reattach]);
 
-  // Every local change goes up as one replace (sync.ts); what came from the server is not sent back.
+  // Every local change goes up (sync.ts `opsFor`); what came from the server is not sent back.
+  // One at a time: a long queue still on its way up must not be overtaken by the skip after it.
+  const sending = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => {
-    const was = synced.current;
-    if (!deviceId || !was || sameQueue(was, queue)) return;
-    const timer = setTimeout(async () => {
-      synced.current = queue;
+    if (!deviceId || !synced.current || !opsFor(synced.current, queue).length) return;
+    const up = async () => {
+      const ops = opsFor(synced.current ?? EMPTY, latest.current);
+      synced.current = latest.current;
       const send = (op: unknown) =>
         music<{ version: number; applied: boolean }>("POST", "/api/v1/music/queue/ops", {
           protocol: QUEUE_PROTOCOL,
@@ -1609,11 +1658,18 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
           op,
         });
       try {
-        let r = await send(replaceOp(queue));
-        if (r.applied && queue.repeat !== was.repeat) r = await send({ type: "setModes", repeat: queue.repeat });
-        if (r.applied) version.current = Math.max(version.current, r.version);
-        else await load(true);
-      } catch {}
+        for (const op of ops) {
+          const r = await send(op);
+          if (!r.applied) return void (await load(true));
+          version.current = Math.max(version.current, r.version);
+        }
+      } catch {
+        // The server may not have it: the next change sends the whole queue.
+        synced.current = EMPTY;
+      }
+    };
+    const timer = setTimeout(() => {
+      sending.current = sending.current.then(up);
     }, 300);
     return () => clearTimeout(timer);
   }, [queue, deviceId, load]);

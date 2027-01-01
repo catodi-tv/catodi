@@ -48,7 +48,7 @@ export type MixLike = {
 /** A mix's generated cover: its kicker, title and subtitle, and the cover ground (`gen-*`). */
 export function mixFace(
   m: MixLike,
-  t: (k: Key, v?: Record<string, string | number>) => string,
+  t: Translate,
 ): { kicker: string; title: string; meta: string; ground: "amber" | "teal" | "plum" | "ink" | "rust" } {
   const names = (m.titleParts.artists ?? []).slice(0, 2).join(", ");
   const meta = names ? t("musicMixArtists", { names }) : "";
@@ -78,8 +78,13 @@ export const layoutFor = (width: number): Layout =>
 /** From 1440 the queue column sits beside the content. */
 export const queueColumn = (width: number) => width >= 1440;
 
-/** Minutes, rounded up, of a list of durations. */
-export const minutes = (ms: readonly number[]) => Math.ceil(ms.reduce((a, b) => a + b, 0) / 60_000);
+type Translate = (k: Key, v?: Record<string, string | number>) => string;
+/** How long a list of songs is ("38 min", from an hour on "2 h 14 min"), rounded up to the minute. */
+export function playTime(ms: readonly number[], t: Translate) {
+  const all = Math.ceil(ms.reduce((a, b) => a + b, 0) / 60_000);
+  const h = Math.floor(all / 60);
+  return h ? t("musicHoursMinutes", { h, min: all % 60 }) : t("musicMinutes", { n: all });
+}
 
 /**
  * The year whose Wrapped card Home shows now (answers 1, 2): from 1 December of that year, once the server lists it,
