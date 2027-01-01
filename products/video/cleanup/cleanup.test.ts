@@ -535,4 +535,17 @@ test("a title's files as the app lists them", async () => {
     ],
   });
   expect(await code(c.titleFiles("ti_0000000000000000"))).toBe("catalog.not-found");
+
+  // TMDB gave the first episode a later number, and it took its file along: the list still goes by the files' names.
+  const first = await row(`${SHOW}/friends.s01e01.720p.web.h264-abc.mkv`);
+  await k.db.db
+    .update(item)
+    .set({ number: 5 })
+    .where(eq(item.id, first?.itemId ?? ""));
+  const [folder] = (await c.titleFiles(ti)).folders;
+  expect(folder?.files.map((f) => [f.path.slice(SHOW.length - 2), f.episode])).toEqual([
+    ["friends.s01e01.720p.web.h264-abc.mkv", 5],
+    ["friends.s01e02e03.720p.web.h264-abc.mkv", 2],
+    ["Season 2/Friends - S02E01 - Name.mkv", 1],
+  ]);
 });
