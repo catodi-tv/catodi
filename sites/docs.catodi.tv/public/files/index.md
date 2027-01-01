@@ -38,3 +38,11 @@ If they are connected through the [request service](https://docs.catodi.tv/reque
 ## Catodi may only read the folder
 
 Then the page says so. In compose.yaml, take `:ro` off the folder's line under catodi, run `docker compose up -d`, and give user 1000 write access to the folder. To rule out any change, leave `:ro` there: everything else works the same.
+
+## In Catodi Music
+
+An admin can clean up duplicates there: songs that an album holds twice. Open Admin → Duplicates. Each one shows which file stays and why: lossless before MP3, then the higher quality, the better tags, the older file. Tap another file to swap. Clean all shows the full list first. Files that may be two recordings, because their length or name differs, wait for your choice. The same song on two albums is no duplicate: it stays on both.
+
+Playlists, likes and plays move to the file that stays. Move to trash is also in the menu of every song and album. Deleted files wait 30 days in Admin → Trash; a restored duplicate comes back as a song of its own.
+
+If Catodi Music may only read the folder, take `:ro` off the folder's line under catodi-music in compose.music.yaml and run `docker compose -f compose.music.yaml up -d`.

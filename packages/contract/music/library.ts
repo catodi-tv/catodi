@@ -376,7 +376,7 @@ export const HealthIssue = z
     albumId: mid("al").nullable(),
     detail: z.array(z.string()).openapi({
       description:
-        "untagged: the tags missing (title, artist, album); duplicate: same-audio or same-album-position; playlist-entry: the playlist file (relative to its library folder), then its entries that match no track, as written.",
+        "untagged: the tags missing (title, artist, album); duplicate: why the first file stays (sound, tags, older), or how the files differ (length, explicit, version, library); playlist-entry: the playlist file (relative to its library folder), then its entries that match no track, as written.",
     }),
     files: z.array(
       z.object({
@@ -384,8 +384,26 @@ export const HealthIssue = z
         trackId: mid("tr"),
         path: z.string().openapi({ description: "Relative to its library folder." }),
         size: z.int(),
+        audio: z
+          .object({
+            codec: z.string(),
+            lossless: z.boolean(),
+            bitDepth: z.int().nullable(),
+            sampleRate: z.int(),
+            bitrateKbps: z.int().nullable(),
+            durationMs: z.int(),
+          })
+          .optional()
+          .openapi({ description: "duplicate: what tells the files apart." }),
       }),
     ),
+    stays: z.string().nullable().openapi({
+      description:
+        "duplicate: the file that stays when the group is cleaned; null: the files differ, so a person picks one.",
+    }),
+    code: z.string().nullable().openapi({
+      description: "duplicate: why no file of it can go to the trash now (files.read-only and the like).",
+    }),
   })
   .openapi("MusicHealthIssue");
 

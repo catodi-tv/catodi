@@ -290,6 +290,26 @@ export function createTaste(deps: { db: Db; now?: () => number }) {
         );
       return rows.map((r) => ({ kind: r.kind, refId: r.refId, favourite: r.favourite, rating: r.rating }));
     },
+
+    /**
+     * What every profile thinks of track `from` (a duplicate that went to the trash) goes to `to`: liked when either
+     * was, since the first like; disliked only when neither was liked; `to`'s own rating before the other's.
+     */
+    async replaceTrack(tx: Tx, from: string, to: string) {
+      await tx.execute(sql`insert into music_taste as t (profile_id, kind, ref_id, favourite, favourited_at, disliked,
+          rating, updated_at, rating_at, pref_at)
+        select profile_id, kind, ${to}, favourite, favourited_at, disliked, rating, updated_at, rating_at, pref_at
+          from music_taste where kind = 'track' and ref_id = ${from}
+        on conflict (profile_id, kind, ref_id) do update set
+          favourite = t.favourite or excluded.favourite,
+          favourited_at = least(t.favourited_at, excluded.favourited_at),
+          disliked = (t.disliked or excluded.disliked) and not (t.favourite or excluded.favourite),
+          rating = coalesce(t.rating, excluded.rating),
+          updated_at = greatest(t.updated_at, excluded.updated_at),
+          rating_at = greatest(t.rating_at, excluded.rating_at),
+          pref_at = greatest(t.pref_at, excluded.pref_at)`);
+      await tx.delete(musicTaste).where(and(eq(musicTaste.kind, "track"), eq(musicTaste.refId, from)));
+    },
   };
 }
 

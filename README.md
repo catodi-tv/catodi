@@ -44,8 +44,8 @@ of anything.
 
 - One compose file, no `.env`, nothing to fill in. About a dozen settings, each with a written reason
   ([`docs/reference/settings.md`](docs/reference/settings.md)).
-- **Clean up from the app:** tidy names, move or delete films and series, always with a preview; deleted files wait
-  30 days in the trash.
+- **Clean up from the app:** tidy names, move or delete films and series, and clear out music that is there
+  twice, always with a preview; deleted files wait 30 days in the trash.
 - **AI first:** every admin task has an MCP tool at `/mcp`, with agent tokens made on the admin page
   ([`docs/reference/mcp-tools.md`](docs/reference/mcp-tools.md)).
 - Five languages in every app: English, German, Italian, French and Spanish.

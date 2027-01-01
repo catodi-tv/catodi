@@ -335,6 +335,8 @@ export function createScanner(deps: {
   const parseSidecar = deps.parseSidecar ?? names.parseSidecar;
   const handlers: ((libraryId: string) => Promise<void>)[] = [];
   let media = VIDEO;
+  /** Catodi Music's server: songs have other files around them than films. */
+  const music = () => media !== VIDEO;
   /** Who uses files right now; the product tells (`guard`). */
   let busy: (ids: string[]) => Promise<Set<string>> = async () => new Set();
   const move = deps.move ?? rename;
@@ -1036,7 +1038,7 @@ export function createScanner(deps: {
     const pairs = [];
     // With a second film of the same name there, they stay with that one.
     if (!(await twin(f.path, isMedia)))
-      for (const from of new Set([...sidecars, ...(await companions(f.path, isMedia))]))
+      for (const from of new Set([...sidecars, ...(await companions(f.path, isMedia, music()))]))
         if ((await isThere(from)) || (await isThere(to(from)))) pairs.push({ from, to: to(from) });
     return [...pairs, { from: f.path, to: to(f.path) }].filter((p) => p.from !== p.to);
   }
@@ -1485,7 +1487,7 @@ export function createScanner(deps: {
       // The folder keeps its name: only the empty folders in it go.
       if (inside(base, dir)) return prune(dir);
       const rest = (await filesBelow(dir)).map((p) => p.slice(dir.length + 1));
-      if (rest.some(unfinished) || ("trashed" in where && !rest.every(leftover))) return;
+      if (rest.some(unfinished) || ("trashed" in where && !rest.every((p) => leftover(p, music())))) return;
       for (const p of rest) {
         const to = join(base, p);
         if (!(await isThere(to))) await bringAll([{ from: join(dir, p), to }], null).then((m) => m.done());

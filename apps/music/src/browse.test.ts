@@ -35,7 +35,12 @@ test("the track menu keeps the designer's order and leaves out what does not app
   expect(trackActions(tr("al_a"), "al_a")[3]).toEqual(["artist", "credits"]);
   expect(trackActions(tr("al_a", "featured"))[3]).toEqual(["album", "credits"]);
   expect(trackActions(tr("al_a"), undefined, true).slice(4)).toEqual([["share"], ["again"], ["dislike"]]);
-  expect(trackActions(tr("pc_a", "main", "ep_a"), undefined, true)).toEqual([["next", "queue"], ["album"], ["share"]]);
+  expect(trackActions(tr("al_a"), undefined, false, true).slice(4)).toEqual([["share"], ["dislike"], ["trash"]]);
+  expect(trackActions(tr("pc_a", "main", "ep_a"), undefined, true, true)).toEqual([
+    ["next", "queue"],
+    ["album"],
+    ["share"],
+  ]);
 });
 
 test("a shared song leads to its album with the song marked, an episode to its show", () => {

@@ -7,11 +7,13 @@ import { type ComponentRef, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { askAgain } from "../../src/again";
 import { type AlbumDetail, music } from "../../src/api";
+import { askFiles } from "../../src/file-change";
 import { lengthText } from "../../src/home";
 import { lang, t } from "../../src/i18n";
 import { MissingTracks } from "../../src/missing";
 import { usePlayer } from "../../src/player";
-import { useMayRequest, useToast } from "../../src/shell";
+import { useSession } from "../../src/session";
+import { backOr, useMayRequest, useToast } from "../../src/shell";
 import { useFavourite } from "../../src/taste";
 import {
   ArtistLink,
@@ -48,6 +50,7 @@ export default function AlbumPage() {
   const fav = useFavourite("album", al);
   const mayRequest = useMayRequest("album");
   const mayTracks = useMayRequest("track");
+  const admin = useSession().me?.role === "admin";
   const [menuAt, setMenuAt] = useState<MenuAt | null>(null);
   const more = useRef<ComponentRef<typeof View>>(null);
   const q = useQuery({ queryKey: ["album", al], queryFn: () => music<AlbumDetail>("GET", `/api/v1/albums/${al}`) });
@@ -227,6 +230,25 @@ export default function AlbumPage() {
                           kind: "album",
                           id: a.id,
                           q: [a.title, ...a.artists.map((r) => r.name)].join(" "),
+                        }),
+                    },
+                  ],
+                },
+              ]
+            : []),
+          ...(admin
+            ? [
+                {
+                  items: [
+                    {
+                      label: t("musicToTrash"),
+                      icon: "trash" as const,
+                      danger: true,
+                      onPress: () =>
+                        askFiles({
+                          change: { action: "trash", album: a.id },
+                          name: a.title,
+                          onDone: backOr("/library"),
                         }),
                     },
                   ],

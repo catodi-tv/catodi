@@ -4,6 +4,7 @@
 import { randomBytes } from "node:crypto";
 import { defineError, type Logger, Problem } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
+import type { Tx } from "@catodi/kernel/events";
 import type { Tokenbox } from "@catodi/tokenbox";
 import { and, count, eq, inArray, isNotNull, lte, max, sql } from "drizzle-orm";
 import { isScrobble, type MusicSources, type Viewer } from "../taste/sources.ts";
@@ -401,6 +402,11 @@ export function createAccounts(deps: {
     async run(signal: AbortSignal = new AbortController().signal) {
       await pull();
       await sendAll(signal);
+    },
+
+    /** Listens that still wait to be sent name the track that stayed (a duplicate went to the trash). */
+    async replaceTrack(tx: Tx, from: string, to: string) {
+      await tx.update(musicScrobbleOutbox).set({ trackId: to }).where(eq(musicScrobbleOutbox.trackId, from));
     },
   };
 }

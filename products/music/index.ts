@@ -2,6 +2,7 @@
 import type { Module } from "@catodi/kernel";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { adminModule } from "./admin/index.ts";
+import { cleanupModule } from "./cleanup/index.ts";
 import { discoverModule } from "./discover/index.ts";
 import { enrichModule } from "./enrich/index.ts";
 import { guestModule } from "./guest/index.ts";
@@ -38,6 +39,8 @@ export const MUSIC_MODULES: Module<OpenAPIHono>[] = [
   adminModule,
   // MU-6: the shared queue
   guestModule,
+  // Duplicates, tracks and albums into the trash
+  cleanupModule,
 ] as Module<OpenAPIHono>[];
 
 /** The admin page list (servers/music checks it) and the log viewer's buffer, which main.ts tees the logger into. */

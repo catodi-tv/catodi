@@ -70,7 +70,7 @@ const healthInput = z.object({
 export const musicDuplicatesTool: McpTool = {
   name: "duplicates",
   description:
-    "Duplicate music files, as music_health counts them: the same audio (same-audio) or two files at the same disc and track number of one album with the same title (same-album-position), each group with its files (path, size, track ID). Read-only: remove the extra file on disk, then scan the library.",
+    "Duplicate music files, as music_health counts them: two or more files at the same place of one album (disc, track number, title). stays names the file that stays and detail why (sound, tags, older); stays null means the files differ (detail: length, explicit, version, library), so ask the person which one stays. library_files moves the others to the trash, one group or all of them; duplicate_resolve keeps both. The same song on two albums is no duplicate and is not listed.",
   scope: "admin.read",
   input: z.object({ cursor: z.string().optional(), limit: z.int().min(1).max(200).default(25) }),
   covers: ["listDuplicates"],
@@ -207,7 +207,7 @@ export const libraryModule = defineModule<OpenAPIHono, Library>({
     {
       name: "music_health",
       description:
-        "Library health of the music: counts of untagged files (no title, artist or album tag), albums without a cover, duplicate files, entries of imported playlist files (.m3u) that match no track (playlist-entry) and the free space on each music folder's disk, or (with kind) the issues behind a count with their files. Read-only: fixes happen in the files themselves, followed by a library scan.",
+        "Library health of the music: counts of untagged files (no title, artist or album tag), albums without a cover, duplicate files, entries of imported playlist files (.m3u) that match no track (playlist-entry) and the free space on each music folder's disk, or (with kind) the issues behind a count with their files. library_files cleans duplicates; the rest is fixed in the files themselves, followed by a library scan.",
       scope: "admin.read",
       input: healthInput,
       covers: ["getMusicHealth", "listMusicHealthIssues"],

@@ -84,12 +84,14 @@ import {
   trackActions,
 } from "./browse.ts";
 import { trackArtists } from "./credits.ts";
+import { askFiles, FilesHost } from "./file-change.tsx";
 import { t } from "./i18n.ts";
 import { allOf, ready, restOf, type SongList } from "./lists.ts";
 import { usePlayer } from "./player.tsx";
 import { PlaylistPickerHost, pickPlaylist } from "./playlistpicker.tsx";
 import { isEpisode } from "./podcasts.ts";
 import { type Context, clock } from "./queue.ts";
+import { useSession } from "./session.tsx";
 import { useMayRequest, useToast } from "./shell.tsx";
 import { useTrackTaste } from "./taste.ts";
 import { playGlyph } from "./transport.ts";
@@ -550,7 +552,7 @@ export function trackMenu(
   tr: Track,
   player: ReturnType<typeof usePlayer>,
   toast: (s: string) => void,
-  opts: { onAlbum?: string; disliked?: boolean; onDislike?: () => void; again?: boolean } = {},
+  opts: { onAlbum?: string; disliked?: boolean; onDislike?: () => void; again?: boolean; trash?: boolean } = {},
 ): MenuSection[] {
   const artist = tr.artists.find((a) => a.role === "main");
   const dislike =
@@ -612,8 +614,14 @@ export function trackMenu(
       icon: opts.disliked ? "heartOffActive" : "heartOff",
       onPress: dislike,
     },
+    trash: {
+      label: t("musicToTrash"),
+      icon: "trash",
+      danger: true,
+      onPress: () => askFiles({ change: { action: "trash", track: tr.id }, name: tr.title }),
+    },
   };
-  return trackActions(tr, opts.onAlbum, opts.again).map((group) => ({ items: group.map((a) => item[a]) }));
+  return trackActions(tr, opts.onAlbum, opts.again, opts.trash).map((group) => ({ items: group.map((a) => item[a]) }));
 }
 
 /** "Teilen": the phone apps open the share sheet, the web copies the link. */
@@ -639,6 +647,7 @@ export function useTrackRows(
     o.batch,
   );
   const again = useMayRequest("track");
+  const trash = useSession().me?.role === "admin";
   return (tr: Track) => {
     const mine = taste.get(tr.id);
     return {
@@ -654,6 +663,7 @@ export function useTrackRows(
           onAlbum: o.albumId,
           disliked: mine.disliked,
           again,
+          trash,
           onDislike: () => {
             void taste.dislike(tr.id);
             if (!mine.disliked) toast(t("musicDislikedToast"));
@@ -1154,6 +1164,7 @@ export function Scroll({ children, width, over }: { children: ReactNode; width: 
       {over}
       <PlaylistPickerHost />
       <AgainHost />
+      <FilesHost />
     </View>
   );
 }

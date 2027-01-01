@@ -10,8 +10,10 @@ services:
       - "8097:7787"
     volumes:
       - data:/data
-      # The music folders, read-only: Catodi Music never changes a library file.
-      # - /path/to/music:/media/music:ro
+      # Your music below /media. Catodi Music moves files only when you ask (a song, an album or duplicates into the
+      # trash), and they wait there for 30 days; for that, user 1000 needs write access. With :ro at the end of the
+      # line it can only read them.
+      # - /path/to/music:/media/music
     networks: [default, db]
     depends_on:
       postgres:

@@ -1,6 +1,7 @@
 // Admin (board DeskAdmin, "Scans and background tasks"): each library with its last scan and Scan now, the library's
-// health in counts that open their lists, the way to the request targets, and the background jobs: coming up and recent.
-// Everything else an admin does has an MCP tool (docs/reference/mcp-tools.md). Admins only; everyone else is sent to settings.
+// health in counts that open their lists, the trash, the way to the request targets, and the background jobs: coming
+// up and recent. Everything else an admin does has an MCP tool (docs/reference/mcp-tools.md). Admins only; everyone
+// else is sent to settings.
 
 import { jobLine, jobName, jobStateKey, spaceLine, spaceLow, splitJobs } from "@catodi/account";
 import { useEvents } from "@catodi/account-ui/events";
@@ -110,6 +111,9 @@ export default function Admin() {
         ))}
         {counts ? <HealthCounts counts={counts} /> : null}
         {counts ? <Text style={type.meta}>{t("musicHealthAsk")}</Text> : null}
+        <View style={styles.row}>
+          <Button label={t("adminTrash")} icon="trash" variant="outline" onPress={() => router.push("/admin/trash")} />
+        </View>
       </View>
       <View style={styles.group}>
         <Head title={t("musicJobs")} />

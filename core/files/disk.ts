@@ -217,16 +217,26 @@ const PICTURES = "jpg jpeg png webp gif bmp tbn".split(" ");
 const ALONG = "nfo xml srt ass ssa vtt sup sub idx smi url sfv md5".split(" ");
 /** What goes with a film when it carries the film's name. */
 const AROUND = new Set([...ALONG, ...PICTURES, "txt"]);
+/** The same for a song (Catodi Music): its lyrics, and what a CD ripper writes next to an album. */
+const ALONG_MUSIC = [...ALONG, "lrc", "cue", "log", "accurip"];
 /** A picture that media apps make or look for; any other one may be a photo of somebody's. */
 const ARTWORK =
   /^(?:(?:.*[-.])?(?:poster|fanart|banner|landscape|(?:clear)?logo|clearart|discart|cdart|backdrop|background|thumb|keyart|characterart)|folder|cover|disc|movie|show|default|season[ -]?(?:\d+|all|specials)(?:-\w+)?)[-_ ]?\d*$/i;
 const ARTWORK_DIR = /(?:^|\/)(?:extrafanart|extrathumbs|\.actors|metadata)\//i;
+/** An album's covers and scans, and an artist's picture. */
+const COVERS = /^(?:front|back|album|albumart\w*|booklet|inlay|inside|tray|cd|artist)[-_ ]?\d*$/i;
+const COVERS_DIR = /(?:^|\/)(?:covers?|scans?|artwork|booklet)\//i;
 /** A download or copy that is still being written. */
 export const unfinished = (p: string) => /\.(?:part|partial~?|!qb|!ut|crdownload|aria2|tmp|catodi-part)$/i.test(p);
-/** Whether a file in a title's folder (path below it) may go to the trash with the title's last film, unasked. */
-export const leftover = (rel: string) =>
-  ALONG.includes(endOf(rel)) ||
-  (PICTURES.includes(endOf(rel)) && (ARTWORK.test(stemOf(rel)) || ARTWORK_DIR.test(rel))) ||
+const picture = (rel: string) => PICTURES.includes(endOf(rel));
+/**
+ * Whether a file in a title's folder (path below it) may go to the trash with the title's last film, unasked. `music`:
+ * of an album's folder, whose covers have more names.
+ */
+export const leftover = (rel: string, music = false) =>
+  (music ? ALONG_MUSIC : ALONG).includes(endOf(rel)) ||
+  (picture(rel) && (ARTWORK.test(stemOf(rel)) || ARTWORK_DIR.test(rel))) ||
+  (music && picture(rel) && (COVERS.test(stemOf(rel)) || COVERS_DIR.test(rel))) ||
   /(?:^|\/)(?:samples?\/.*|[^/]*(?<![^/.-])sample\.\w+|theme\.\w+|\._[^/]*|\.DS_Store|Thumbs\.db|desktop\.ini|@eaDir\/.*)$/i.test(
     rel,
   );
@@ -263,7 +273,7 @@ export const twin = async (path: string, isMedia: (name: string) => boolean) =>
  * What lies next to a film and carries its name (`Film.nfo`, `Film-poster.jpg`, `Film.de.srt`), and nothing that
  * another film's longer name claims.
  */
-export async function companions(path: string, isMedia: (name: string) => boolean): Promise<string[]> {
+export async function companions(path: string, isMedia: (name: string) => boolean, music = false): Promise<string[]> {
   const dir = dirname(path);
   const own = stemOf(path);
   const listed = (await readdir(dir, { withFileTypes: true }).catch(() => [])).filter(
@@ -272,7 +282,10 @@ export async function companions(path: string, isMedia: (name: string) => boolea
   const others = listed.filter((x) => isMedia(x.name) && x.name !== basename(path)).map((x) => stemOf(x.name));
   const longer = others.filter((s) => s.length > own.length && s.startsWith(own));
   return listed
-    .filter((x) => AROUND.has(endOf(x.name)) && belongs(x.name, own, others.length > 0))
+    .filter(
+      (x) =>
+        (AROUND.has(endOf(x.name)) || (music && endOf(x.name) === "lrc")) && belongs(x.name, own, others.length > 0),
+    )
     .filter((x) => !/^\s+[\p{L}\p{N}]/u.test(x.name.slice(own.length)))
     .filter((x) => !longer.some((s) => belongs(x.name, s)))
     .map((x) => join(dir, x.name))

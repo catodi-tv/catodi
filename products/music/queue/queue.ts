@@ -311,6 +311,27 @@ export function createQueue(deps: QueueDeps) {
       return rows.length ? "applied" : "duplicate";
     },
 
+    /** Plays and queues of `from` (a duplicate that went to the trash) are `to`'s from now on; the devices hear of it. */
+    async replaceTrack(tx: Tx, from: string, to: string) {
+      await tx.update(musicPlay).set({ trackId: to }).where(eq(musicPlay.trackId, from));
+      const rows = await tx
+        .select()
+        .from(musicQueue)
+        .where(sql`${musicQueue.state} -> 'items' @> ${JSON.stringify([{ trackId: from }])}::jsonb`)
+        .for("update");
+      for (const r of rows) {
+        const state = r.state as Omit<QueueState, "version">;
+        const items = state.items.map((i) => (i.trackId === from ? { ...i, trackId: to } : i));
+        const version = r.version + 1;
+        await tx
+          .update(musicQueue)
+          .set({ version, state: { ...state, items } })
+          .where(eq(musicQueue.profileId, r.profileId));
+        const o = await ownerOf(r.personId, r.profileId);
+        if (o) await deps.events.emit(tx, event(o, "music-queue.changed", o.profileId, { version }));
+      }
+    },
+
     /**
      * Every 30 s: devices gone quiet leave presence; an active device that left while playing is paused where it was,
      * and one that was revoked (its session is gone) is active no more.

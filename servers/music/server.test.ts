@@ -48,7 +48,7 @@ test("Music's own database by default, and every module id unique", () => {
   const reg = registry(MODULES);
   expect(reg.env.find((e) => e.name === "DATABASE_URL")?.default).toBe(MUSIC_DATABASE_URL);
   expect(reg.modules.map((m) => m.id)).not.toContain("core.workers");
-  expect(reg.modules.filter((m) => m.id.startsWith("music.")).length).toBe(16);
+  expect(reg.modules.filter((m) => m.id.startsWith("music.")).length).toBe(17);
 });
 
 test("health, version and hello without sign-in", async () => {
@@ -172,11 +172,21 @@ test("server_status with read is the short public view; admin.read sees the rest
   expect(await status(["admin.read"])).toHaveProperty("uptimeS");
 });
 
-test("Music's /mcp has no tool that trashes media", () => {
-  // tools/list and tools/call both read this map; core.files declares duplicate_resolve, Music drops it.
-  expect(booted.mcpTools.has("duplicates")).toBe(true);
-  expect(booted.mcpTools.has("duplicate_resolve")).toBe(false);
-  expect([...booted.mcpTools.values()].filter((t) => /trash/i.test(String(t.run)))).toEqual([]);
+test("a tool that trashes music asks first: the files with a confirm token, deleting for good by link", async () => {
+  // tools/list and tools/call both read this map.
+  for (const name of ["duplicates", "duplicate_resolve", "library_files", "trash"])
+    expect(booted.mcpTools.get(name)?.scope).toBe(name === "duplicates" ? "admin.read" : "admin.write");
+  const ask = (name: string, input: object) => booted.mcpTools.get(name)?.tier?.(input as never, {} as never);
+  const code = (p: unknown) =>
+    Promise.resolve(p).then(
+      () => "ok",
+      (e) => e.def?.code,
+    );
+  // Nothing is asked or done for a list; what there is no file for is refused before anyone is asked.
+  expect(await ask("library_files", { action: "status" })).toBeNull();
+  expect(await ask("trash", { action: "list" })).toBeNull();
+  expect(await code(ask("library_files", { action: "trash", duplicates: "all" }))).toBe("files.nothing-to-do");
+  expect(await code(ask("library_files", { action: "trash" }))).toBe("server.invalid-input");
 });
 
 test("the server ID survives a restart", async () => {

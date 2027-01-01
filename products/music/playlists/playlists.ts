@@ -4,6 +4,7 @@ import type { personal } from "@catodi/contract/music";
 import { newId } from "@catodi/ids";
 import { defineError, Problem } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
+import type { Tx } from "@catodi/kernel/events";
 import { profile } from "@catodi/profiles";
 import { and, desc, eq, inArray, isNotNull, ne, or, type SQL } from "drizzle-orm";
 import type { z } from "zod";
@@ -369,6 +370,11 @@ export function createPlaylists(deps: {
     async preview(v: Viewer, rules: SmartRules) {
       const ids = await evaluate(v, rules, "preview");
       return { total: ids.length, tracks: await src().cards("track", ids.slice(0, 50), v) };
+    },
+
+    /** Track `to` takes the places of `from` (a duplicate that went to the trash) in every list; none gets shorter. */
+    async replaceTrack(tx: Tx, from: string, to: string) {
+      await tx.update(musicPlaylistItem).set({ trackId: to }).where(eq(musicPlaylistItem.trackId, from));
     },
   };
 }

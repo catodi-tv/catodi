@@ -3,7 +3,7 @@
 import { accessModule } from "@catodi/access";
 import { auditModule } from "@catodi/audit";
 import { backupModule } from "@catodi/backup";
-import { MCP_EXEMPT, system } from "@catodi/contract";
+import { system } from "@catodi/contract";
 import { filesModule } from "@catodi/files";
 import { identityModule, limitBodies } from "@catodi/identity";
 import { type Jobs, jobsModule } from "@catodi/jobs";
@@ -140,18 +140,9 @@ export const MODULES: Module<App>[] = [
   ...MUSIC_MODULES,
 ];
 
-/** Core MCP tools Music does not serve: its duplicates are music_health's, not the pairs duplicate_resolve settles. */
-export const HIDDEN_TOOLS = ["duplicate_resolve"];
-
 /** The OpenAPI document of the mounted routes. */
-export function document(app: App) {
-  const doc = app.getOpenAPI31Document({ openapi: "3.1.0", info: { title: "Catodi Music", version: VERSION } });
-  for (const item of Object.values(doc.paths ?? {}))
-    for (const op of Object.values(item ?? {}) as { operationId?: string; [MCP_EXEMPT]?: string }[])
-      if (op?.operationId === "dismissDuplicate")
-        op[MCP_EXEMPT] = "Music's duplicates are music_health's; these pairs mean nothing there.";
-  return doc;
-}
+export const document = (app: App) =>
+  app.getOpenAPI31Document({ openapi: "3.1.0", info: { title: "Catodi Music", version: VERSION } });
 
 export async function buildApp(opts: { env: Record<string, string | undefined>; log: Logger }) {
   const app: App = new OpenAPIHono({
@@ -183,9 +174,8 @@ export async function buildApp(opts: { env: Record<string, string | undefined>; 
   const booted = await boot(MODULES, { app, env: opts.env, log: opts.log, product: PRODUCT });
   // Jobs run only once every module is up (core/jobs: a due job must find the module that owns it started).
   (booted.handles.get(jobsModule.id) as Jobs).start();
-  // Music's duplicates are music_health's (same audio, same album position), not core.files' pairs of items.
+  // Music's duplicates are music_health's (files at one place of an album), not core.files' pairs of items.
   booted.mcpTools.set(musicDuplicatesTool.name, musicDuplicatesTool);
-  for (const name of HIDDEN_TOOLS) booted.mcpTools.delete(name);
   const mcp = (booted.handles.get(mcpModule.id) as Mcp).handler({
     tools: booted.mcpTools,
     server: { name: "catodi-music", version: VERSION },

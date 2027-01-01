@@ -14,18 +14,20 @@ export type TrackAction =
   | "credits"
   | "share"
   | "again"
-  | "dislike";
+  | "dislike"
+  | "trash";
 
 /**
  * The track menu's groups in the designer's order: play next, queue · playlist · radio · album, artist, credits ·
  * share · dislike. No "Zum Album" on the album's own page, no "Zum Künstler" for a song without a main artist.
- * "Request again" (`again`: the person may request) sits after share. A podcast episode only goes in the queue, to its
- * show and out as a link: the rest is for songs.
+ * "Request again" (`again`: the person may request) sits after share, "Move to trash" (`trash`: an admin) last. A
+ * podcast episode only goes in the queue, to its show and out as a link: the rest is for songs.
  */
 export function trackActions(
   tr: Pick<Track, "id" | "albumId" | "artists">,
   ownAlbum?: string,
   again = false,
+  trash = false,
 ): TrackAction[][] {
   if (isEpisode(tr.id)) return [["next", "queue"], ["album"], ["share"]];
   const hasArtist = tr.artists.some((a) => a.role === "main");
@@ -37,6 +39,7 @@ export function trackActions(
     ["share"],
     ...(again ? [["again"] as TrackAction[]] : []),
     ["dislike"],
+    ...(trash ? [["trash"] as TrackAction[]] : []),
   ];
 }
 

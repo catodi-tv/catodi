@@ -14,13 +14,17 @@ Save it in a folder of its own.
 
 ## 2. Add your music
 
-Under the catodi-music service's volumes, uncomment the music line and put in your folder. Catodi Music never changes a file in it. It reads your files as user 1000. If it finds nothing in a folder, give that user read access to it.
+Under the catodi-music service's volumes, uncomment the music line and put in your folder.
 
 ```
 volumes:
   - data:/data
-  - /srv/music:/media/music:ro
+  - /srv/music:/media/music
 ```
+
+Catodi Music moves your files only when you ask it to, and deleted files wait 30 days in the trash: [Clean up your library](https://docs.catodi.tv/files/index.md#music). If it should only ever read them, add `:ro` to the end of the line.
+
+It works as user 1000. If it finds nothing in a folder, give that user read access to it; to delete files, write access.
 
 ## 3. Start it
 

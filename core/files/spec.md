@@ -226,7 +226,9 @@ the same bytes on two items are a wrong match to fix before anything is trashed.
 - What carries the film's name goes along ("Changing files"), and with a title's last film what its folder still holds
   (`clear`), when all of it is a film's own extras: artwork by its usual names (`poster.jpg`, `Film-thumb.jpg`,
   `extrafanart/`), `.nfo` files, subtitles, samples. One other file (a photo, a note, music, a download, a film in a
-  format Catodi does not know) and the folder stays as it is.
+  format Catodi does not know) and the folder stays as it is. In a music library (`media` is not video) a song's `.lrc`
+  goes along, and an album's own extras are its covers by their usual names, `scans/` and the like, and the
+  `.cue`, `.log` and `.accurip` of the rip; a PDF or a playlist keeps the folder.
 - Activity `file.trashed` (subject the `mf_`, params: none; the path never goes into the activity log). Event
   `library.changed`.
 - `restore(mf)` moves everything back to its path and clears `trashed_at`: same `mf_` ID, same item. Something else at
@@ -243,7 +245,7 @@ the same bytes on two items are a wrong match to fix before anything is trashed.
 
 Scans, probes and jobs only read. A file changes when an admin or an agent with `admin.write` asks, through
 `relocate`, `trash`, `restore`, `purge` and `clear`; what a person sees of it, the preview and the job are the product's
-([video.cleanup](../../products/video/cleanup/spec.md)). `disk.ts` holds the disk side, `scanner.ts` the rows.
+([video.cleanup](../../products/video/cleanup/spec.md), [music.cleanup](../../products/music/cleanup/spec.md)). `disk.ts` holds the disk side, `scanner.ts` the rows.
 
 - **`relocate(mf, {libraryId, path})`** renames or moves one file, also to another library. The row keeps its `mf_`, so
   everything known about the file stays: item, progress, chapters, keyframes, preview pictures. Path, library, inode,
@@ -296,7 +298,8 @@ M4 (W4.8): `trashList({libraryId?, items?, cursor, limit})` (trashed rows, the n
 failed probes, duplicate pairs to act on (`true-duplicate`, `possible-mismatch`) and items with more than one `version`, both by the same `classed` SQL as `duplicates`, trashed) and `issues({kind, ...})` (the
 missing files or failed probes behind a count, oldest first). Trashed rows keep their path; `media_file.path` is
 unique only among rows that are not trashed, so a new file may take the path meanwhile (restore then answers
-`files.restore-conflict`). The trash routes are mounted by video.cleanup, which knows the titles.
+`files.restore-conflict`). The trash routes are mounted by video.cleanup, which knows the titles, and by
+music.cleanup, which knows the albums.
 
 ## Routes and tools
 

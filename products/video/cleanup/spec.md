@@ -122,7 +122,7 @@ copy is `request_create`; the app has all of them in the title's More menu.
 
 ## Not here
 
-- Catodi Music has no such actions yet (its library spec, "Health").
+- Catodi Music has the trash only ([its spec](../../music/cleanup/spec.md)).
 - No "empty the whole trash", and no editing of tags inside files.
 
 ## Tests
