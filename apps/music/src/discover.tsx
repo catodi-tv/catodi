@@ -43,7 +43,9 @@ export function ReleaseShelf({
         if (r.album) return <AlbumCard key={r.album.id} album={r.album as unknown as Album} width={width} />;
         const subject = r.subject ?? "";
         const soon = r.date > today;
-        const when = releaseDate(r.date, lang());
+        const year = r.date.slice(0, 4);
+        // An old album's year is enough, as on its artist's page.
+        const when = Number(year) < Number(today.slice(0, 4)) - 1 ? year : releaseDate(r.date, lang());
         return (
           <MissingAlbumCard
             key={subject}

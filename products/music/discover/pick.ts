@@ -4,6 +4,8 @@
 /** One visible track as the picker sees it. `main` and `featured` are artist ids in credit order. */
 export type Cand = {
   id: string;
+  title: string;
+  durationMs: number;
   albumId: string;
   year: number | null;
   addedAt: number;
@@ -97,6 +99,8 @@ const PER_ARTIST = 2;
 const PER_ALBUM = 2;
 /** The same main artist comes back after at least this many other tracks, while the batch allows it. */
 const ARTIST_GAP = 2;
+/** Two tracks of one artist and title are the same song when their lengths differ by no more than this. */
+const SAME_SONG_MS = 5000;
 
 export type PickInput = {
   cands: readonly Cand[];
@@ -114,6 +118,12 @@ export type PickInput = {
 /** The next `count` track ids in play order; fewer when the library has no more. */
 export function pick({ cands, allowed, recent, count, plan, weight, random }: PickInput): string[] {
   const played = new Set(recent);
+  // One song on its album, a compilation and as a second file is one song to who listens.
+  const songs = new Map<string, number[]>();
+  const songOf = (c: Cand) => `${c.main[0]} ${c.title.trim().toLowerCase()}`;
+  const known = (c: Cand) => songs.get(songOf(c))?.some((ms) => Math.abs(ms - c.durationMs) <= SAME_SONG_MS);
+  const note = (c: Cand) => songs.set(songOf(c), [...(songs.get(songOf(c)) ?? []), c.durationMs]);
+  for (const c of cands) if (played.has(c.id)) note(c);
   const seed: [number, Cand][] = [];
   const similar: [number, Cand][] = [];
   const rest: [number, Cand][] = [];
@@ -121,7 +131,7 @@ export function pick({ cands, allowed, recent, count, plan, weight, random }: Pi
   const key = (w: number) => -Math.log(1 - random()) / Math.max(w, 1e-9);
   let first: Cand | undefined;
   for (const c of cands) {
-    if (!allowed.has(c.id) || played.has(c.id)) continue;
+    if (!allowed.has(c.id) || known(c)) continue;
     if (c.id === plan.first) first = c;
     else if (plan.seed(c)) seed.push([key(weight(c) * (plan.bias?.(c) ?? 1)), c]);
     else {
@@ -135,13 +145,13 @@ export function pick({ cands, allowed, recent, count, plan, weight, random }: Pi
   const pools = { seed: sorted(seed), similar: sorted(similar), rest: plan.widen ? sorted(rest) : [] };
 
   const chosen: Cand[] = first ? [first] : [];
-  const taken = new Set(chosen.map((c) => c.id));
+  for (const c of chosen) note(c);
   const perArtist = new Map<string, number>();
   const perAlbum = new Map<string, number>();
   const take = (pool: Cand[], upTo: number, caps: boolean) => {
     for (const c of pool) {
       if (chosen.length >= upTo) return;
-      if (taken.has(c.id)) continue;
+      if (known(c)) continue;
       const artist = c.main[0] ?? "";
       if (caps) {
         if ((perAlbum.get(c.albumId) ?? 0) >= PER_ALBUM) continue;
@@ -149,7 +159,7 @@ export function pick({ cands, allowed, recent, count, plan, weight, random }: Pi
       }
       perAlbum.set(c.albumId, (perAlbum.get(c.albumId) ?? 0) + 1);
       perArtist.set(artist, (perArtist.get(artist) ?? 0) + 1);
-      taken.add(c.id);
+      note(c);
       chosen.push(c);
     }
   };

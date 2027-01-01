@@ -211,6 +211,8 @@ describe("mixes", () => {
 describe("pick", () => {
   const c = (id: string, artist: string, album = id): Cand => ({
     id,
+    title: id,
+    durationMs: 200_000,
     albumId: album,
     year: 2000,
     addedAt: 0,
@@ -234,6 +236,27 @@ describe("pick", () => {
     // Never the same artist three times in a row.
     for (let i = 2; i < ids.length; i++)
       expect(new Set([ids[i - 2], ids[i - 1], ids[i]].map((x) => x?.[0])).size).toBeGreaterThan(1);
+  });
+
+  test("two copies of one song play once, now and in the next batch; another version is another song", () => {
+    const cands = [
+      c("a1", "A"),
+      { ...c("a1-single", "A"), title: "A1", durationMs: 203_000 },
+      { ...c("a1-long", "A"), title: "a1", durationMs: 290_000 },
+      { ...c("b1", "B"), title: "a1" },
+    ];
+    const next = (recent: string[]) =>
+      pick({
+        cands,
+        allowed: new Set(cands.map((x) => x.id)),
+        recent,
+        count: 4,
+        plan: { seed: () => true, share: 1, sim: () => 0, widen: false },
+        weight: () => 1,
+        random: () => 0.5,
+      }).sort();
+    expect(next([])).toEqual(["a1", "a1-long", "b1"]);
+    expect(next(["a1-single"])).toEqual(["a1-long", "b1"]);
   });
 });
 
