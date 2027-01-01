@@ -92,11 +92,15 @@ restarts, the titles get matched and their art.
   number words as digits (`Ein Einhalb Schneider` → `1½ Schneider`, `Four` → `4`); without `movie`/`film`/`the movie`
   (`Ember Movie - Fade to Grey`); without bare numbers (`410 to Mesa` → `to Mesa`); the first three words of a name
   of five or more. Each in the library's language, then `en`; the plain name also with the year (`year` /
-  `first_air_date_year`), because a common name (`Beacon`) drowns on TMDB's first page of 20.
+  `first_air_date_year`), because a common name (`Beacon`) drowns on TMDB's first page of 20. One query's answers in
+  both languages are weighed together: a folder often has the film's English name (`Night Call`) where the library's
+  language calls it otherwise (`Bis zum Ufer`), and TMDB shows that name only to who asks in English.
 - **Accepted** when the hit's year is within ±1 and its title or original title, or the part before its subtitle
   (`Snow Lanterns – Ain't No Cloud…`), has the same `titleKey` as the name or its part after ` - `. The key is
-  normalised, number words as digits (en, de, it, fr, es, 1 to 10), `½`/`einhalb` as `half`, `movie`/`film` left
-  out, spaces removed (`4:10` ↔ `410`). Among several, the most popular.
+  normalised, number words as digits (en, de, it, fr, es, 1 to 10), `½`/`einhalb` as `half`, `ß` as `ss`, `movie`/`film` left
+  out, spaces removed (`4:10` ↔ `410`). Among several: the whole title before its main part, then the name as
+  written (`Nine` before `9`), then the most votes on TMDB, where the exact year counts twenty times (TMDB often
+  dates a film a year after its folder), then the most popular.
 - Else the **alternative titles and translations** of the five most popular hits within ±1 year (one details call
   each, cached): `The Hidden Garden of Mirelle` → `Mirelle`, `Pocket Giants 3` → `Pocket Giants & Monsters`.
 - Else the alternative titles of the hits of **exactly** the year past those five (at most five more calls), accepted

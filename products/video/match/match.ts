@@ -50,10 +50,10 @@ for (const [d, words] of [
 
 /**
  * What two titles must share to be the same (spec.md "Search"): normalised, number words as digits (4 ↔ Four),
- * ½ and "einhalb" as "half", "movie", "film" and "the movie" left out (Q7 The Movie ↔ Q7), no spaces (4:10 ↔ 410).
+ * ½ and "einhalb" as "half", ß as ss, "movie", "film" and "the movie" left out (Q7 The Movie ↔ Q7), no spaces (4:10 ↔ 410).
  */
 export function titleKey(s: string): string {
-  const n = normaliseName(s.replace(/½/g, " half "))
+  const n = normaliseName(s.replace(/½/g, " half ").replace(/ß/g, "ss"))
     .replace(/\b(?:ein ?einhalb|anderthalb|one and a half)\b/g, "1 half")
     .replace(/\beinhalb\b/g, "half");
   const words = n.split(" ").filter(Boolean);
@@ -222,13 +222,18 @@ export function createMatch(deps: MatchDeps) {
   }
 
   const hitName = (h: TmdbHit) => h.title ?? h.name ?? "";
+  const namesOf = (h: TmdbHit) => [hitName(h), h.original_title ?? h.original_name ?? ""];
   const hitYear = (h: TmdbHit) => Number((h.release_date ?? h.first_air_date ?? "").slice(0, 4)) || null;
 
   const near = (h: TmdbHit, year: number | null) =>
     year === null || hitYear(h) === null || Math.abs((hitYear(h) ?? 0) - year) <= 1;
   /** The full title (not just its main part) has the key: `Alien` beats `Alien: Romulus` for the file `Alien`. */
-  const isExact = (h: TmdbHit, want: Set<string>) =>
-    [hitName(h), h.original_title ?? h.original_name ?? ""].some((x) => x && want.has(titleKey(x)));
+  const isExact = (h: TmdbHit, want: Set<string>) => namesOf(h).some((x) => x && want.has(titleKey(x)));
+  /** The name as written, before `titleKey` makes them alike: `Nine` is not `9`. */
+  const isLiteral = (h: TmdbHit, name: string) => namesOf(h).some((x) => normaliseName(x) === normaliseName(name));
+  /** TMDB often dates a film a year later than its folder (a festival, another country), so the exact year only counts
+   *  as twenty times the votes: a short film nobody voted for doesn't beat the one everybody knows. */
+  const weight = (h: TmdbHit, year: number | null) => ((h.vote_count ?? 0) + 1) * (hitYear(h) === year ? 20 : 1);
   const byPopularity = (a: TmdbHit, b: TmdbHit) => (b.popularity ?? 0) - (a.popularity ?? 0);
 
   /**
@@ -242,17 +247,28 @@ export function createMatch(deps: MatchDeps) {
     if (!tmdb) return null;
     const want = nameKeys(name);
     const hits = new Map<number, TmdbHit>();
-    for (const q of queries(name))
-      for (const l of [...new Set([libLang ?? "en", "en"])])
-        for (const y of q === name && year !== null ? [null, year] : [null]) {
-          const n = normaliseName(q);
-          const found = await cached(`search:${kind}:${l}:${n}:${y ?? ""}`, () => tmdb.search(kind, q, y, l));
-          const ok = found
-            .filter((h) => near(h, year) && matches([hitName(h), h.original_title ?? h.original_name ?? ""], want))
-            .toSorted((a, b) => Number(isExact(b, want)) - Number(isExact(a, want)) || byPopularity(a, b));
-          if (ok[0]) return { kind, id: ok[0].id };
-          for (const h of found) if (near(h, year)) hits.set(h.id, h);
-        }
+    for (const q of queries(name)) {
+      const n = normaliseName(q);
+      const asks = [...new Set([libLang ?? "en", "en"])].flatMap((l) =>
+        (q === name && year !== null ? [null, year] : [null]).map((y) =>
+          cached(`search:${kind}:${l}:${n}:${y ?? ""}`, () => tmdb.search(kind, q, y, l)),
+        ),
+      );
+      // Every language's answer before one is taken: the right film may have this name only in English, and another
+      // film of that name would win in the library's language (a folder `Night Call (2020)` with a German film in it).
+      const found = (await Promise.all(asks)).flat().filter((h) => near(h, year));
+      for (const h of found) hits.set(h.id, h);
+      const ok = found
+        .filter((h) => matches(namesOf(h), want))
+        .toSorted(
+          (a, b) =>
+            Number(isExact(b, want)) - Number(isExact(a, want)) ||
+            Number(isLiteral(b, name)) - Number(isLiteral(a, name)) ||
+            weight(b, year) - weight(a, year) ||
+            byPopularity(a, b),
+        );
+      if (ok[0]) return { kind, id: ok[0].id };
+    }
     const nearest = [...hits.values()].toSorted(byPopularity);
     /** Whether one of the hit's alternative titles or translations has the name's key (one details call, cached). */
     const altMatch = async (h: TmdbHit) => {

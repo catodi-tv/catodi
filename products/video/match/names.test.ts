@@ -46,6 +46,15 @@ const show = (id: number, name: string, date: string, more: Partial<FakeShow> = 
 
 /** [library, path, the TMDB id it must match] */
 const CASES: [string, string, string][] = [
+  // Folders with the English name of a film that is called otherwise in the library's language, next to another film
+  // of that name: a year off, and of the same year.
+  ["movies/de", "Night Call (2020)/Bis.zum.Ufer.2020.German.DL.1080p.WEB.x264.mkv", "movie:9000032"],
+  ["movies/de", "The Wide Green (1988)/The.Wide.Green.1988.German.DL.1080p.mkv", "movie:9000034"],
+  // A folder a year before TMDB's date, next to a film nobody knows of exactly that year; and a name two films share
+  // only once its number word is a digit.
+  ["movies/it", "Impact (2004)/Impact - Contatto (2004) 1080p ITA ENG.mkv", "movie:9000036"],
+  ["movies/en", "Eleven Two (2009)/Eleven.Two.2009.1080p.BluRay.x264.mkv", "movie:9000038"],
+  ["movies/de", "Die Weisse Gasse (2011)/Die.Weisse.Gasse.2011.German.1080p.mkv", "movie:9000040"],
   ["movies/de", "Snow Lanterns (2025)/Snow.Lanterns.2025.German.1080p.WEB.x264.mkv", "movie:9000001"],
   ["movies/de", "Ein Einhalb Schneider (2008)/Ein.Einhalb.Schneider.2008.German.DL.1080p.mkv", "movie:9000002"],
   ["movies/de", "Pocket Giants 3 (2026)/Pocket.Giants.3.2026.German.WEB.mkv", "movie:9000003"],
@@ -133,6 +142,27 @@ const movies: FakeMovie[] = [
   movie(9000014, "Ember: Fade to Grey", "2008-12-13", { originalLanguage: "ja" }),
   movie(9000030, "Comet: Return", "2024-08-13", { popularity: 90 }),
   movie(9000031, "Comet", "1979-05-25", { popularity: 20 }),
+  movie(9000032, "Night Call", "2020-09-02", {
+    original: "Rivage",
+    originalLanguage: "fr",
+    text: { en: { name: "Night Call" }, de: { name: "Bis zum Ufer" } },
+  }),
+  movie(9000033, "Night Call", "2021-01-01", { popularity: 30 }),
+  movie(9000034, "The Wide Green", "1988-05-10", {
+    original: "Le Grand Vert",
+    originalLanguage: "fr",
+    popularity: 60,
+    text: { en: { name: "The Wide Green" }, de: { name: "Im Rausch der Wälder" } },
+  }),
+  movie(9000035, "The Wide Green", "1988-02-01", { popularity: 2 }),
+  movie(9000036, "Impact", "2005-05-06", {
+    text: { en: { name: "Impact" }, it: { name: "Impact - Contatto" } },
+    details: { score: { average: 7, votes: 4000 } },
+  }),
+  movie(9000037, "Impact", "2004-10-16", { details: { score: { average: 5, votes: 3 } } }),
+  movie(9000038, "Eleven Two", "2009-12-03", { details: { score: { average: 6, votes: 900 } } }),
+  movie(9000039, "Eleven 2", "2009-09-09", { details: { score: { average: 7, votes: 9000 } } }),
+  movie(9000040, "Die weiße Gasse", "2011-03-03", { originalLanguage: "de" }),
   movie(9000015, "Ember: Ash Verse", "2010-12-04", { originalLanguage: "ja" }),
 ];
 const shows: FakeShow[] = [
