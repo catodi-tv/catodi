@@ -509,3 +509,13 @@ test("a failed job is listed until a later one for the same thing goes well", as
   expect((await jobs.list({ kind: "test.settle" })).map((j) => j.state)).toEqual(["done", "failed", "done"]);
   expect((await jobs.summary())["test.settle"]).toEqual({ done: 2, failed: 1 });
 });
+
+test("a month of a job that runs every minute, some failed: the counts and the list still come at once", async () => {
+  await t.sql.unsafe(`insert into job (id, kind, dedupe_key, state, run_at, max_attempts, created_at, finished_at)
+    select 'jb_many' || i, 'test.minute', 'schedule', (case when i % 10 = 0 then 'failed' else 'done' end)::job_state,
+      t, 1, t, t from generate_series(1, 40000) i, lateral (select now() + i * interval '1 minute' as t) x`);
+  const jobs = jobsWith({});
+  expect((await jobs.summary())["test.minute"]).toEqual({ done: 36000, failed: 1 }); // only the last one stands
+  expect((await jobs.list({ state: "failed", kind: "test.minute" })).map((j) => j.id)).toEqual(["jb_many40000"]);
+  await t.db.delete(job).where(eq(job.kind, "test.minute"));
+});

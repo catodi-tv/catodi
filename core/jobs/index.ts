@@ -91,8 +91,10 @@ export function createJobs(deps: {
   /** Kinds whose result may be known before a worker runs them (`answerFrom`). */
   const answers = new Map<string, (payload: unknown, id: string) => Promise<unknown>>();
   /** Not a failed job that a later one with its kind and dedupe key made good: that is history, not a problem. */
+  // Joined to one row per key: a job of every minute has 43,000 done ones, and each failed one met them all (minutes).
   const standing = sql`(${job.state} <> 'failed' or ${job.id} not in (select f.id from job f
-    join job n on n.kind = f.kind and n.dedupe_key = f.dedupe_key and n.state = 'done' and n.created_at > f.created_at
+    join (select kind, dedupe_key, max(created_at) as at from job where state = 'done' group by kind, dedupe_key) n
+      on n.kind = f.kind and n.dedupe_key = f.dedupe_key and n.at > f.created_at
     where f.state = 'failed'))`;
   const emit = (t: Tx, type: string, id: string, data: unknown) =>
     events.emit(t, { type, subject: id, audience: "admins", data });
