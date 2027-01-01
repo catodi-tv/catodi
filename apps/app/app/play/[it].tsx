@@ -1445,6 +1445,7 @@ export function Playing(p: {
   const upRef = useRef(false);
   /** The controls offer "From the start". */
   const fromStart = useRef(offersStart(p.startMs, p.startMs));
+  const startedOver = useRef(false);
   const scrubFocused = useRef(false);
   // The button over the bare picture that has the focus (tvKey `offer`), and when OK took it: the same press reaches
   // the remote's events too, after the button is gone, and would pause.
@@ -1609,7 +1610,7 @@ export function Playing(p: {
     (shown || (!playing && !clearStill) || !!panel);
   upRef.current = up;
   // Settled while the controls are away: a button that went while they show would take the remote's focus with it.
-  if (!up) fromStart.current = offersStart(pos, p.startMs);
+  if (!up) fromStart.current = !startedOver.current && offersStart(pos, p.startMs);
   offer.current = broken || panel || still !== null ? null : cardOn ? "next" : marker ? "skip" : null;
   // "Starting…", "Preparing the stream…", a stall's "Loading…": one big button's height below the centre Play/Pause
   // (AND-5). With a phone's controls up that button sits in their middle row, not the screen's centre, so the line
@@ -1948,6 +1949,7 @@ export function Playing(p: {
         icon="rew"
         variant="glass"
         onPress={() => {
+          startedOver.current = true;
           offerTaken.current = Date.now();
           seek(0);
           video.current?.play();
