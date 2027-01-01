@@ -1511,7 +1511,13 @@ export function PageFrame({
       {f?.back ? (
         <View style={[styles.backRow, { marginTop: insets.top }]}>
           <View style={styles.backBtn}>
-            <Button label={t("back")} icon="back" iconOnly variant="ghost" onPress={backOr("/")} />
+            <Button
+              label={t("back")}
+              icon="back"
+              iconOnly
+              variant="ghost"
+              onPress={backOr(route.name.startsWith("admin/") ? "/admin" : "/")}
+            />
           </View>
         </View>
       ) : null}

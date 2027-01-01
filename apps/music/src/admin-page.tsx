@@ -13,9 +13,12 @@ export function AdminSubPage({ title, back, children }: { title: string; back: H
   return (
     <Scroll width={width}>
       <View style={{ gap: space[4], maxWidth: 960 }}>
-        <View style={{ alignSelf: "flex-start" }}>
-          <Button label={t("back")} icon="back" variant="outline" onPress={backOr(back)} />
-        </View>
+        {/* A phone's page has the shell's Back already. */}
+        {width < 768 ? null : (
+          <View style={{ alignSelf: "flex-start" }}>
+            <Button label={t("back")} icon="back" variant="outline" onPress={backOr(back)} />
+          </View>
+        )}
         <Text role="heading" aria-level={1} style={[type.t1, { fontSize: width < 768 ? 26 : 30 }]}>
           {title}
         </Text>

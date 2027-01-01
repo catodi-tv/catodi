@@ -30,7 +30,6 @@ import {
   Skeleton,
   SkeletonRow,
   space,
-  tvSafe,
   type,
   wideWidth,
 } from "@catodi/ui-core";

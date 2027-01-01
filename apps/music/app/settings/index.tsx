@@ -28,7 +28,9 @@ export default function Settings() {
   const toast = useToast();
   const back = useLocalSearchParams<{ lastfm?: string; token?: string }>();
   const qc = useQueryClient();
-  const [name, setName] = useState(me?.person.name ?? "");
+  // null = untouched: the field shows the account's name even when the session arrives after the first render.
+  const [typed, setName] = useState<string | null>(null);
+  const name = typed ?? me?.person.name ?? "";
   const act = useAction();
   const { once } = useOnce();
   const waitingCount = waiting(scopeOf(me));
