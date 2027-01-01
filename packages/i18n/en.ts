@@ -187,7 +187,7 @@ export const en = {
   adminAgents: "Agents",
   usersPeople: "Household",
   usersOnlyYou: "Only you so far",
-  usersOnlyYouBody: "Invite the others in your household below.",
+  usersOnlyYouBody: "Invite the others in your household.",
   userDevices: "Devices: {{n}}",
   userDisabled: "Disabled",
   inviteTitle: "Invite someone",

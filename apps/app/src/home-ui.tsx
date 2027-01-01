@@ -8,6 +8,7 @@ import {
   Button,
   type CardMenu,
   color,
+  Edge,
   gutter,
   Hero,
   HeroImage,
@@ -20,7 +21,7 @@ import {
   Veil,
 } from "@catodi/ui-core";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { api, call, serverBase } from "./api.ts";
 import { useMyList } from "./cardmenu.tsx";
@@ -135,6 +136,7 @@ export function HomeHero({ heroes, focusKey = 0 }: { heroes: Pick[]; focusKey?: 
 export function Spotlight({ pick }: { pick: Pick }) {
   const { width } = useWindowDimensions();
   const phone = width < 768;
+  const edge = useContext(Edge) ?? gutter(width, isTV);
   const list = useMyList();
   const listed = list.on(pick.id);
   const meta = cardMeta(pick);
@@ -142,7 +144,7 @@ export function Spotlight({ pick }: { pick: Pick }) {
     <View
       role="region"
       aria-label={t("homeTonight")}
-      style={[styles.spot, phone ? styles.spotPhone : null, { marginRight: gutter(width, isTV) }]}
+      style={[styles.spot, phone ? styles.spotPhone : null, { marginRight: edge }]}
     >
       {pick.backdrop ? <HeroImage uri={art(pick.backdrop) ?? ""} style={styles.art} /> : null}
       {/* As ui-core's Backdrop: the picture stops 1px short, the veil reaches 2px past (clipped), so no lit last row. */}

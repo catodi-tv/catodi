@@ -260,7 +260,7 @@ function NewList({ onCancel }: { onCancel: () => void }) {
         label={t("listName")}
         value={name}
         onChangeText={setName}
-        onSubmitEditing={() => void (name.trim() && create())}
+        onSubmitEditing={() => void (name.trim() && !act.busy && create())}
         maxLength={60}
         autoFocus
       />

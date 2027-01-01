@@ -32,7 +32,7 @@ import { RequestableRow, useRequestable } from "../src/discover-ui";
 import { t } from "../src/i18n";
 import { artUrl, chipStore, langName, useChipParam } from "../src/library";
 import { usePlace } from "../src/place-ui";
-import { useSearch, useSuggestions } from "../src/screens";
+import { SEARCH_MAX, useSearch, useSuggestions } from "../src/screens";
 import { Failed } from "../src/ui";
 
 export default function Search() {
@@ -122,7 +122,11 @@ export default function Search() {
       </SearchBox>
       <View style={styles.bar}>
         {chips ? <ChipBar chips={chips} onChange={chipStore.set} /> : null}
-        {r && r.items.length > 0 ? <Text style={type.meta}>{t("searchCount", { n: r.items.length })}</Text> : null}
+        {r && r.items.length > 0 ? (
+          <Text style={type.meta}>
+            {t("searchCount", { n: r.items.length < SEARCH_MAX ? r.items.length : `${SEARCH_MAX}+` })}
+          </Text>
+        ) : null}
       </View>
       <View ref={place} style={styles.results}>
         <Failed of={search} />

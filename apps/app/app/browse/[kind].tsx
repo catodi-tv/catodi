@@ -208,7 +208,8 @@ export default function Browse() {
         Array.from({ length: Math.min(grid.cols, count - n * grid.cols) }, (_, i) => {
           const card = browse.at(n * grid.cols + i);
           return card ? (
-            <TitleCard key={card.id} card={card} width={grid.card} menu={cardMenu(card)} />
+            // biome-ignore lint/suspicious/noArrayIndexKey: while the list changes, two pages can both hold a title, side by side here
+            <TitleCard key={`${i} ${card.id}`} card={card} width={grid.card} menu={cardMenu(card)} />
           ) : (
             // biome-ignore lint/suspicious/noArrayIndexKey: placeholders without identity
             <CardSkeleton key={i} width={grid.card} />
