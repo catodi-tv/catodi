@@ -25,11 +25,11 @@ import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } fr
 import { type Album, type Artist, music, type SearchResult, type Track } from "../src/api";
 import { Chips } from "../src/chips";
 import { t } from "../src/i18n";
-import { cardGrid, cardHeight, LongList, songHeight } from "../src/longlist";
+import { cardHeight, LongList, songHeight, useCardGrid } from "../src/longlist";
 import { usePlayer } from "../src/player";
 import { type MusicKind, Requestables } from "../src/requests";
 import { finds, topResult } from "../src/search";
-import { podcastsQuery, useRequestKinds, useToast } from "../src/shell";
+import { podcastsQuery, TabTitle, useRequestKinds, useToast } from "../src/shell";
 import {
   AlbumByline,
   AlbumCard,
@@ -104,6 +104,7 @@ export default function Search() {
     placeholderData: keepPreviousData,
   });
   const card = phone ? 140 : 164;
+  const grid = useCardGrid();
   const pad = phone ? space[4] : space[8];
   const songs = foundSongs(q);
   const res = q ? r.data : undefined;
@@ -138,9 +139,7 @@ export default function Search() {
   const asked = kinds.includes(kind) ? kind : (kinds[0] ?? kind);
   return (
     <Scroll width={width}>
-      <Text role="heading" aria-level={1} style={[type.t1, { fontSize: phone ? 26 : 30 }]}>
-        {t("musicNavSearch")}
-      </Text>
+      <TabTitle title={t("musicNavSearch")} />
       <View style={styles.field}>
         <Icon name="search" tint={color.sand} />
         <TextInput
@@ -254,14 +253,14 @@ export default function Search() {
         {res && playlists.length && show("playlists") ? (
           <Cards title={t("musicPlaylists")} all={tab === "playlists"}>
             {playlists.map((p) => (
-              <PlaylistCard key={p.id} p={p} card={tab === "all" ? card : cardGrid(width).card} />
+              <PlaylistCard key={p.id} p={p} card={tab === "all" ? card : grid.card} />
             ))}
           </Cards>
         ) : null}
         {res && podcasts.length && show("podcasts") ? (
           <Cards title={t("musicPodcasts")} all={tab === "podcasts"}>
             {podcasts.map((p) => {
-              const size = tab === "all" ? card : cardGrid(width).card;
+              const size = tab === "all" ? card : grid.card;
               return (
                 <SquareCard
                   key={p.id}
@@ -300,7 +299,7 @@ export default function Search() {
 
 /** Cards of one kind: a sideways row among the other kinds, a grid on the kind's own tab. */
 function Cards({ title, all, children }: { title: string; all: boolean; children: ReactNode }) {
-  const { gap } = cardGrid(useWindowDimensions().width);
+  const { gap } = useCardGrid();
   return (
     <View style={styles.section}>
       <Head title={title} />
@@ -315,7 +314,7 @@ function Cards({ title, all, children }: { title: string; all: boolean; children
 
 /** Everything of one kind the search finds: the next page comes while it scrolls towards the end. */
 function Found({ q, kind }: { q: string; kind: Kind }) {
-  const { width, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
   const player = usePlayer();
   const toast = useToast();
   const r = useInfiniteQuery({
@@ -330,7 +329,7 @@ function Found({ q, kind }: { q: string; kind: Kind }) {
   const items = [...new Map(r.data?.pages.flatMap((p): Hit[] => p[kind]).map((x) => [x.id, x])).values()];
   const row = useTrackRows(kind === "tracks" ? (items as Track[]) : [], { batch: PAGE });
   const songs = foundSongs(q);
-  const grid = cardGrid(width);
+  const grid = useCardGrid();
   const one = kind === "tracks";
   if (!r.data) return r.error ? <Failed compact q={r} /> : <ListSkeleton rows={6} height={56} />;
   if (!items.length) return <Text style={type.meta}>{t("musicNoResults", { q })}</Text>;

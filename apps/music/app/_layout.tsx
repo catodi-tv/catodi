@@ -135,10 +135,10 @@ function Guard({ first }: { first: boolean }) {
   const [pages] = useState(() => (first ? lastPages : lastPages && { ...lastPages, get: async () => null }));
   useLastPage(pages, `${path}${rest}`, known && !target, !path.startsWith("/g/"), reopen);
   useEffect(() => {
-    if (target === "/sign-in") keepReturn(path, rest);
+    if (target === "/sign-in") keepReturn(path, rest, first);
     if (target && target === returnWaiting()) returnDone();
     if (target) router.replace(target as never);
-  }, [target, path, rest]);
+  }, [target, path, rest, first]);
   // While the session loads, a library page shows its shell and skeleton at once (a first load on a slow line spent
   // a second or more on an empty screen between the splash and the page); sign-in, admin and settings stay covered.
   const loading = session.status === "loading" && (OPEN.includes(path) || /^\/(admin|settings)(\/|$)/.test(path));

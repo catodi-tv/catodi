@@ -1,16 +1,19 @@
 // Admin (board DeskAdmin, "Scans and background tasks"): each library with its last scan and Scan now, the library's
-// health in three counts, the way to the request targets, and the newest background jobs. Everything else an admin does has an MCP tool
+// health in counts that open their lists, the way to the request targets, and the background jobs: coming up and recent. Everything else an admin does has an MCP tool
 // (docs/reference/mcp-tools.md). Admins only; everyone else is sent to settings.
 
-import { jobLine, jobName, jobStateKey, spaceLine, spaceLow, tidyJobs } from "@catodi/account";
+import { jobLine, jobName, jobStateKey, spaceLine, spaceLow } from "@catodi/account";
 import { useEvents } from "@catodi/account-ui/events";
 import type { Schemas } from "@catodi/client";
-import { Badge, Button, color, radius, space, type } from "@catodi/ui-core";
+import { Badge, Button, color, radius, SectionHead, space, type } from "@catodi/ui-core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Redirect, router } from "expo-router";
+import type { ReactNode } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { splitJobs } from "../../src/admin";
 import { About, Backups } from "../../src/admin-system";
 import { api, call, errorKey, music } from "../../src/api";
+import { HealthCounts } from "../../src/health-counts";
 import { lang, t } from "../../src/i18n";
 import { People } from "../../src/people";
 import { useSession } from "../../src/session";
@@ -70,6 +73,7 @@ export default function Admin() {
     await qc.invalidateQueries({ queryKey: ["admin"] });
   };
   const counts = health.data?.counts;
+  const { coming, recent } = splitJobs(jobs.data?.items ?? []);
   return (
     <Scroll width={width}>
       <Text role="heading" aria-level={1} style={[type.t1, { fontSize: width < 768 ? 26 : 30 }]}>
@@ -105,52 +109,47 @@ export default function Admin() {
             onScan={() => scan(lib.id)}
           />
         ))}
-        {counts ? (
-          <Text style={type.meta}>
-            {t("musicHealthCounts", {
-              untagged: counts.untagged ?? 0,
-              art: counts["missing-art"] ?? 0,
-              dup: counts.duplicate ?? 0,
-            })}
-          </Text>
-        ) : null}
-        {counts?.["playlist-entry"] ? (
-          <Text style={type.meta}>{t("musicHealthPlaylistEntries", { n: counts["playlist-entry"] })}</Text>
-        ) : null}
+        {counts ? <HealthCounts counts={counts} /> : null}
         {counts ? <Text style={type.meta}>{t("musicHealthAsk")}</Text> : null}
       </View>
       <View style={styles.group}>
         <Head title={t("musicJobs")} />
         {jobs.error ? <Failed compact q={jobs} /> : null}
-        <View role="table" aria-label={t("musicJobs")}>
-          <View role="row" style={styles.job}>
-            <Text role="columnheader" style={[type.overline, styles.grow, { color: color.dust }]}>
-              {t("musicJobKind")}
-            </Text>
-            <Text role="columnheader" style={[type.overline, { color: color.dust }]}>
-              {t("musicJobState")}
-            </Text>
-          </View>
-          {tidyJobs(jobs.data?.items ?? [])
-            .slice(0, 30)
-            .map((j) => (
-              <View key={j.id} role="row" style={styles.job}>
-                <View role="cell" style={styles.grow}>
-                  <Text style={type.label} numberOfLines={1}>
-                    {jobName(j.kind, lang())}
-                  </Text>
-                  <Text style={type.meta}>{jobLine(j, now, lang())}</Text>
-                </View>
-                <View role="cell">
-                  <Badge label={t(jobStateKey(j.state))} kind={j.state === "running" ? "count" : "plain"} />
-                </View>
-              </View>
-            ))}
-        </View>
+        {coming.length ? <SectionHead title={t("musicJobsComing")} /> : null}
+        {coming.map((j) => (
+          <JobRow
+            key={j.id}
+            name={jobName(j.kind, lang())}
+            line={Date.parse(j.runAt) <= now ? t("musicJobNext") : when(j.runAt)}
+          />
+        ))}
+        {recent.length ? <SectionHead title={t("musicJobsRecent")} /> : null}
+        {recent.map((j) => (
+          <JobRow
+            key={j.id}
+            name={jobName(j.kind, lang())}
+            line={jobLine(j, now, lang())}
+            end={<Badge label={t(jobStateKey(j.state))} kind={j.state === "running" ? "count" : "plain"} />}
+          />
+        ))}
       </View>
       <Backups />
       <About />
     </Scroll>
+  );
+}
+
+function JobRow({ name, line, end }: { name: string; line: string; end?: ReactNode }) {
+  return (
+    <View style={styles.job}>
+      <View style={styles.grow}>
+        <Text style={type.label} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={type.meta}>{line}</Text>
+      </View>
+      {end}
+    </View>
   );
 }
 

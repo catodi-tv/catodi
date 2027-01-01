@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { musicKey, muteStep, SEEK_MS, VOLUME_STEP } from "./keys.ts";
+import { keyTarget, musicKey, muteStep, SEEK_MS, VOLUME_STEP } from "./keys.ts";
 
 const key = (k: string, mods: Partial<Record<"shiftKey" | "metaKey" | "ctrlKey" | "altKey", boolean>> = {}) => ({
   key: k,
@@ -41,6 +41,14 @@ test("never while typing, never with Cmd, Ctrl or Alt; a slider or tabs keep the
   expect(musicKey(key("ArrowUp"), slider)).toBeNull();
   expect(musicKey(key("ArrowRight", { shiftKey: true }), slider)).toBeNull();
   expect(musicKey(key(" "), slider)).toEqual({ act: "toggle" });
+});
+
+test("Space works a focused switch, checkbox or radio button instead of the music", () => {
+  const el = (role: string | null) => ({ tagName: "DIV", getAttribute: () => role }) as unknown as Element;
+  for (const role of ["switch", "checkbox", "radio"])
+    expect(musicKey(key(" "), keyTarget(el(role)))).toEqual({ act: "press" });
+  for (const role of ["button", "link", null])
+    expect(musicKey(key(" "), keyTarget(el(role)))).toEqual({ act: "toggle" });
 });
 
 test("mute keeps the volume and gives it back", () => {

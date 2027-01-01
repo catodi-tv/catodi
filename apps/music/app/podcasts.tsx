@@ -1,10 +1,12 @@
 // Podcasts (boards DeskPodcasts, PodcastShowDesk): the profile's podcasts and a feed address to subscribe to. The
-// server fetches every feed and episode itself. From 1200 px the list and the open show sit side by side.
+// server fetches every feed and episode itself. First the newest episodes of all of them. From 1200 px the list and what
+// is open sit side by side.
 import {
   Button,
   color,
   Field,
   Focusable,
+  Icon,
   Notice,
   type PressState,
   radius,
@@ -17,6 +19,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { errorKey, music } from "../src/api";
+import { LatestEpisodes } from "../src/episodes";
 import { t } from "../src/i18n";
 import { type Podcast, PodcastShow } from "../src/podcast-show";
 import { sideBySide } from "../src/podcasts";
@@ -39,7 +42,8 @@ export default function Podcasts() {
   const wide = sideBySide(width);
   const items = q.data?.items ?? [];
   const open = (id: string) => (wide ? setPicked(id) : router.navigate(`/podcast/${id}` as never));
-  const shown = wide ? (items.find((p) => p.id === picked) ?? items[0]) : undefined;
+  const shown = wide ? items.find((p) => p.id === picked) : undefined;
+  const latest = wide && !shown;
   const { busy, once } = useOnce();
   const subscribe = once(async () => {
     try {
@@ -81,6 +85,25 @@ export default function Podcasts() {
       {q.error ? <Failed compact q={q} /> : null}
       {q.isPending ? <ListSkeleton rows={3} height={72} /> : null}
       <View style={styles.list}>
+        {items.length ? (
+          <Focusable
+            accessibilityRole="link"
+            aria-current={latest ? "true" : undefined}
+            onPress={() => (wide ? setPicked(null) : router.navigate("/podcast/new" as never))}
+            style={(s: PressState) => [
+              styles.row,
+              { backgroundColor: stateFill(latest ? color.glowFill : color.ink2, color.cream, s) },
+            ]}
+          >
+            <View style={styles.newIcon}>
+              <Icon name="list" tint={color.amber} />
+            </View>
+            <View style={styles.grow}>
+              <Text style={type.label}>{t("musicNewEpisodes")}</Text>
+              <Text style={type.meta}>{t("musicNewEpisodesNote")}</Text>
+            </View>
+          </Focusable>
+        ) : null}
         {items.map((p) => (
           <Focusable
             key={p.id}
@@ -128,6 +151,8 @@ export default function Podcasts() {
                 qc.invalidateQueries({ queryKey: ["podcasts"] });
               }}
             />
+          ) : items.length ? (
+            <LatestEpisodes />
           ) : null}
         </View>
       ) : (
@@ -148,8 +173,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space[3],
     paddingHorizontal: space[4],
+    paddingVertical: space[2],
     borderRadius: radius.md,
   },
+  newIcon: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   grow: { flex: 1, gap: 2 },
   add: { gap: space[3], maxWidth: 560 },
   buttons: { flexDirection: "row", alignSelf: "flex-start" },

@@ -1,5 +1,6 @@
 // Now playing. Desktop and tablet (board NowPlayingDesk): a full window, the cover left, Lyrics / Queue / Credits
-// tabs right; the player bar stays the only controls; Esc or the chevron closes. Phone (player-v1-spec): the header
+// tabs right; the player bar stays the controls, and from 768 to 1199 shuffle, repeat and the volume it has no room
+// for sit under the title; Esc or the chevron closes. Phone (player-v1-spec): the header
 // with where it plays from and the ⋯, the cover, title and artist at full width, the taste row with the quality, the
 // scrubber, five transport controls (a podcast's speed and skips instead of shuffle and repeat), and Lyrics · Output ·
 // Sleep · Queue. Lyrics open as their own screen, the queue as a sheet over the player.
@@ -18,6 +19,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { artUrl, isWeb } from "../src/api";
+import { barParts } from "../src/bar";
 import { albumLinkOf } from "../src/browse";
 import { Chips } from "../src/chips";
 import { t } from "../src/i18n";
@@ -41,7 +43,7 @@ import {
 import { usePlayer } from "../src/player";
 import { PlaylistPickerHost } from "../src/playlistpicker";
 import { pullClaims, pullDismisses } from "../src/route";
-import { QueueList, QueueSheet, useOpenQueue, useQueueContext, useSharedDislike } from "../src/shell";
+import { BarExtras, QueueList, QueueSheet, useOpenQueue, useQueueContext, useSharedDislike } from "../src/shell";
 import { minutesLeft } from "../src/sleep";
 import { useFavourite } from "../src/taste";
 import { coverGround } from "../src/tint";
@@ -103,7 +105,7 @@ export default function Playing() {
   // indicator. A fixed share of the height clipped the tools on short screens (IOS-5 at 0.42, a 16:9 Android at 0.34).
   const size = phone
     ? Math.max(160, Math.min(width - 2 * space[6], height - insets.top - insets.bottom - PHONE_ROWS))
-    : Math.min(width * 0.38, height - 280, 520);
+    : Math.min(width * 0.38, height - (barParts(width).shuffleRepeat ? 280 : 340), 520);
   // A sideways swipe on the cover skips (left) or goes back (right); a pull down still closes (its own direction).
   const swipe = useSkipSwipe(size);
   const follow = useFollowLine();
@@ -148,6 +150,7 @@ export default function Playing() {
           <Focusable
             accessibilityRole="link"
             aria-label={fromTitle}
+            style={styles.fromLink}
             onPress={() =>
               podcast
                 ? router.navigate(`/podcast/${tr.albumId}` as never)
@@ -208,13 +211,15 @@ export default function Playing() {
           </>
         )}
       </View>
-      <Button
-        label={fav.on ? t("musicFavouriteOn") : t("musicFavourite")}
-        icon={fav.on ? "heart" : "heartOutline"}
-        iconOnly
-        variant="ghost"
-        onPress={fav.toggle}
-      />
+      {podcast ? null : (
+        <Button
+          label={fav.on ? t("musicFavouriteOn") : t("musicFavourite")}
+          icon={fav.on ? "heart" : "heartOutline"}
+          iconOnly
+          variant="ghost"
+          onPress={fav.toggle}
+        />
+      )}
     </View>
   );
   const body =
@@ -255,6 +260,7 @@ export default function Playing() {
           <View style={[styles.left, { width: size }]}>
             {cover}
             {head}
+            <BarExtras />
           </View>
           <View style={styles.right}>
             <Chips
@@ -339,7 +345,9 @@ const styles = StyleSheet.create({
   inner: { padding: space[4], gap: space[4], width: "100%", alignSelf: "center" },
   phoneHeader: { paddingHorizontal: space[4], paddingTop: space[2] },
   header: { flexDirection: "row", alignItems: "center", gap: space[2] },
-  from: { flex: 1, alignItems: "center" },
+  // A long name ends in "…" before the buttons: its link may not grow past the box.
+  from: { flex: 1, minWidth: 0, alignItems: "center" },
+  fromLink: { maxWidth: "100%" },
   center: { textAlign: "center", color: color.cream },
   main: { gap: space[4] },
   artistRow: { flexDirection: "row", flexWrap: "wrap" },

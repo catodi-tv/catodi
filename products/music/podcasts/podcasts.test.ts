@@ -517,6 +517,34 @@ describe("podcasts", () => {
     expect((await episodes(ADULT, p.id, { unplayed: true })).items).toHaveLength(2);
   });
 
+  test("latest: every show in one list, what was started on top, finished ones gone; others' shows and explicit ones left out", async () => {
+    const p = await pods.subscribe(ADULT, FEED);
+    const [third, second, first] = (await episodes(ADULT, p.id)).items.map((e) => e.id) as [string, string, string];
+    const all = async (v = ADULT) => (await pods.latest(v, { limit: 50 })).items;
+    expect((await all()).map((e) => e.id)).toEqual([third, second, first]);
+    expect((await all())[0]).toMatchObject({ podcast: "The Fake Hour", author: "Fake Host", artUrl: `art/${p.id}` });
+    clock += 2000;
+    const at = (ms: number) => new Date(clock - ms).toISOString();
+    await pods.setProgress(ADULT, second, { positionMs: 1000, completed: false, updatedAt: at(1000) });
+    await pods.setProgress(ADULT, first, { positionMs: 500, completed: false, updatedAt: at(500) });
+    expect((await all()).map((e) => e.id)).toEqual([first, second, third]);
+    await pods.setProgress(ADULT, first, { positionMs: 0, completed: true, updatedAt: at(0) });
+    expect((await all()).map((e) => e.id)).toEqual([second, third]);
+    const page = await pods.latest(ADULT, { limit: 1 });
+    expect((await pods.latest(ADULT, { limit: 1, cursor: page.nextCursor ?? "" })).items[0]?.id).toBe(third);
+    expect(await all(OTHER)).toEqual([]);
+    await pods.subscribe(KID, FEED);
+    expect((await all(KID)).map((e) => e.id)).toEqual([third, first]); // the second is explicit
+  });
+
+  test("lookup: a queued episode that is not on the server yet stays a queue item; strangers get nothing", async () => {
+    const p = await pods.subscribe(ADULT, FEED);
+    const [newest] = (await episodes(ADULT, p.id)).items;
+    expect(newest?.state).toBe("queued");
+    expect(await pods.lookup(ADULT, [newest?.id ?? ""])).toMatchObject([{ podcastId: p.id, podcast: "The Fake Hour" }]);
+    expect(await pods.lookup(OTHER, [newest?.id ?? ""])).toEqual([]);
+  });
+
   test("the cap evicts the oldest played episodes first, never one in progress; storage for admins", async () => {
     const p = await pods.subscribe(ADULT, FEED);
     await runJobs();

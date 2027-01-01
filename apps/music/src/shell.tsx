@@ -24,11 +24,13 @@ import {
   Scrubber,
   Skeleton,
   seatStack,
+  shadow,
   size,
   space,
   stackNow,
   stateFill,
   TabBar,
+  TIP_DELAY,
   Toast,
   ToastShown,
   type,
@@ -78,14 +80,16 @@ import {
   type Track,
 } from "./api.ts";
 import { barMid, barParts, barSide, canClear, playedBefore } from "./bar.ts";
+import { homeOf } from "./browse.ts";
 import { dropAt, landAt, type RowTops, removeClaims, shiftAt, swipeRemoves } from "./gestures.ts";
-import { layoutFor, playTime, queueColumn } from "./home.ts";
-import { t } from "./i18n.ts";
+import { COLUMN, layoutFor, lengthText, loadColumn, queueColumn, RAIL, SIDE, saveColumn } from "./home.ts";
+import { lang, t } from "./i18n.ts";
 import { LinkNotice } from "./linknotice.tsx";
 import { isBare } from "./lists.ts";
 import { NowPlayingMore, SleepButton, swallowClick, useDislikeSkip, useSkipSwipe } from "./nowplaying.tsx";
 import { usePlayer } from "./player.tsx";
 import type { Podcast } from "./podcast-show.tsx";
+import { isEpisode } from "./podcasts.ts";
 import { clock, keyMove, upcoming } from "./queue.ts";
 import { backHome, isCurrent, isGuest, pageHref, pagesAhead, phoneFrame, TABS, tabMove } from "./route.ts";
 import { useSession } from "./session.tsx";
@@ -95,8 +99,8 @@ import { PlayerKeys } from "./shortcuts.tsx";
 import { TakeOverPrompt } from "./takeover.tsx";
 import { useFavourite, useTrackTaste } from "./taste.ts";
 import { nextRepeat, repeatIcon } from "./transport.ts";
-import { Cover, MusicGlyph, OutputChip, PlayGlyph, TrackRow, trackArtists } from "./ui.tsx";
-import { type MusicKind, requestKinds, showRequests } from "./wishes.ts";
+import { Cover, MusicGlyph, OutputChip, PlayGlyph, TrackRow, trackArtists, useNarrowRows } from "./ui.tsx";
+import { hasTarget, type MusicKind, requestKinds, showRequests } from "./wishes.ts";
 
 // --- Toasts ---------------------------------------------------------------------------------------------------------
 
@@ -109,17 +113,15 @@ const NAV: readonly { href: string; label: () => string; icon: IconName }[] = [
   { href: "/", label: () => t("musicNavHome"), icon: "home" },
   { href: "/library", label: () => t("musicNavLibrary"), icon: "list" },
   { href: "/search", label: () => t("musicNavSearch"), icon: "search" },
-  { href: "/settings", label: () => t("musicNavSettings"), icon: "gear" },
+  { href: "/playlists", label: () => t("musicPlaylists"), icon: "queue" },
 ];
-/** Beyond the four tabs: in the desktop sidebar and rail, and as a list on the phone's library page. */
-/** What the sidebar's "Entdecken" holds; the phone's Mediathek list adds Playlists and Wrapped (answers 3 and 6). */
+/** What the sidebar's "Entdecken" holds; the phone's library page adds Downloads and Wrapped (`MORE`). */
 export const DISCOVER: readonly { href: string; label: () => string; icon: IconName }[] = [
   { href: "/charts", label: () => t("musicCharts"), icon: "pulse" },
   { href: "/podcasts", label: () => t("musicPodcasts"), icon: "sound" },
   { href: "/requests", label: () => t("requestsTitle"), icon: "wish" },
 ];
 export const MORE: readonly { href: string; label: () => string; icon: IconName }[] = [
-  { href: "/playlists", label: () => t("musicPlaylists"), icon: "queue" },
   { href: "/podcasts", label: () => t("musicPodcasts"), icon: "sound" },
   { href: "/downloads", label: () => t("musicDownloads"), icon: "download" },
   { href: "/charts", label: () => t("musicCharts"), icon: "pulse" },
@@ -150,6 +152,11 @@ const useTargetsQuery = () =>
 export const useRequestKinds = () => requestKinds(useSession().me, useTargetsQuery().data?.items ?? []);
 /** Whether this person has Requests at all (the nav entry and the page agree, MUS-7). */
 export const useShowRequests = () => showRequests(useSession().me, useTargetsQuery().data?.items);
+/** Whether a request could go anywhere: a service that takes music (true while the targets load). */
+export const useHasTarget = () => {
+  const targets = useTargetsQuery().data?.items;
+  return !targets || hasTarget(targets);
+};
 export const useMayRequest = (kind: MusicKind) => useRequestKinds().includes(kind);
 /**
  * To a page: a push, so Back returns (the router's navigate updated a page of the same kind in place: album → "go to
@@ -190,19 +197,30 @@ function NavLink({
   icon,
   path,
   wide,
+  tip,
+  sub,
 }: {
   href: string;
   label: string;
+  /** A second, quiet line (whose playlist it is). */
+  sub?: string;
   icon: IconName;
   path: string;
   wide: boolean;
+  /** The icon rail's: shows this link's name beside it; null hides it. */
+  tip?: (t: { label: string; y: number } | null) => void;
 }) {
   const on = isCurrent(path, href);
+  const box = useRef<ComponentRef<typeof View>>(null);
   return (
     <Focusable
+      ref={box}
+      onHoverIn={tip && (() => box.current?.measureInWindow((_x, y, _w, h) => tip({ label, y: y + h / 2 })))}
+      onHoverOut={tip && (() => tip(null))}
+      onPressIn={tip && (() => tip(null))}
       accessibilityRole="link"
       aria-current={on ? "page" : undefined}
-      aria-label={label}
+      aria-label={sub ? `${label}, ${sub}` : label}
       {...navLink(href, (h) => (TABS.includes(h) ? goTab(path, h) : go(h)))}
       style={(s: PressState) => [
         wide ? styles.sideLink : styles.railLink,
@@ -211,9 +229,16 @@ function NavLink({
     >
       <Icon name={icon} size={wide ? 20 : 24} tint={on ? color.cream : color.sand} />
       {wide ? (
-        <Text style={[type.label, styles.sideText, { color: on ? color.cream : color.sand }]} numberOfLines={1}>
-          {label}
-        </Text>
+        <View style={styles.sideText}>
+          <Text style={[type.label, { color: on ? color.cream : color.sand }]} numberOfLines={1}>
+            {label}
+          </Text>
+          {sub ? (
+            <Text style={[type.caption, { color: color.dust }]} numberOfLines={1}>
+              {sub}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
     </Focusable>
   );
@@ -223,7 +248,11 @@ function NavLink({
 /** The person's playlists (sidebar, queue): one query, one cache entry. */
 const playlistsQuery = {
   queryKey: ["playlists"],
-  queryFn: () => music<{ items: { id: string; name: string }[] }>("GET", "/api/v1/me/playlists"),
+  queryFn: () =>
+    music<{ items: { id: string; name: string; isOwner: boolean; owner: { name: string } | null }[] }>(
+      "GET",
+      "/api/v1/me/playlists",
+    ),
 };
 
 /**
@@ -272,16 +301,27 @@ function SidePlaylists({ path }: { path: string }) {
         />
       ) : null}
       {(list.data?.items ?? []).map((p) => (
-        <NavLink key={p.id} href={`/playlist/${p.id}`} label={p.name} icon="list" path={path} wide />
+        <NavLink
+          key={p.id}
+          href={`/playlist/${p.id}`}
+          label={p.name}
+          sub={p.isOwner || !p.owner ? undefined : t("musicSharedBy", { name: p.owner.name })}
+          icon="list"
+          path={path}
+          wide
+        />
       ))}
     </>
   );
 }
 
 function SideNav({ path, wide }: { path: string; wide: boolean }) {
-  const main = NAV.filter((n) => n.href !== "/settings");
+  // The sidebar lists the playlists themselves below.
+  const main = wide ? NAV.filter((n) => n.href !== "/playlists") : NAV;
   const discover = useNav(DISCOVER);
-  return (
+  const rail = useRailTip();
+  const tip = wide ? undefined : rail.show;
+  const nav = (
     <ScrollView
       role="navigation"
       aria-label={t("musicNav")}
@@ -296,16 +336,63 @@ function SideNav({ path, wide }: { path: string; wide: boolean }) {
         </View>
       ) : null}
       {main.map((n) => (
-        <NavLink key={n.href} href={n.href} label={n.label()} icon={n.icon} path={path} wide={wide} />
+        <NavLink key={n.href} href={n.href} label={n.label()} icon={n.icon} path={path} wide={wide} tip={tip} />
       ))}
-      {/* Favourites (songs and albums): beside the four tabs on desktop; phones reach it from Home and Library. */}
-      <NavLink href="/liked" label={t("musicLiked")} icon="heart" path={path} wide={wide} />
+      {/* Favourites: beside the tabs on desktop; phones reach it from Home and Library. */}
+      <NavLink href="/liked" label={t("musicLiked")} icon="heart" path={path} wide={wide} tip={tip} />
       {wide ? <Text style={styles.over}>{t("musicDiscover")}</Text> : null}
-      {[...discover, ...(wide ? [] : [MORE[0] as (typeof MORE)[number]])].map((n) => (
-        <NavLink key={n.href} href={n.href} label={n.label()} icon={n.icon} path={path} wide={wide} />
+      {discover.map((n) => (
+        <NavLink key={n.href} href={n.href} label={n.label()} icon={n.icon} path={path} wide={wide} tip={tip} />
       ))}
       {wide ? <SidePlaylists path={path} /> : null}
     </ScrollView>
+  );
+  return (
+    // The name sits outside the ScrollView, which would clip it, and over the page beside the rail.
+    <View style={styles.sideBox}>
+      {nav}
+      {rail.at ? (
+        <View pointerEvents="none" aria-hidden style={[styles.railTip, { top: rail.at.y - RAIL_TIP_H / 2 }]}>
+          <Text style={styles.railTipText} numberOfLines={1}>
+            {rail.at.label}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const RAIL_TIP_H = 32;
+/** The icon rail's names, like an icon button's (ui-core Button): with a mouse, after `TIP_DELAY` on a link. */
+function useRailTip() {
+  const top = useSafeAreaInsets().top;
+  const [at, setAt] = useState<{ label: string; y: number } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const show = (next: typeof at) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (!next || !finePointer()) return setAt(null);
+    timer.current = setTimeout(() => setAt({ ...next, y: next.y - top }), TIP_DELAY);
+  };
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  return { at, show };
+}
+
+/** A tab page's title; on a phone with the account picture beside it (Settings, Admin), as on Home. */
+export function TabTitle({ title }: { title: string }) {
+  const phone = layoutFor(useWindowDimensions().width) === "phone";
+  return (
+    <View style={[styles.tabTitle, phone && styles.tabTitlePhone]}>
+      <Text role="heading" aria-level={1} style={[type.t1, phone && styles.grow, { fontSize: phone ? 26 : 30 }]}>
+        {title}
+      </Text>
+      {phone ? <AccountButton /> : null}
+    </View>
   );
 }
 
@@ -487,6 +574,10 @@ const LandedCtx = createContext<() => void>(() => {});
 /** The phone dock's height (mini player and tab bar, floating over the Stack's bottom): each page keeps clear of it. */
 const DockCtx = createContext(0);
 
+/** How wide the page is: the window without the navigation and the queue column beside it. */
+const PageWidthCtx = createContext(0);
+export const usePageWidth = () => useContext(PageWidthCtx);
+
 /** Where it plays when not here: the speaker's or the other device's name (the mini player's room line). */
 function useRoom() {
   const p = usePlayer();
@@ -496,13 +587,21 @@ function useRoom() {
   return other?.name ?? null;
 }
 
-/** `compact` (768–1199): previous, play, next only; shuffle and repeat wait for the full bar (answer 7). */
-export function Controls({ big = false, compact = false }: { big?: boolean; compact?: boolean }) {
-  const p = usePlayer();
-  const s = p.queue;
-  const repeatLabel =
-    s.repeat === "all" ? t("musicRepeatAll") : s.repeat === "one" ? t("musicRepeatOne") : t("musicRepeatOff");
-  const ghost = (label: string, icon: IconName, onPress: () => void, on = false, flip = false) => (
+/** A plain icon of the transport: cream, amber while its mode is on. */
+function Ctl({
+  label,
+  icon,
+  onPress,
+  on = false,
+  flip = false,
+}: {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+  on?: boolean;
+  flip?: boolean;
+}) {
+  return (
     <Focusable
       accessibilityRole="button"
       aria-label={label}
@@ -513,36 +612,67 @@ export function Controls({ big = false, compact = false }: { big?: boolean; comp
         flip && styles.flip,
       ]}
     >
-      <Icon name={icon} size={big ? 28 : 22} tint={on ? color.amber : color.cream} />
+      <Icon name={icon} size={22} tint={on ? color.amber : color.cream} />
     </Focusable>
   );
+}
+
+function ShuffleCtl() {
+  const p = usePlayer();
+  const on = p.queue.shuffle;
   return (
-    <View style={[styles.controls, big && { gap: space[6] }]}>
-      {compact
-        ? null
-        : ghost(
-            s.shuffle ? t("musicShuffleOn") : t("musicShuffleOff"),
-            "shuffle",
-            () => p.setShuffle(!s.shuffle),
-            s.shuffle,
-          )}
-      {ghost(t("musicPrevious"), "skipLine", p.previous, false, true)}
+    <Ctl
+      label={on ? t("musicShuffleOn") : t("musicShuffleOff")}
+      icon="shuffle"
+      onPress={() => p.setShuffle(!on)}
+      on={on}
+    />
+  );
+}
+
+function RepeatCtl() {
+  const p = usePlayer();
+  const mode = p.queue.repeat;
+  return (
+    <Ctl
+      label={mode === "all" ? t("musicRepeatAll") : mode === "one" ? t("musicRepeatOne") : t("musicRepeatOff")}
+      icon={repeatIcon(mode)}
+      onPress={() => p.setRepeat(nextRepeat(mode))}
+      on={mode !== "off"}
+    />
+  );
+}
+
+/** What the bar has no room for below 1200 (`barParts`): shuffle, repeat, mute and the volume, in the full player. */
+export function BarExtras() {
+  const parts = barParts(useWindowDimensions().width);
+  if (parts.shuffleRepeat) return null;
+  return (
+    <View style={styles.extras}>
+      <ShuffleCtl />
+      <RepeatCtl />
+      <Volume slider />
+    </View>
+  );
+}
+
+/** `compact` (768–1199): previous, play, next only; shuffle and repeat are in the full player (`BarExtras`). */
+function Controls({ compact = false }: { compact?: boolean }) {
+  const p = usePlayer();
+  return (
+    <View style={styles.controls}>
+      {compact ? null : <ShuffleCtl />}
+      <Ctl label={t("musicPrevious")} icon="skipLine" onPress={p.previous} flip />
       <Focusable
         accessibilityRole="button"
         aria-label={p.playing || p.buffering ? t("musicPause") : t("play")}
         onPress={p.toggle}
-        style={(st: PressState) => [
-          styles.playBtn,
-          big && { width: 72, height: 72 },
-          { backgroundColor: stateFill(color.cream, color.ink0, st) },
-        ]}
+        style={(st: PressState) => [styles.playBtn, { backgroundColor: stateFill(color.cream, color.ink0, st) }]}
       >
-        <PlayGlyph size={big ? 32 : 22} tint={color.ink0} />
+        <PlayGlyph size={22} tint={color.ink0} />
       </Focusable>
-      {ghost(t("musicNext"), "skipLine", p.next)}
-      {compact
-        ? null
-        : ghost(repeatLabel, repeatIcon(s.repeat), () => p.setRepeat(nextRepeat(s.repeat)), s.repeat !== "off")}
+      <Ctl label={t("musicNext")} icon="skipLine" onPress={p.next} />
+      {compact ? null : <RepeatCtl />}
     </View>
   );
 }
@@ -769,7 +899,7 @@ function PlayerBar({ queueOpen, onQueue }: { queueOpen: boolean; onQueue?: () =>
             </>
           )}
         </Focusable>
-        {parts.taste ? <BarTaste track={tr} /> : <BarHeart track={tr} />}
+        {isEpisode(tr.id) ? null : parts.taste ? <BarTaste track={tr} /> : <BarHeart track={tr} />}
         {/* The playing track's ⋯ (dislike, add to a playlist, radio, album, credits) right from the bar. */}
         {parts.more ? <NowPlayingMore bar track={tr} onCredits={() => go("/playing")} onDislike={dislike} /> : null}
       </View>
@@ -904,6 +1034,7 @@ export function MoveRow({
   // A touch drag is under way on this row (it follows the finger by `follow`, never by re-renders).
   const [lifted, setLifted] = useState(false);
   const touch = !isWeb || !finePointer();
+  const narrow = useNarrowRows();
   const live = useRef({ index, after, total, onMove, onRemove, w: 360, h: 56 });
   live.current = { ...live.current, index, after, total, onMove, onRemove };
   const d = useSyncExternalStore(subDrag, getDrag, getDrag);
@@ -969,7 +1100,8 @@ export function MoveRow({
       onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: !isWeb }).start(),
     }),
   ).current;
-  const lift = held && lifted ? { zIndex: 2, opacity: 0.9 } : held && d ? { opacity: 0.5 } : null;
+  // Solid, so the row it passes over never shows through its text.
+  const lift = held && d ? styles.lifted : null;
   const row = (
     <Animated.View
       onLayout={(e) => {
@@ -997,7 +1129,9 @@ export function MoveRow({
           end={
             // With a mouse the grip shows on hover and focus in the time's place, so it reserves no width of its own.
             <View style={touch ? styles.qend : undefined}>
-              <Text style={[styles.time, !touch && near && { opacity: 0 }]}>{clock(track.durationMs)}</Text>
+              {narrow ? null : (
+                <Text style={[styles.time, !touch && near && { opacity: 0 }]}>{clock(track.durationMs)}</Text>
+              )}
               <View
                 role="img"
                 aria-label={t("musicDragToMove", { title: track.title })}
@@ -1077,23 +1211,28 @@ export function QueueHead({
   return (
     <View>
       <View style={styles.queueHead}>
-        <Text role="heading" aria-level={level} style={[level === 1 ? type.t2 : type.t3, styles.queueTitle]}>
-          {t("musicQueue")}
-        </Text>
-        {items.length ? (
-          // It gives way (ellipsis) rather than push the close button to a line of its own (German, MUS-11).
-          <Text style={[type.meta, styles.shrink]} numberOfLines={1}>
-            {items.some((r) => isBare(r.track))
-              ? t("musicTracks", { n: items.length })
-              : t("musicQueueSummary", {
-                  n: items.length,
-                  time: playTime(
-                    items.map((r) => r.track.durationMs),
-                    t,
-                  ),
-                })}
+        {/* The summary under the title: beside it the German one was cut off. */}
+        <View style={styles.queueTitle}>
+          <Text role="heading" aria-level={level} style={level === 1 ? type.t2 : type.t3}>
+            {t("musicQueue")}
           </Text>
-        ) : null}
+          {items.length ? (
+            <Text style={type.meta} numberOfLines={1}>
+              {[
+                t("musicTracks", { n: items.length }),
+                // Songs known by ID only have no length yet.
+                items.some((r) => isBare(r.track))
+                  ? null
+                  : lengthText(
+                      items.map((r) => r.track.durationMs),
+                      lang(),
+                    ),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          ) : null}
+        </View>
         {kids ? null : <ShareQueueButton open={sharing} onToggle={() => setSharing(!sharing)} />}
         {onClose ? <Button label={t("close")} icon="close" iconOnly variant="ghost" onPress={onClose} /> : null}
       </View>
@@ -1186,7 +1325,13 @@ export function QueueList({
           { label: t("musicRemoveFromQueue"), icon: "trash", onPress: () => p.remove(r.index) },
         ],
       },
-      { items: [{ label: t("musicGoToAlbum"), icon: "disc", onPress: () => go(`/album/${r.item.track.albumId}`) }] },
+      {
+        items: [
+          isEpisode(r.item.track.id)
+            ? { label: t("musicGoToPodcast"), icon: "sound", onPress: () => go(homeOf(r.item.track)) }
+            : { label: t("musicGoToAlbum"), icon: "disc", onPress: () => go(homeOf(r.item.track)) },
+        ],
+      },
     ];
     return editable ? (
       <MoveRow
@@ -1431,11 +1576,27 @@ export function Shell({ children }: { children: ReactNode }) {
     replaceSlide = "push";
   }, [path]);
   const fullPlayer = layout === "phone" && (path === "/playing" || held);
-  // From 1440 the queue column sits beside the page, below it slides over from the right (answer 11). Open by
-  // default only where it fits; the queue button and Esc close it everywhere (M1). `pick` is the person's choice.
+  // From 1440 the queue column sits beside the page (`column`, remembered on this device; an empty queue starts
+  // closed), below it slides over from the right when asked for (`over`; answer 11). The queue button and Esc close
+  // it everywhere (M1).
   const wide = queueColumn(width);
-  const [pick, setPick] = useState<boolean | null>(null);
-  const queueOn = pick ?? wide;
+  const [column, setColumn] = useState(loadColumn);
+  const [over, setOver] = useState(false);
+  const queueOn = wide ? column : over;
+  const setQueueOn = useCallback(
+    (on: boolean) => {
+      if (!wide) return setOver(on);
+      setColumn(on);
+      saveColumn(on);
+    },
+    [wide],
+  );
+  const { loading, queue } = usePlayer();
+  const empty = !queue.items.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the queue has come
+  useEffect(() => {
+    if (!loading && empty) setColumn(false);
+  }, [loading]);
   // The phone's queue is a sheet over whatever page is open (player v1 spec), not a page of its own.
   const [sheet, setSheet] = useState(false);
   // Kept while the full player hides the dock: the pages under it keep their layout.
@@ -1446,14 +1607,16 @@ export function Shell({ children }: { children: ReactNode }) {
       e.key === "Escape" &&
       !e.defaultPrevented &&
       !document.querySelector('[role="menu"],[role="dialog"]') &&
-      setPick(false);
+      setQueueOn(false);
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [queueOn]);
+  }, [queueOn, setQueueOn]);
   // One tree for every width and page: `children` (the Stack and its pages) keeps its place, so a resize across a
   // breakpoint swaps only the frame around it and an open dialog, a typed field or the scroll stay (no remount).
   const phone = layout === "phone";
   const chrome = !bare && !phone && path !== "/playing";
+  const queueShown = chrome && queueOn && path !== "/queue";
+  const pageWidth = width - (chrome ? (layout === "side" ? SIDE : RAIL) + (queueShown && wide ? COLUMN : 0) : 0);
   const items: NavItem[] = NAV.map((n) => ({
     label: n.label(),
     icon: n.icon,
@@ -1470,10 +1633,10 @@ export function Shell({ children }: { children: ReactNode }) {
           {/* On a phone each page keeps clear of the system bars in its own frame (`PageFrame`). */}
           <View style={styles.fill}>{children}</View>
         </View>
-        {chrome && queueOn && path !== "/queue" ? (
+        {queueShown ? (
           <View role="complementary" aria-label={t("musicQueue")} style={[styles.qcol, !wide && styles.qslide]}>
             <View style={styles.qhead}>
-              <QueueHead onClose={() => setPick(false)} />
+              <QueueHead onClose={() => setQueueOn(false)} />
             </View>
             <ScrollView contentContainerStyle={styles.qcolIn}>
               <QueueList editable head={false} />
@@ -1490,12 +1653,12 @@ export function Shell({ children }: { children: ReactNode }) {
           </View>
         )
       ) : (
-        <PlayerBar queueOpen={chrome && queueOn} onQueue={chrome ? () => setPick(!queueOn) : undefined} />
+        <PlayerBar queueOpen={chrome && queueOn} onQueue={chrome ? () => setQueueOn(!queueOn) : undefined} />
       )}
     </View>
   );
   const dis = useDislikeSkip();
-  const openQueue = useCallback(() => (phone ? setSheet(true) : setPick((v) => !(v ?? wide))), [phone, wide]);
+  const openQueue = useCallback(() => (phone ? setSheet(true) : setQueueOn(!queueOn)), [phone, queueOn, setQueueOn]);
   const sheetOpen = sheet && phone;
   // Above the dock or the player bar; the full player has neither.
   const above = insets.bottom + (fullPlayer ? 0 : phone ? 150 : 104);
@@ -1509,7 +1672,9 @@ export function Shell({ children }: { children: ReactNode }) {
         <QueueCtx.Provider value={openQueue}>
           <DislikeCtx.Provider value={dis}>
             <LandedCtx.Provider value={landed}>
-              <DockCtx.Provider value={dock}>{body}</DockCtx.Provider>
+              <DockCtx.Provider value={dock}>
+                <PageWidthCtx.Provider value={pageWidth}>{body}</PageWidthCtx.Provider>
+              </DockCtx.Provider>
             </LandedCtx.Provider>
             <QueueSheet open={sheetOpen} onClose={() => setSheet(false)} />
           </DislikeCtx.Provider>
@@ -1539,7 +1704,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0, minHeight: 0, backgroundColor: color.ink0 },
   row: { flex: 1, flexDirection: "row", minHeight: 0 },
   grow: { flex: 1, minWidth: 0 },
-  sideScroll: { flexGrow: 0, flexShrink: 0 },
+  sideScroll: { flex: 1 },
   sideIn: { paddingVertical: 20, paddingHorizontal: space[3], gap: 2 },
   railIn: { alignItems: "center", gap: 6, paddingVertical: 20 },
   sideText: { flex: 1, minWidth: 0 },
@@ -1553,8 +1718,29 @@ const styles = StyleSheet.create({
     backgroundColor: color.ink2,
     outlineStyle: "none",
   } as never,
-  side: { width: 240, backgroundColor: color.ink1 },
-  rail: { width: 84, backgroundColor: color.ink1 },
+  side: { width: SIDE, backgroundColor: color.ink1 },
+  rail: { width: RAIL, backgroundColor: color.ink1 },
+  sideBox: { flexGrow: 0, flexShrink: 0, zIndex: 3 },
+  railTip: {
+    position: "absolute",
+    left: RAIL - space[2],
+    height: RAIL_TIP_H,
+    width: 320,
+    alignItems: "flex-start",
+  },
+  railTipText: {
+    ...type.label,
+    fontSize: 13,
+    lineHeight: 20,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    color: color.cream,
+    backgroundColor: color.ink3,
+    boxShadow: shadow.float,
+  },
+  tabTitle: { flexDirection: "row", alignItems: "center", gap: space[3], flexGrow: 1, minWidth: 0 },
+  tabTitlePhone: { width: "100%", minHeight: size.touch },
   brand: {
     flexDirection: "row",
     alignItems: "center",
@@ -1595,7 +1781,7 @@ const styles = StyleSheet.create({
     boxShadow: `inset 0 0 0 1px ${color.line}`,
   },
   searchInput: { ...type.body, flex: 1, minHeight: 44, color: color.cream, outlineStyle: "none" } as never,
-  qcol: { width: 360, flexGrow: 0, backgroundColor: color.ink1, boxShadow: `inset 1px 0 0 ${color.line}` },
+  qcol: { width: COLUMN, flexGrow: 0, backgroundColor: color.ink1, boxShadow: `inset 1px 0 0 ${color.line}` },
   qslide: {
     position: "absolute",
     right: 0,
@@ -1614,6 +1800,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   qnow: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  lifted: {
+    zIndex: 2,
+    borderRadius: radius.sm,
+    backgroundColor: color.ink3,
+    boxShadow: "0 6px 16px rgba(0,0,0,.45)",
+  },
   grip: { width: 24, alignItems: "center", cursor: "grab" } as never,
   swipeBin: { position: "absolute", top: 0, bottom: 0, right: space[4], justifyContent: "center" },
   gripOver: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, width: "auto", justifyContent: "center" },
@@ -1633,7 +1825,7 @@ const styles = StyleSheet.create({
   qhead: { paddingTop: 20, paddingBottom: space[2], paddingHorizontal: space[4] },
   qcolIn: { paddingBottom: 20, paddingHorizontal: space[4] },
   queue: { gap: 6 },
-  queueTitle: { flexGrow: 1, flexShrink: 0 },
+  queueTitle: { flex: 1, minWidth: 0 },
   // As tall as its "Leeren" button from the first paint, so the rows never move down when the queue comes.
   queueHead: {
     flexDirection: "row",
@@ -1641,6 +1833,7 @@ const styles = StyleSheet.create({
     alignContent: "center",
     gap: space[2],
     minHeight: size.touch,
+    paddingBottom: space[2],
   },
   rowSkeleton: { height: 56, borderRadius: radius.sm },
   clear: {
@@ -1654,7 +1847,6 @@ const styles = StyleSheet.create({
   // The label shrinks (ellipsis) and keeps a gap to "Leeren"; its own top margin would set it below the button.
   queueSect: { flexDirection: "row", alignItems: "center", marginTop: 10, gap: space[2] },
   sectLabel: { marginTop: 0 },
-  shrink: { flexShrink: 1, minWidth: 0 },
   over: { ...type.overline, color: color.dust, marginTop: 10 },
   pbar: {
     minHeight: 88,
@@ -1707,6 +1899,8 @@ const styles = StyleSheet.create({
   pbarMid: { alignItems: "center", gap: 6 },
   pbarEnd: { flexDirection: "row", alignItems: "center", gap: 8, justifyContent: "flex-end" },
   controls: { flexDirection: "row", alignItems: "center", gap: space[4] },
+  // The first icon lines up with the title above it, not its touch area.
+  extras: { flexDirection: "row", alignItems: "center", gap: space[2], marginLeft: -11 },
   ctl: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 9999 },
   flip: { transform: [{ scaleX: -1 }] },
   playBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 9999 },

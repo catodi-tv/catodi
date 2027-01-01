@@ -30,9 +30,13 @@ episodes on the data volume under a cap, and stores resume points per profile.
 - **Playing** (W12.3): music.stream plays `ep_` ids like tracks: `playable(ids, viewer|null, fetch)` is its episode source (`useEpisodes`).
   A play (`POST /music/streams`) fetches a not-yet-stored episode on the spot (waiting for a running download of it),
   which then stays under the cap like the newest ones; lists, queue and rooms never fetch. A kids profile gets no
-  explicit episode. `POST /api/v1/me/episodes/lookup` gives the player's queue items (stored episodes only).
+  explicit episode. `POST /api/v1/me/episodes/lookup` gives the player's queue items of the profile's shows, stored or
+  not: a queued episode that was never fetched must survive a reload and another device.
   Covers: `artUrl` on a podcast, a signed `/s/…/pcart/<pc>`. The Music app saves the place every 10 s, on pause and at
   the end (`completed`), resumes from it, and sends no listen for an episode. `cover(id)` serves the file.
+
+- **Latest** (`GET /api/v1/me/episodes`, the tool's `latest`): every show in one list: the unfinished episodes the
+  profile started, last heard first, then the unplayed ones, newest first.
 
 Routes under `/api/v1/me/podcasts` and `/api/v1/me/episodes/{ep}/…`; admin `GET /api/v1/admin/podcasts`
 (`music_podcast_storage`, `admin.read`). MCP `music_podcasts` (`watch`). Tests: `podcasts.test.ts` (fake feed host).

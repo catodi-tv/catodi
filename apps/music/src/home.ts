@@ -2,7 +2,8 @@
 // Weiterhören is the albums of the recent listens, newest first; "Deine Alben" the favourite albums; "Neu in der
 // Mediathek" the newest albums neither already shows. Mixes are not single titles, so they do not count.
 import { passing } from "@catodi/account";
-import type { Key } from "@catodi/i18n";
+import { type Key, type Lang, translator } from "@catodi/i18n";
+import { here } from "./volume.ts";
 
 /** The listens' albums or tracks in the listens' order (newest first), at most `max`, each once. */
 export function recentOnce<A extends { id: string }>(fromListens: readonly (A | null | undefined)[], max: number): A[] {
@@ -48,7 +49,7 @@ export type MixLike = {
 /** A mix's generated cover: its kicker, title and subtitle, and the cover ground (`gen-*`). */
 export function mixFace(
   m: MixLike,
-  t: Translate,
+  t: (k: Key, v?: Record<string, string | number>) => string,
 ): { kicker: string; title: string; meta: string; ground: "amber" | "teal" | "plum" | "ink" | "rust" } {
   const names = (m.titleParts.artists ?? []).slice(0, 2).join(", ");
   const meta = names ? t("musicMixArtists", { names }) : "";
@@ -77,13 +78,31 @@ export const layoutFor = (width: number): Layout =>
   width < 768 ? "phone" : width < 1024 ? "rail" : width < 1200 ? "railTop" : "side";
 /** From 1440 the queue column sits beside the content. */
 export const queueColumn = (width: number) => width >= 1440;
+/** The sidebar's, the icon rail's and the queue column's widths. */
+export const SIDE = 240;
+export const RAIL = 84;
+export const COLUMN = 360;
 
-type Translate = (k: Key, v?: Record<string, string | number>) => string;
-/** How long a list of songs is ("38 min", from an hour on "2 h 14 min"), rounded up to the minute. */
-export function playTime(ms: readonly number[], t: Translate) {
+export const COLUMN_KEY = "catodi.music.queue-column";
+/** Whether the queue column stays open, remembered on this device: open until someone closes it. */
+export function loadColumn(store: Pick<Storage, "getItem"> | null = here()): boolean {
+  try {
+    return store?.getItem(COLUMN_KEY) !== "closed";
+  } catch {
+    return true;
+  }
+}
+export function saveColumn(open: boolean, store: Pick<Storage, "setItem"> | null = here()) {
+  try {
+    store?.setItem(COLUMN_KEY, open ? "open" : "closed");
+  } catch {}
+}
+
+/** How long a list of durations takes together, minutes rounded up: "45 min", "1 h 5 min". */
+export function lengthText(ms: readonly number[], l: Lang): string {
   const all = Math.ceil(ms.reduce((a, b) => a + b, 0) / 60_000);
   const h = Math.floor(all / 60);
-  return h ? t("musicHoursMinutes", { h, min: all % 60 }) : t("musicMinutes", { n: all });
+  return h ? translator(l)("musicHoursMinutes", { h, min: all % 60 }) : translator(l)("musicMinutes", { n: all });
 }
 
 /**

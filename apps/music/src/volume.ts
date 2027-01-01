@@ -5,7 +5,8 @@ export const VOLUME_KEY = "catodi.music.volume";
 export const clampVolume = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1);
 
 type Store = Pick<Storage, "getItem" | "setItem">;
-const here = (): Store | null => {
+/** This device's memory (localStorage), or null where there is none. */
+export const here = (): Store | null => {
   try {
     return globalThis.localStorage ?? null;
   } catch {

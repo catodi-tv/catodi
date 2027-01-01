@@ -1,15 +1,14 @@
 // One playlist (board PlaylistDesk): the 2x2 cover, name, owner, counts; play and shuffle (from a random track);
-// ⋯ with play next and add to queue, then rename and delete (a confirm), for the owner, or "Duplicate to my playlists" for an imported one (read-only:
+// ⋯ with play next and add to queue, then sharing (everyone sees it, everyone edits it), rename and delete (a confirm), for the owner, or "Duplicate to my playlists" for an imported one (read-only:
 // it follows its playlist file); its tracks, which whoever may edit it (plain only) removes and
 // moves (grip, Alt+Up/Down, Move up/down in the row's ⋯). Edits name the entry, never the track: a track may be in twice.
-import { Button, color, Dialog, Field, type MenuAt, MenuPopover, space, type } from "@catodi/ui-core";
+import { Button, color, Dialog, Field, type MenuAt, MenuPopover, Row, Switch, space, type } from "@catodi/ui-core";
 import { type InfiniteData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { type ComponentRef, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { errorKey, music, type Page, type Track } from "../../src/api";
 import { moveOp, movePages, playingRow } from "../../src/browse";
-import { playTime } from "../../src/home";
 import { t } from "../../src/i18n";
 import { usePlayer } from "../../src/player";
 import { PlaylistCover } from "../../src/playlistcover";
@@ -26,7 +25,7 @@ import {
   useOnce,
   useTrackRows,
 } from "../../src/ui";
-import { type Playlist, playlistSource } from "../playlists";
+import { type Playlist, playlistMeta, playlistSource } from "../playlists";
 
 type Item = { id: string; track: Track };
 
@@ -38,7 +37,7 @@ export default function PlaylistPage() {
   const toast = useToast();
   const qc = useQueryClient();
   const [menuAt, setMenuAt] = useState<MenuAt | null>(null);
-  const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"rename" | "share" | "delete" | null>(null);
   const [name, setName] = useState("");
   // Set once it is deleted: nothing here asks for it again (the stack may keep this page mounted underneath).
   const [gone, setGone] = useState(false);
@@ -108,6 +107,18 @@ export default function PlaylistPage() {
       toast(t(errorKey(e)));
     }
   });
+  // At once on the switch, as the server does it: letting others edit shares it, and unsharing ends that.
+  const share = once(async (shared: boolean, collaborative: boolean) => {
+    const set = (x: Playlist) => qc.setQueryData<Playlist>(["playlist", ls, "head"], x);
+    set({ ...p, shared, collaborative });
+    try {
+      set(await music<Playlist>("PATCH", `/api/v1/me/playlists/${ls}`, { shared, collaborative }));
+      qc.invalidateQueries({ queryKey: ["playlists"] });
+    } catch (e) {
+      set(p);
+      toast(t(errorKey(e)));
+    }
+  });
   const duplicate = once(async () => {
     try {
       const copy = await music<Playlist>("POST", "/api/v1/me/playlists", { name: p.name, from: p.id });
@@ -157,11 +168,7 @@ export default function PlaylistPage() {
           >
             {p.name}
           </Text>
-          <Text style={type.meta}>
-            {[p.owner?.name, t("musicTracks", { n: p.trackCount }), playTime([p.durationMs], t)]
-              .filter(Boolean)
-              .join(" · ")}
-          </Text>
+          <Text style={type.meta}>{playlistMeta(p)}</Text>
           <View style={styles.buttons}>
             <Button label={t("play")} icon="play" primary large disabled={!tracks.length} onPress={() => play(0)} />
             <Button
@@ -250,7 +257,13 @@ export default function PlaylistPage() {
             items: p.isOwner
               ? [
                   {
+                    label: t("musicSharing"),
+                    icon: "user",
+                    onPress: () => setDialog("share"),
+                  },
+                  {
                     label: t("musicRename"),
+                    icon: "edit",
                     onPress: () => {
                       setName(p.name);
                       setDialog("rename");
@@ -275,6 +288,44 @@ export default function PlaylistPage() {
             <View style={styles.dialogButtons}>
               <Button label={t("cancel")} variant="ghost" onPress={() => setDialog(null)} />
               <Button label={t("save")} primary disabled={busy || !name.trim()} onPress={rename} />
+            </View>
+          </View>
+        </Dialog>
+      ) : null}
+      {dialog === "share" ? (
+        <Dialog label={t("musicSharing")} onClose={() => setDialog(null)}>
+          <View style={{ gap: space[4], padding: space[6] }}>
+            <Text role="heading" aria-level={2} style={type.t2}>
+              {t("musicSharingTitle", { name: p.name })}
+            </Text>
+            <View style={{ gap: space[2] }}>
+              <Row
+                title={t("musicShareWithAll")}
+                detail={t(p.shared ? "musicShareWithAllOn" : "musicShareWithAllOff")}
+                end={
+                  <Switch
+                    label={t("musicShareWithAll")}
+                    value={p.shared}
+                    onChange={(on) => void share(on, on && p.collaborative)}
+                  />
+                }
+              />
+              {p.kind === "plain" ? (
+                <Row
+                  title={t("musicShareEdit")}
+                  detail={t(p.collaborative ? "musicShareEditOn" : "musicShareEditOff")}
+                  end={
+                    <Switch
+                      label={t("musicShareEdit")}
+                      value={p.collaborative}
+                      onChange={(on) => void share(on || p.shared, on)}
+                    />
+                  }
+                />
+              ) : null}
+            </View>
+            <View style={styles.dialogButtons}>
+              <Button label={t("done")} primary onPress={() => setDialog(null)} />
             </View>
           </View>
         </Dialog>

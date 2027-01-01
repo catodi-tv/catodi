@@ -13,7 +13,7 @@ import { ago } from "../src/admin";
 import { api, call, errorKey } from "../src/api";
 import { lang, t } from "../src/i18n";
 import { useSession } from "../src/session";
-import { useShowRequests, useToast } from "../src/shell";
+import { useHasTarget, useShowRequests, useToast } from "../src/shell";
 import { Cover, Failed, ListSkeleton, Scroll, useOnce } from "../src/ui";
 import { againKey, rowActions, statusKey } from "../src/wishes";
 
@@ -31,6 +31,7 @@ export default function Requests() {
   const qc = useQueryClient();
   const toast = useToast();
   const open = useShowRequests();
+  const ready = useHasTarget();
   const query =
     tab === "waiting" ? { status: "pending", mine: "false" as const } : tab === "all" ? { mine: "false" as const } : {};
   const r = useQuery({
@@ -103,6 +104,7 @@ export default function Requests() {
     setWhy("");
     await act(() => call(api().POST("/api/v1/requests/{rq}/decline", { ...rq(id), body: reason ? { reason } : {} })));
   };
+  const search = () => find.trim() && router.push(`/search?q=${encodeURIComponent(find.trim())}` as never);
   const items = r.data?.items ?? [];
   const waiting = counts.data?.pending ?? 0;
   return (
@@ -113,15 +115,25 @@ export default function Requests() {
       {/* Reached by a typed or shared link while the nav hides Requests (MUS-7): say so instead of a dead search. */}
       {!open ? <Empty title={t("musicRequestsOff")} body={t("musicRequestsOffBody")} /> : null}
       {/* The page had no way to find something new (tour M38): the search, whose "Not in the library" requests. */}
-      {open ? (
+      {open && ready ? (
         <View style={styles.search}>
-          <Field
-            label={t("musicRequestsSearch")}
-            value={find}
-            onChangeText={setFind}
-            onSubmitEditing={() => find.trim() && router.push(`/search?q=${encodeURIComponent(find.trim())}` as never)}
-          />
+          <Field label={t("musicRequestsSearch")} value={find} onChangeText={setFind} onSubmitEditing={search} />
+          <View style={styles.actions}>
+            <Button label={t("navSearch")} icon="search" primary disabled={!find.trim()} onPress={search} />
+          </View>
         </View>
+      ) : null}
+      {/* A manager sees the page without a request service too: say why nothing can be asked for, and where to add one. */}
+      {open && !ready ? (
+        <Empty
+          title={t("musicRequestsNoTarget")}
+          body={t(me?.role === "admin" ? "musicTargetsHint" : "musicRequestsNoTargetBody")}
+          action={
+            me?.role === "admin" ? (
+              <Button label={t("musicRequestsSetUp")} primary onPress={() => router.push("/admin/requests")} />
+            ) : undefined
+          }
+        />
       ) : null}
       {manager ? (
         <Choice
@@ -137,7 +149,7 @@ export default function Requests() {
       ) : null}
       {r.error ? <Failed compact q={r} /> : null}
       {r.isPending ? <ListSkeleton rows={4} height={72} /> : null}
-      {open && r.data && !items.length ? (
+      {open && ready && r.data && !items.length ? (
         <Empty
           title={tab === "waiting" ? t("requestsQueueEmpty") : t("requestsNone")}
           body={t("musicRequestsNoneBody")}
@@ -208,7 +220,7 @@ export default function Requests() {
 
 const styles = StyleSheet.create({
   list: { gap: space[2], maxWidth: 880 },
-  search: { maxWidth: 560 },
+  search: { maxWidth: 560, gap: space[3] },
   card: { gap: space[3], padding: space[3], borderRadius: radius.md, backgroundColor: color.ink2 },
   row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space[3] },
   poster: { width: 48, height: 48, borderRadius: radius.sm },

@@ -84,8 +84,9 @@ export function phoneFrame(
   return { back, top: !back, bottom: full, dock: !full };
 }
 
-/** Whether `href` is the open page at `path`: a tab owns the pages below it, Home only itself. */
-export const isCurrent = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+/** Whether `href` is the open page at `path`: a tab owns the pages below it (Playlists each playlist), Home only itself. */
+export const isCurrent = (path: string, href: string) =>
+  href === "/" ? path === "/" : path.startsWith(href) || (href === "/playlists" && path.startsWith("/playlist/"));
 
 /**
  * What a press on the tab `href` does (ui-core `tabGo`, as in the video app), from the Back stack's paths (the open
@@ -97,7 +98,7 @@ export const tabPress = (stack: readonly string[], href: string, tabs: readonly 
   tabGo(stack, href, (p) => tabs.findIndex((h) => isCurrent(p, h)));
 
 /** The four tabs, left to right (the shell's nav). */
-export const TABS = ["/", "/library", "/search", "/settings"];
+export const TABS = ["/", "/library", "/search", "/playlists"];
 
 /**
  * A tab press as a move on the Back stack (MUSIC-41): `tabPress`, shaped so Back on any tab but Home goes to Home

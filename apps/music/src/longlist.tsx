@@ -15,6 +15,7 @@ import {
 } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { rowsNear } from "./az.ts";
+import { usePageWidth } from "./shell.tsx";
 import { usePageScroll } from "./ui.tsx";
 
 /** The items on the page now (`from` to before `to`); `inside`: the list's start is at the top or above it. */
@@ -87,11 +88,9 @@ export function LongList({
  * A page's card grid: the cards fill the content width, 2 columns on phones, then about 176px each. `side`: what
  * stands beside the grid (the letters).
  */
-export function cardGrid(width: number, side = 0) {
-  const phone = width < 768;
-  const content = phone
-    ? width - 2 * space[4]
-    : width - (width >= 1200 ? 240 : 84) - (width >= 1440 ? 360 : 0) - 2 * space[8] - side;
+export function useCardGrid(side = 0) {
+  const phone = useWindowDimensions().width < 768;
+  const content = usePageWidth() - 2 * space[phone ? 4 : 8] - (phone ? 0 : side);
   const gap = phone ? space[4] : space[6];
   const cols = phone ? 2 : Math.max(2, Math.floor((content + gap) / (176 + gap)));
   return { cols, gap, card: Math.floor((content - gap * (cols - 1)) / cols) };

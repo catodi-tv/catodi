@@ -34,9 +34,11 @@ import {
 } from "react-native";
 import { isWeb, music, type Track } from "./api.ts";
 import { menuUp, takeBackKey } from "./bar.ts";
+import { homeOf, sharePath } from "./browse.ts";
 import { followsLyrics, swipeClaims, swipeSkip } from "./gestures.ts";
 import { t } from "./i18n.ts";
 import { usePlayer } from "./player.tsx";
+import { isEpisode } from "./podcasts.ts";
 import { clock, lineAt } from "./queue.ts";
 import { quality, useToast } from "./shell.tsx";
 import { minutesLeft, SLEEP_MINUTES, sleepLeftMs, stopsAfter } from "./sleep.ts";
@@ -51,7 +53,7 @@ import {
   speedLabel,
   transport,
 } from "./transport.ts";
-import { addToPlaylistItem, copyAlbumLink, PlayGlyph, startRadio } from "./ui.tsx";
+import { addToPlaylistItem, PlayGlyph, shareLink, startRadio } from "./ui.tsx";
 
 export type Panel = "lyrics" | "queue" | "credits";
 
@@ -87,6 +89,8 @@ export function NowPlayingMore({
   const toast = useToast();
   const m = useMenuAt(bar);
   const artist = track.artists.find((a) => a.role === "main");
+  // An episode has its show and its link; the rest is for songs (as in trackActions).
+  const song = !isEpisode(track.id);
   return (
     <>
       <View ref={m.ref} collapsable={false}>
@@ -98,26 +102,28 @@ export function NowPlayingMore({
         at={m.at}
         onClose={m.close}
         sections={[
+          ...(song
+            ? [
+                {
+                  items: [
+                    addToPlaylistItem([track.id], toast),
+                    {
+                      label: t("musicStartRadio"),
+                      icon: "radio" as const,
+                      onPress: () => void startRadio(p, { kind: "track", id: track.id }, toast),
+                    },
+                  ],
+                },
+              ]
+            : []),
           {
             items: [
               {
-                ...addToPlaylistItem([track.id], toast),
+                label: t(song ? "musicGoToAlbum" : "musicGoToPodcast"),
+                icon: song ? "disc" : "sound",
+                onPress: () => router.push(homeOf(track) as never),
               },
-              {
-                label: t("musicStartRadio"),
-                icon: "radio",
-                onPress: () => void startRadio(p, { kind: "track", id: track.id }, toast),
-              },
-            ],
-          },
-          {
-            items: [
-              {
-                label: t("musicGoToAlbum"),
-                icon: "disc",
-                onPress: () => router.push(`/album/${track.albumId}` as never),
-              },
-              ...(artist
+              ...(song && artist
                 ? [
                     {
                       label: t("musicGoToArtist"),
@@ -126,7 +132,7 @@ export function NowPlayingMore({
                     },
                   ]
                 : []),
-              { label: t("musicCredits"), icon: "info", onPress: onCredits },
+              ...(song ? [{ label: t("musicCredits"), icon: "info" as const, onPress: onCredits }] : []),
             ],
           },
           {
@@ -134,13 +140,13 @@ export function NowPlayingMore({
               {
                 label: t("musicShare"),
                 icon: "share",
-                onPress: () => copyAlbumLink(track, toast),
+                onPress: () => shareLink(sharePath(track), toast),
               },
             ],
           },
-          {
-            items: [{ label: t("musicDislike"), icon: "close", danger: true, onPress: onDislike }],
-          },
+          ...(song
+            ? [{ items: [{ label: t("musicDislike"), icon: "close" as const, danger: true, onPress: onDislike }] }]
+            : []),
         ]}
       />
     </>

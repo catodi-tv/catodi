@@ -1,16 +1,16 @@
 // One podcast (board PodcastShowDesk): title, description, check for new episodes, unsubscribe with an undo, and the
 // episodes (all or unplayed) with their progress. The listener never sees where the server keeps files (answer 25).
 // An episode plays like a track (usePlayer); one that is not on the server yet is fetched when played.
-import { Badge, Button, Choice, color, radius, space, type } from "@catodi/ui-core";
+import { Button, Choice, color, radius, space, type } from "@catodi/ui-core";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ago } from "./admin.ts";
 import { errorKey, music, type Page } from "./api.ts";
+import { EpisodeRow } from "./episodes.tsx";
 import { lang, t } from "./i18n.ts";
 import { usePlayer } from "./player.tsx";
-import { type Episode, episodeTrack, fraction, minutesLeft, plain } from "./podcasts.ts";
-import { clock } from "./queue.ts";
+import { type Episode, episodeTrack, plain } from "./podcasts.ts";
 import { useToast } from "./shell.tsx";
 import { Cover, Failed, ListSkeleton, useOnce } from "./ui.tsx";
 
@@ -61,36 +61,6 @@ export function PodcastShow({ pc, onOpen, onGone }: { pc: string; onOpen: (id: s
     }
     qc.invalidateQueries({ queryKey: ["podcast", pc] });
   });
-  const play = (p: Podcast, e: Episode) =>
-    player.play(
-      [
-        episodeTrack({
-          id: e.id,
-          podcastId: p.id,
-          title: e.title,
-          podcast: p.title,
-          author: p.author,
-          durationMs: e.durationMs ?? 0,
-          explicit: e.explicit,
-          artUrl: p.artUrl,
-        }),
-      ],
-      0,
-      null,
-    );
-  const markPlayed = once(async (e: Episode) => {
-    try {
-      await music("PUT", `/api/v1/me/episodes/${e.id}/progress`, {
-        positionMs: e.durationMs ?? 0,
-        completed: true,
-        updatedAt: new Date().toISOString(),
-      });
-      qc.invalidateQueries({ queryKey: ["podcast", pc] });
-      qc.invalidateQueries({ queryKey: ["podcasts"] });
-    } catch (err) {
-      toast(t(errorKey(err)));
-    }
-  });
   const unsubscribe = once(async (x: Podcast) => {
     try {
       await music("DELETE", `/api/v1/me/podcasts/${pc}`);
@@ -126,12 +96,13 @@ export function PodcastShow({ pc, onOpen, onGone }: { pc: string; onOpen: (id: s
   const about = plain(p.description);
   // "Play latest": the newest episode that is not finished (else the newest).
   const latest = items.find((e) => !e.progress?.completed) ?? items[0];
+  const show = { podcast: p.title, author: p.author, artUrl: p.artUrl };
   return (
     <View style={styles.show}>
       <View style={styles.facts}>
         <Cover art={p.artUrl ? { url: p.artUrl, seedColor: null } : null} size={160} title={p.title} />
         <Text style={[type.overline, { color: color.sand }]}>{p.author ?? t("musicPodcasts")}</Text>
-        <Text role="heading" aria-level={1} style={[type.display, { fontSize: 36 }]}>
+        <Text role="heading" aria-level={1} style={type.t1}>
           {p.title}
         </Text>
         <Text style={type.meta}>
@@ -149,7 +120,13 @@ export function PodcastShow({ pc, onOpen, onGone }: { pc: string; onOpen: (id: s
           </Text>
         ) : null}
         <View style={styles.buttons}>
-          {latest ? <Button label={t("musicPlayLatest")} primary onPress={() => play(p, latest)} /> : null}
+          {latest ? (
+            <Button
+              label={t("musicPlayLatest")}
+              primary
+              onPress={() => player.playNow(episodeTrack({ ...latest, ...show, durationMs: latest.durationMs ?? 0 }))}
+            />
+          ) : null}
           <Button label={t("musicCheckNew")} variant="outline" disabled={busy} onPress={refresh} />
           <Button label={t("musicUnsubscribe")} variant="ghost" disabled={busy} onPress={() => unsubscribe(p)} />
         </View>
@@ -164,41 +141,9 @@ export function PodcastShow({ pc, onOpen, onGone }: { pc: string; onOpen: (id: s
         ]}
       />
       <View style={styles.list}>
-        {items.map((e) => {
-          const left = minutesLeft(e);
-          return (
-            <View key={e.id} style={styles.row}>
-              <View style={styles.grow}>
-                <Text style={type.label} numberOfLines={2}>
-                  {e.title}
-                </Text>
-                <Text style={type.meta}>
-                  {[
-                    e.publishedAt ? new Date(e.publishedAt).toLocaleDateString(lang(), { dateStyle: "medium" }) : null,
-                    left ? t("musicMinLeft", { n: left }) : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </Text>
-                {left ? (
-                  <View style={styles.bar}>
-                    <View style={[styles.barFill, { width: `${fraction(e) * 100}%` }]} />
-                  </View>
-                ) : null}
-              </View>
-              {/* Fixed columns: "Mark as played" and "Played" differ in width, and the rows shifted (tour M35). */}
-              <View style={styles.mark}>
-                {e.progress?.completed ? (
-                  <Badge label={t("musicEpisodePlayed")} />
-                ) : (
-                  <Button label={t("musicMarkPlayed")} variant="ghost" disabled={busy} onPress={() => markPlayed(e)} />
-                )}
-              </View>
-              <Button label={t("musicPlayEpisode")} variant="outline" onPress={() => play(p, e)} />
-              <Text style={[type.meta, styles.clock]}>{e.durationMs ? clock(e.durationMs) : ""}</Text>
-            </View>
-          );
-        })}
+        {items.map((e) => (
+          <EpisodeRow key={e.id} e={e} show={show} />
+        ))}
       </View>
       {eps.hasNextPage ? (
         <Button label={t("musicShowMore")} variant="outline" onPress={() => eps.fetchNextPage()} />
@@ -212,11 +157,5 @@ const styles = StyleSheet.create({
   facts: { gap: 10 },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: space[2] },
   note: { gap: space[3], padding: space[4], borderRadius: radius.md, backgroundColor: color.ink2, maxWidth: 560 },
-  list: { gap: space[1], maxWidth: 880 },
-  row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space[3], minHeight: 64 },
-  grow: { flex: 1, minWidth: 200, gap: 4 },
-  mark: { width: 200, alignItems: "flex-end" },
-  clock: { width: 64, textAlign: "right", fontVariant: ["tabular-nums"] },
-  bar: { height: 3, borderRadius: 2, backgroundColor: color.line, maxWidth: 240 },
-  barFill: { height: 3, borderRadius: 2, backgroundColor: color.amber },
+  list: { gap: space[6], maxWidth: 880 },
 });

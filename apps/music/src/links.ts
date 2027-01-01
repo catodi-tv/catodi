@@ -46,8 +46,10 @@ export {
 
 /**
  * An approval link (/approve/…, /approve-tv?code=…) opened signed out: kept in this tab, with its query and fragment
- * (`rest`), so the sign-in comes back to it and the scanned code is still there.
+ * (`rest`), so the sign-in comes back to it and the scanned code is still there. So is a shared album, song or playlist,
+ * unless someone was signed in here before (`first`): the page they signed out on is not the next person's.
  */
-export const keepReturn = (path: string, rest: string) => {
-  if (path.startsWith("/approve")) rememberAfter(path + rest);
+export const keepReturn = (path: string, rest: string, first = false) => {
+  if (path.startsWith("/approve") || (first && /^\/(album|artist|mix|playlist|podcast)\//.test(path)))
+    rememberAfter(path + rest);
 };

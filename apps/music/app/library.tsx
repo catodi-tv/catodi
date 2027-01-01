@@ -1,7 +1,6 @@
 // The library (board Library1900): albums or artists as a grid, newest first, songs as rows, at their full length:
 // what is near the screen is drawn and loaded, 60 at a time, so a letter lands at once in any library. On phones it
-// also leads to what the four tabs leave out (playlists, charts, podcasts, requests, Wrapped), in one sideways row of
-// chips.
+// also leads to what the four tabs leave out (charts, podcasts, requests, Wrapped), in one sideways row of chips.
 import {
   Button,
   color,
@@ -26,10 +25,10 @@ import { type Album, type Artist, isWeb, music, type Page, type Track } from "..
 import { LETTERS, target } from "../src/az";
 import { Chips } from "../src/chips";
 import { t } from "../src/i18n";
-import { cardGrid, cardHeight, LongList, type LongListRef, type Shown, songHeight } from "../src/longlist";
+import { cardHeight, LongList, type LongListRef, type Shown, songHeight, useCardGrid } from "../src/longlist";
 import { usePlayer } from "../src/player";
 import { LetterRail } from "../src/rail";
-import { go, MORE, useNav, useToast } from "../src/shell";
+import { go, MORE, TabTitle, useNav, useToast } from "../src/shell";
 import { AlbumCard, ArtistCard, Failed, playFrom, Scroll, shuffleList, TrackRow, useTrackRows } from "../src/ui";
 
 const KINDS = ["albums", "artists", "tracks", "genres"] as const;
@@ -105,7 +104,7 @@ export default function Library() {
     ["artist", t("musicSortArtist")],
     ["year", t("musicSortYear")],
   ];
-  const grid = cardGrid(width, named ? RAIL + space[3] : 0);
+  const grid = useCardGrid(named ? RAIL + space[3] : 0);
   const { card } = grid;
   const cols = kind === "tracks" ? 1 : grid.cols;
   const gap = kind === "tracks" ? 0 : kind === "genres" ? space[3] : grid.gap;
@@ -155,10 +154,7 @@ export default function Library() {
       over={touchRail ? <LetterRail letters={letters} shown={shown.inside} onLetter={jump} /> : null}
     >
       <View style={styles.title}>
-        <Text role="heading" aria-level={1} style={[type.t1, { fontSize: phone ? 26 : 30 }]}>
-          {t("musicLibraryTitle")}
-        </Text>
-        <View style={styles.grow} />
+        <TabTitle title={t("musicLibraryTitle")} />
         <Chips
           label={t("musicNavLibrary")}
           value={kind}

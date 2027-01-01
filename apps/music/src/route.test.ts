@@ -63,12 +63,14 @@ test("the approval screens keep their own back button, so the shell adds no seco
 });
 
 test("each page's phone frame: back row below a tab's root, the status bar's inset on a root (Android jank)", () => {
-  const roots = ["/", "/library", "/search", "/settings"];
+  const roots = ["/", "/library", "/search", "/playlists"];
   const no = { back: false, top: false, bottom: false, dock: false };
   expect(phoneFrame("/", roots)).toEqual({ back: false, top: true, bottom: false, dock: true });
   expect(phoneFrame("/library", roots)).toEqual({ back: false, top: true, bottom: false, dock: true });
   expect(phoneFrame("/album/al_1", roots)).toEqual({ back: true, top: false, bottom: false, dock: true });
-  expect(phoneFrame("/settings/security", roots)).toEqual({ back: true, top: false, bottom: false, dock: true });
+  // Settings is opened from the account picture, so it has a way back.
+  expect(phoneFrame("/settings", roots)).toEqual({ back: true, top: false, bottom: false, dock: true });
+  expect(phoneFrame("/playlists", roots)).toEqual({ back: false, top: true, bottom: false, dock: true });
   expect(phoneFrame("/playing", roots)).toEqual({ back: false, top: true, bottom: true, dock: false });
   expect(phoneFrame("/queue", roots)).toEqual({ back: false, top: true, bottom: false, dock: true });
   expect(phoneFrame("/approve-tv", roots)).toEqual({ back: false, top: true, bottom: false, dock: true });
@@ -76,7 +78,7 @@ test("each page's phone frame: back row below a tab's root, the status bar's ins
   // The frame reads its own route, so the album under a pushed artist keeps its back row while the artist slides in.
   expect(phoneFrame(routePath("album/[al]", { al: "al_1" }), roots).back).toBe(true);
   expect(phoneFrame(routePath("index"), roots).back).toBe(false);
-  expect(phoneFrame(routePath("settings/index"), roots).back).toBe(false);
+  expect(phoneFrame(routePath("settings/index"), roots).back).toBe(true);
 });
 
 test("the phone app opens the full player as a modal over the shell; web and wide layouts as a page (round 3)", () => {
@@ -116,10 +118,10 @@ test("a released sheet settles on the nearest point, or the next one in a flick'
 });
 
 test("a Music tab press slides toward the tab: further right from the right, further left from the left", () => {
-  const tabs = ["/", "/library", "/search", "/settings"];
+  const tabs = ["/", "/library", "/search", "/playlists"];
   expect(tabPress(["/"], "/search", tabs)).toBe("push");
   expect(tabPress(["/search"], "/library", tabs)).toBe("pop");
-  expect(tabPress(["/settings"], "/", tabs)).toBe("pop");
+  expect(tabPress(["/playlists"], "/", tabs)).toBe("pop");
   expect(tabPress(["/library/artists"], "/search", tabs)).toBe("push"); // a page below Library belongs to it
   expect(tabPress(["/library/artists"], "/", tabs)).toBe("pop");
   expect(tabPress(["/album/al_x"], "/", tabs)).toBe("push"); // from a page of no tab
@@ -129,18 +131,19 @@ test("a Music tab press slides toward the tab: further right from the right, fur
 });
 
 test("a tab press from a pushed page goes back to the tab in the stack, never a second copy", () => {
-  const tabs = ["/", "/library", "/search", "/settings"];
+  const tabs = ["/", "/library", "/search", "/playlists"];
   expect(tabPress(["/", "/album/al_x"], "/", tabs)).toBe("back");
   expect(tabPress(["/", "/album/al_x", "/artist/ar_x"], "/", tabs)).toBe("back");
   expect(tabPress(["/library", "/library/artists"], "/library", tabs)).toBe("back");
-  expect(tabPress(["/settings", "/settings/security"], "/settings", tabs)).toBe("back");
+  expect(tabPress(["/playlists", "/playlist/ls_x"], "/playlists", tabs)).toBe("back");
+  expect(tabPress(["/playlist/ls_x"], "/search", tabs)).toBe("pop"); // a playlist belongs to the Playlists tab
   // Not in the stack: a replace sliding by the tab order from the nearest tab below (Search, then Home: from the left).
   expect(tabPress(["/search", "/album/al_x"], "/", tabs)).toBe("pop");
   expect(tabPress(["/", "/album/al_x"], "/search", tabs)).toBe("push");
 });
 
 test("Back on a tab other than Home goes Home first: leaving Home pushes, other switches replace (MUSIC-41)", () => {
-  const tabs = ["/", "/library", "/search", "/settings"];
+  const tabs = ["/", "/library", "/search", "/playlists"];
   expect(tabMove(["/"], "/library", tabs)).toEqual({ push: true });
   expect(tabMove(["/", "/library"], "/search", tabs)).toEqual({ replace: "push", drop: 0 });
   expect(tabMove(["/", "/search"], "/library", tabs)).toEqual({ replace: "pop", drop: 0 });
@@ -156,9 +159,9 @@ test("Back on a tab other than Home goes Home first: leaving Home pushes, other 
 });
 
 test("a tab other than Home opened directly on the web gets a Home entry under it; a reload does not (MUSIC-41)", () => {
-  const tabs = ["/", "/library", "/search", "/settings"];
+  const tabs = ["/", "/library", "/search", "/playlists"];
   expect(homeUnder("/library", true, tabs)).toBe(true);
-  expect(homeUnder("/settings", true, tabs)).toBe(true);
+  expect(homeUnder("/playlists", true, tabs)).toBe(true);
   expect(homeUnder("/library", false, tabs)).toBe(false);
   expect(homeUnder("/", true, tabs)).toBe(false);
   expect(homeUnder("/album/al_x", true, tabs)).toBe(false);

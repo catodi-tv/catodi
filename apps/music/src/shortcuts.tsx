@@ -28,6 +28,12 @@ export function PlayerKeys() {
     const down = (e: KeyboardEvent) => {
       const k = musicKey(e, keyTarget(document.activeElement));
       if (!k) return;
+      if ("act" in k && k.act === "press") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) (document.activeElement as HTMLElement | null)?.click();
+        return;
+      }
       // An open menu or dialog keeps its keys; only `?` passes, to close the overlay.
       const open = document.querySelector('[role="menu"],[role="dialog"]');
       if (open && !("act" in k && k.act === "keys")) return;

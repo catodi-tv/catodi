@@ -109,6 +109,10 @@ export function createPodcasts(
     return { ...e, state: "evicted", filePath: null };
   }
 
+  const artOf = (p: PodcastRow) => (p.artPath && deps.art ? deps.art(p.id) : null);
+  /** What an episode outside its show's page says about the show. */
+  const showOf = (p: PodcastRow) => ({ podcast: p.title, author: p.author ?? p.title, artUrl: artOf(p) });
+
   async function toPodcast(p: PodcastRow, v: Viewer) {
     const [c] = await d
       .select({
@@ -127,7 +131,7 @@ export function createPodcasts(
       author: p.author,
       description: p.description,
       hasArt: !!p.artPath,
-      artUrl: p.artPath && deps.art ? deps.art(p.id) : null,
+      artUrl: artOf(p),
       feedUrl: p.feedUrl,
       lastRefreshAt: p.lastRefreshAt?.toISOString() ?? null,
       lastError: p.lastError,
@@ -172,18 +176,19 @@ export function createPodcasts(
     return row.p;
   }
 
+  /** The subscription that makes an episode this profile's. */
+  const subscribed = (v: Viewer) =>
+    and(
+      eq(musicPodcastSubscription.podcastId, musicEpisode.podcastId),
+      eq(musicPodcastSubscription.profileId, v.profileId),
+    );
+
   /** An episode of a podcast this profile subscribed to (kids filter applied), or null. */
   async function myEpisode(v: Viewer, id: string) {
     const [row] = await d
       .select({ e: musicEpisode })
       .from(musicEpisode)
-      .innerJoin(
-        musicPodcastSubscription,
-        and(
-          eq(musicPodcastSubscription.podcastId, musicEpisode.podcastId),
-          eq(musicPodcastSubscription.profileId, v.profileId),
-        ),
-      )
+      .innerJoin(musicPodcastSubscription, subscribed(v))
       .where(and(eq(musicEpisode.id, id), kidsSafe(v)));
     return onDisk(row?.e ?? null);
   }
@@ -524,6 +529,53 @@ export function createPodcasts(
         items: await Promise.all(rows.slice(0, q.limit).map((r) => toEpisode(r.e, r.pr))),
         nextCursor: rows.length > q.limit ? String(from + q.limit) : null,
       };
+    },
+
+    /** Every show in one list: the unfinished episodes the profile started, last heard first, then the unplayed ones
+     *  by date, newest first. */
+    async latest(v: Viewer, q: { cursor?: string; limit: number }) {
+      const from = Number(q.cursor ?? 0) || 0;
+      const rows = await d
+        .select({ e: musicEpisode, pr: musicEpisodeProgress, p: musicPodcast })
+        .from(musicEpisode)
+        .innerJoin(musicPodcast, eq(musicPodcast.id, musicEpisode.podcastId))
+        .innerJoin(musicPodcastSubscription, subscribed(v))
+        .leftJoin(
+          musicEpisodeProgress,
+          and(eq(musicEpisodeProgress.episodeId, musicEpisode.id), eq(musicEpisodeProgress.profileId, v.profileId)),
+        )
+        .where(and(kidsSafe(v), sql`${musicEpisodeProgress.completed} is not true`))
+        .orderBy(
+          sql`case when ${musicEpisodeProgress.positionMs} > 0 then ${musicEpisodeProgress.updatedAt} end desc nulls last`,
+          sql`${musicEpisode.publishedAt} desc nulls last`,
+          desc(musicEpisode.id),
+        )
+        .limit(q.limit + 1)
+        .offset(from);
+      return {
+        items: await Promise.all(
+          rows.slice(0, q.limit).map(async (r) => ({ ...(await toEpisode(r.e, r.pr)), ...showOf(r.p) })),
+        ),
+        nextCursor: rows.length > q.limit ? String(from + q.limit) : null,
+      };
+    },
+
+    /** Episodes of the profile's shows as queue items, stored or not (a play fetches a missing one). */
+    async lookup(v: Viewer, ids: string[]) {
+      const rows = await d
+        .select({ e: musicEpisode, p: musicPodcast })
+        .from(musicEpisode)
+        .innerJoin(musicPodcast, eq(musicPodcast.id, musicEpisode.podcastId))
+        .innerJoin(musicPodcastSubscription, subscribed(v))
+        .where(and(inArray(musicEpisode.id, ids), kidsSafe(v)));
+      return rows.map(({ e, p }) => ({
+        id: e.id,
+        podcastId: p.id,
+        title: e.title,
+        durationMs: e.durationMs ?? 0,
+        explicit: e.explicit,
+        ...showOf(p),
+      }));
     },
 
     async progress(v: Viewer, id: string) {

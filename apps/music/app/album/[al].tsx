@@ -7,8 +7,8 @@ import { type ComponentRef, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { askAgain } from "../../src/again";
 import { type AlbumDetail, music } from "../../src/api";
-import { playTime } from "../../src/home";
-import { t } from "../../src/i18n";
+import { lengthText } from "../../src/home";
+import { lang, t } from "../../src/i18n";
 import { MissingTracks } from "../../src/missing";
 import { usePlayer } from "../../src/player";
 import { useMayRequest, useToast } from "../../src/shell";
@@ -16,13 +16,14 @@ import { useFavourite } from "../../src/taste";
 import {
   ArtistLink,
   Cover,
-  copyAlbumLink,
   DetailSkeleton,
   Failed,
   loaded,
   Scroll,
+  shareLink,
   shuffleFrom,
   TrackRow,
+  useNarrowRows,
   useTrackRows,
 } from "../../src/ui";
 
@@ -37,7 +38,8 @@ const KINDS = {
 } as const;
 
 export default function AlbumPage() {
-  const { al } = useLocalSearchParams<{ al: string }>();
+  // `song`: a shared song's link (sharePath) opens its album with the song marked.
+  const { al, song } = useLocalSearchParams<{ al: string; song?: string }>();
   const { width } = useWindowDimensions();
   const phone = width < 768;
   const big = width >= 1024;
@@ -51,6 +53,7 @@ export default function AlbumPage() {
   const q = useQuery({ queryKey: ["album", al], queryFn: () => music<AlbumDetail>("GET", `/api/v1/albums/${al}`) });
   const a = q.data;
   const row = useTrackRows(a?.tracks ?? [], { albumId: al });
+  const narrow = useNarrowRows();
   if (!q.data && q.error) return <Failed q={q} />;
   if (!a)
     return (
@@ -77,6 +80,8 @@ export default function AlbumPage() {
     : "";
   const kind = t(KINDS[a.type ?? (a.isCompilation ? "compilation" : "album")]);
   const size = phone ? Math.min(width - 2 * space[4], 280) : big ? 232 : 168;
+  // A long classical title filled the whole screen in the big size.
+  const small = phone || a.title.length > 48;
   return (
     <Scroll width={width}>
       <View style={[styles.head, phone && styles.headPhone]}>
@@ -86,7 +91,7 @@ export default function AlbumPage() {
           <Text
             role="heading"
             aria-level={1}
-            style={[phone ? type.displaySm : type.display, { fontSize: phone ? 30 : 48, lineHeight: phone ? 34 : 52 }]}
+            style={[small ? type.displaySm : type.display, { fontSize: small ? 30 : 48, lineHeight: small ? 34 : 52 }]}
           >
             {a.title}
           </Text>
@@ -104,7 +109,7 @@ export default function AlbumPage() {
               <Text style={type.label}>{t("musicVarious")}</Text>
             )}
             <Text style={type.meta}>
-              · {t("musicTracks", { n: a.trackCount })} · {playTime([a.durationMs], t)}
+              · {t("musicTracks", { n: a.trackCount })} · {lengthText([a.durationMs], lang())}
             </Text>
             {quality ? <Badge label={quality} /> : null}
           </View>
@@ -143,7 +148,9 @@ export default function AlbumPage() {
         <View style={styles.header} aria-hidden>
           <Text style={[type.overline, styles.hn]}>#</Text>
           <Text style={[type.overline, { flex: 1, color: color.dust }]}>{t("musicColTitle")}</Text>
-          <Text style={[type.overline, { color: color.dust, marginRight: 56 }]}>{t("musicColDuration")}</Text>
+          {narrow ? null : (
+            <Text style={[type.overline, { color: color.dust, marginRight: 56 }]}>{t("musicColDuration")}</Text>
+          )}
         </View>
         {discs.map((d) => (
           <View key={d}>
@@ -154,6 +161,7 @@ export default function AlbumPage() {
                   key={tr.id}
                   {...row(tr)}
                   n={tr.trackNumber ?? i + 1}
+                  marked={tr.id === song}
                   playing={player.current?.id === tr.id}
                   onPress={() => player.play(a.tracks, i, ctx)}
                 />
@@ -203,7 +211,7 @@ export default function AlbumPage() {
               {
                 label: t("musicShare"),
                 icon: "share" as const,
-                onPress: () => copyAlbumLink({ albumId: a.id }, toast),
+                onPress: () => shareLink(`/album/${a.id}`, toast),
               },
             ],
           },

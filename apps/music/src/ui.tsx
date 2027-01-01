@@ -47,6 +47,7 @@ import {
   Image,
   PixelRatio,
   ScrollView,
+  Share,
   type StyleProp,
   StyleSheet,
   Text,
@@ -66,15 +67,18 @@ import {
   errorKey,
   isWeb,
   music,
+  serverBase,
   type Track,
 } from "./api.ts";
 import {
   albumLinkOf,
   artBucket,
   groundOf,
+  homeOf,
   initialsOf,
   oneAtATime,
   rowPress,
+  sharePath,
   shuffleStart,
   type TrackAction,
   trackActions,
@@ -84,6 +88,7 @@ import { t } from "./i18n.ts";
 import { allOf, ready, restOf, type SongList } from "./lists.ts";
 import { usePlayer } from "./player.tsx";
 import { PlaylistPickerHost, pickPlaylist } from "./playlistpicker.tsx";
+import { isEpisode } from "./podcasts.ts";
 import { type Context, clock } from "./queue.ts";
 import { useMayRequest, useToast } from "./shell.tsx";
 import { useTrackTaste } from "./taste.ts";
@@ -160,7 +165,10 @@ export function Cover({
         </View>
       ) : size >= 96 ? (
         <View style={styles.missing}>
-          <Text style={[type.t3, { color: g?.ink ?? color.cream }]} numberOfLines={titleLines(title, 3)}>
+          <Text
+            style={[type.t3, { color: g?.ink ?? color.cream }]}
+            numberOfLines={titleLines(title, size < 128 ? 2 : 3)}
+          >
             {title}
           </Text>
         </View>
@@ -451,6 +459,10 @@ export function SquareCard({
   );
 }
 
+/** An album without the artist whose page it is on: the others and the year are left. */
+const withoutArtist = <A extends Pick<Album, "artists">>(a: A, ownArtist?: string): A =>
+  ownArtist ? { ...a, artists: a.artists.filter((x) => x.artistId !== ownArtist) } : a;
+
 export const albumMeta = (a: Pick<Album, "artists" | "year" | "isCompilation">) =>
   [a.isCompilation && !a.artists.length ? t("musicVarious") : a.artists.map((x) => x.name).join(", "), a.year]
     .filter(Boolean)
@@ -480,7 +492,16 @@ export const artistSource = (artist: Pick<Artist, "id" | "name">) => ({
   radio: { kind: "artist" as const, id: artist.id },
 });
 
-export function AlbumCard({ album, width }: { album: Album; width: number }) {
+export function AlbumCard({
+  album,
+  width,
+  ownArtist,
+}: {
+  album: Album;
+  width: number;
+  /** The artist whose page this is: its name is left out (`useTrackRows` does the same for rows). */
+  ownArtist?: string;
+}) {
   const player = usePlayer();
   const toast = useToast();
   const h = loaded(player, toast, albumSource(album));
@@ -488,7 +509,7 @@ export function AlbumCard({ album, width }: { album: Album; width: number }) {
     <SquareCard
       title={album.title}
       label={[album.title, albumMeta(album)].filter(Boolean).join(", ")}
-      byline={<AlbumByline album={album} />}
+      byline={<AlbumByline album={withoutArtist(album, ownArtist)} />}
       href={`/album/${album.id}`}
       width={width}
       // Without a cover: ink-100 with the title in type (README "Imagery").
@@ -522,8 +543,8 @@ export { trackArtists };
 
 /**
  * The track menu (`⋯` on a row), in the designer's order (answer 23): play next, queue · add to a playlist · radio ·
- * album, artist, credits · dislike. The album entry is left out on its own album; "Gefällt mir" is the heart on the
- * row, never an item. `disliked` flips the last item to its undo.
+ * album, artist, credits · dislike. The album entry is left out on its own album (an episode's leads to its show);
+ * "Gefällt mir" is the heart on the row, an item only on phones (TrackRow). `disliked` flips the last item to its undo.
  */
 export function trackMenu(
   tr: Track,
@@ -565,7 +586,11 @@ export function trackMenu(
       icon: "radio",
       onPress: () => void startRadio(player, { kind: "track", id: tr.id }, toast),
     },
-    album: { label: t("musicGoToAlbum"), icon: "disc", onPress: () => router.push(`/album/${tr.albumId}` as never) },
+    album: {
+      label: t(isEpisode(tr.id) ? "musicGoToPodcast" : "musicGoToAlbum"),
+      icon: isEpisode(tr.id) ? "sound" : "disc",
+      onPress: () => router.push(homeOf(tr) as never),
+    },
     artist: {
       label: t("musicGoToArtist"),
       icon: "user",
@@ -576,7 +601,7 @@ export function trackMenu(
       icon: "info",
       onPress: () => router.push(`/credits/${tr.id}?title=${encodeURIComponent(tr.title)}` as never),
     },
-    share: { label: t("musicShare"), icon: "share", onPress: () => copyAlbumLink(tr, toast) },
+    share: { label: t("musicShare"), icon: "share", onPress: () => shareLink(sharePath(tr), toast) },
     again: {
       label: t("requestAgain"),
       icon: "wish",
@@ -591,10 +616,10 @@ export function trackMenu(
   return trackActions(tr, opts.onAlbum, opts.again).map((group) => ({ items: group.map((a) => item[a]) }));
 }
 
-/** "Teilen": the link to the track's album on the clipboard (web); a phone's share sheet comes with the native app. */
-export function copyAlbumLink(tr: Pick<Track, "albumId">, toast: (s: string) => void) {
-  if (!isWeb) return;
-  const url = `${location.origin}/album/${tr.albumId}`;
+/** "Teilen": the phone apps open the share sheet, the web copies the link. */
+export function shareLink(path: string, toast: (s: string) => void) {
+  const url = (isWeb ? location.origin : serverBase()) + path;
+  if (!isWeb) return void Share.share({ message: url }).catch(() => {});
   void copyText(url).then((ok) => toast(ok ? t("musicLinkCopied") : url));
 }
 
@@ -761,6 +786,11 @@ export function loaded(
   return { play, items };
 }
 
+/** A list on a phone: its rows leave out the time and an unused heart, so the title gets the room. */
+export const useNarrowRows = () => useWindowDimensions().width < 600;
+
+const likeItem = (onPress: () => void): MenuItem => ({ label: t("musicFavourite"), icon: "heartOutline", onPress });
+
 /**
  * A track row (`tr`): number or cover, title and artists, duration, ⋯ menu. Playing: `glow-fill` and an amber title
  * with the eq; focus is the ring, never the same look. `onPress` plays, by the one rule of `rowPress`: with a mouse a
@@ -781,9 +811,15 @@ export function TrackRow({
   favourite,
   disliked = false,
   onHeart,
+  marked = false,
 }: {
   track: Track;
-  /** The heart on the row (answer 23); `onHeart` shows it. On a disliked row it is the dislike, and undoes it. */
+  /** The song a shared link names: a quiet fill, and the page opens at it. */
+  marked?: boolean;
+  /**
+   * The heart on the row (answer 23); `onHeart` shows it. On a disliked row it is the dislike, and undoes it. On a
+   * phone only a liked or disliked song has it, so the title gets the room; the others like from the ⋯ menu.
+   */
   favourite?: boolean;
   onHeart?: () => void;
   /** Shown sand and with words, never hidden (README "Catodi Music"). */
@@ -793,17 +829,22 @@ export function TrackRow({
   playing?: boolean;
   onPress: () => void;
   menu?: MenuSection[];
-  /** Replaces the duration (the queue's grip). */
+  /** Replaces the duration (the queue's grip), which a phone has no room for. */
   end?: ReactNode;
   /** Extra info (date, plays) after the artists and album; it truncates first. */
   extra?: string;
   /** The album whose page this is: its name is left out of the meta line (`useTrackRows` passes it). */
   ownAlbum?: string;
-  /** The artist whose page this is: its name stays plain text (no link back to the same page). */
+  /** The artist whose page this is: its name is left out. */
   ownArtist?: string;
 }) {
   const [at, setAt] = useState<MenuAt | null>(null);
   const more = useRef<ComponentRef<typeof View>>(null);
+  const self = useRef<ComponentRef<typeof View>>(null);
+  // shortcut: only the web scrolls to it, as shared links open there; give Scroll a ref once the apps open links.
+  useEffect(() => {
+    if (marked && isWeb) (self.current as unknown as HTMLElement | null)?.scrollIntoView({ block: "center" });
+  }, [marked]);
   const sounding = usePlayer().playing && playing;
   const fine = finePointer();
   const { near, events } = useNear();
@@ -811,10 +852,13 @@ export function TrackRow({
   const lead = cover ? 40 : 24;
   const album = albumLinkOf(track, ownAlbum);
   // On a phone the extra takes its own line, so the artist and album keep the whole first one.
-  const narrow = useWindowDimensions().width < 600;
+  const narrow = useNarrowRows();
+  const names = track.artists.filter((a) => (a.role === "main" || a.role === "featured") && a.artistId !== ownArtist);
+  const like = onHeart && narrow && !favourite && !disliked;
+  const sections = like && menu ? [...menu.slice(0, 1), { items: [likeItem(onHeart)] }, ...menu.slice(1)] : menu;
   const label = `${track.title}, ${trackArtists(track)}${album ? `, ${album.title}` : ""}${extra ? `, ${extra}` : ""}${disliked ? `, ${t("musicDisliked")}` : ""}, ${clock(track.durationMs)}`;
   return (
-    <View style={styles.trWrap} {...events}>
+    <View ref={self} style={styles.trWrap} {...events}>
       <View style={styles.trBox}>
         <Focusable
           accessibilityRole="button"
@@ -835,7 +879,7 @@ export function TrackRow({
             styles.trHit,
             // A single click selects the row (it takes the focus; a double click or Enter plays): shown as pressed.
             {
-              backgroundColor: stateFill(playing ? color.glowFill : "transparent", color.cream, {
+              backgroundColor: stateFill(playing ? color.glowFill : marked ? color.ink2 : "transparent", color.cream, {
                 hovered: s.hovered,
                 pressed: s.pressed || (fine && s.focused),
               }),
@@ -872,29 +916,25 @@ export function TrackRow({
             {/* Native: a Text with pressable spans answers every touch on its whole line, so a tap beside the links
                 must play the row itself (else the lower half of the row was dead on phones). */}
             <Text pointerEvents="box-none" numberOfLines={1} style={type.meta} onPress={isWeb ? undefined : onPress}>
-              {track.artists
-                .filter((a) => a.role === "main" || a.role === "featured")
-                .map((a, i) => (
-                  <Fragment key={a.artistId}>
-                    {i > 0 ? ", " : null}
-                    {a.artistId && a.artistId !== ownArtist && !track.id.startsWith("ep_") ? (
-                      <Text
-                        accessibilityRole="link"
-                        {...web({ href: `/artist/${a.artistId}` })}
-                        onPress={linkPress(`/artist/${a.artistId}`, () =>
-                          router.push(`/artist/${a.artistId}` as never),
-                        )}
-                      >
-                        {a.name}
-                      </Text>
-                    ) : (
-                      a.name
-                    )}
-                  </Fragment>
-                ))}
+              {names.map((a, i) => (
+                <Fragment key={a.artistId}>
+                  {i > 0 ? ", " : null}
+                  {a.artistId && !isEpisode(track.id) ? (
+                    <Text
+                      accessibilityRole="link"
+                      {...web({ href: `/artist/${a.artistId}` })}
+                      onPress={linkPress(`/artist/${a.artistId}`, () => router.push(`/artist/${a.artistId}` as never))}
+                    >
+                      {a.name}
+                    </Text>
+                  ) : (
+                    a.name
+                  )}
+                </Fragment>
+              ))}
               {album ? (
                 <>
-                  {" · "}
+                  {names.length ? " · " : null}
                   <Text
                     accessibilityRole="link"
                     {...web({ href: `/album/${album.id}` })}
@@ -918,11 +958,12 @@ export function TrackRow({
               <Eq />
             </View>
           ) : null}
-          {end ?? (
-            <Text pointerEvents="none" style={[styles.dur]}>
-              {clock(track.durationMs)}
-            </Text>
-          )}
+          {end ??
+            (narrow ? null : (
+              <Text pointerEvents="none" style={[styles.dur]}>
+                {clock(track.durationMs)}
+              </Text>
+            ))}
         </View>
       </View>
       {lit ? (
@@ -938,7 +979,7 @@ export function TrackRow({
           </View>
         </Focusable>
       ) : null}
-      {onHeart ? (
+      {onHeart && !like ? (
         // The taste column: the heart, or on a disliked row the dislike itself, which one tap takes back.
         <Focusable
           accessibilityRole="button"
@@ -973,10 +1014,10 @@ export function TrackRow({
           </Focusable>
         </View>
       ) : null}
-      {menu ? (
+      {sections ? (
         <MenuPopover
           label={t("musicTrackMore", { title: track.title })}
-          sections={menu}
+          sections={sections}
           at={at}
           onClose={() => setAt(null)}
         />
@@ -1013,7 +1054,8 @@ export { PlayOnChip as OutputChip } from "./playon.tsx";
 
 const styles = StyleSheet.create({
   cover: { overflow: "hidden", position: "relative", flexShrink: 0 },
-  missing: { ...StyleSheet.absoluteFill, padding: space[3], justifyContent: "flex-end" },
+  // At the top: the record's quarter circle is at the bottom, in the title's own colour on some grounds.
+  missing: { ...StyleSheet.absoluteFill, padding: space[3] },
   playHit: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 9999 },
   initials: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   playBtn: {

@@ -20,13 +20,13 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type Art, errorKey, music } from "../src/api";
-import { playTime } from "../src/home";
-import { t } from "../src/i18n";
+import { lengthText } from "../src/home";
+import { lang, t } from "../src/i18n";
 import { allOf } from "../src/lists";
 import { usePlayer } from "../src/player";
 import { PlaylistCover } from "../src/playlistcover";
 import { key } from "../src/queue";
-import { useToast } from "../src/shell";
+import { TabTitle, useToast } from "../src/shell";
 import { Failed, loaded, Scroll, SquareCard, useOnce } from "../src/ui";
 
 export type Playlist = {
@@ -36,6 +36,7 @@ export type Playlist = {
   /** Null for an imported playlist (a playlist file in the library). */
   owner: { id: string; name: string } | null;
   shared: boolean;
+  collaborative: boolean;
   canEdit: boolean;
   isOwner: boolean;
   trackCount: number;
@@ -55,12 +56,24 @@ export const playlistSource = (p: Pick<Playlist, "id" | "name">) => {
   };
 };
 
+/** The counts, then whose a shared playlist is or who one's own is shared with, and that everyone may edit it. */
+export const playlistMeta = (p: Playlist) =>
+  [
+    t("musicTracks", { n: p.trackCount }),
+    lengthText([p.durationMs], lang()),
+    p.owner && !p.isOwner
+      ? t("musicSharedBy", { name: p.owner.name })
+      : p.shared && !p.collaborative
+        ? t("musicSharedWithAll")
+        : null,
+    p.collaborative ? t("musicEveryoneEdits") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 const meta = (p: Playlist) =>
   [
-    p.isOwner ? null : p.owner?.name,
     p.kind === "smart" ? t("musicSmartPlaylist") : p.kind === "imported" ? t("musicImportedPlaylist") : null,
-    t("musicTracks", { n: p.trackCount }),
-    playTime([p.durationMs], t),
+    playlistMeta(p),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -129,9 +142,7 @@ export default function Playlists() {
   });
   return (
     <Scroll width={width}>
-      <Text role="heading" aria-level={1} style={[type.t1, { fontSize: phone ? 26 : 30 }]}>
-        {add ? t("musicAddToPlaylist") : t("musicPlaylists")}
-      </Text>
+      <TabTitle title={add ? t("musicAddToPlaylist") : t("musicPlaylists")} />
       {q.error ? <Failed compact q={q} /> : null}
       <View style={[styles.grid, { gap: phone ? space[4] : space[6] }]}>
         <View style={{ width: card, gap: 6 }}>

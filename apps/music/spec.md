@@ -12,22 +12,22 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
 | `/` | Main, PhoneHome, Home1024 | Greeting; "Lieblingssongs" and "Lieblingsalben" buttons (the two Liked tabs, one tap); Weiterhören (a cover shelf of up to 20 albums of the recent listens, each once, from `GET /me/history?limit=200`); "Zuletzt gespielt" (the last 4 songs on phones, 6 wider, each once, playable, "Alle zeigen" to `/history`); the Wrapped card in season; "Für dich gemacht" (the day's mixes, `GET /me/mixes`); "Lieblingsalben" (liked albums, `GET /me/favourites/album`, "Alle zeigen"); new releases of followed artists; "Neu in der Mediathek" (newest albums no album shelf above shows). All queries run at once; an empty shelf is left out |
 | `/library` | Library1900 | Albums (newest first), artists (A–Z), songs (A–Z) or genres at their full length: only what is near the screen is drawn and loaded (`src/longlist.tsx`, 60 at a time). Sorted by a name, the letters jump there at once (`GET /library-index`): a rail beside the list on desktop, on phones a slim one at the edge for a tap or a drag (`src/rail.tsx`), shown once the list is at the top. Songs have "Shuffle all" |
 | `/genre/[ge]` | (DeskArtist's layout) | A genre tile in the Library opens it (never plays on a click, MUSIC-36): name, counts; play (the genre's radio), shuffle (its songs); Beliebt (most played here), artists, albums 60 at a time (`GET /me/genres/{ge}/screen`, `GET /albums?genre=`) |
-| `/liked`, `/history` | (PlaylistDesk's layout) | Liked (MUSIC-37, one name everywhere, MUS-6), from Home, the Library and the desktop sidebar ("Lieblinge"): tabs Songs and Albums (`?tab=albums`) and the Library's sort button beside them: Recently liked (default), Most played, Newest release, A–Z (`?sort=played|released|title`, the same on both tabs). Songs: the hearted songs (`GET /me/favourites/track?sort=`), play, shuffle, 100 at a time; Albums: the hearted albums as cards (`GET /me/favourites/album?sort=`), 60 at a time. History: what was played newest first with when (`GET /me/history`) |
+| `/liked`, `/history` | (PlaylistDesk's layout) | Liked (MUSIC-37, one name everywhere, MUS-6), from Home, the Library and the desktop sidebar ("Lieblinge"): tabs Songs, Albums (`?tab=albums`) and Artists (`?tab=artists`), and beside the first two the Library's sort button: Recently liked (default), Most played, Newest release, A–Z (`?sort=played|released|title`, the same on both). Songs: the hearted songs (`GET /me/favourites/track?sort=`), play, shuffle, 100 at a time; Albums: the hearted albums as cards (`GET /me/favourites/album?sort=`), 60 at a time; Artists: the followed ones (`GET /me/follows`), then the hearted ones. History: what was played newest first with when (`GET /me/history`) |
 | `/search` | DeskSearch | One field; artists, albums, songs from `GET /search`, and the playlists and podcasts the profile sees whose name has every typed word (`src/search.ts` `finds`). All shows the best of each kind; a kind's tab shows every result, more while scrolling |
-| `/album/[al]` | DeskAlbum | Cover, kind and year, artists, counts, format; play, shuffle, favourite, more (play next, add to queue, radio); tracks by disc |
-| `/artist/[ar]` | DeskArtist | Name, counts; play (their tracks), radio, favourite; albums, appears on |
+| `/album/[al]` | DeskAlbum | Cover, kind and year, artists, counts, format; play, shuffle, favourite, more (play next, add to queue, radio); tracks by disc. `?song=<track>` (a shared song's link) marks that song and, on the web, scrolls to it |
+| `/artist/[ar]` | DeskArtist | Name, counts; play (their tracks), shuffle, radio, follow, favourite (⋯); popular, then the releases by the server's type (`releaseGroups`: albums with the missing ones, singles and EPs, live, compilations and more), appears on. The artist's own name is left out of its rows and cards |
 | `/mix/[mx]` | – | One mix with its generated cover and tracks |
 | `/playing` | PhoneNowPlaying, player-v1-spec | Phone: where it plays from (album, playlist, show) and the ⋯; cover (none: the album in type); title (2 lines) and artist; Dislike & skip, Like, + Playlist and the quality; 6px scrubber; shuffle, previous, play, next, repeat (a podcast: speed, −15 s, +30 s, sleep timer); Lyrics (own screen) · output · sleep ("23m") · queue. Desktop: lyrics, queue, credits tabs |
 | `/queue` | PhoneQueue | Now, next from you, then the context; each row's menu: play next, up, down, remove. The queue's head (page, drawer, sheet) has **Share queue** (MU-6, not on a kids profile; it shares this profile's queue): a panel that makes a 7-day link, shows it with Copy and Stop sharing (`src/sharequeue.tsx`, core's share-link routes) |
 | `/g/[token]` | – | A shared queue's guest page (MU-6, products/music/guest/spec.md): no sign-in, no chrome; what the sharer plays (cover, title, artist, album), "Paused by", up next, lyrics, until when; Listen along plays it in sync (`src/guest.ts`) |
-| `/settings` | PhoneSettings, DeskSettings | Who is signed in, Playback (levelling off/album/track, gapless, crossfade off/3/6/9/12 s: `GET|PATCH /me/music-playback`), ListenBrainz (token) and Last.fm (web sign-in) with scrobbling on/off and what waits, Speakers (name, room, favourite, default, MAC for waking, status in plain words, "Check again", Wake; `src/preferences.tsx`, `src/speakers.ts`), devices, sign out, the theme (web), the way to Admin (admins) |
+| `/settings` | PhoneSettings, DeskSettings | Who is signed in, Playback (levelling off/album/track, gapless, crossfade off/3/6/9/12 s: `GET|PATCH /me/music-playback`), ListenBrainz (token) and Last.fm (web sign-in) with scrobbling on/off and what waits, Speakers (name, room, favourite, default, MAC for waking, status in plain words, "Check again", Wake; `src/preferences.tsx`, `src/speakers.ts`), devices, sign out, the theme (web), the way to Admin (admins). Opens from the account picture, at the top right of every main screen |
 | `/rooms` | PhoneRooms | Play on: this device and the person's other devices here (tap: playback moves there), then the household's speakers and TVs with what plays there |
-| `/requests` | DeskRequests | Your requests and their status; managers: waiting (approve, decline) and everyone's; cancel while pending, send failed ones again |
-| `/playlists`, `/playlist/[ls]` | – | Your and the household's shared playlists, a new plain one; one playlist: play, shuffle, remove a track, delete. A track's menu "Add to playlist" opens `/playlists?add=<track>` |
+| `/requests` | DeskRequests | Your requests and their status; managers: waiting (approve, decline) and everyone's; cancel while pending, send failed ones again. Without a request service for music it says so, and an admin gets the way to add one |
+| `/playlists`, `/playlist/[ls]` | – | Your and the household's shared playlists ("shared by …" on someone else's, here and in the sidebar), a new plain one; one playlist: play, shuffle, remove a track; its owner's ⋯: rename, Sharing (two switches that say who sees and who changes it: everyone here, others may edit; editing turns sharing on, no sharing ends both), delete. A track's menu "Add to playlist" opens `/playlists?add=<track>` |
 | `/charts` | DeskCharts | ListenBrainz' Top 100 (week, month, year, all), only what I have; a missing song's album can be requested |
-| `/podcasts`, `/podcast/[pc]` | DeskPodcasts | Your podcasts, subscribe by feed address; one podcast: check for new episodes, unsubscribe, episodes (all, unplayed), fetch one onto the server |
+| `/podcasts`, `/podcast/new`, `/podcast/[pc]` | DeskPodcasts | Your podcasts, subscribe by feed address; first "New episodes" (`/podcast/new`; from 1200 beside the list, which opens on it): the started episodes of every podcast, then the unplayed ones, newest first (`GET /me/episodes`); one podcast: check for new episodes, unsubscribe, episodes (all, unplayed). An episode's row (`src/episodes.tsx`) has the date, two lines of its description, a play button with the time left, and the ⋯: play next, add to queue, mark as played, go to podcast, share |
 | `/wrapped` | PhoneWrapped | Your year: hours, songs and artists, per month, the biggest day, the number-one artist, top songs |
-| `/admin` | DeskAdmin | Admins: each library's last scan and Scan now, the library's health counts, the newest background jobs; the rest is MCP |
+| `/admin` | DeskAdmin | Admins: people and invites (`/admin/[us]` one person), request targets (`/admin/requests`), each library's last scan and Scan now, the library's health counts, each opening a read-only list of what is behind it (`/admin/health?kind=`), the background tasks: "Coming up" (the next run of each kind with its time) and "Recent" (`splitJobs`), backups; the rest is MCP |
 | `/sign-in`, `/connect` | – | Household sign-in (proxy, OIDC), password with TOTP; a native app's server: the invite link or the address typed like a website (packages/account-ui Connect, D28); a Music server the quiet network sweep finds shows as one option under the field |
 
 ## Rules
@@ -35,15 +35,18 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
 - **Keyboard and media keys** (web, MUSIC-38; `src/keys.ts`, `src/shortcuts.tsx`): Space play/pause, ←/→ 10 s,
   Shift+←/→ or P/N previous/next, Shift+↑/↓ volume (plain ↑/↓ scroll, MUSIC-50), M mute, L like the playing song, ? the overlay. Never with Cmd, Ctrl or
   Alt, never while typing, never while a menu or dialog is open; a slider or tabs keep their arrows. Space is the
-  player's alone (a focused row never restarts). `navigator.mediaSession` carries title, artists, album and cover,
+  player's (a focused row never restarts), except on a focused switch, checkbox or radio button, which it works. `navigator.mediaSession` carries title, artists, album and cover,
   the playing state, the position and play/pause/seek/next/previous, so OS media keys and the lock screen work.
 
-- **Layout by width** (`src/home.ts` `layoutFor`): below 768 the tab bar (Start · Mediathek · Suche · Einstellungen)
-  with the mini player above it; 768–1023 an 84px icon rail; 1024–1199 the rail and a top bar (search with `/`,
-  account); from 1200 the 240px sidebar; from 1440 the 360px queue column. The 88px player bar at every desktop width.
+- **Layout by width** (`src/home.ts` `layoutFor`): below 768 the tab bar (Start · Mediathek · Suche · Playlists)
+  with the mini player above it; 768–1023 an 84px icon rail (each name shows on hover); 1024–1199 the rail and a top bar (search with `/`,
+  account); from 1200 the 240px sidebar; from 1440 the 360px queue column, which
+  stays closed or open as it was left (`loadColumn`, this device) and starts closed while the queue is empty. The 88px
+  player bar at every desktop width.
 - **Player bar and queue** (design `screens/music/player-v1-spec`, `src/bar.ts`): the desktop bar is three columns
   `1fr auto 1fr`, so the transport stays centred; each side's parts are budgeted to fit its share (`barParts`: taste
-  row and mute from 1200, volume slider from 1440, ⋯ / lyrics / sleep from 1024, icon-only output at 768). Nothing
+  row and mute from 1200, volume slider from 1440, ⋯ / lyrics / sleep from 1024, icon-only output at 768). Below 1200 the full player has shuffle, repeat, mute and
+  the volume under the title (`BarExtras`). Nothing
   playing: "Nichts läuft" with the last album and a Weiterhören pill. The phone's mini player shows the room and has
   Next. The queue is a sheet on the phone and the column or its drawer on desktop: now playing with its ⋯, a folded
   "Zuletzt gespielt (N)", rows that drag by their grip (touch: the grip, landing on the nearest row, `dropAt`; a mouse: the whole row).
@@ -83,8 +86,9 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   artists (cards, the top result, the album header) are links of their own beside the card's link, never inside it;
   on touch a byline's names reach 44px through `hitSlop` (an invisible frame on the web) without moving anything,
   never into a neighbouring name (`touchSlop` in `src/browse.ts`).
-- **Navigation:** the four tabs (phones) or the sidebar's first four; then Playlists, Charts, Podcasts, Requests and
-  Your year (`MORE` in `src/shell.tsx`) in the sidebar and rail, and as buttons on the phone's Mediathek page.
+- **Navigation:** the four tabs (phones: the fourth is Playlists) or the sidebar's first four; then Charts, Podcasts,
+  Requests and Your year (`MORE` in `src/shell.tsx`) in the sidebar and rail, and as buttons on the phone's Mediathek
+  page.
 - **Back** follows the history (album → "go to album" → Back finds the first album: `go` pushes); lyrics, sheets
   and menus close first. Leaving Home for a tab pushes, other tab switches replace (`tabMove`), so Back on a tab lands
   on Home. With nothing under the page (a deep link, a notification), Android's Back goes Home from every page but
@@ -123,8 +127,12 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   server (`…/ids?shuffle=true`), of a longer one a random 5000. An artist's Shuffle is all of their own songs. The
   rest are songs known by ID only (`bare`): the player looks them up 50 songs before they play, the queue's rows when
   they show (100 at a time, "Show more").
+- **Sharing a page** (`shareLink` in `src/ui.tsx`): the apps open the phone's share sheet, the web copies the link. A
+  song leads to its album with the song marked, an episode to its podcast (`sharePath`). Opened signed out, the link comes
+  back after the sign-in (`keepReturn`).
 - **Player** (`src/player.tsx`, `src/queue.ts`): one queue per person; items queued by the person play right after
-  the current one, before the rest of the context. **Shuffle on** (owner, 28 Nov 2026): the current track stays
+  the current one, before the rest of the context. An episode played from a list goes in after the current song and
+  starts, the rest follows it (`playNow`); an album or playlist replaces the queue. **Shuffle on** (owner, 28 Nov 2026): the current track stays
   first, then what the person queued ("play next", "add to queue", in their order), then a random order of every
   track of the context (album, playlist, list) not heard in this play session: also the ones before the start track,
   skipped by starting mid-list (start at 3 of 5, shuffle: 3, then 1, 2, 4, 5 in any order). Heard means counted as a

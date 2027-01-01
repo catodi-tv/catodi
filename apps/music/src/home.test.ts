@@ -6,11 +6,13 @@ import {
   homeRows,
   homeState,
   layoutFor,
+  lengthText,
+  loadColumn,
   mixFace,
-  playTime,
   queueColumn,
   recentOnce,
   retryWhileDown,
+  saveColumn,
   wrappedSeason,
 } from "./home.ts";
 
@@ -52,10 +54,10 @@ test("greeting by the hour; layouts by width", () => {
 
 test("how long a list is: minutes, from an hour on hours and minutes; the biggest day's sentence ends once", () => {
   const de = translator("de");
-  expect(playTime([60_000, 30_000], de)).toBe("2 Min.");
-  expect(playTime([5_459 * 60_000], translator("en"))).toBe("90 h 59 min");
-  expect(playTime([60 * 60_000], de)).toBe("1 Std. 0 Min.");
-  expect(de("musicTopDay", { date: "3. Mai", time: playTime([200 * 60_000], de) })).toEndWith("3 Std. 20 Min.");
+  expect(lengthText([60_000, 30_000], "de")).toBe("2 Min.");
+  expect(lengthText([59 * 60_000, 59_000], "en")).toBe("1 h 0 min");
+  expect(lengthText([5_459 * 60_000], "en")).toBe("90 h 59 min");
+  expect(de("musicTopDay", { date: "3. Mai", time: lengthText([200 * 60_000], "de") })).toEndWith("3 Std. 20 Min.");
 });
 
 test("mix faces from the title parts", () => {
@@ -88,4 +90,15 @@ test("Home offline shows the server-down state, not 'No music yet', and retries 
   expect(retryWhileDown({ state: { error: new ApiError("http", 502) } })).toBe(15_000);
   expect(retryWhileDown({ state: { error: new ApiError("server.no-such-id", 404) } })).toBe(false);
   expect(retryWhileDown({ state: { error: null } })).toBe(false);
+});
+
+test("the queue column is open until someone closes it, and that is remembered", () => {
+  const kept = new Map<string, string>();
+  const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+  expect(loadColumn(store)).toBe(true);
+  saveColumn(false, store);
+  expect(loadColumn(store)).toBe(false);
+  saveColumn(true, store);
+  expect(loadColumn(store)).toBe(true);
+  expect(loadColumn(null)).toBe(true);
 });
