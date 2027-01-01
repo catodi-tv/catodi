@@ -274,14 +274,22 @@ function SidePlaylists({ path }: { path: string }) {
   const [name, setName] = useState("");
   const field = useMountFocus(naming);
   const list = useQuery(playlistsQuery);
-  const create = async () => {
-    const n = name.trim();
+  const toast = useToast();
+  const close = () => {
     setNaming(false);
     setName("");
+  };
+  const create = async () => {
+    const n = name.trim();
+    close();
     if (!n) return;
-    const p = await music<{ id: string }>("POST", "/api/v1/me/playlists", { name: n });
-    qc.invalidateQueries({ queryKey: ["playlists"] });
-    go(`/playlist/${p.id}`);
+    try {
+      const p = await music<{ id: string }>("POST", "/api/v1/me/playlists", { name: n });
+      qc.invalidateQueries({ queryKey: ["playlists"] });
+      go(`/playlist/${p.id}`);
+    } catch (e) {
+      toast(t(errorKey(e)));
+    }
   };
   return (
     <>
@@ -299,6 +307,7 @@ function SidePlaylists({ path }: { path: string }) {
           onChangeText={setName}
           onSubmitEditing={create}
           onBlur={create}
+          onKeyPress={(e) => e.nativeEvent.key === "Escape" && close()}
           style={styles.sideField}
         />
       ) : null}
