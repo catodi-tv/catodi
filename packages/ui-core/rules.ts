@@ -121,6 +121,18 @@ export const menuFocusRow = (sections: readonly { items: readonly { selected?: b
     sections.flatMap((s) => s.items).findIndex((i) => i.selected),
   );
 
+/**
+ * The row a key moves a menu's focus to, from row `at` of `n` (↑ and ↓ go round, Home and End to the ends), or null.
+ * `at` -1 is the filter field: ↓ goes to the `ticked` row, else the first, ↑ to the last, and Home and End stay its own.
+ */
+export function menuStep(key: string, at: number, n: number, ticked = -1): number | null {
+  if (!n) return null;
+  if (key === "ArrowDown") return at < 0 ? Math.max(0, ticked) : (at + 1) % n;
+  if (key === "ArrowUp") return (at > 0 ? at : n) - 1;
+  if (at < 0) return null;
+  return key === "Home" ? 0 : key === "End" ? n - 1 : null;
+}
+
 /** The audio offset stepper: 50 ms steps within ±2000 ms (README build default 4). */
 export const OFFSET = { step: 50, max: 2000 } as const;
 
@@ -245,11 +257,12 @@ export function menuPlace(
   margin = 16,
 ): { left: number; top: number } {
   const left = Math.max(margin, Math.min(at.from === "button" ? at.x - size.w : at.x, win.w - size.w - margin));
-  const below = at.y + size.h + margin <= win.h;
+  const y = Math.max(margin, at.y);
+  const below = y + size.h + margin <= win.h;
   const up = at.up ?? (at.from === "button" ? at.y - 52 : at.y);
   const above = up - size.h - (at.up === undefined ? 0 : 8);
   // Neither side has room: stay under the button, pushed up just far enough to fit (it may cover the button).
-  const top = below ? at.y : above >= margin ? above : Math.max(margin, Math.min(at.y, win.h - size.h - margin));
+  const top = below ? y : above >= margin ? above : Math.max(margin, Math.min(y, win.h - size.h - margin));
   return { left, top };
 }
 

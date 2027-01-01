@@ -96,6 +96,8 @@ export function useMountFocus(on = true) {
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
     if (!on) return;
+    // Web: once the effects of the dialog or menu around it ran, which note what had the focus to give it back on closing.
+    if (isWeb) return queueMicrotask(() => ref.current?.focus());
     ref.current?.focus();
     if (!androidFocus || isTV) return;
     // Android asks for the keyboard together with the focus, before the keyboard serves the field, and is refused

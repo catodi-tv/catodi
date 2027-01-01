@@ -14,6 +14,7 @@ import {
   keySeek,
   menuFocusRow,
   menuPlace,
+  menuStep,
   OFFSET,
   routePath,
   scanGate,
@@ -81,6 +82,19 @@ test("a menu opens on its selected row with a remote, else on its first (APP-12)
   expect(menuFocusRow(subs)).toBe(2);
   expect(menuFocusRow([{ items: [row("Info"), row("Report")] }])).toBe(0);
   expect(menuFocusRow([])).toBe(0);
+});
+
+test("the arrows go round a menu's rows and leave its filter field for the list", () => {
+  expect(menuStep("ArrowDown", 0, 3)).toBe(1);
+  expect(menuStep("ArrowDown", 2, 3)).toBe(0);
+  expect(menuStep("ArrowUp", 0, 3)).toBe(2);
+  expect([menuStep("Home", 1, 3), menuStep("End", 1, 3)]).toEqual([0, 2]);
+  // From the field (-1): down to the ticked row, else the first; up to the last; Home and End move the cursor.
+  expect(menuStep("ArrowDown", -1, 20, 7)).toBe(7);
+  expect(menuStep("ArrowDown", -1, 20)).toBe(0);
+  expect(menuStep("ArrowUp", -1, 20)).toBe(19);
+  expect([menuStep("Home", -1, 20), menuStep("End", -1, 20)]).toEqual([null, null]);
+  expect([menuStep("a", 0, 3), menuStep("ArrowDown", -1, 0)]).toEqual([null, null]);
 });
 
 test("the offset steps by 50 within ±2000 and snaps odd values to the step", () => {
@@ -191,8 +205,10 @@ describe("menuPlace", () => {
     expect(menuPlace({ x: 1000, y: 850, from: "button", up: 806 }, size, win)).toEqual({ left: 700, top: 598 }));
   test("no room either way: pushed up to fit", () =>
     expect(menuPlace({ x: 1000, y: 300, from: "button", up: 256 }, { w: 300, h: 700 }, win).top).toBe(184));
-  test("kept inside the window", () =>
-    expect(menuPlace({ x: 1430, y: 100, from: "pointer" }, size, win).left).toBe(1124));
+  test("kept inside the window", () => {
+    expect(menuPlace({ x: 1430, y: 100, from: "pointer" }, size, win).left).toBe(1124);
+    expect(menuPlace({ x: 500, y: 0, from: "pointer" }, { w: 300, h: 868 }, win).top).toBe(16);
+  });
 });
 
 test("keySeek moves 10 s (Shift 60 s) and stays inside the file", () => {

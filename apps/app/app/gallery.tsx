@@ -876,9 +876,9 @@ export default function Gallery() {
 
         <Item
           name="Track menu"
-          rule="glass-layer, at most min(60vh, 480px) tall, scrolls inside with sticky group heads. Aus first, your languages, then Weitere Sprachen A–Z; forced and SDH are the second line of a row, never groups of their own. From 12 rows a filter field sits on top, focused on open with a keyboard. TV: seven rows, no filter."
+          rule="glass-layer, as tall as its place lets it be (here 480px), scrolls inside with sticky group heads and fades out where more rows follow. Aus first, your languages, then Weitere Sprachen A–Z; forced and SDH are the second line of a row, never groups of their own. From 12 rows a filter field sits on top, focused on open with a keyboard. TV: seven rows, no filter."
         >
-          <View style={{ maxWidth: 360 }}>
+          <View style={{ maxWidth: 360, maxHeight: 480 }}>
             <Menu
               label="Untertitel"
               filter="Sprache suchen"

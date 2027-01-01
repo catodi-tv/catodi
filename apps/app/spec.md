@@ -292,7 +292,8 @@ server applies the quirks and decides.
   7 Dec), the same names as the pickers before the picture. A pick while playing is the device's kept Quality choice (`qualityPref`, W12.0).
 - **Menus** are the ui-core Menu (`menuitemradio` rows, "Deutsch, AC3 · 6 ch"), with "Gemerkt für <title>." under
   the sound and subtitle choices (track memory is per title; a guest has none). An opened menu takes the focus on its
-  chosen row; Escape or a tap on the picture closes it. The Scrubber takes ←/→ (10 s) and Shift (60 s).
+  chosen row (one with a filter field on the field, with a mouse only, and ↓ goes on to the list); Escape or a tap on
+  the picture closes it. They are as tall as the page lets them be over the bar. The Scrubber takes ←/→ (10 s) and Shift (60 s).
 - **Skip** (`activeMarker`): while the position is inside a marker of the session (intro, recap, credits, preview;
   W6.11 makes them) a glass "Skip intro" button sits bottom right, even with the controls hidden, until 2 s before
   the marker's end. No markers, no button.
@@ -310,7 +311,7 @@ server applies the quirks and decides.
   Under them "In another file" lists the copy's other files' subtitles this file lacks (`otherFileSubtitles` in
   `@catodi/client/playback`, PLAY-11; not for a guest); a pick starts a new session on that file at the position (it
   may convert), and every later start of the playback keeps that file. The Subtitles button shows when either exists.
-  ui-core's Menu: `glass-layer`, at most `min(60vh, 480px)`, sticky heads, a filter field ("Sprache suchen") from 12
+  ui-core's Menu: `glass-layer`, as tall as the page has room for, sticky heads, a fade where more follow, a filter field ("Sprache suchen") from 12
   rows; on TV builds seven rows and no filter.
 - **Audio offset**: under the sound choices a −/+ Stepper (50 ms, long press repeats, ±2000 ms, "synchron" at 0,
   "Zurücksetzen" when not 0). A change is kept for the title on this device at once (`audioOffsets`) and sent as

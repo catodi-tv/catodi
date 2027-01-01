@@ -1505,18 +1505,25 @@ export function Playing(p: {
   const windowBox = { position: "absolute", left: 0, right: 0, top: windowTop, height: windowH } as const;
 
   // Keyboard (web): Escape closes a menu; an opened menu takes the focus on its chosen row, so arrows and Tab start
-  // there. D-pad builds move into it by spatial focus.
+  // there, unless its filter field has it already (with a mouse only: on a phone that brings the keyboard up). D-pad
+  // builds move into it by spatial focus.
   useEffect(() => {
     if (!isWeb || !panel) return;
-    const el = document.querySelector<HTMLElement>(
-      '#player-panel [aria-checked="true"], #player-panel [role^="menuitem"], #player-panel input',
-    );
-    el?.focus();
+    const box = document.getElementById("player-panel");
+    if (box && !box.contains(document.activeElement))
+      for (const row of ['[aria-checked="true"]', '[role^="menuitem"]', "input"]) {
+        const el = box.querySelector<HTMLElement>(row);
+        if (el) {
+          el.focus();
+          break;
+        }
+      }
+    // In the capture phase: a text field (the filter, the report's note) keeps every key to itself.
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPanel(null);
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, [panel]);
   // TV: a closed menu hands the focus back to the bar button that opened it (More, also for Quality, Info and Report
   // opened from there); its focused row is gone, and Android would put the focus on Back. `refocus` is true for one
@@ -1629,7 +1636,6 @@ export function Playing(p: {
     .join(" · ");
   const audioMenu = session && (
     <Menu
-      fill={compact}
       label={t("playerAudio")}
       note={remembered}
       filter={t("playerTrackFilter")}
@@ -1669,7 +1675,6 @@ export function Playing(p: {
   const fileNotes = trackNotes(fileSubs);
   const subtitleMenu = session && (
     <Menu
-      fill={compact}
       label={t("playerSubtitles")}
       note={remembered}
       filter={t("playerTrackFilter")}
@@ -1744,7 +1749,6 @@ export function Playing(p: {
   });
   const qualityMenu = (
     <Menu
-      fill={compact}
       label={t("playerQuality")}
       sections={[
         {
@@ -2256,6 +2260,8 @@ export function Playing(p: {
               style={[
                 styles.panel,
                 isTV ? styles.panelTv : compact ? styles.panelSheet : styles.panelFloat,
+                // A long menu takes the whole height over the buttons.
+                !isTV && !compact && { maxHeight: height - insets.top - PANEL_FOOT - space[4] },
                 // The episode list is wider and as tall as the page allows (PG-9).
                 panel === "episodes" && !isTV && !compact && styles.panelEpisodes,
                 // The phone's sheet clears the navigation bar (its last row, Quality, sat under it) and the side bars.
@@ -2846,6 +2852,8 @@ function Report({ ps }: { ps: string }) {
 }
 
 const edge = isTV ? tvSafe.x : space[8];
+/** Where a desktop menu's foot stands, over the bar's buttons. */
+const PANEL_FOOT = 128;
 
 const styles = StyleSheet.create({
   black: { flex: 1, backgroundColor: "#000" },
@@ -2892,7 +2900,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   panel: { position: "absolute", gap: space[2] },
-  panelFloat: { right: edge, bottom: 128, width: 360, maxWidth: "90%" },
+  panelFloat: { right: edge, bottom: PANEL_FOOT, width: 360, maxWidth: "90%" },
   panelEpisodes: { width: 560, top: 96, justifyContent: "flex-end" },
   panelSheet: { left: 0, right: 0, bottom: 0, maxHeight: "90%" },
   panelTv: { top: tvSafe.y, bottom: tvSafe.y, right: tvSafe.x, width: 640, justifyContent: "flex-end" },
