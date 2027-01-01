@@ -12,12 +12,18 @@ import { account } from "./api.ts";
 import { lang, languageNames, t, when } from "./i18n.ts";
 import { useSession } from "./session.tsx";
 
-export const roleKey = { viewer: "roleViewer", manager: "roleManager", admin: "roleAdmin" } as const;
+/** The listener's role: the shared word for it is the video app's viewer. */
+export const roleKey = { viewer: "musicRoleListener", manager: "roleManager", admin: "roleAdmin" } as const;
 
 /** A destructive button that asks once more before it runs. */
 export function Confirm({ label, ask, onConfirm }: { label: string; ask: string; onConfirm: () => void }) {
   const [asking, setAsking] = useState(false);
-  if (!asking) return <Button label={label} onPress={() => setAsking(true)} danger variant="outline" />;
+  if (!asking)
+    return (
+      <View style={styles.buttons}>
+        <Button label={label} onPress={() => setAsking(true)} danger variant="outline" />
+      </View>
+    );
   return (
     <View style={styles.stack}>
       <Notice text={ask} />
@@ -91,7 +97,7 @@ export function People() {
             detail={[
               t(roleKey[u.access.role]),
               u.id === me?.person.id ? t("usersYou") : u.access.disabled ? t("userDisabled") : null,
-              u.lastSeenAt ? when(u.lastSeenAt) : t("usersNever"),
+              u.lastSeenAt ? t("deviceLastSeen", { when: when(u.lastSeenAt) }) : t("usersNever"),
             ]
               .filter(Boolean)
               .join(" · ")}

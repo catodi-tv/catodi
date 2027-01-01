@@ -5,17 +5,19 @@ import type { Schemas } from "@catodi/client";
 import { Button, Check, Choice, Field, Notice, Row, Section } from "@catodi/ui-core";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { useAction, useLoad } from "../../src/account";
+import { AdminSubPage } from "../../src/admin-page";
 import { account } from "../../src/api";
 import { platformName, t, when } from "../../src/i18n";
 import { Confirm, roleKey } from "../../src/people";
 import { useSession } from "../../src/session";
 import { backOr } from "../../src/shell";
-import { Scroll } from "../../src/ui";
+
+/** A button as wide as its words, not as the page. */
+const left = { alignSelf: "flex-start" } as const;
 
 export default function Person() {
-  const { width } = useWindowDimensions();
   const { us } = useLocalSearchParams<{ us: string }>();
   const user = useLoad(() => account.people.get(us), [us]);
   const devices = useLoad(() => account.devices.of(us), [us]);
@@ -32,13 +34,11 @@ export default function Person() {
       await reload();
     });
   return (
-    <Scroll width={width}>
-      <Button label={t("adminUsers")} variant="outline" onPress={backOr("/admin")} />
+    <AdminSubPage title={u?.name ?? t("adminUsers")} back="/admin">
       {u ? (
         <>
           <Notice
             text={[
-              u.name,
               u.hasPassword ? t("userHasPassword") : t("userNoPassword"),
               u.totp ? t("userTotpOn") : null,
               u.lastSeenAt ? t("deviceLastSeen", { when: when(u.lastSeenAt) }) : null,
@@ -82,18 +82,20 @@ export default function Person() {
                 keyboardType="email-address"
                 autoCapitalize="none"
               />
-              <Button
-                label={t("userOidcSave")}
-                variant="outline"
-                disabled={act.busy || !oidcEmail.trim()}
-                onPress={() =>
-                  act.run(async () => {
-                    await account.people.setOidcEmail(us, oidcEmail.trim());
-                    setOidcEmail("");
-                    await reload();
-                  })
-                }
-              />
+              <View style={left}>
+                <Button
+                  label={t("userOidcSave")}
+                  variant="outline"
+                  disabled={act.busy || !oidcEmail.trim()}
+                  onPress={() =>
+                    act.run(async () => {
+                      await account.people.setOidcEmail(us, oidcEmail.trim());
+                      setOidcEmail("");
+                      await reload();
+                    })
+                  }
+                />
+              </View>
             </Section>
           ) : null}
           <Section title={t("userRecovery")}>
@@ -101,12 +103,14 @@ export default function Person() {
             {link ? (
               <OnceLink url={link} title={t("userRecoveryLink")} />
             ) : (
-              <Button
-                label={t("userRecoveryMake")}
-                variant="outline"
-                disabled={act.busy}
-                onPress={() => act.run(async () => setLink((await account.people.recoveryLink(us)).url))}
-              />
+              <View style={left}>
+                <Button
+                  label={t("userRecoveryMake")}
+                  variant="outline"
+                  disabled={act.busy}
+                  onPress={() => act.run(async () => setLink((await account.people.recoveryLink(us)).url))}
+                />
+              </View>
             )}
           </Section>
           {u.totp && u.id !== me?.person.id ? (
@@ -161,6 +165,6 @@ export default function Person() {
         </>
       ) : null}
       <Notice text={act.error ?? user.error ?? null} danger />
-    </Scroll>
+    </AdminSubPage>
   );
 }
