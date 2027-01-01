@@ -96,7 +96,7 @@ export function Picker({ picks, onChange }: { picks: Pick[]; onChange: (next: Pi
   );
 }
 
-/** A ticked row's name: a small input with "Name der Bibliothek" in front of the value (its accessible name too). */
+/** A ticked row's name: a small input with "Name der Mediathek" in front of the value (its accessible name too). */
 function NameInput({ value, onChange }: { value: string; onChange: (name: string) => void }) {
   const [focused, setFocused] = useState(false);
   return (

@@ -266,7 +266,7 @@ export default function Gallery() {
           <Text style={type.body}>Audio: Deutsch · Untertitel: aus</Text>
           <Text style={type.label}>Fortsetzen</Text>
           <Text style={type.caption}>2019 · 1 h 52 min</Text>
-          <Text style={type.overline}>Neu in der Bibliothek</Text>
+          <Text style={type.overline}>Neu in der Mediathek</Text>
           <Text style={type.mono}>1:38 / 4:18</Text>
         </Item>
 
