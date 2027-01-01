@@ -3,9 +3,9 @@
 // cards sit on one fixed line (LINE); rows above it leave the screen, rows below wait under it; each row remembers its
 // card (data-focus-group). The rows move with one transform, never by scrolling. ES2019 only.
 import { genreKind, homeEmpty, panelKind } from "@catodi/client/home";
-import { genreCover, rectOf } from "@catodi/ui-tv";
+import { genreCover, rectOf, reveal } from "@catodi/ui-tv";
 import type { JSX } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useState } from "preact/hooks";
 import type { S } from "./api.ts";
 import {
   arrivalsText,
@@ -432,6 +432,15 @@ export function Home({ ctx, landKey, nonce }: { ctx: Ctx; landKey?: string; nonc
     document.addEventListener("focusin", onFocus);
     return () => document.removeEventListener("focusin", onFocus);
   }, []);
+  // New data can sort a row anew around the focused card (Continue watching after a play): the row and the rail follow
+  // it, or it would sit off screen.
+  useLayoutEffect(() => {
+    const el = document.activeElement as HTMLElement | null;
+    const box = el && (el.closest(".tvhome .rows") as HTMLElement | null);
+    if (!el || !box) return;
+    reveal(el);
+    place(box, el);
+  }, [rows]);
   const load = stage ? stage.load : undefined;
   useEffect(() => {
     if (!load) return;

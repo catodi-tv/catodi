@@ -66,7 +66,7 @@ export function Menu(props: {
 }) {
   const { t, chips } = props;
   return (
-    <header class={props.clear ? "tvmenu" : "tvmenu solid"}>
+    <header class={props.clear ? "tvmenu" : "tvmenu solid"} data-focus-menu>
       <Brand label={t("appName")} />
       <nav class="tvtabs" aria-label={t("tvMenu")} data-focus-group>
         {TABS.map(([tab, key]) => (

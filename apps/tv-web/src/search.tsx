@@ -97,7 +97,7 @@ export function Search(props: {
   });
   return (
     <div class="tvsearch" data-typing>
-      <section class="kbside">
+      <section class="kbside" data-focus-side>
         <h2>{t("navSearch")}</h2>
         <div class="typed" role="status" aria-live="polite">
           <span>{text}</span>
@@ -122,12 +122,12 @@ export function Search(props: {
           <button type="button" data-focusable class="grow" onClick={() => press("space")}>
             {t("tvSpace")}
           </button>
-          <button type="button" data-focusable onClick={() => press("delete")}>
+          <button type="button" data-focusable data-repeat onClick={() => press("delete")}>
             {t("tvDelete")}
           </button>
         </div>
       </section>
-      <section class="hits">
+      <section class="hits" data-focus-side>
         {!q && (
           <div class="empty">
             <h2>{t("searchHint")}</h2>

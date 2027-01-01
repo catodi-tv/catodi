@@ -157,7 +157,7 @@ export function Browse(props: {
   return (
     <div class="browse">
       <Landing ready landKey={props.landKey} />
-      <aside class="rail" aria-label={t("browseGenre")}>
+      <aside class="rail" aria-label={t("browseGenre")} data-focus-side>
         <h1 class="tv-title">{t(view.kind === "movie" ? "tvMovies" : "tvSeries")}</h1>
         <p class="cap">{railCaption(t, page, view.genre)}</p>
         <div class="railbox" data-focus-group>
@@ -196,7 +196,7 @@ export function Browse(props: {
       </aside>
       {items.length === 0 && <p class="lempty">{t("tvNothing")}</p>}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the remote's Left back to the marked genre, not a control */}
-      <div class="lgrid" data-focus-group ref={grid} onKeyDown={toRail}>
+      <div class="lgrid" data-focus-group data-focus-side ref={grid} onKeyDown={toRail}>
         {spacer(win.above)}
         {items.slice(win.from, win.to).map((c, j) => {
           const i = win.from + j;

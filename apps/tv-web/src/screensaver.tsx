@@ -1,7 +1,9 @@
 // The TV screensaver (board TvStates): after a few idle minutes the cat on its warm TV and the time wander slowly
 // over a black screen; any key brings the screen back and is not passed on. Never while a video plays.
-import type { Key } from "@catodi/i18n";
-import { useEffect, useState } from "preact/hooks";
+import { appLanguage, clockTime, type Key } from "@catodi/i18n";
+import { focusFirst } from "@catodi/ui-tv";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { trapRoot } from "./panel.tsx";
 import { createIdle, STILL_IDLE_MS, spot, WANDER_MS } from "./screensaver.ts";
 import "./screensaver.css";
 
@@ -9,7 +11,7 @@ const playing = () => {
   const v = document.querySelector("video");
   return !!v && !v.paused && !v.ended;
 };
-const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const clock = () => clockTime(Date.now(), appLanguage.get());
 
 export function Screensaver({ t }: { t: (key: Key, vars?: Record<string, string | number>) => string }) {
   const [on, setOn] = useState(false);
@@ -37,9 +39,13 @@ export function Screensaver({ t }: { t: (key: Key, vars?: Record<string, string 
     };
   }, []);
   // The screen under the saver is hidden while it shows: nothing of it can sit on the clock line (C1 tour after 8b:
-  // the stage's overview did), and the C1 composites one black layer instead of Home under it.
-  useEffect(() => {
+  // the stage's overview did), and the C1 composites one black layer instead of Home under it. The browser takes the
+  // focus off a hidden element, so waking puts it back where it was; a screen that had none (the bare picture) gets none.
+  const focused = useRef(false);
+  useLayoutEffect(() => {
+    if (on) focused.current = document.activeElement !== document.body;
     document.body.classList.toggle("saving", on);
+    if (!on && focused.current) focusFirst(trapRoot());
   }, [on]);
   useEffect(() => {
     if (!on) return;
