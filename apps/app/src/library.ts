@@ -54,6 +54,10 @@ export const usePickedLanguage = () =>
 /** A content language's own name ("Deutsch", "Italiano") from packages/lang's table, on every platform (no Intl.DisplayNames). */
 export const langName = languageName;
 
+/** The language of a copy's or a track's sound or subtitles for people: a file that names none says so. */
+export const trackLang = (code: string | null | undefined, t: (key: "playerTrackUnknown") => string) =>
+  code ? langName(code) : t("playerTrackUnknown");
+
 /** Server art is a relative capability URL; native apps prefix their server. */
 export const artUrl = (url: string, base: string) => (url.startsWith("/") ? base + url : url);
 

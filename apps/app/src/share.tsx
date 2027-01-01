@@ -8,7 +8,7 @@ import { api, call } from "./api.ts";
 import { useAction } from "./hooks.ts";
 import { SHARE_DAYS } from "./household.ts";
 import { t, when } from "./i18n.ts";
-import { langName } from "./library.ts";
+import { trackLang } from "./library.ts";
 import { Sheet } from "./listparts.tsx";
 
 type Copy = Schemas["Copy"];
@@ -40,7 +40,7 @@ export function ShareSheet({ copies, onClose }: { copies: Copy[]; onClose: () =>
           onChange={setCopyId}
           options={copies.map((c) => ({
             value: c.id,
-            label: [langName(c.audioLanguage ?? "und"), c.edition].filter(Boolean).join(" · "),
+            label: [trackLang(c.audioLanguage, t), c.edition].filter(Boolean).join(" · "),
           }))}
         />
       ) : null}

@@ -172,6 +172,17 @@ test("a copy's detail: original marker, resolution, HDR, audio layout, edition r
   expect(copyDetail(copy("cp_n", "de", { versions: [] }), null, de)).toBe("");
 });
 
+test("a film whose file names no language says so, never a code", () => {
+  const s = screen({
+    copies: [copy("cp_x", null), copy("cp_y", null, { edition: "Director’s Cut" })],
+    languages: [],
+  });
+  expect(languageRows(s, de, () => false).map((r) => r.title)).toEqual([
+    "Unbekannte Sprache",
+    "Unbekannte Sprache · Director’s Cut",
+  ]);
+});
+
 test("movie rows: one per copy and edition, then a dashed row only for languages someone can request", () => {
   const s = screen({
     copies: [copy("cp_de", "de"), copy("cp_dc", "de", { edition: "Director’s Cut" }), copy("cp_it", "it")],

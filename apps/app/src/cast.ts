@@ -36,7 +36,7 @@ export type CastMedia = {
  * The load request for a cast session: absolute URLs (the receiver has no page origin of ours), HLS with fMP4 segments
  * or the MP4 itself, and the text subtitles already extracted as WebVTT side tracks, the chosen one on.
  */
-export function castMedia(s: Session, base: string, title: string, lang: (code: string) => string): CastMedia {
+export function castMedia(s: Session, base: string, title: string, lang: (code: string | null) => string): CastMedia {
   const hls = s.mode !== "direct-play";
   const subs = s.subtitles.filter((x) => x.url && !x.image);
   return {
@@ -52,7 +52,7 @@ export function castMedia(s: Session, base: string, title: string, lang: (code: 
       url: absolute(base, x.url ?? ""),
       // RFC 5646, required for SUBTITLES; "und" for an untagged track.
       language: x.language ?? "und",
-      name: x.language ? lang(x.language) : (x.title ?? "und"),
+      name: x.language ? lang(x.language) : (x.title ?? lang(null)),
     })),
     activeTrackIds: subs.filter((x) => x.selected).map((x) => x.index + 1),
   };

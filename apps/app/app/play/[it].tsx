@@ -101,7 +101,7 @@ import { playStart, useRecords, useWho } from "../../src/downloads";
 import { CHAIN_MS, levelAt, nextTap, pinched, pinchFill, TAP2_MS, type Taps } from "../../src/gestures";
 import { lang, t } from "../../src/i18n";
 import { HardwareKeys } from "../../src/keys";
-import { artUrl, langName } from "../../src/library";
+import { artUrl, langName, trackLang } from "../../src/library";
 import { savedItem } from "../../src/offline";
 import {
   absolute,
@@ -1643,7 +1643,7 @@ export function Playing(p: {
         (g): MenuSection => ({
           title: groupTitle(g, t("playerAudio"), audioGroups.length === 1),
           items: g.tracks.map((a) => ({
-            label: a.language ? langName(a.language) : t("playerTrackUnknown"),
+            label: trackLang(a.language, t),
             detail: [
               a.language && a.language === p.originalLanguage ? t("playerOriginal") : null,
               codecName(a.codec),
@@ -1664,7 +1664,7 @@ export function Playing(p: {
   const subNotes = session ? trackNotes(session.subtitles) : [];
   const subWords = (x: Session["subtitles"][number]) => {
     const { notes, n } = subNotes[session?.subtitles.indexOf(x) ?? -1] ?? { notes: [], n: 0 };
-    const lang = x.language ? langName(x.language) : t("playerTrackUnknown");
+    const lang = trackLang(x.language, t);
     return {
       label: n > 1 ? t("playerTrackNth", { lang, n: String(n) }) : lang,
       sub: notes.map((k) => t(noteKey[k])).join(" · ") || undefined,
@@ -1705,7 +1705,7 @@ export function Playing(p: {
               {
                 title: t("playerSubtitlesOtherFile"),
                 items: fileSubs.map((x, i) => ({
-                  label: x.language ? langName(x.language) : t("playerTrackUnknown"),
+                  label: trackLang(x.language, t),
                   sub: (fileNotes[i]?.notes ?? []).map((k) => t(noteKey[k])).join(" · ") || undefined,
                   selected: false,
                   onPress: () => toFile(x),
@@ -2628,11 +2628,14 @@ function Casting(p: {
         ps = s.id;
         if (over) return;
         setSession(s);
-        const c = await castLoad(castMedia(s, serverBase(), p.title, langName), (x) => {
-          at.current = x.positionMs || at.current;
-          budget.played(at.current);
-          setState(x);
-        });
+        const c = await castLoad(
+          castMedia(s, serverBase(), p.title, (code) => trackLang(code, t)),
+          (x) => {
+            at.current = x.positionMs || at.current;
+            budget.played(at.current);
+            setState(x);
+          },
+        );
         if (over) c.stop();
         else ctl.current = c;
       })

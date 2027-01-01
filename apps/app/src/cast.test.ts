@@ -74,7 +74,7 @@ const session = (o: Partial<Session> = {}): Session => ({
   heartbeatS: 10,
   ...o,
 });
-const lang = (c: string) => ({ de: "Deutsch", it: "Italiano" })[c] ?? c;
+const lang = (c: string | null) => (c ? ({ de: "Deutsch", it: "Italiano" }[c] ?? c) : "Unbekannte Sprache");
 
 test("the button follows the SDK state: hidden without a receiver, shown once one is found", () => {
   expect(castState("NO_DEVICES_AVAILABLE")).toBe("none");
@@ -100,6 +100,13 @@ test("HLS: absolute URL, fMP4, position and the extracted text subtitles with th
     { id: 6, url: "http://catodi.local:7787/s/t/sub/mf/sub_2.vtt", language: "und", name: "Kommentar" },
   ]);
   expect(m.activeTrackIds).toEqual([4]);
+  // Without a title either, the TV names it in words: "und" is only the receiver's code.
+  const bare = session();
+  for (const x of bare.subtitles) x.title = null;
+  expect(castMedia(bare, "http://h", "Das Boot", lang).tracks.map((x) => x.name)).toEqual([
+    "Deutsch",
+    "Unbekannte Sprache",
+  ]);
 });
 
 test("direct play: the MP4 itself, no subtitles chosen, unknown length", () => {
