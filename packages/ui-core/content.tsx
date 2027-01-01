@@ -20,6 +20,7 @@ import {
   Animated,
   FlatList,
   Image,
+  type ImageProps,
   type ImageStyle,
   PanResponder,
   Platform,
@@ -73,6 +74,61 @@ export const hoverOutline: ViewStyle = {
 } as ViewStyle;
 const underline = { textDecorationLine: "underline" } as const;
 
+/** Pictures that came near once: a page that opens again shows them in its first paint. */
+const met = new Set<string>();
+const coming = new Map<Element, () => void>();
+/**
+ * Web: tells a picture that it is within a screen of what shows, inside the page's own scrollers too (`scrollMargin`).
+ * A browser without that would tell it only once it shows, so there every picture loads at once. Native needs none:
+ * its lists mount only what is near.
+ */
+const lookout =
+  isWeb && "scrollMargin" in (globalThis.IntersectionObserver?.prototype ?? {})
+    ? new IntersectionObserver(
+        (seen) => {
+          for (const e of seen) if (e.isIntersecting) coming.get(e.target)?.();
+        },
+        { rootMargin: "100%", scrollMargin: "100%" } as IntersectionObserverInit,
+      )
+    : null;
+
+/** Whether the picture `uri` in `box` may load: once it is about a screen away, and from then on. */
+function useNearby(uri: string) {
+  const box = useRef<ViewRef>(null);
+  const [near, setNear] = useState(() => !lookout || met.has(uri));
+  useEffect(() => {
+    const el = box.current as unknown as Element | null;
+    if (!lookout || !el) return;
+    if (near) return void met.add(uri);
+    coming.set(el, () => setNear(true));
+    lookout.observe(el);
+    return () => {
+      coming.delete(el);
+      lookout.unobserve(el);
+    };
+  }, [near, uri]);
+  return { box, near };
+}
+
+/** A card's picture: an Image that loads once it is about a screen away (`useNearby`). */
+export function CardImage({ uri, ...p }: Omit<ImageProps, "source"> & { uri: string }) {
+  const { box, near } = useNearby(uri);
+  // Web: a picture that failed without a network comes once the browser is back online; an Image never asks twice.
+  const [tries, setTries] = useState(0);
+  const again = () => globalThis.addEventListener("online", () => setTries((n) => n + 1), { once: true });
+  return (
+    <Image
+      key={tries}
+      ref={box as never}
+      source={near ? { uri } : undefined}
+      onError={isWeb ? again : undefined}
+      {...decorative}
+      {...noInvert}
+      {...p}
+    />
+  );
+}
+
 /**
  * Artwork with the tube corner and a fixed aspect ratio (its size is known before the picture arrives), or,
  * without a picture, `ink-100` with the title set in type (never a grey box). Decorative: the card names it.
@@ -95,13 +151,7 @@ export function Picture({
   return (
     <View style={[styles.art, { aspectRatio: ratio, borderRadius: small ? radius.sm : radius.md }]} aria-hidden>
       {uri ? (
-        <Image
-          source={{ uri }}
-          style={StyleSheet.absoluteFill}
-          fadeDuration={isTV ? 0 : undefined}
-          {...noInvert}
-          {...decorative}
-        />
+        <CardImage uri={uri} style={StyleSheet.absoluteFill} fadeDuration={isTV ? 0 : undefined} />
       ) : title ? (
         <Text style={[type.t3, styles.missingArt]} numberOfLines={small ? 2 : 4}>
           {title}
@@ -120,7 +170,7 @@ export function Picture({
 export function InPoster({ uri, children }: { uri: string | null; children?: ReactNode }) {
   return (
     <View style={[styles.art, styles.nobd, { aspectRatio: 16 / 9, borderRadius: radius.md }]} aria-hidden>
-      {uri ? <Image source={{ uri }} style={styles.inposter} {...noInvert} {...decorative} /> : null}
+      {uri ? <CardImage uri={uri} style={styles.inposter} /> : null}
       {children}
     </View>
   );
@@ -968,14 +1018,15 @@ export const Veil = ({ kind }: { kind: VeilKind }) => (
  */
 export function HeroImage({ uri, style }: { uri: string; style: StyleProp<ImageStyle> }) {
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const nearby = useNearby(uri);
   if (isWeb) {
     const bg = {
-      backgroundImage: `url("${uri}")`,
+      backgroundImage: nearby.near ? `url("${uri}")` : undefined,
       backgroundSize: "cover",
       backgroundPosition: `center ${heroFocusY * 100}%`,
       backgroundRepeat: "no-repeat",
     } as ViewStyle;
-    return <View style={[style as StyleProp<ViewStyle>, bg]} />;
+    return <View ref={nearby.box} style={[style as StyleProp<ViewStyle>, bg]} />;
   }
   const full = box ? Math.max(box.h, (box.w * 9) / 16) : 0;
   return (

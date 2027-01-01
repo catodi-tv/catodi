@@ -3,14 +3,14 @@
 // its own shape. Screens pass words and pictures; colours come from here. Hover is the 2px sand outline, TV focus
 // the scale with the bloom; nothing else moves.
 import { type ComponentRef, useRef } from "react";
-import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Text as SvgText } from "react-native-svg";
-import { ART_FOOT, hoverOutline, Picture, PosterCard, type PosterCardProps, useReveal, web } from "./content.tsx";
+import { ART_FOOT, CardImage, hoverOutline, Picture, PosterCard, type PosterCardProps, useReveal, web } from "./content.tsx";
 import { Icon } from "./icon.tsx";
 import { linkPress } from "./link.ts";
 import { color, genreColor, shadow, stateFill } from "./palette.ts";
 import { Button, Focusable, finePointer, type PressState } from "./parts.tsx";
-import { decorative, focusScale, isTV, isWeb, radius, space, type } from "./tokens.ts";
+import { focusScale, isTV, isWeb, radius, space, type } from "./tokens.ts";
 
 const phoneWidth = (w: number) => !isTV && w < 768;
 const underline = { textDecorationLine: "underline" } as const;
@@ -148,12 +148,7 @@ export function GenreTile({
       ]}
     >
       {peek ? (
-        <Image
-          source={{ uri: peek }}
-          {...decorative}
-          aria-hidden
-          style={[styles.peek, isTV && { width: 96, right: -20, bottom: -32 }]}
-        />
+        <CardImage uri={peek} aria-hidden style={[styles.peek, isTV && { width: 96, right: -20, bottom: -32 }]} />
       ) : null}
       <Text style={[styles.gn, phoneWidth(width) && { fontSize: 19, lineHeight: 22 }, isTV && type.tvTitle]}>
         {name}
@@ -402,7 +397,7 @@ export function CastCard({
         aria-hidden
       >
         {photo ? (
-          <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} {...decorative} />
+          <CardImage uri={photo} style={StyleSheet.absoluteFill} />
         ) : (
           <Text style={[styles.initials, { fontSize: isTV ? 40 : w < 120 ? 22 : 28 }]}>{initials(name)}</Text>
         )}

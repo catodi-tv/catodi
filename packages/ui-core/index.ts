@@ -1,5 +1,6 @@
 export {
   Backdrop,
+  CardImage,
   type CardMenu,
   CardSkeleton,
   ContentRow,

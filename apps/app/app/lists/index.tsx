@@ -6,10 +6,10 @@
 import type { Schemas } from "@catodi/client";
 import {
   Button,
+  CardImage,
   Choice,
   ContentRow,
   color,
-  decorative,
   Field,
   Focusable,
   gutter,
@@ -28,7 +28,7 @@ import {
 } from "@catodi/ui-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { api, call, serverBase } from "../../src/api";
 import { useTitleMenu } from "../../src/cardmenu";
 import { TitleCard } from "../../src/cards";
@@ -94,16 +94,18 @@ export default function Lists() {
         {/* The rest lands in one go once lists and collections are in: new parts below never move what is shown. */}
         {(lists.data || lists.error) && (cols.data || cols.error) ? (
           <>
-            <Section title={t("listsMixed")}>
-              {lists.data && !tiles.length ? <Text style={type.meta}>{t("listsNoPlaylists")}</Text> : null}
-              <View style={styles.tiles}>
-                {tiles.map((l) => (
-                  <View key={l.id} style={{ width: `${100 / columns}%`, padding: space[2] }}>
-                    <ListTile list={l} />
-                  </View>
-                ))}
-              </View>
-            </Section>
+            {lists.data ? (
+              <Section title={t("listsMixed")}>
+                {tiles.length ? null : <Text style={type.meta}>{t("listsNoPlaylists")}</Text>}
+                <View style={styles.tiles}>
+                  {tiles.map((l) => (
+                    <View key={l.id} style={{ width: `${100 / columns}%`, padding: space[2] }}>
+                      <ListTile list={l} />
+                    </View>
+                  ))}
+                </View>
+              </Section>
+            ) : null}
             {cols.data ? (
               <View style={bleedRight} {...placeRow("collections")}>
                 <ContentRow
@@ -135,8 +137,11 @@ export default function Lists() {
             ) : null}
           </>
         ) : null}
-        <Failed of={lists} />
-        <Failed of={cols} />
+        {/* Both fail together without a server: one message, and its Try again loads both. */}
+        <Failed
+          of={lists.failure && cols.failure ? { ...lists, reload: () => (lists.reload(), cols.reload()) } : lists}
+        />
+        {lists.failure ? null : <Failed of={cols} />}
       </View>
       {sheet}
     </ScrollView>
@@ -214,7 +219,7 @@ function ListTile({ list }: { list: List }) {
     >
       <View style={styles.thumb} aria-hidden>
         {posters.length ? (
-          posters.map((p) => <Image key={p} source={{ uri: art(p) ?? "" }} style={styles.strip} {...decorative} />)
+          posters.map((p) => <CardImage key={p} uri={art(p) ?? ""} style={styles.strip} />)
         ) : (
           <View style={styles.thumbIcon}>
             <Icon name={list.kind === "smart" ? "filter" : "list"} size={32} tint={color.amber} />

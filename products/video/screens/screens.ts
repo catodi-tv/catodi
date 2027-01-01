@@ -348,7 +348,16 @@ export function createScreens(deps: ScreenDeps) {
           [...pool.map(({ addedAt: _, ...c }) => c), ...topAll.items, ...rated.items].map((c) => [c.id, c]),
         ).values(),
       ].filter((c) => !seen.has(c.id) && !inCont.has(c.id));
-      const art = await catalog.backdrops(v, [...candidates.map((c) => c.id), ...cont.map((e) => e.item.titleId)]);
+      const first = cont[0];
+      // A card's backdrop is never wider than 400 px: 780 is enough, also on a phone with a sharp screen. A TV's stage
+      // shows the card's art on the whole screen.
+      const [art, cardArt] = await Promise.all([
+        catalog.backdrops(v, [...candidates.map((c) => c.id), ...(first ? [first.item.titleId] : [])]),
+        catalog.backdrops(
+          v.device === "tv" ? v : { ...v, device: "phone" },
+          cont.map((e) => e.item.titleId),
+        ),
+      ]);
       const inOwn = new Set(ownIds);
       const age = (id: string) => (today * DAY - (addedAt.get(id) ?? Number.NEGATIVE_INFINITY)) / DAY;
       const isNew = (c: Card) => age(c.id) <= NEW_DAYS;
@@ -363,7 +372,6 @@ export function createScreens(deps: ScreenDeps) {
         ].find((t) => t.length) ?? [];
       const byScore = (a: Card, b: Card) => score(b) - score(a) || a.id.localeCompare(b.id);
       // Hero slot 1: the newest continue entry, when it was watched in the last few days and has a backdrop.
-      const first = cont[0];
       const lead =
         first && art.has(first.item.titleId) && time - Date.parse(first.at) <= CONTINUE_HERO_DAYS * DAY
           ? (await catalog.cardsOf(v, [first.item.titleId]))[0]
@@ -379,7 +387,7 @@ export function createScreens(deps: ScreenDeps) {
       // A continue card. Art order: the episode still, the backdrop, the poster; never the frame at the resume point
       // (owner, 13 Dec: a 480 px frame looked blurry beside the not-started cards' art).
       const asCard = (e: NextUp) => {
-        const wide = e.item.still ?? art.get(e.item.titleId);
+        const wide = e.item.still ?? cardArt.get(e.item.titleId);
         return {
           ...e,
           item: { ...e.item, overview: cut(e.item.overview, EPISODE_OVERVIEW) },
