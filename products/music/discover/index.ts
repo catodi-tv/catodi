@@ -12,7 +12,7 @@ import { tokenboxModule } from "@catodi/tokenbox";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { type Library, libraryErrors, libraryModule } from "../library/index.ts";
+import { type Library, libraryErrors, libraryModule, queueIds } from "../library/index.ts";
 import { compact } from "../library/mcp.ts";
 import type { Follow } from "../taste/follow.ts";
 import { tasteModule } from "../taste/index.ts";
@@ -35,13 +35,21 @@ export * from "./schema.ts";
 export * from "./services.ts";
 export * from "./wrapped.ts";
 
+// ponytail: reads the profile's whole play list per page (cards only for the page); a seek query on music.queue if
+// histories grow large.
+const newestPlays = async (sources: MusicSources, v: Viewer) =>
+  (await sources.plays({ profileId: v.profileId })).sort((a, b) => b.startedAt - a.startedAt || b.seq - a.seq);
+
+/** The track of every play `history` lists, by ID. */
+export async function historyTrackIds(sources: MusicSources, v: Viewer) {
+  const ids = (await newestPlays(sources, v)).map((p) => p.trackId);
+  const seen = await sources.visible(ids, v);
+  return ids.filter((id) => seen.has(id));
+}
+
 /** A page of the profile's plays, newest first, as cards (what it may not see or left the library is left out). */
 export async function history(sources: MusicSources, v: Viewer, page: { cursor?: string; limit: number }) {
-  // ponytail: reads the profile's whole play list per page (cards only for the page); a seek query on music.queue if
-  // histories grow large.
-  const plays = (await sources.plays({ profileId: v.profileId })).sort(
-    (a, b) => b.startedAt - a.startedAt || b.seq - a.seq,
-  );
+  const plays = await newestPlays(sources, v);
   const got = await cardPage(
     plays,
     (p) => p.trackId,
@@ -292,6 +300,9 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
     const v = (c: { req: { raw: Request } }) => who.of(c.req.raw);
     app.openapi(routes.listHistory, async (c) =>
       c.json(await history(started().sources(), await v(c), c.req.valid("query")), 200),
+    );
+    app.openapi(routes.listHistoryTrackIds, async (c) =>
+      c.json(queueIds(await historyTrackIds(started().sources(), await v(c)), c.req.valid("query")), 200),
     );
     app.openapi(routes.startRadio, async (c) => {
       const { seed, count } = c.req.valid("json");

@@ -107,17 +107,77 @@ t("search: every word, the last one cut short, accents and case ignored", async 
   ]);
   expect((await q.search(all, "Lóng ro", 10)).albums.map((a) => a.title)).toEqual(["The Long Room"]);
   expect((await q.search(all, "100%_", 10)).tracks).toEqual([]);
-  expect(await q.search(all, "!!", 10)).toEqual({ artists: [], albums: [], tracks: [] });
+  expect(await q.search(all, "!!", 10)).toEqual({ artists: [], albums: [], tracks: [], nextCursor: null });
 });
 
 t("search: a typo finds near names when nothing exact does, the closest first", async () => {
   expect((await q.search(all, "tidewatr", 10)).tracks.map((x) => x.title)[0]).toBe("Tidewater");
   expect((await q.search(all, "kestral", 10)).artists.map((a) => a.name)).toEqual(["Kestrel Union"]);
-  expect(await q.search(all, "qzxv", 10)).toEqual({ artists: [], albums: [], tracks: [] });
+  expect(await q.search(all, "qzxv", 10)).toEqual({ artists: [], albums: [], tracks: [], nextCursor: null });
   // Too short to guess: only exact.
   expect((await q.search(all, "tdw", 10)).tracks).toEqual([]);
   // Spaces typed into a one-word name do not count (VAPP-7, "di caprio" for DiCaprio).
   expect((await q.search(all, "tide water", 10)).tracks.map((x) => x.title)[0]).toBe("Tidewater");
+});
+
+t("search: one kind, page after page, until every hit was there", async () => {
+  const every = (await q.search(all, "ada", 50)).tracks.map((x) => x.id);
+  expect(every.length).toBeGreaterThan(2);
+  const got: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await q.search(all, "ada", 2, "tracks", cursor);
+    expect([page.artists, page.albums]).toEqual([[], []]);
+    got.push(...page.tracks.map((x) => x.id));
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  expect(got).toEqual(every);
+  expect(await q.searchTrackIds(all, "ada")).toEqual(every);
+  expect(await q.searchTrackIds(all, "!!")).toEqual([]);
+  // A kind without hits does not fall back to look-alikes when another kind has the word.
+  expect((await q.search(all, "tidewater", 10, "artists")).artists).toEqual([]);
+});
+
+t("the whole list by ID is the list, and the index says where each letter starts in it", async () => {
+  const by = { sort: "title", order: "asc" } as const;
+  const songs = (await q.tracks(all, { ...by, limit: 200 })).items;
+  expect(await q.trackIds(all, by)).toEqual(songs.map((x) => x.id));
+  const kids = { libraries: null, kids: true };
+  expect(await q.trackIds(kids, by)).toEqual((await q.tracks(kids, { ...by, limit: 200 })).items.map((x) => x.id));
+  expect(
+    await q.visible(
+      kids,
+      songs.map((x) => x.id),
+    ),
+  ).toEqual(new Set(await q.trackIds(kids, by)));
+  const { total, letters } = await q.index(all, { of: "tracks", sort: "title" });
+  expect(total).toBe(songs.length);
+  expect(songs[letters.T ?? -1]?.title.startsWith("T")).toBe(true);
+  expect(songs[(letters.T ?? 0) - 1]?.title.startsWith("T")).toBe(false);
+  const artists = (await q.artists(all, { sort: "name", order: "asc", limit: 200 })).items;
+  const names = await q.index(all, { of: "artists", sort: "title" });
+  const firsts = artists.map((a) => a.sortName.slice(0, 1).toUpperCase());
+  expect(names).toEqual({
+    total: artists.length,
+    letters: Object.fromEntries(firsts.map((l) => [l, firsts.indexOf(l)])),
+  });
+  const albums = (await q.albums(all, { sort: "artist", order: "asc", limit: 200 })).items;
+  const byArtist = await q.index(all, { of: "albums", sort: "artist" });
+  expect(byArtist.total).toBe(albums.length);
+  expect(albums[byArtist.letters.A ?? -1]?.artists[0]?.name).toBe("Ada Vale");
+  // A list that is not in a name's order has a length and no letters.
+  expect(await q.index(all, { of: "albums", sort: "year" })).toEqual({ total: albums.length, letters: {} });
+  expect((await q.index(all, { of: "genres", sort: "title" })).total).toBe(
+    (await q.genres(all, { limit: 200 })).items.length,
+  );
+});
+
+t("an artist's own songs: not those they are only a guest on", async () => {
+  const [bo] = (await q.search(all, "bo lind", 5)).artists;
+  const own = await q.tracks(all, { sort: "album", order: "asc", limit: 200, artist: bo?.id });
+  expect(own.items.length).toBeGreaterThan(0);
+  for (const x of own.items) expect(x.artists.some((c) => c.artistId === bo?.id && c.role === "main")).toBe(true);
+  expect(await q.trackIds(all, { sort: "album", order: "asc", artist: bo?.id })).toEqual(own.items.map((x) => x.id));
 });
 
 t("tracks, genres, lookups, people and soundtracks", async () => {

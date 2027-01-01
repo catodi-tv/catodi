@@ -5,7 +5,7 @@ import { Button, color, space, type } from "@catodi/ui-core";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { type Album, type Artist, errorKey, music, type Page, type Track } from "../../src/api";
+import { type Album, type Artist, music, type Page, type Track } from "../../src/api";
 import { t } from "../../src/i18n";
 import { usePlayer } from "../../src/player";
 import { useToast } from "../../src/shell";
@@ -17,7 +17,7 @@ import {
   Head,
   Scroll,
   Shelf,
-  shuffleFrom,
+  shuffleList,
   startRadio,
   TrackRow,
   useTrackRows,
@@ -55,14 +55,7 @@ export default function GenrePage() {
   if (!q.data) return <DetailSkeleton width={width} title={phone ? 38 : 60} />;
   const g = q.data.genre;
   const ctx = { kind: "tracks" as const, id: null, title: g.name };
-  const shuffle = async () => {
-    try {
-      const all = await music<Page<Track>>("GET", "/api/v1/tracks", undefined, { genre: g.id, limit: 200 });
-      if (all.items.length) shuffleFrom(player, all.items, ctx);
-    } catch (e) {
-      toast(t(errorKey(e)));
-    }
-  };
+  const shuffle = () => shuffleList(player, toast, { path: "/api/v1/tracks/ids", query: { genre: g.id } }, ctx);
   const wide = width >= 1200;
   const card = phone ? 140 : wide ? 150 : 176;
   const list = albums.data?.pages.flatMap((p) => p.items) ?? [];

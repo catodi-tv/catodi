@@ -200,6 +200,9 @@ export function librarySources(
     cards: async (kind, want, v) =>
       (await byKind[kind]({ libraries: await librariesOf(v.personId), kids: v.kids }, want)) as Card[],
 
+    visible: async (want, v) =>
+      q.visible({ libraries: await librariesOf(v.personId), kids: v.kids }, [...new Set(want)]),
+
     async plays({ profileId, from, to }) {
       const w = [sql`true`];
       if (profileId) w.push(ofProfile(profileId));

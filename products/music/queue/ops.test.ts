@@ -42,6 +42,15 @@ test("move and order rearrange what is to come; history stays", () => {
   expect(order(applyQueueOp(start, { type: "move", ids: ["item-000d"], afterId: null }))).toBe("dabc");
 });
 
+test("the next song: the ones heard are ticked off, the rest of the queue stays", () => {
+  const q = applyQueueOp(start, { type: "setCurrent", id: "item-000c", heard: ["item-000b"] }) as QueueState;
+  expect([order(q), q.currentId, q.items.map((i) => !!i.heard)]).toEqual([
+    "abcd",
+    "item-000c",
+    [false, true, false, false],
+  ]);
+});
+
 test("refused: a current item that is not there, or more than the cap", () => {
   expect(applyQueueOp(start, { type: "setCurrent", id: "item-nope" })).toBeNull();
   expect(applyQueueOp(start, { type: "replace", items: [], currentId: "item-000a", context: null })).toBeNull();

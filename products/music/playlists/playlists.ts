@@ -142,17 +142,16 @@ export function createPlaylists(deps: {
   /** What this profile gets from a playlist, in order: the visible items of a plain one, the matches of a smart one. */
   async function trackIds(v: Viewer, row: Row, pool?: Pool): Promise<string[]> {
     if (row.rules) return evaluate(v, row.rules as SmartRules, `${row.id}:${row.updatedAt.getTime()}`, pool);
-    const items = await itemsOf(row.id);
-    const seen = new Set(
-      (
-        await src().cards(
-          "track",
-          items.map((i) => i.trackId),
-          v,
-        )
-      ).map((c) => c.id),
+    return (await shownItems(v, row.id)).map((i) => i.trackId);
+  }
+  /** A plain playlist's items the profile may see. */
+  async function shownItems(v: Viewer, id: string): Promise<Item[]> {
+    const items = await itemsOf(id);
+    const seen = await src().visible(
+      items.map((i) => i.trackId),
+      v,
     );
-    return items.filter((i) => seen.has(i.trackId)).map((i) => i.trackId);
+    return items.filter((i) => seen.has(i.trackId));
   }
 
   async function toPlaylist(v: Viewer, row: Row, pool?: Pool): Promise<Playlist> {
@@ -196,14 +195,9 @@ export function createPlaylists(deps: {
     let added: Item[] = [];
     if (op.type === "add") {
       // Only tracks the editor may see, and item IDs no other playlist uses.
-      const seen = new Set(
-        (
-          await src().cards(
-            "track",
-            op.items.map((i) => i.trackId),
-            v,
-          )
-        ).map((c) => c.id),
+      const seen = await src().visible(
+        op.items.map((i) => i.trackId),
+        v,
       );
       const taken = new Set(
         (
@@ -259,6 +253,9 @@ export function createPlaylists(deps: {
     },
     async get(v: Viewer, id: string) {
       return toPlaylist(v, await find(v, id));
+    },
+    async trackIds(v: Viewer, id: string) {
+      return trackIds(v, await find(v, id));
     },
 
     async create(v: Viewer, b: PlaylistCreate): Promise<Playlist> {
@@ -337,17 +334,11 @@ export function createPlaylists(deps: {
           nextCursor: next(ids.length),
         };
       }
-      const all = await itemsOf(row.id);
+      const all = await shownItems(v, row.id);
+      const shown = all.slice(from, from + page.limit);
       const cards = new Map(
-        (
-          await src().cards(
-            "track",
-            all.map((i) => i.trackId),
-            v,
-          )
-        ).map((c) => [c.id, c]),
+        (await src().cards("track", [...new Set(shown.map((i) => i.trackId))], v)).map((c) => [c.id, c]),
       );
-      const shown = all.filter((i) => cards.has(i.trackId));
       const by = [...new Set(shown.flatMap((i) => i.addedBy ?? []))];
       const names = new Map(
         by.length
@@ -357,13 +348,12 @@ export function createPlaylists(deps: {
           : [],
       );
       return {
-        items: shown.slice(from, from + page.limit).map((i) => ({
-          id: i.id,
-          track: cards.get(i.trackId) as NonNullable<ReturnType<typeof cards.get>>,
-          addedBy: i.addedBy ? { id: i.addedBy, name: names.get(i.addedBy) ?? "" } : null,
-          addedAt: i.addedAt.toISOString(),
-        })),
-        nextCursor: next(shown.length),
+        items: shown.flatMap((i) => {
+          const track = cards.get(i.trackId);
+          const addedBy = i.addedBy ? { id: i.addedBy, name: names.get(i.addedBy) ?? "" } : null;
+          return track ? [{ id: i.id, track, addedBy, addedAt: i.addedAt.toISOString() }] : [];
+        }),
+        nextCursor: next(all.length),
       };
     },
 

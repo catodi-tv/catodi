@@ -80,6 +80,10 @@ export function applyQueueOp(q: QueueState, op: QueueOp): QueueState | null {
     case "setCurrent":
       if (at(op.id) < 0) return null;
       currentId = op.id;
+      if (op.heard) {
+        const heard = new Set(op.heard);
+        list = list.map((i) => (heard.has(i.id) ? { ...i, heard: true } : i));
+      }
       break;
     case "setModes":
       shuffle = op.shuffle ?? shuffle;

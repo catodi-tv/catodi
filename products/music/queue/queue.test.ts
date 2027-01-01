@@ -67,7 +67,13 @@ const item = (n: string, origin: "user" | "context" = "context") => ({
   origin,
   index: 0,
 });
-const order = async (who = phone) => (await q.snapshot(who)).queue.items.map((i) => i.id.slice(-1)).join("");
+// What a device that has nothing yet gets.
+const snapshot = async (who = phone, from = q) => {
+  const s = await from.snapshot(who);
+  if (!s.queue) throw new Error("no queue");
+  return { ...s, queue: s.queue };
+};
+const order = async (who = phone) => (await snapshot(who)).queue.items.map((i) => i.id.slice(-1)).join("");
 const rows = async (type: string) =>
   (await db.db.select().from(event).where(sql`${event.type} = ${type}`)).map((e) => ({ ...e }));
 const code = (p: Promise<unknown>) =>
@@ -77,7 +83,7 @@ const code = (p: Promise<unknown>) =>
   );
 
 test("an empty queue to start with", async () => {
-  const s = await q.snapshot(phone);
+  const s = await snapshot(phone);
   expect([s.queue.version, s.queue.items, s.playback.activeDeviceId, s.devices]).toEqual([0, [], null, []]);
 });
 
@@ -110,6 +116,13 @@ test("an op sent twice (its answer got lost) is applied once, and keeps its vers
   expect(await order()).toBe("axb");
 });
 
+test("a device that has this version gets everything but the queue", async () => {
+  const { version } = (await snapshot()).queue;
+  const s = await q.snapshot(phone, version);
+  expect([s.queue, s.profileId]).toEqual([null, ME_PROFILE]);
+  expect((await q.snapshot(phone, version - 1)).queue?.version).toBe(version);
+});
+
 test("an op the server refuses leaves the queue; another protocol is refused", async () => {
   const r = await q.op(phone, { protocol: 1, opId: "op-0000004", op: { type: "setCurrent", id: "item-nope" } });
   expect([r.applied, r.version]).toEqual([false, 3]);
@@ -119,7 +132,7 @@ test("an op the server refuses leaves the queue; another protocol is refused", a
 });
 
 test("one person's queue and devices never reach another", async () => {
-  const s = await q.snapshot(bob);
+  const s = await snapshot(bob);
   expect([s.queue.items.length, s.devices]).toEqual([0, []]);
   expect((await rows("music-queue.changed")).every((e) => e.audience === ANN)).toBe(true);
 });
@@ -211,7 +224,7 @@ test("the sweep: a device gone quiet while playing is paused there; a revoked on
   await q.takeOver(laptop);
   live.delete(LAPTOP);
   await q.sweep();
-  s = await q.snapshot(phone);
+  s = await snapshot(phone);
   expect([s.playback.activeDeviceId, s.devices]).toEqual([null, []]);
 });
 
@@ -249,17 +262,17 @@ test("the queue survives a restart (memory holds only presence)", async () => {
     tracks: async () => [],
     now: () => clock,
   });
-  expect((await again.snapshot(phone)).queue.version).toBe(3);
+  expect((await snapshot(phone, again)).queue.version).toBe(3);
   expect(await order()).toBe("axb");
 });
 
 test("two profiles of one person: separate queues and now playing; a kids profile never reaches the grown-up's", async () => {
   await q.presence(phone);
   await q.takeOver(phone);
-  const grown = await q.snapshot(phone);
+  const grown = await snapshot(phone);
   const before = await rows("music-queue.changed");
   // The kids profile starts empty: it never sees the grown-up's queue or playback.
-  let s = await q.snapshot(kid);
+  let s = await snapshot(kid);
   expect([s.profileId, s.queue.version, s.queue.items, s.playback.activeDeviceId]).toEqual([KID, 0, [], null]);
   await q.op(kid, {
     protocol: 1,
@@ -270,14 +283,14 @@ test("two profiles of one person: separate queues and now playing; a kids profil
   expect((await q.takeOver(kid, PHONE)).activeDeviceId).toBeNull();
   expect((await q.takeOver(kid)).activeDeviceId).toBe(TABLET);
   await q.position(kid, { itemId: "item-000k", positionMs: 500, playing: true });
-  s = await q.snapshot(kid);
+  s = await snapshot(kid);
   expect([await order(kid), s.devices.map((d) => d.id), s.playback.itemId]).toEqual(["k", [TABLET], "item-000k"]);
   // The grown-up's queue, playback and devices are as they were.
-  const after = await q.snapshot(phone);
+  const after = await snapshot(phone);
   expect([after.profileId, after.queue, after.playback.activeDeviceId]).toEqual([ME_PROFILE, grown.queue, PHONE]);
   expect(after.devices.map((d) => d.id)).not.toContain(TABLET);
   // A session with no profile selected plays the first (grown-up) profile's queue.
-  expect((await q.snapshot({ ...phone, profile: null } as typeof phone)).queue).toEqual(grown.queue);
+  expect((await snapshot({ ...phone, profile: null } as typeof phone)).queue).toEqual(grown.queue);
   // Its events reach only the kids profile's sessions, not the grown-up's (selected, or none selected).
   const kidEvents = (await rows("music-queue.changed")).filter((e) => !before.some((b) => b.id === e.id));
   expect(kidEvents.length).toBe(1);

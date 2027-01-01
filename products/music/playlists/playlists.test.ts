@@ -31,7 +31,12 @@ const code = (x: Promise<unknown>) =>
     () => "ok",
     (e) => (e instanceof Problem ? e.def.code : String(e)),
   );
-const ids = async (v = ADULT, ls: string) => (await p.items(v, ls, { limit: 200 })).items.map((i) => i.track.id);
+const ids = async (v = ADULT, ls: string) => {
+  const listed = (await p.items(v, ls, { limit: 200 })).items.map((i) => i.track.id);
+  // What a play queue takes is always the list as it reads.
+  expect(await p.trackIds(v, ls)).toEqual(listed);
+  return listed;
+};
 beforeEach(async () => {
   await db.db.delete(musicPlaylist);
   await db.db.delete(musicTaste);

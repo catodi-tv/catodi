@@ -1,5 +1,5 @@
 // The "Bester Treffer" of a search: an exact name wins (artist, then album, then song), else the first artist, album
-// or song the server ranked.
+// or song the server ranked. And the finding of playlists and podcasts, whose lists this app has anyway.
 import type { SearchResult } from "./api.ts";
 
 export type Top =
@@ -27,4 +27,19 @@ export function topResult(r: SearchResult, q: string): Top | null {
   if (r.albums[0]) return { kind: "album", item: r.albums[0] };
   if (r.tracks[0]) return { kind: "track", item: r.tracks[0] };
   return null;
+}
+
+const words = (s: string) =>
+  s
+    .normalize("NFKD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+/** As the server finds songs: every word typed starts a word of one of the names, accents and case aside. */
+export function finds(q: string, names: readonly (string | null | undefined)[]) {
+  const typed = words(q);
+  const has = words(names.filter(Boolean).join(" "));
+  return typed.length > 0 && typed.every((w) => has.some((x) => x.startsWith(w)));
 }

@@ -5,7 +5,7 @@ import { musicTaste, musicTasteKind } from "../taste/schema.ts";
 import { createTaste } from "../taste/taste.ts";
 import { ADULT, fakeSources, KID, library, musicDb, OTHER, track } from "../taste/testkit.ts";
 import { createCharts } from "./charts.ts";
-import { artistPlay, history } from "./index.ts";
+import { artistPlay, history, historyTrackIds } from "./index.ts";
 import { type Cand, pick } from "./pick.ts";
 import { createRadio, RADIO_MEMORY } from "./radio.ts";
 import { musicMix, musicMixKind, musicRadioState } from "./schema.ts";
@@ -347,6 +347,7 @@ describe("Wrapped and history", () => {
     const rest = await history(w.sources, OTHER, { limit: 50, cursor: other.nextCursor ?? "" });
     const whole = await history(w.sources, OTHER, { limit: 50 });
     expect([...other.items, ...rest.items]).toEqual(whole.items);
+    expect(await historyTrackIds(w.sources, OTHER)).toEqual(whole.items.map((i) => i.track.id));
   });
 });
 

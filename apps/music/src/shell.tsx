@@ -79,9 +79,10 @@ import {
 } from "./api.ts";
 import { barMid, barParts, barSide, canClear, playedBefore } from "./bar.ts";
 import { dropAt, landAt, type RowTops, removeClaims, shiftAt, swipeRemoves } from "./gestures.ts";
-import { layoutFor, minutes, queueColumn } from "./home.ts";
+import { layoutFor, playTime, queueColumn } from "./home.ts";
 import { t } from "./i18n.ts";
 import { LinkNotice } from "./linknotice.tsx";
+import { isBare } from "./lists.ts";
 import { NowPlayingMore, SleepButton, swallowClick, useDislikeSkip, useSkipSwipe } from "./nowplaying.tsx";
 import { usePlayer } from "./player.tsx";
 import type { Podcast } from "./podcast-show.tsx";
@@ -1058,7 +1059,7 @@ export function MoveRow({
     : row;
 }
 
-/** The queue's head: title, how many tracks and minutes in all. The drawer, the sheet and the page keep it fixed above the scroll. */
+/** The queue's head: title, how many tracks and how long in all (once every song's length is known). The drawer, the sheet and the page keep it fixed above the scroll. */
 export function QueueHead({
   level = 2,
   onClose,
@@ -1082,7 +1083,15 @@ export function QueueHead({
         {items.length ? (
           // It gives way (ellipsis) rather than push the close button to a line of its own (German, MUS-11).
           <Text style={[type.meta, styles.shrink]} numberOfLines={1}>
-            {t("musicQueueSummary", { n: items.length, min: minutes(items.map((r) => r.track.durationMs)) })}
+            {items.some((r) => isBare(r.track))
+              ? t("musicTracks", { n: items.length })
+              : t("musicQueueSummary", {
+                  n: items.length,
+                  time: playTime(
+                    items.map((r) => r.track.durationMs),
+                    t,
+                  ),
+                })}
           </Text>
         ) : null}
         {kids ? null : <ShareQueueButton open={sharing} onToggle={() => setSharing(!sharing)} />}
@@ -1134,6 +1143,9 @@ function QueueNow({ track }: { track: Track }) {
   );
 }
 
+/** The queue's rows drawn at once; "Show more" adds as many (a queue holds up to 5000). */
+const QUEUE_ROWS = 100;
+
 export function QueueList({
   editable = false,
   level = 2,
@@ -1152,11 +1164,18 @@ export function QueueList({
   const ctx = useQueueContext();
   const { undoable } = useContext(DislikeCtx);
   const [past, setPast] = useState(false);
+  const [rows, setRows] = useState(QUEUE_ROWS);
   const now = q.items[q.at];
-  const { mine, rest: then } = upcoming(q);
+  const next = upcoming(q);
+  const mine = next.mine.slice(0, rows);
+  const then = next.rest.slice(0, rows - mine.length);
+  // The songs of a long list are looked up when their rows show.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `look` belongs to the player, not to a render
+  useEffect(() => p.look(q.at, q.at + 1 + rows), [q, rows]);
   const total = q.items.length;
   const played = playedBefore(q.items, q.at);
   const row = (r: { item: (typeof q.items)[number]; index: number }) => {
+    if (isBare(r.item.track)) return <Skeleton key={r.item.key} style={styles.rowSkeleton} />;
     const menu: MenuSection[] = [
       {
         title: t("musicPositionOf", { n: r.index + 1, total }),
@@ -1279,6 +1298,9 @@ export function QueueList({
         </View>
       ) : null}
       {then.map(row)}
+      {next.mine.length + next.rest.length > rows ? (
+        <Button label={t("musicShowMore")} variant="outline" onPress={() => setRows(rows + QUEUE_ROWS)} />
+      ) : null}
       {now && !mine.length && !then.length ? <Text style={type.meta}>{t("musicQueueEmpty")}</Text> : null}
     </View>
   );

@@ -148,12 +148,13 @@ export function createQueue(deps: QueueDeps) {
   return {
     owner,
 
-    async snapshot(me: Me): Promise<Snapshot> {
+    /** `have`: the version the caller has; the queue (thousands of items) goes out only when it is newer. */
+    async snapshot(me: Me, have = -1): Promise<Snapshot> {
       const o = await owner(me);
       const r = await rowOf(o.profileId);
       return {
         profileId: o.profileId,
-        queue: queueOf(r),
+        queue: (r?.version ?? 0) > have ? queueOf(r) : null,
         playback: playbackOf(r),
         devices: await devices(o),
         now: new Date(now()).toISOString(),

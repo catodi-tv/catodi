@@ -1,8 +1,9 @@
 // The queue on the server (products/music/queue): this device's queue (queue.ts) as the server's state and back.
-// Every local change is sent as one `replace` op, so the server's queue is exactly this device's; another device
-// hears `music-queue.changed` and rebuilds its queue from the snapshot, keeping its item keys (so a playing item
-// keeps playing). ponytail: the whole queue goes up on every change; send insert/remove/move ops if queues of
-// thousands make that heavy.
+// The next song goes up as `setCurrent`, any other local change as one `replace` op, so the server's queue is exactly
+// this device's; another device hears `music-queue.changed` and rebuilds its queue from the snapshot, keeping its item
+// keys (so a playing item keeps playing). A snapshot has IDs only: the player looks the tracks up as they come near
+// (lists.ts `bare`).
+// shortcut: an edit sends the whole queue (5000 songs: about 450 KB), send insert/remove/move ops if that gets slow.
 import type { playback } from "@catodi/contract/music";
 import type { z } from "zod";
 import type { Context, Item, Queue } from "./queue.ts";
@@ -30,10 +31,10 @@ export function replaceOp<T extends { id: string }>(q: Queue<T>): QueueOp {
   };
 }
 
-/** The server's queue as this device's, with the tracks looked up (gone or hidden ones are left out). */
-export function fromServer<T extends { id: string }>(s: ServerQueue, tracks: ReadonlyMap<string, T>): Queue<T> {
+/** The server's queue as this device's; what `trackOf` does not know (gone or hidden) is left out. */
+export function fromServer<T extends { id: string }>(s: ServerQueue, trackOf: (id: string) => T | undefined): Queue<T> {
   const items: Item<T>[] = s.items.flatMap((it) => {
-    const track = tracks.get(it.trackId);
+    const track = trackOf(it.trackId);
     // The app has no "autoplay" origin: what the server added on its own counts as the context.
     const origin = it.origin === "user" ? "user" : "context";
     return track ? [{ key: it.id, track, origin, ...(it.heard ? { heard: true } : {}) }] : [];
@@ -53,9 +54,25 @@ export function fromServer<T extends { id: string }>(s: ServerQueue, tracks: Rea
   };
 }
 
-/** True when two queues would send the same op (a rebuilt queue is not sent back). */
-export const sameQueue = <T extends { id: string }>(a: Queue<T>, b: Queue<T>) =>
-  a.repeat === b.repeat && JSON.stringify(replaceOp(a)) === JSON.stringify(replaceOp(b));
+/**
+ * The ops that bring the server from the queue it has (`was`) to this one: none when nothing it keeps changed (a
+ * rebuilt queue is not sent back, nor one whose tracks were looked up).
+ */
+export function opsFor<T extends { id: string }>(was: Queue<T>, now: Queue<T>): QueueOp[] {
+  const keys = (a: readonly Item<T>[] | null, b: readonly Item<T>[] | null) =>
+    a === b || (a?.length === b?.length && !!a?.every((x, i) => x.key === b?.[i]?.key));
+  const same =
+    was.shuffle === now.shuffle &&
+    JSON.stringify(was.context) === JSON.stringify(now.context) &&
+    keys(was.items, now.items) &&
+    keys(was.plain, now.plain) &&
+    was.items.every((x, i) => x.origin === now.items[i]?.origin && (!x.heard || now.items[i]?.heard));
+  const repeat: QueueOp[] = was.repeat === now.repeat ? [] : [{ type: "setModes", repeat: now.repeat }];
+  if (!same) return [replaceOp(now), ...repeat];
+  const heard = now.items.flatMap((x, i) => (x.heard && !was.items[i]?.heard ? [x.key] : []));
+  const id = now.items[now.at]?.key;
+  return id && (heard.length || was.at !== now.at) ? [{ type: "setCurrent", id, heard }, ...repeat] : repeat;
+}
 
 /**
  * Whether a page that has just loaded goes on playing (M18): this device was the one making the sound, it was

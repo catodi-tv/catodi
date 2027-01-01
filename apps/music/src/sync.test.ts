@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { playback } from "@catodi/contract/music";
-import { addToQueue, markHeard, setShuffle, start } from "./queue.ts";
+import { addToQueue, MAX_QUEUE, markHeard, setShuffle, start } from "./queue.ts";
 import {
   freshAfter,
   fromServer,
+  opsFor,
   remoteAt,
   remoteOf,
   replaceOp,
@@ -11,7 +12,6 @@ import {
   resumesAfterReload,
   type ServerQueue,
   type Snapshot,
-  sameQueue,
   shownActive,
   skipsThere,
 } from "./sync.ts";
@@ -27,7 +27,7 @@ const seq = (() => {
 
 test("a queue goes up as one replace op and comes back the same", () => {
   let q = start(tracks, 1, { kind: "album", id: "al_x", title: "X" }, { random: seq });
-  q = addToQueue(q, { id: "tr_e" }, seq);
+  q = addToQueue(q, [{ id: "tr_e" }], seq);
   const op = replaceOp(q);
   expect(op.type).toBe("replace");
   if (op.type !== "replace") return;
@@ -43,9 +43,22 @@ test("a queue goes up as one replace op and comes back the same", () => {
     context: op.context,
   };
   const all = new Map([...tracks, { id: "tr_e" }].map((t) => [t.id, t]));
-  const back = fromServer(server, all);
-  expect(sameQueue(back, q)).toBe(true);
+  const back = fromServer(server, (id) => all.get(id));
+  expect(opsFor(back, q)).toEqual([]);
   expect(back.at).toBe(1);
+});
+
+test("the next song goes up alone, an edit as the whole queue, a looked-up track not at all", () => {
+  const was = start(tracks, 1, null, { random: seq });
+  const key = (i: number) => was.items[i]?.key as string;
+  const next = { ...markHeard(was, key(1)), at: 2 };
+  expect(opsFor(was, next)).toEqual([{ type: "setCurrent", id: key(2), heard: [key(1)] }]);
+  expect(opsFor(was, { ...was, repeat: "all" })).toEqual([{ type: "setModes", repeat: "all" }]);
+  const edited = addToQueue(was, [{ id: "tr_e" }], seq);
+  expect(opsFor(was, edited)).toEqual([replaceOp(edited)]);
+  const looked = { ...was, items: was.items.map((i) => ({ ...i, track: { ...i.track, title: "X" } })) };
+  expect(opsFor<{ id: string }>(was, looked)).toEqual([]);
+  expect(MAX_QUEUE).toBe(playback.MAX_QUEUE_ITEMS);
 });
 
 test("shuffle keeps the context's order through the server, so turning it off restores it", () => {
@@ -60,7 +73,7 @@ test("shuffle keeps the context's order through the server, so turning it off re
     repeat: "all",
     context: null,
   };
-  const back = fromServer(server, new Map(tracks.map((t) => [t.id, t])));
+  const back = fromServer(server, (id) => tracks.find((t) => t.id === id));
   expect(back.plain?.map((i) => i.track.id)).toEqual(["tr_a", "tr_b", "tr_c", "tr_d"]);
   expect(setShuffle(back, false).items.map((i) => i.track.id)).toEqual(["tr_a", "tr_b", "tr_c", "tr_d"]);
 });
@@ -77,10 +90,10 @@ test("tracks the server no longer has are left out; a lost current falls back to
     repeat: "off",
     context: null,
   };
-  const back = fromServer(server, new Map([["tr_b", { id: "tr_b" }]]));
+  const back = fromServer(server, (id) => (id === "tr_b" ? { id } : undefined));
   expect(back.items.map((i) => [i.track.id, i.origin])).toEqual([["tr_b", "context"]]);
   expect(back.at).toBe(0);
-  expect(fromServer({ ...server, items: [] }, new Map()).at).toBe(-1);
+  expect(fromServer({ ...server, items: [] }, () => undefined).at).toBe(-1);
 });
 
 test("a reload goes on playing only in the browser, on the device that played the same track", () => {
@@ -101,8 +114,8 @@ test("what was heard goes through the server, so shuffle on another device leave
   if (op.type !== "replace") throw new Error("replace");
   expect(op.items.map((i) => i.heard ?? false)).toEqual([true, false, false, false]);
   const server = playback.QueueState.parse({ version: 1, ...op, repeat: "off" });
-  const back = fromServer(server, new Map(ids.map((t) => [t.id, t])));
-  expect(sameQueue(back, heardQ)).toBe(true);
+  const back = fromServer(server, (id) => ids.find((t) => t.id === id));
+  expect(opsFor(back, heardQ)).toEqual([]);
   const s = setShuffle(back, true, seq);
   expect(
     s.items

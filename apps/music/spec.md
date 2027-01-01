@@ -10,10 +10,10 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
 | Route | Board | What |
 |---|---|---|
 | `/` | Main, PhoneHome, Home1024 | Greeting; "Lieblingssongs" and "Lieblingsalben" buttons (the two Liked tabs, one tap); Weiterhören (a cover shelf of up to 20 albums of the recent listens, each once, from `GET /me/history?limit=200`); "Zuletzt gespielt" (the last 4 songs on phones, 6 wider, each once, playable, "Alle zeigen" to `/history`); the Wrapped card in season; "Für dich gemacht" (the day's mixes, `GET /me/mixes`); "Lieblingsalben" (liked albums, `GET /me/favourites/album`, "Alle zeigen"); new releases of followed artists; "Neu in der Mediathek" (newest albums no album shelf above shows). All queries run at once; an empty shelf is left out |
-| `/library` | Library1900 | Albums (newest first) or artists (A–Z), 60 at a time |
+| `/library` | Library1900 | Albums (newest first), artists (A–Z), songs (A–Z) or genres at their full length: only what is near the screen is drawn and loaded (`src/longlist.tsx`, 60 at a time). Sorted by a name, the letters jump there at once (`GET /library-index`): a rail beside the list on desktop, on phones a slim one at the edge for a tap or a drag (`src/rail.tsx`), shown once the list is at the top. Songs have "Shuffle all" |
 | `/genre/[ge]` | (DeskArtist's layout) | A genre tile in the Library opens it (never plays on a click, MUSIC-36): name, counts; play (the genre's radio), shuffle (its songs); Beliebt (most played here), artists, albums 60 at a time (`GET /me/genres/{ge}/screen`, `GET /albums?genre=`) |
 | `/liked`, `/history` | (PlaylistDesk's layout) | Liked (MUSIC-37, one name everywhere, MUS-6), from Home, the Library and the desktop sidebar ("Lieblinge"): tabs Songs and Albums (`?tab=albums`) and the Library's sort button beside them: Recently liked (default), Most played, Newest release, A–Z (`?sort=played|released|title`, the same on both tabs). Songs: the hearted songs (`GET /me/favourites/track?sort=`), play, shuffle, 100 at a time; Albums: the hearted albums as cards (`GET /me/favourites/album?sort=`), 60 at a time. History: what was played newest first with when (`GET /me/history`) |
-| `/search` | DeskSearch | One field; artists, albums, songs from `GET /search` |
+| `/search` | DeskSearch | One field; artists, albums, songs from `GET /search`, and the playlists and podcasts the profile sees whose name has every typed word (`src/search.ts` `finds`). All shows the best of each kind; a kind's tab shows every result, more while scrolling |
 | `/album/[al]` | DeskAlbum | Cover, kind and year, artists, counts, format; play, shuffle, favourite, more (play next, add to queue, radio); tracks by disc |
 | `/artist/[ar]` | DeskArtist | Name, counts; play (their tracks), radio, favourite; albums, appears on |
 | `/mix/[mx]` | – | One mix with its generated cover and tracks |
@@ -92,8 +92,8 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   freshly opened link (`backOr`). The web matches; a tab opened directly gets Home under it (`src/home-boot.ts`).
 - **The queue is on the server** (`src/sync.ts`, products/music/queue): on start the app loads the profile's queue
   (each profile has its own; a kids profile never sees the grown-up's; rooms and take-overs compare owners with the
-  snapshot's `profileId`) without playing (a new device opens where the last one left it); every local change goes up as one `replace` op
-  (and `setModes` for repeat); another device's change arrives as `music-queue.changed` on the event stream
+  snapshot's `profileId`) without playing (a new device opens where the last one left it); the next song goes up as
+  `setCurrent`, repeat as `setModes`, any other local change as one `replace` op (`opsFor`), one after the other; another device's change arrives as `music-queue.changed` on the event stream
   (`packages/account-ui/events.ts`, web only) and the queue is rebuilt from the snapshot, item keys kept so a playing item keeps
   playing. Presence every 30 s. Starting playback here (the audio element's `play` event) takes it over (`queue/take-over`); the active device reports where
   it is on play, pause, a track change, when the sound starts (`playing`), after a seek (`seeked`) and every 10 s; another device taking over pauses this one; remote `play`,
@@ -117,6 +117,12 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   could only fail with `request.no-target`. Search's "Nicht in der Mediathek" offers only the kinds with a target.
   The Requests entry stays for managers and admins (they decide); for anyone else it hides once the targets name no
   music kind.
+- **Whole lists** (`src/lists.ts`): Play, Shuffle and a pressed row of a long list (library, playlist, genre, liked,
+  history, search) queue all of it, up to 5000 songs, not only the loaded rows. Play and a row start at once with what
+  is loaded and the rest joins around it (`restOf`, `queue.ts` `grow`); Shuffle draws from the whole list on the
+  server (`…/ids?shuffle=true`), of a longer one a random 5000. An artist's Shuffle is all of their own songs. The
+  rest are songs known by ID only (`bare`): the player looks them up 50 songs before they play, the queue's rows when
+  they show (100 at a time, "Show more").
 - **Player** (`src/player.tsx`, `src/queue.ts`): one queue per person; items queued by the person play right after
   the current one, before the rest of the context. **Shuffle on** (owner, 28 Nov 2026): the current track stays
   first, then what the person queued ("play next", "add to queue", in their order), then a random order of every

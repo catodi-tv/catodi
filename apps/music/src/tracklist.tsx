@@ -7,7 +7,8 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { music, type Page, type Track } from "./api.ts";
 import { t } from "./i18n.ts";
 import { usePlayer } from "./player.tsx";
-import { DetailSkeleton, Failed, Scroll, shuffleFrom, TrackRow, useTrackRows } from "./ui.tsx";
+import { useToast } from "./shell.tsx";
+import { DetailSkeleton, Failed, playFrom, Scroll, shuffleFrom, shuffleList, TrackRow, useTrackRows } from "./ui.tsx";
 
 export function TrackListPage<T>({
   title,
@@ -22,7 +23,7 @@ export function TrackListPage<T>({
 }: {
   title: string;
   icon: IconName;
-  /** A paged route of `T`s. */
+  /** A paged route of `T`s; `<path>/ids` gives all of its songs by ID (the play queue). */
   path: string;
   trackOf: (row: T) => Track;
   /** Extra info after the row's artists and album. */
@@ -38,6 +39,7 @@ export function TrackListPage<T>({
   const { width } = useWindowDimensions();
   const phone = width < 768;
   const player = usePlayer();
+  const toast = useToast();
   const q = useInfiniteQuery({
     queryKey: [path, query],
     initialPageParam: "",
@@ -52,6 +54,8 @@ export function TrackListPage<T>({
   if (!q.data) return <DetailSkeleton width={width} cover={phone ? 160 : 200} />;
   const ctx = { kind: "tracks" as const, id: null, title };
   const size = phone ? 160 : 200;
+  const list = { path: `${path}/ids`, query };
+  const play = (i: number) => playFrom(player, toast, q.hasNextPage ? list : null, tracks, i, ctx);
   return (
     <Scroll width={width}>
       {top}
@@ -71,20 +75,13 @@ export function TrackListPage<T>({
             {q.hasNextPage ? t("musicTracksMore", { n: rows.length }) : t("musicTracks", { n: rows.length })}
           </Text>
           <View style={styles.buttons}>
-            <Button
-              label={t("play")}
-              icon="play"
-              primary
-              large
-              disabled={!tracks.length}
-              onPress={() => player.play(tracks, 0, ctx)}
-            />
+            <Button label={t("play")} icon="play" primary large disabled={!tracks.length} onPress={() => play(0)} />
             <Button
               label={t("musicShuffle")}
               icon="shuffle"
               large
               disabled={!tracks.length}
-              onPress={() => shuffleFrom(player, tracks, ctx)}
+              onPress={() => (q.hasNextPage ? shuffleList(player, toast, list, ctx) : shuffleFrom(player, tracks, ctx))}
             />
           </View>
         </View>
@@ -100,7 +97,7 @@ export function TrackListPage<T>({
               cover
               extra={extraOf?.(r)}
               playing={player.current?.id === tr.id}
-              onPress={() => player.play(tracks, i, ctx)}
+              onPress={() => play(i)}
             />
           );
         })}

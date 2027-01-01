@@ -1,5 +1,5 @@
 // Favourite on/off for one album, artist or track (music.taste): read once, toggled in place.
-import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { music } from "./api.ts";
 import { putLater, scopeOf } from "./outbox.ts";
 import { useSession } from "./session.tsx";
@@ -50,27 +50,35 @@ export function useFavourite(kind: Kind, id: string) {
 type Opinion = { favourite: boolean; disliked: boolean };
 
 /**
- * The heart and the disliked state of a list of tracks, read in one call (`lookup` takes 500). `heart` and `dislike`
- * flip one track in place; the server keeps the two exclusive, so its answer is what shows.
+ * The heart and the disliked state of a list of tracks, read `batch` at a time (as its pages load, so a longer list
+ * asks for the new ones only). `heart` and `dislike` flip one track in place; the server keeps the two exclusive, so
+ * its answer is what shows.
  */
-export function useTrackTaste(ids: readonly string[]) {
+export function useTrackTaste(ids: readonly string[], batch = 200) {
   const qc = useQueryClient();
   const scope = scopeOf(useSession().me);
-  const key = ["taste", "tracks", ids.join(",")];
-  const q = useQuery({
-    queryKey: key,
-    enabled: ids.length > 0,
-    queryFn: async () => {
-      const r = await music<{ items: (Taste & Opinion)[] }>("POST", "/api/v1/me/taste/lookup", {
-        refs: ids.slice(0, 500).map((id) => ({ kind: "track", id })),
-      });
-      return Object.fromEntries(r.items.map((i) => [i.id, { favourite: i.favourite, disliked: i.disliked }]));
-    },
+  const parts = Array.from({ length: Math.ceil(ids.length / batch) }, (_, i) => ids.slice(i * batch, (i + 1) * batch));
+  const keyOf = (part: readonly string[]) => ["taste", "tracks", part.join(",")];
+  const read = useQueries({
+    queries: parts.map((part) => ({
+      queryKey: keyOf(part),
+      queryFn: async (): Promise<Record<string, Opinion>> => {
+        const r = await music<{ items: (Taste & Opinion)[] }>("POST", "/api/v1/me/taste/lookup", {
+          refs: part.map((id) => ({ kind: "track", id })),
+        });
+        return Object.fromEntries(r.items.map((i) => [i.id, { favourite: i.favourite, disliked: i.disliked }]));
+      },
+    })),
   });
-  const get = (id: string): Opinion => q.data?.[id] ?? { favourite: false, disliked: false };
+  const all: Record<string, Opinion> = Object.assign({}, ...read.map((q) => q.data));
+  const get = (id: string): Opinion => all[id] ?? { favourite: false, disliked: false };
   const set = async (id: string, patch: Partial<Opinion>) => {
-    const before = q.data ?? {};
-    qc.setQueryData(key, { ...before, [id]: { ...get(id), ...patch } });
+    const before = get(id);
+    const write = (o: Opinion) => {
+      for (const part of parts)
+        if (part.includes(id)) qc.setQueryData<Record<string, Opinion>>(keyOf(part), (d) => ({ ...d, [id]: o }));
+    };
+    write({ ...before, ...patch });
     const field = Object.keys(patch)[0] ?? "favourite";
     const r = await putLater<Opinion>(scope, `taste|track|${id}|${field}`, {
       path: `/api/v1/me/taste/track/${id}`,
@@ -78,9 +86,9 @@ export function useTrackTaste(ids: readonly string[]) {
       taste: { kind: "track", id },
     });
     if (r.state === "sent") {
-      qc.setQueryData(key, { ...(qc.getQueryData<Record<string, Opinion>>(key) ?? before), [id]: r.value });
+      write(r.value);
       tasteChanged(qc, "track");
-    } else if (r.state === "refused") qc.setQueryData(key, before);
+    } else if (r.state === "refused") write(before);
   };
   return {
     get,
