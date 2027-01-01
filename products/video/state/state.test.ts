@@ -7,6 +7,7 @@ import { catalogueId, keys } from "@catodi/ids";
 import { Problem } from "@catodi/kernel";
 import { profile, subtitleMode } from "@catodi/profiles";
 import { eq } from "drizzle-orm";
+import { item } from "../catalog/schema.ts";
 import { videoKit } from "../catalog/testkit.ts";
 import { playEvent, playState, trackMemory, versionPick } from "./schema.ts";
 import { createState, forcedOf, nextRow, pickDefaults, resumeOf, watchedAt } from "./state.ts";
@@ -369,6 +370,24 @@ test("next up: started first, then the next episode of a series watched lately",
   await ep(e2, 21 * MIN);
   clock += 61 * 24 * 3600_000;
   expect((await state.nextUp(viewer, pr, 20)).map((u) => u.item.id)).toEqual([GF]);
+});
+
+test("next up after a season mark: the episode after the last one marked, they all finish in one moment", async () => {
+  // For this test season 1 also has an episode 0. Both orders of writing: the order in the table must not decide.
+  const [second] = await k.db.db.select().from(item).where(eq(item.id, e2.id));
+  if (!second) throw new Error("fixture: the second episode is gone");
+  await k.db.db.insert(item).values({ ...second, id: "it_zero", number: 0 });
+  for (const ids of [
+    ["it_zero", e1.id],
+    [e1.id, "it_zero"],
+  ]) {
+    await k.db.db.delete(playState);
+    clock += MIN;
+    for (const id of ids) await state.markItem(pr, id, true);
+    expect((await state.nextUp(viewer, pr, 1, FRIENDS)).map((u) => u.item.id)).toEqual([e2.id]);
+  }
+  await k.db.db.delete(playState);
+  await k.db.db.delete(item).where(eq(item.id, "it_zero"));
 });
 
 test("the player screen fits the file the start plays: a picked copy's own file, not the remembered sound's", async () => {
