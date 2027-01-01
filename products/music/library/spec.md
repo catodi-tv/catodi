@@ -56,23 +56,44 @@ null when `art` is a cover, and the artist page then draws a 2x2 of the album co
 ## Health (admin)
 
 A query, no table, no job: `untagged` (a file with no title, artist or album tag, as the scan read it), `missing-art`
-(an album without a cover, with its files), `duplicate` (the same audio fingerprint, or two files at the same disc,
-track number and title of one album), `playlist-entry` (music.playlists' `skipped`: an imported playlist file's entries
+(an album without a cover, with its files), `duplicate` ("Duplicates" below), `playlist-entry` (music.playlists' `skipped`: an imported playlist file's entries
 that match no track, one issue per file, `detail` the file then its entries; the admin page shows the count when
 there are some). IDs hash the kind and the files, so they stay while the issue does. Paths are
-relative to their library folder. No trash action: Catodi Music changes no file yet (only Catodi has video.cleanup); fixes happen in the
-files, then a scan. The counts come with the free and total bytes of the disk under each library folder (core.files'
+relative to their library folder. Duplicates are cleaned by music.cleanup; the others are fixed in the files, then a
+scan. The counts come with the free and total bytes of the disk under each library folder (core.files'
 `folderSpace`, the same `statfs` line as video's Health; an unreadable folder is left out). Routes `getMusicHealth`,
 `listMusicHealthIssues`; tool `music_health`.
 
+## Duplicates
+
+`duplicates.ts`, pure but for its one query: the files that share **one place of one album**, so that all but one can go
+without leaving a hole. A place is the disc, the track number and the title (or, under two titles, the same audio);
+without a track number, the title and the same audio. The same song on two albums (a single and its album, an album and a
+compilation) is no duplicate and not listed or counted: each album needs its own.
+
+- **The same recording:** the same audio fingerprint (FLAC's MD5); else both explicit or both not, at most 2 s apart in
+  length, as many channels, and no word in one file's path (live, remix, demo, remaster…) that its title and album do not
+  say and the other's path lacks. All but one can go. `stays` is that one, `detail` why.
+- **Which one stays**, the first rule that tells them apart: lossless; then bit depth and sample rate, or for lossy the
+  bitrate (`sound`); then more of title, artist and album tagged, a MusicBrainz ID, a cover, ReplayGain (`tags`); then the
+  older file (`older`). A person can pick another.
+- **Files that differ** at one place are listed with how (`length`, `explicit`, `version`, or `library`: two libraries,
+  since someone may see only one of them), `stays` null: never chosen by themselves, a person picks one or keeps all.
+- A pair somebody kept (`duplicate_resolve`, core.files' `duplicate_decision`) is left out.
+- `code` says why no file of a group can go now (`files.read-only`, `files.folder-unavailable`). Groups that can be
+  cleaned come first.
+
+Tool `duplicates` lists them.
+
 ## MCP
 
-`music_search` (read), `music_browse` (read: an album, an artist or a track's credits), `music_health` (admin.read).
+`music_search` (read), `music_browse` (read: an album, an artist or a track's credits), `music_health` and `duplicates` (admin.read).
 
 ## Tests
 
 `library.test.ts` (fixture library): pages and sorting, album and artist pages, search edge cases, people and
 soundtracks, whole lists by ID and the letters' places, the viewer filter (kids, library set, missing file), editions, health, art, artist pictures (local over
-Commons over the cover, the credit) and the limiter.
+Commons over the cover, the credit) and the limiter. `duplicates.test.ts`: which files are one recording, which one
+stays and why, pairs that were kept.
 `servers/music/library.test.ts` runs the whole server: the scan as jobs, HTTP reads, signed art, lyrics, health and
 the tools over `/mcp`.

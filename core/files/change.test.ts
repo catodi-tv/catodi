@@ -29,7 +29,7 @@ import { createLogger, Problem } from "@catodi/kernel";
 import { createEvents, event, type Tx } from "@catodi/kernel/events";
 import { testDb } from "@catodi/testdb";
 import { eq } from "drizzle-orm";
-import { bring, companions, followTo, freeBytes, mountOf } from "./disk.ts";
+import { bring, companions, followTo, freeBytes, leftover, mountOf } from "./disk.ts";
 import { createFiles } from "./files.ts";
 import { createScanner, PROBE, SCAN } from "./scanner.ts";
 import * as schema from "./schema.ts";
@@ -349,6 +349,20 @@ test("a trashed title comes back whole: companions, posters, folders; what is th
   await sc.clear(l, at("whole/Film"), { trashed: id });
   await sc.purge(id, "us_x");
   expect([readdirSync(at("whole/.catodi-trash")), tree("whole")]).toEqual([[], ["Other/o.mkv"]]);
+});
+
+test("a song takes its lyrics along, an album's folder its covers and rip logs; a film's folder keeps those", async () => {
+  for (const f of ["01 - Song.flac", "01 - Song.lrc", "01 - Song.txt", "02 - Song Two.lrc"]) put(`song/${f}`);
+  const around = async (music: boolean) =>
+    (await companions(at("song/01 - Song.flac"), (x) => x.endsWith(".flac"), music)).map((p) =>
+      p.slice(at("song/").length),
+    );
+  expect(await around(true)).toEqual(["01 - Song.lrc", "01 - Song.txt"]);
+  expect(await around(false)).toEqual(["01 - Song.txt"]);
+  for (const f of ["Front.jpg", "AlbumArtSmall.jpg", "Scans/p 01.png", "Album.cue", "rip.log", "artist.jpg"])
+    expect([f, leftover(f, true), leftover(f)]).toEqual([f, true, false]);
+  // Somebody's own: a photo, a playlist, a booklet to read.
+  for (const f of ["holiday.jpg", "mix.m3u", "Booklet.pdf"]) expect([f, leftover(f, true)]).toEqual([f, false]);
 });
 
 test("a folder with anything but a film's own extras stays when its film is deleted, and goes along when it moves", async () => {

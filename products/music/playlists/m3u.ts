@@ -9,7 +9,7 @@ import { newId } from "@catodi/ids";
 import type { Logger } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import { track } from "../scan/schema.ts";
+import { musicKey, track } from "../scan/schema.ts";
 import { MAX_ITEMS } from "./playlists.ts";
 import { musicPlaylist, musicPlaylistItem } from "./schema.ts";
 
@@ -53,6 +53,9 @@ export function parseM3u(text: string, file: string): ParsedList {
 
 const inside = (p: string, root: string) => p.startsWith(root + sep);
 
+/** The `music_key` of a file that went to the trash as a duplicate: it names the track that stayed (music.cleanup). */
+export const fileKey = (path: string) => `file:${path}`;
+
 export function createImporter(deps: { db: Db; log?: Logger; now?: () => number }) {
   const d = deps.db.db;
   const now = deps.now ?? Date.now;
@@ -90,6 +93,11 @@ export function createImporter(deps: { db: Db; log?: Logger; now?: () => number 
       const paths = [
         ...new Set(entries.flatMap((e) => (e.path && roots.some((r) => inside(e.path as string, r)) ? [e.path] : []))),
       ];
+      const present = and(
+        eq(mediaFile.libraryId, libraryId),
+        isNull(mediaFile.missingSince),
+        isNull(mediaFile.trashedAt),
+      );
       const ids = new Map(
         paths.length
           ? (
@@ -97,17 +105,19 @@ export function createImporter(deps: { db: Db; log?: Logger; now?: () => number 
                 .select({ path: mediaFile.path, id: track.id })
                 .from(track)
                 .innerJoin(mediaFile, eq(mediaFile.id, track.fileId))
-                .where(
-                  and(
-                    eq(mediaFile.libraryId, libraryId),
-                    isNull(mediaFile.missingSince),
-                    isNull(mediaFile.trashedAt),
-                    inArray(mediaFile.path, paths),
-                  ),
-                )
+                .where(and(present, inArray(mediaFile.path, paths)))
             ).map((r) => [r.path, r.id])
           : [],
       );
+      const lost = paths.filter((p) => !ids.has(p));
+      if (lost.length)
+        for (const r of await d
+          .select({ key: musicKey.key, id: track.id })
+          .from(musicKey)
+          .innerJoin(track, eq(track.id, musicKey.id))
+          .innerJoin(mediaFile, eq(mediaFile.id, track.fileId))
+          .where(and(present, eq(musicKey.kind, "track"), inArray(musicKey.key, lost.map(fileKey)))))
+          ids.set(r.key.slice(fileKey("").length), r.id);
       const trackIds: string[] = [];
       const skipped: string[] = [];
       for (const e of entries) {

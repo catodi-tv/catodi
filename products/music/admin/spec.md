@@ -21,8 +21,8 @@ MCP tools, mounted by `servers/music` unchanged; this module adds only what Musi
 mail, backups, scrobbling, shares, logs). A page names the setting areas it edits (`scan` takes `scan.*`) and its
 tools. `servers/music/admin.test.ts` fails when a setting or an `admin.*` tool of the running server is on no page,
 or a page names a tool that does not exist: a package that adds one adds it to a page in the same commit. Page and
-group IDs are translated by the app (wave 8, keys `adminPage.<id>`). Dropped from the board: notifications (D6) and
-the trash (Catodi Music changes no file yet).
+group IDs are translated by the app (wave 8, keys `adminPage.<id>`). Dropped from the board: notifications (D6). The trash
+belongs to health.
 
 ## Log viewer
 

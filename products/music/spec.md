@@ -14,6 +14,7 @@ module.
 | `music.queue` | `queue/` | W7.2 | the play queue and play state |
 | `music.rooms` | `rooms/` | W7.2 | renderers, rooms, cast over UPnP/DLNA |
 | `music.sync` | `sync/` | W7.2 | the offline outbox, sync across devices |
+| `music.cleanup` | `cleanup/` | – | duplicates, tracks and albums to the trash, restore, delete for good |
 | `music.playlists` | `playlists/` | W7.3 | plain and smart playlists |
 | `music.taste` | `taste/` | W7.3 | favourites, ratings, dislikes, the autoplay rule |
 | `music.discover` | `discover/` | W7.3 | history, for-you mixes, radio, charts, wrapped, Last.fm and ListenBrainz |

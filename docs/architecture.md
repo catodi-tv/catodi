@@ -395,7 +395,8 @@ with its new path first, and carry out exactly that list. A file keeps its `mf_`
 chapters and pictures stay. Nothing is overwritten; a delete is a move into the trash, where files wait 30 days; deleting
 for good earlier takes a person (an agent asks for approval by link). The request service hears of every change (CRP
 `filesChanged`), so it neither loses a title nor downloads a deleted one again. A read-only mount keeps working: these
-actions then say which line of compose.yaml to change. The worker only ever reads.
+actions then say which line of compose.yaml to change. The worker only ever reads. Catodi Music has the trash part of
+this, for duplicates, tracks and albums ([cleanup spec](../products/music/cleanup/spec.md)).
 
 ## 8. API conventions
 

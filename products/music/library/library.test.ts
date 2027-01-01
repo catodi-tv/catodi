@@ -274,8 +274,8 @@ t("editions: grouped albums show once, as the primary, with a count; editions li
 
 t("health: untagged files, albums without a cover, duplicates", async () => {
   const h = createHealth(k.db);
-  // The Long Room's four fixture tracks are the same tone, so the same audio: one duplicate group already.
-  expect(await h.counts()).toEqual({ untagged: 1, "missing-art": 3, duplicate: 1, "playlist-entry": 0 });
+  // The Long Room's four fixture tracks are the same tone: the same audio at four places of the album, no duplicate.
+  expect(await h.counts()).toEqual({ untagged: 1, "missing-art": 3, duplicate: 0, "playlist-entry": 0 });
   const [u] = (await h.page({ kind: "untagged", limit: 10 })).items;
   expect(u).toMatchObject({
     kind: "untagged",
@@ -285,12 +285,15 @@ t("health: untagged files, albums without a cover, duplicates", async () => {
   const copy = "Bo Lind/Rough Cut (copy)/01 - Loud Mouth.flac";
   await Bun.write(k.at(copy), Bun.file(k.at("Bo Lind/Rough Cut/01 - Loud Mouth.flac")));
   await k.scan();
-  const d = (await h.page({ kind: "duplicate", limit: 10 })).items.find((i) => i.files.some((f) => f.path === copy));
-  expect(d?.detail).toEqual(["same-audio", "same-album-position"]);
-  expect(d?.files.map((f) => f.path).sort()).toEqual([copy, "Bo Lind/Rough Cut/01 - Loud Mouth.flac"].sort());
+  const [d, ...more] = (await h.page({ kind: "duplicate", limit: 10 })).items;
+  expect(more).toEqual([]);
+  // The older file first: it stays.
+  expect(d?.files.map((f) => f.path)).toEqual(["Bo Lind/Rough Cut/01 - Loud Mouth.flac", copy]);
+  expect(d).toMatchObject({ detail: ["older"], code: null, files: [{ audio: { codec: "flac", bitDepth: 16 } }, {}] });
+  expect(d?.stays).toBe(d?.files[0]?.fileId ?? "");
   // Stable IDs across checks.
-  expect((await h.page({ kind: "duplicate", limit: 10 })).items.map((i) => i.id)).toContain(d?.id ?? "");
-  // The counts (in SQL) agree with the issues behind them, a pair found both ways counted once.
+  expect((await h.page({ kind: "duplicate", limit: 10 })).items.map((i) => i.id)).toEqual([d?.id ?? ""]);
+  // The counts (in SQL) agree with the issues behind them.
   const all = await h.issues();
   expect(await h.counts()).toEqual({
     untagged: all.filter((i) => i.kind === "untagged").length,
@@ -298,24 +301,6 @@ t("health: untagged files, albums without a cover, duplicates", async () => {
     duplicate: all.filter((i) => i.kind === "duplicate").length,
     "playlist-entry": 0,
   });
-  // Titles differing only by a tab around them count alike in SQL and in JS (Postgres' trim() takes spaces only).
-  const [orig] = await k.db.db.select().from(track).where(eq(track.title, "Loud Mouth")).limit(1);
-  const pair = (await k.db.db.select().from(track).where(eq(track.title, "Loud Mouth"))).filter(
-    (x) => x.albumId === orig?.albumId,
-  );
-  try {
-    for (const [i, x] of pair.entries())
-      await k.db.db
-        .update(track)
-        .set({ audioSig: null, title: i ? "\tLoud Mouth " : "loud mouth" })
-        .where(eq(track.id, x.id));
-    const now = await h.issues();
-    expect(now.some((i) => i.kind === "duplicate" && i.detail.join() === "same-album-position")).toBe(true);
-    expect((await h.counts()).duplicate).toBe(now.filter((i) => i.kind === "duplicate").length);
-  } finally {
-    for (const x of pair)
-      await k.db.db.update(track).set({ audioSig: x.audioSig, title: x.title }).where(eq(track.id, x.id));
-  }
 });
 
 t("art: a folder cover and an embedded one, resized and cached, with a seed colour", async () => {

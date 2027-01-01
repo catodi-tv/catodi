@@ -22,7 +22,11 @@ export const ADMIN_GROUPS: { id: string; pages: Page[] }[] = [
       { id: "library", areas: ["library"], tools: ["libraries", "library_manage", "library_scan"] },
       { id: "scans", areas: ["scan", "loudness"], tools: ["jobs", "job_manage"] },
       { id: "enrich", areas: ["enrich"], tools: ["music_enrich"] },
-      { id: "health", areas: ["health"], tools: ["duplicates", "music_health"] },
+      {
+        id: "health",
+        areas: ["health"],
+        tools: ["duplicates", "duplicate_resolve", "library_files", "music_health", "trash"],
+      },
       { id: "lyrics", areas: ["lyrics"], tools: [] },
       { id: "podcasts", areas: ["podcasts"], tools: ["music_podcast_storage"] },
     ],

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { createLogger, registry } from "@catodi/kernel";
 import { ADMIN_GROUPS, logBuffer } from "@catodi/music";
 import postgres from "postgres";
-import { buildApp, HIDDEN_TOOLS, MODULES } from "./app.ts";
+import { buildApp, MODULES } from "./app.ts";
 
 test("every setting and every admin tool of the server is on an admin page, and every page's tool exists", () => {
   const reg = registry(MODULES);
@@ -16,12 +16,11 @@ test("every setting and every admin tool of the server is on an admin page, and 
   const onPages = new Set(pages.flatMap((p) => p.tools));
   const offPage = reg.settings.filter((s) => !areas.has(s.key.split(".")[0] ?? "")).map((s) => s.key);
   expect(offPage).toEqual([]);
-  // The tools Music does not serve (HIDDEN_TOOLS) are on no page either.
   const adminTools = [...reg.mcpTools.values()]
-    .filter((t) => [t.scope].flat().some((s) => s.startsWith("admin")) && !HIDDEN_TOOLS.includes(t.name))
+    .filter((t) => [t.scope].flat().some((s) => s.startsWith("admin")))
     .map((t) => t.name);
   expect(adminTools.filter((t) => !onPages.has(t))).toEqual([]);
-  expect([...onPages].filter((t) => !reg.mcpTools.has(t) || HIDDEN_TOOLS.includes(t))).toEqual([]);
+  expect([...onPages].filter((t) => !reg.mcpTools.has(t))).toEqual([]);
   expect(new Set(pages.map((p) => p.id)).size).toBe(pages.length);
 });
 

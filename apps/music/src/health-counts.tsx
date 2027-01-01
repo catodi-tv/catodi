@@ -1,4 +1,4 @@
-// The library's health in counts (Admin): each opens the read-only list behind it (app/admin/health.tsx).
+// The library's health in counts (Admin): each opens the list behind it (app/admin/health.tsx).
 import { color, Icon, Row, space, type } from "@catodi/ui-core";
 import { StyleSheet, Text, View } from "react-native";
 import { lang, t } from "./i18n.ts";
