@@ -8,8 +8,8 @@ import {
   type ReactNode,
   type Ref,
   useCallback,
-  useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -48,11 +48,22 @@ export function LongList({
   const rows = Math.ceil(count / cols);
   const [near, setNear] = useState(() => rowsNear(0, screen, step, rows));
   const told = useRef("");
+  /** The item at the page's top, by rows of `cols` items, `step` px each. */
+  const at = useRef({ item: 0, cols, step });
+  const now = useRef({ cols, step });
+  now.current = { cols, step };
   const tell = useRef(onShown);
   tell.current = onShown;
   const look = useCallback(
-    () =>
-      box.current?.measureInWindow((_x, y) => {
+    (scrolled = false) =>
+      box.current?.measureInWindow((_x, y, _w, high) => {
+        // Under another page (web), or an answer for the rows of another width that came late.
+        if (!high || now.current.cols !== cols || now.current.step !== step) return;
+        // Another width (the queue column opened, a window resized) makes other rows: the item at the top stays there.
+        const was = at.current;
+        const moved = was.cols !== cols || was.step !== step;
+        if (moved && was.item) page?.toTop(box.current, Math.floor(was.item / cols) * step);
+        at.current = { item: scrolled && !moved ? Math.max(0, Math.round(-y / step)) * cols : was.item, cols, step };
         const n = rowsNear(y, screen, step, rows);
         setNear((was) => (was.from === n.from && was.to === n.to ? was : n));
         const s = { from: n.from * cols, to: Math.min(count, n.to * cols), inside: y < INSIDE };
@@ -60,18 +71,19 @@ export function LongList({
         told.current = JSON.stringify(s);
         tell.current?.(s);
       }),
-    [screen, step, rows, cols, count],
+    [screen, step, rows, cols, count, page],
   );
-  useEffect(() => {
+  // Before the browser tells of a scroll that a new width caused: that one must meet the new rows.
+  useLayoutEffect(() => {
     look();
-    return page?.onScroll(look);
+    return page?.onScroll(() => look(true));
   }, [look, page]);
   useImperativeHandle(ref, () => ({
     jump: (index) => page?.toTop(box.current, Math.floor(index / cols) * step),
   }));
   const shown = Array.from({ length: Math.min(near.to, rows) - near.from }, (_, i) => near.from + i);
   return (
-    <View ref={box} collapsable={false} onLayout={look} style={{ height: Math.max(0, rows * step - gap) }}>
+    <View ref={box} collapsable={false} onLayout={() => look()} style={{ height: Math.max(0, rows * step - gap) }}>
       {shown.map((r) => (
         <View
           key={r}
