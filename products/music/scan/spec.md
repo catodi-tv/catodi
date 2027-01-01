@@ -53,16 +53,31 @@ then in one transaction:
    (jpg, jpeg, png, webp) in the artist folder, the parent of the album folder (of the folder above a `CD1` folder),
    from albums whose one album artist it is; never in a library folder itself. A picture still there is kept; the
    others look again, so an image added, renamed or removed shows at the next scan.
-4. The track rows, `track_artist`, `track_genre`, `track_credit`, `media_file.item_id` (through `files.setItem`), the
-   new keys, then what nothing points to any more is dropped (its keys stay).
+4. The track rows, `track_artist`, `track_genre` (the files' own), `track_credit`, `media_file.item_id` (through
+   `files.setItem`), the new keys, then what nothing points to any more is dropped (its keys stay).
 
-After each place run the module calls its `onPlaced` handlers (music.playlists queues its playlist-file import). A run that added or
-changed tracks calls its `onChanged` handlers first (music.taste drops the track facts it keeps) and emits `music-library.changed` (subject: the library, audience: everyone), so open apps refetch Home and
-the Library instead of waiting for a reload.
+After each place run the module calls its `onPlaced` handlers (music.playlists queues its playlist-file import). A run
+that added or changed tracks calls its `onChanged` handlers first (music.taste drops the track facts it keeps) and
+emits `music-library.changed` (subject: the library, audience: everyone), so open apps refetch Home and the Library
+instead of waiting for a reload.
 
 A missing file's track stays (hidden by every read) until core.files drops the file row after the grace; the track
 goes with it by cascade and the next place run sweeps the empty album, artist and genre. When the file comes back its
 keys give the old IDs again.
+
+## Genres
+
+A song's genres are the ones in its file. Songs whose file has none (many stores write none) get MusicBrainz' genres
+(music.enrich): the album's, else the main artist's, else the album artist's. `fillGenres` (`genres.ts`) writes them
+as `track_genre` rows marked `filled`, after every place run that changed tracks and after every enrichment run, over
+the whole library at once (0.7 s for 50 000 songs, half of them without a genre), and drops them when the file gets a
+genre of its own. They are real rows and not a fallback in the queries because tiles, counts, genre pages, lists,
+radio, mixes and smart playlists all read `track_genre` by its indexes: nothing else has to know. Files are never
+changed.
+
+A genre the library has under another spelling ("Hip-Hop", "hip hop", "HipHop"; "R&B", "RnB"; "Drum & Bass", "drum and
+bass") is that one, with its ID and name. At most three a song, those the files use already first: MusicBrainz often has
+many with a vote or two each, and a song belongs on the tile its like are on.
 
 ## IDs
 
@@ -83,9 +98,11 @@ them as opaque strings. Golden values: `mintId("artist", "n:ada vale")` = `ar_ry
 ## Loudness (`music.loudness`)
 
 Queued after every place run. Tracks with neither track nor album ReplayGain and no measurement of their current audio
-(a read for the tag rules alone keeps it: same file, size, mtime and audio fingerprint) are measured with ffmpeg's `ebur128=peak=true` (D21's audio ffmpeg, `ffmpeg` on PATH), at most 2 minutes a run, then
-the rest is queued; a failed file is stamped too, so it is tried again only after it changes. An album's LUFS is the
-duration-weighted energy mean of its measured tracks, once all are measured; a place run redoes it for every album it touches. No setting (measuring once per file costs little and every player needs it).
+(a read for the tag rules alone keeps it: same file, size, mtime and audio fingerprint) are measured with ffmpeg's
+`ebur128=peak=true` (D21's audio ffmpeg, `ffmpeg` on PATH), at most 2 minutes a run, then the rest is queued; a failed
+file is stamped too, so it is tried again only after it changes. An album's LUFS is the duration-weighted energy mean
+of its measured tracks, once all are measured; a place run redoes it for every album it touches. No setting (measuring
+once per file costs little and every player needs it).
 
 ## Left out
 

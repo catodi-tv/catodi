@@ -1,7 +1,7 @@
 // Test-only: a fake MusicBrainz, Wikidata, Wikipedia, Cover Art Archive and AcoustID behind one `fetch`, and a clock
 // that only moves when someone sleeps. Never imported by the server. The data matches the fixture library
 // (tools/fixtures) plus what the tests add to it.
-import { norm } from "../scan/names.ts";
+import { norm, VARIOUS_MBID } from "../scan/names.ts";
 import type { Clock } from "./musicbrainz.ts";
 
 export const MB = "https://mb.test";
@@ -16,6 +16,7 @@ export const IDS = {
   hiRes: id(11),
   highCurrent: id(12),
   notOwned: id(13),
+  nightDrive: id(14),
   highCurrentRelease: id(20),
   recording: id(30),
   /** A song on "Early Rooms" (wave 6: a chart row the library lacks is requested by its recording). */
@@ -29,6 +30,12 @@ const groups = [
     title: "The Long Room",
     "primary-type": "Album",
     "first-release-date": "2022-03-04",
+    tracks: 4,
+    genres: [
+      { name: "drone", count: 1 },
+      { name: "ambient", count: 3 },
+      { name: "dark ambient", count: 4 },
+    ],
     artist: IDS.ada,
     "artist-credit": credit(IDS.ada, "Ada Vale"),
   },
@@ -57,6 +64,16 @@ const groups = [
     artist: IDS.volt,
     "artist-credit": credit(IDS.volt, "Volt/Amp"),
   },
+  {
+    id: IDS.nightDrive,
+    title: "Night Drive, Volume 1",
+    "primary-type": "Album",
+    "secondary-types": ["Compilation"],
+    "first-release-date": "2020-06-01",
+    tracks: 12,
+    artist: VARIOUS_MBID,
+    "artist-credit": credit(VARIOUS_MBID, "Various Artists"),
+  },
 ];
 const artists = [
   {
@@ -65,6 +82,7 @@ const artists = [
     type: "Person",
     "life-span": { begin: "1990-02-03", end: null },
     area: { name: "Norway" },
+    genres: [{ name: "hip-hop", count: 2 }],
     relations: [
       { type: "wikidata", url: { resource: "https://www.wikidata.org/wiki/Q4242" } },
       { type: "official homepage", url: { resource: "https://adavale.example/" } },
@@ -171,6 +189,21 @@ export function fakeServices(clock: Clock & { advance(ms: number): void }) {
 
     if (url.origin === MB) {
       if (kind === "release" && one) return releases[one] ? json(releases[one]) : json({ error: "Not Found" }, 404);
+      if (kind === "release") {
+        const want = [...(q.get("query") ?? "").matchAll(/release:"([^"]*)"/g)].map((m) => norm(m[1] ?? ""));
+        return json({
+          releases: groups
+            .filter((g) => want.some((w) => ` ${norm(g.title)} `.includes(` ${w} `)))
+            .map((g) => ({
+              id: g.id,
+              title: g.title,
+              date: g["first-release-date"],
+              "track-count": g.tracks ?? 10,
+              "artist-credit": g["artist-credit"],
+              "release-group": g,
+            })),
+        });
+      }
       if (kind === "artist" && one) {
         const a = artists.find((x) => x.id === one);
         return a ? json(a) : json({ error: "Not Found" }, 404);

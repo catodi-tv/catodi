@@ -179,6 +179,8 @@ export const trackGenre = pgTable(
     genreId: text("genre_id")
       .notNull()
       .references(() => genre.id),
+    /** Not from the file: filled in from MusicBrainz because the file has none (`fillGenres`). */
+    filled: boolean().notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.trackId, t.genreId] }), index("track_genre_genre").on(t.genreId)],
 );

@@ -8,6 +8,7 @@ import { defineModule } from "@catodi/kernel";
 import { dbModule } from "@catodi/kernel/db";
 import { eventsModule } from "@catodi/kernel/events";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import { fillGenres } from "./genres.ts";
 import { createLoudness, LOUDNESS } from "./loudness.ts";
 import { createPlacer, type Placer } from "./place.ts";
 import { PROBE, probeAudio } from "./probe.ts";
@@ -24,16 +25,17 @@ export const PLACE = "music.place";
 
 let placer: Placer | undefined;
 let loudness: ReturnType<typeof createLoudness> | undefined;
+let fill: (() => Promise<number>) | undefined;
 let enqueue: ((kind: string, payload: unknown, key: string) => Promise<unknown>) | undefined;
 /** Tells every app that albums came or changed (`music-library.changed`): Home and the Library refetch. */
 let announce: ((libraryId: string) => Promise<void>) | undefined;
 /** After each place run (music.playlists imports the library's playlist files then). */
 const placed: ((libraryId: string) => Promise<void>)[] = [];
-/** Right after a place run changed tracks, before anyone is told (music.taste drops the facts it keeps). */
+/** Right after a place run or filled-in genres changed tracks, before anyone is told (music.taste drops the facts it keeps). */
 const changed: (() => void)[] = [];
 const started = () => {
-  if (!placer || !loudness || !enqueue) throw new Error("music.scan has not started");
-  return { placer, loudness, enqueue };
+  if (!placer || !loudness || !fill || !enqueue) throw new Error("music.scan has not started");
+  return { placer, loudness, fill, enqueue };
 };
 
 export const scanModule = defineModule<
@@ -41,6 +43,8 @@ export const scanModule = defineModule<
   {
     onPlaced(fn: (libraryId: string) => Promise<void>): void;
     onChanged(fn: () => void): void;
+    /** Brings the filled-in genres up to date (music.enrich, after a run that learned some). */
+    fillGenres(): Promise<void>;
   }
 >({
   id: "music.scan",
@@ -53,7 +57,10 @@ export const scanModule = defineModule<
       run: async (payload, ctx) => {
         const s = started();
         const r = await s.placer.run((payload as { libraryId: string }).libraryId, ctx.signal);
-        if (r.added || r.updated) for (const fn of changed) fn();
+        if (r.added || r.updated) {
+          await s.fill();
+          for (const fn of changed) fn();
+        }
         await s.placer.sweep();
         await s.placer.covers();
         await s.placer.artistImages();
@@ -84,6 +91,7 @@ export const scanModule = defineModule<
     files.useExtensions(AUDIO);
     placer = createPlacer({ db, setItem: files.setItem, log: ctx.log });
     loudness = createLoudness({ db });
+    fill = () => fillGenres(db);
     enqueue = (kind, payload, key) => jobs.enqueue(kind, payload, { dedupeKey: key });
     const events = ctx.need(eventsModule);
     announce = (libraryId) =>
@@ -95,6 +103,12 @@ export const scanModule = defineModule<
       const dedupeKey = (await files.library(libraryId)) ? libraryId : `${libraryId}:removed`;
       await jobs.enqueue(PLACE, { libraryId }, { dedupeKey });
     });
-    return { onPlaced: (fn) => void placed.push(fn), onChanged: (fn) => void changed.push(fn) };
+    return {
+      onPlaced: (fn) => void placed.push(fn),
+      onChanged: (fn) => void changed.push(fn),
+      fillGenres: async () => {
+        if (await started().fill()) for (const fn of changed) fn();
+      },
+    };
   },
 });

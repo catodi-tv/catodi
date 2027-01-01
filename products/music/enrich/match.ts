@@ -3,8 +3,9 @@
 // a wrong one groups two different albums or shows a stranger's biography.
 import type { library } from "@catodi/contract/music";
 import type { z } from "zod";
+import { normalize } from "../discover/match.ts";
 import type { ReleaseType } from "../scan/mapping.ts";
-import { norm, otherPerson } from "../scan/names.ts";
+import { norm, otherPerson, VARIOUS_MBID } from "../scan/names.ts";
 
 export type ExternalLink = z.infer<typeof library.ExternalLink>;
 type PartialDate = string;
@@ -44,20 +45,62 @@ export function artistKind(type: unknown): "person" | "group" | "other" | null {
   return t === "group" || t === "orchestra" || t === "choir" ? "group" : "other";
 }
 
+/** The genres of an artist or release group (`inc=genres`), most votes first: those with at least half the top's. */
+export function genresOf(entity: unknown): string[] {
+  const votes = arr(obj(entity).genres)
+    .map((g) => ({ name: str(obj(g).name), n: Number(obj(g).count) || 0 }))
+    .sort((a, b) => b.n - a.n);
+  const top = votes[0]?.n ?? 0;
+  return votes.flatMap((g) => (g.name && g.n > 0 && g.n * 2 >= top ? [g.name] : []));
+}
+
+const FEATURING = /\s*[([]\s*(?:feat|ft|featuring|with)\b[^)\]]*[)\]]|\s(?:feat\.?|ft\.?|featuring)\s.*$/gi;
+/** What names an edition of the same music. "Version" and "mix" alone do not: "(Acoustic Version)" is other music. */
 const EDITION =
-  /\b(deluxe|remaster(ed)?|edition|expanded|anniversary|bonus|special|version|mono|stereo|reissue|collector'?s?|limited|extended)\b/i;
+  /\b(deluxe|remaster(ed)?|edition|expanded|anniversary|bonus|special|mono|stereo|reissue|collector'?s?|limited|extended|atmos|(single|album|original|explicit|clean|international|\d{4}) version|\d{4} (re)?mix)\b|^(single|ep|version)$/i;
+const OTHER_MUSIC = /\b(live|acoustic|unplugged|instrumental|karaoke|demos?|remix(es|ed)?)\b|['\u2019]s version\b/i;
+/** What only says that a title is a soundtrack: " Soundtrack", "(Original Score)", ": Music from the Motion Picture". */
+const SOUNDTRACK = new RegExp(
+  [
+    "[\\s:,\\-–([]+(?:the\\s+)?(?:KIND\\s+)*sound ?tracks?\\b.*$",
+    "[\\s:,\\-–([]+(?:the\\s+)?(?:KIND\\s+)+(?:score|ost)\\b.*$",
+    "\\s*[:([]\\s*(?:(?:music|songs)\\s+(?:from|inspired)\\b|(?:score|ost)\\b).*$",
+  ]
+    .join("|")
+    .replaceAll(
+      "KIND",
+      "(?:official|original|complete|motion picture|film|movie|video game|game|tv|television|series|cast|album)",
+    ),
+  "i",
+);
 
 /**
- * "Blue (Deluxe Edition)" → base "Blue", label "Deluxe Edition". Only a trailing bracket or " - …" part that names
- * an edition is split off; "(Original Game Soundtrack)" belongs to the title.
+ * "Blue (feat. Ann) (Deluxe Edition) [Remastered]" → base "Blue", label "Deluxe Edition, Remastered". Only trailing
+ * brackets, " - …" and ": …" parts that name an edition are split off, and a bare "Deluxe"; "(Original Game
+ * Soundtrack)", "(Live)" and "(Ann's Version)" belong to the title.
  */
 export function editionOf(title: string): { base: string; label: string | null } {
-  const m = /^(.+?)\s*[([]([^()[\]]+)[)\]]\s*$/.exec(title) ?? /^(.+?)\s+[-–]\s+([^-–]+)$/.exec(title);
-  const [, base, label] = m ?? [];
-  return base && label && EDITION.test(label)
-    ? { base: base.trim(), label: label.trim() }
-    : { base: title, label: null };
+  let base = title.replace(FEATURING, "").trim() || title;
+  const labels: string[] = [];
+  for (;;) {
+    const m =
+      /^(.+?)\s*[([]([^()[\]]+)[)\]]\s*$/.exec(base) ??
+      /^(.+?)(?:\s+[-–]|:)\s+([^-–:]+)$/.exec(base) ??
+      /^(.+?)\s+(deluxe(?: edition)?)$/i.exec(base);
+    const [, rest, label] = m ?? [];
+    if (!rest || !label || !EDITION.test(label.trim()) || OTHER_MUSIC.test(label)) break;
+    labels.unshift(label.trim());
+    base = rest.trim();
+  }
+  return { base, label: labels.join(", ") || null };
 }
+
+/** A title (or an artist) for comparing: no case, accents, punctuation, spaces or leading "the"; "Volume 2" is "Vol. 2". */
+const key = (title: string) =>
+  (normalize(title) || norm(title))
+    .replace(/^the (?=.)/, "")
+    .replace(/\bvolumes?\b/g, "vol")
+    .replaceAll(" ", "");
 
 const MIN_SCORE = 90;
 const score = (v: unknown) => Number(obj(v).score ?? 0);
@@ -97,36 +140,141 @@ export function fitsArtist(answer: unknown, name: string): boolean {
   return names.length === 0 || names.some((n) => !otherPerson(name, n));
 }
 
-/** The artists of an `artist-credit`: `{ mbid, name }` for every one that has an id. */
-export function creditedArtists(credit: unknown): { mbid: string; name: string }[] {
+/** The artists of an `artist-credit` that have an id, each with its name and the one it is credited under there. */
+function creditedArtists(credit: unknown): { mbid: string; names: string[] }[] {
   return arr(credit).flatMap((c) => {
     const artist = obj(obj(c).artist);
     const id = mbidOf(artist.id);
-    const name = str(artist.name) ?? str(obj(c).name);
-    return id && name ? [{ mbid: id, name }] : [];
+    return id ? [{ mbid: id, names: [str(artist.name), str(obj(c).name)].flatMap((n) => n ?? []) }] : [];
   });
 }
+/** The id a credit gives the artist of this name, or null. */
+export const creditedAs = (credit: unknown, name: string): string | null =>
+  creditedArtists(credit).find((c) => c.names.some((n) => key(n) === key(name)))?.mbid ?? null;
+
+/** An album of the library to look for. */
+export type Wanted = {
+  title: string;
+  year: number | null;
+  /** Who it may be by, with the MusicBrainz ID the tags give; empty when the files do not say. */
+  artists: { name: string; mbid: string | null }[];
+  /** Filed under no album artist: MusicBrainz may have it as "Various Artists". */
+  various: boolean;
+  /** Its songs' titles, and how many its track numbers speak of (more than it has: a part of the album). */
+  songs: string[];
+  numbered: number;
+};
+/** A release group that may be it. `counts`: the tracks of its releases, when known. */
+export type Candidate = {
+  id: string;
+  titles: string[];
+  type: ReleaseType;
+  years: number[];
+  counts: number[];
+  by: "ours" | "various" | "other";
+};
+
+/** Few songs, all there, one of them the title track. */
+const isSingle = (w: Wanted) =>
+  w.songs.length <= 3 && w.numbered <= w.songs.length && w.songs.some((s) => base(s) === base(w.title));
+const base = (title: string) => key(editionOf(title).base);
 
 /**
- * The release group with this title by this artist in a search answer (`/ws/2/release-group?query=`), or null.
- * The title must be the same in normal form and the artist must be credited (by id when we know it, else by name).
+ * The one candidate that is this album, or null when none is or two are as likely. The title must be the same, but for
+ * what names an edition; its size decides between an album and its title track's single, which MusicBrainz lists under
+ * one name. What is not credited to the album's own artist ("Various Artists", a soundtrack under its composer) has to
+ * prove itself by its number of tracks, and by its year too when others have that title.
  */
-export function pickReleaseGroup(
-  answer: unknown,
-  title: string,
-  artist: { name: string; mbid: string | null },
-): Record<string, unknown> | null {
-  const want = norm(title);
-  const hits = arr(obj(answer)["release-groups"]).filter((g) => {
-    const o = obj(g);
-    const credited = creditedArtists(o["artist-credit"]);
-    const by = artist.mbid
-      ? credited.some((c) => c.mbid === artist.mbid)
-      : credited.some((c) => norm(c.name) === norm(artist.name));
-    return score(g) >= MIN_SCORE && typeof o.title === "string" && norm(o.title) === want && by;
+export function pickAlbum(candidates: Candidate[], w: Wanted): string | null {
+  const size = Math.max(w.songs.length, w.numbered);
+  const single = isSingle(w);
+  const partial = !single && (w.numbered > w.songs.length || w.songs.length <= 3);
+  const film = w.title.replace(SOUNDTRACK, "");
+  const levelOf = (c: Candidate) => {
+    const same = (f: (t: string) => string, ours: string, theirs = c.titles) =>
+      f(ours) !== "" && theirs.some((t) => f(t) === f(ours));
+    // A single is often listed with its B-side: "Blue / Green".
+    const sides = c.type === "single" ? c.titles.flatMap((t) => [t, ...t.split(" / ")]) : c.titles;
+    return same(key, w.title)
+      ? 3
+      : same(base, w.title)
+        ? 2
+        : same(base, w.title, sides) ||
+            (film !== w.title && c.type === "soundtrack" && same((t) => key(t.replace(SOUNDTRACK, "")), w.title))
+          ? 1
+          : 0;
+  };
+  const strangers = candidates.filter((c) => c.by !== "ours" && levelOf(c)).length;
+  const scored = candidates.flatMap((c) => {
+    const level = levelOf(c);
+    const most = Math.max(0, ...c.counts);
+    const small = c.counts.length ? Math.min(...c.counts) <= 6 : c.type === "single" || c.type === "ep";
+    const big = c.counts.length ? most >= size / 2 && (size <= 3 || most > 3) : c.type !== "single";
+    const exact = !partial && c.counts.includes(size);
+    const year = w.year !== null && c.years.includes(w.year);
+    const proven =
+      c.by === "ours" ||
+      (exact && size >= 5 && (c.by === "various" || c.type === "soundtrack") && (year || strangers === 1)) ||
+      // A few songs of a compilation: by more than one artist, or it says it is a soundtrack. One artist's song may
+      // just be from an album of that name.
+      (c.by === "various" &&
+        w.various &&
+        (!w.artists.length || (film !== w.title && c.type === "soundtrack")) &&
+        level === 3 &&
+        partial &&
+        year &&
+        most >= size);
+    if (!level || !(single ? small : big) || !proven) return [];
+    const fits = single === (c.type === "single");
+    return [{ id: c.id, rank: [level, c.by === "ours", fits, exact, year].map(Number) }];
   });
-  const best = single(hits);
-  return best && mbidOf(best.id) ? best : null;
+  const order = (a: number[], b: number[]) => b.map((n, i) => n - (a[i] as number)).find((n) => n !== 0) ?? 0;
+  const [best, next] = scored.sort((a, b) => order(a.rank, b.rank));
+  return best && !(next && order(best.rank, next.rank) === 0) ? best.id : null;
+}
+
+/** The release groups of a release search (`/ws/2/release?query=`), for `pickAlbum`. */
+export function candidatesOf(answer: unknown, w: Wanted): Candidate[] {
+  const out = new Map<string, Candidate>();
+  for (const r of arr(obj(answer).releases).map(obj)) {
+    const group = obj(r["release-group"]);
+    const id = mbidOf(group.id);
+    if (!id) continue;
+    const credit = r["artist-credit"];
+    const ids = creditedArtists(credit).map((c) => c.mbid);
+    const ours = w.artists.some((a) => (a.mbid ? ids.includes(a.mbid) : creditedAs(credit, a.name)));
+    const by = ours ? "ours" : ids.includes(VARIOUS_MBID) ? "various" : "other";
+    const c = out.get(id) ?? {
+      id,
+      titles: [],
+      type: releaseType(group["primary-type"], group["secondary-types"]),
+      years: [],
+      counts: [],
+      by,
+    };
+    out.set(id, c);
+    for (const t of [str(r.title), str(group.title)]) if (t) c.titles.push(t);
+    const count = Number(r["track-count"]);
+    if (count) c.counts.push(count);
+    const date = partialDate(r.date);
+    if (date) c.years.push(Number(date.slice(0, 4)));
+  }
+  return [...out.values()];
+}
+
+/** The release search that finds an album's candidates in one call. */
+export function albumQuery(w: Wanted): string {
+  const title = editionOf(w.title).base;
+  const film = title.replace(SOUNDTRACK, "");
+  const by = w.artists
+    .slice(0, 3)
+    .map((a) => (a.mbid ? `arid:${a.mbid}` : `artist:${phrase(a.name.replace(/^the\s+(?=.)/i, ""))}`));
+  if (w.various) by.push(`arid:${VARIOUS_MBID}`);
+  if (film !== title) by.push("secondarytype:soundtrack");
+  const short = film || title;
+  const other = short.replace(/\bvol(ume|\.)?(?=\s*\w)/i, (v) => (v.length > 4 ? "Vol." : "Volume"));
+  const named = [...new Set([short, other])].map((t) => `release:${phrase(t)}`);
+  return `(${named.join(" OR ")}) AND (${by.join(" OR ")})`;
 }
 
 const RELATIONS: Record<string, ExternalLink["kind"]> = {

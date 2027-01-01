@@ -12,6 +12,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { libraryErrors, libraryModule } from "../library/index.ts";
 import { scope, type Viewer } from "../library/query.ts";
+import { scanModule } from "../scan/index.ts";
 import { createEnrich, type Enrich } from "./enrich.ts";
 import { type ExternalLink, mbidOf, partialDate } from "./match.ts";
 import { serverMusicBrainzGate, UA_VERSION } from "./musicbrainz.ts";
@@ -42,7 +43,9 @@ export const ACOUSTID_KEY = defineSetting({
 });
 
 let core: Enrich | undefined;
-let wake: (() => Promise<unknown>) | undefined;
+let wake: ((at?: number) => Promise<unknown>) | undefined;
+/** What a run learned, onto the songs without a genre (music.scan writes the library's tables). */
+let fillGenres: (() => Promise<void>) | undefined;
 const s = () => {
   if (!core || !wake) throw new Error("music.enrich has not started");
   return { core, wake };
@@ -55,7 +58,7 @@ const rows = async <T>(q: Promise<Iterable<unknown>>) => [...(await q)] as T[];
 
 export const enrichModule = defineModule<OpenAPIHono, Enrich>({
   id: "music.enrich",
-  needs: ["core.db", "core.jobs", "core.settings", "core.audit", "music.library"],
+  needs: ["core.db", "core.jobs", "core.settings", "core.audit", "music.library", "music.scan"],
   schema,
   settings: [ENRICH_ENABLED, ACOUSTID_KEY],
   jobs: {
@@ -63,8 +66,9 @@ export const enrichModule = defineModule<OpenAPIHono, Enrich>({
       everyMs: 3600_000,
       run: async (_p, ctx) => {
         const r = await s().core.run(ctx.signal, ctx.progress);
+        await fillGenres?.();
         // The running job holds its key: the rest goes under one of its own.
-        if (r.more) await s().wake();
+        if (r.more) await s().wake(r.until);
         return r;
       },
     },
@@ -82,7 +86,8 @@ export const enrichModule = defineModule<OpenAPIHono, Enrich>({
       musicbrainzGate: serverMusicBrainzGate,
       photoDir: join(ctx.env.CATODI_DATA ?? "/data", "artist-photos"),
     });
-    wake = () => jobs.enqueue(ENRICH, {}, { dedupeKey: `wake-${Date.now()}` });
+    wake = (at) => jobs.enqueue(ENRICH, {}, { dedupeKey: `wake-${Date.now()}`, runAt: at ? new Date(at) : undefined });
+    fillGenres = ctx.need(scanModule).fillGenres;
     return core;
   },
   routes: (app, ctx) => {
@@ -235,7 +240,7 @@ export const enrichModule = defineModule<OpenAPIHono, Enrich>({
     {
       name: "music_enrich",
       description:
-        "Where the music enrichment queue stands (MusicBrainz, Wikipedia, AcoustID: queued, done, failed, last error, when MusicBrainz lets us ask again), or start: true to run it now and retry what failed. The switch is the setting enrich.enabled; AcoustID needs the secret enrich.acoustidKey.",
+        "Where the music enrichment queue stands (MusicBrainz, Wikipedia, AcoustID: queued, done and how many of those were not found, failed, last error, when MusicBrainz lets us ask again, songs still without a genre), or start: true to run it now and retry what failed. The switch is the setting enrich.enabled; AcoustID needs the secret enrich.acoustidKey.",
       scope: "admin.write",
       input: z.object({ start: z.boolean().default(false) }),
       covers: ["getEnrich", "startEnrich"],

@@ -1,31 +1,37 @@
 // Enrichment (spec.md): a background queue that asks MusicBrainz, Wikipedia and AcoustID about what the scan found.
 // It runs as the `music.enrich` job, never inside the scan, and writes only music.enrich's tables, keyed by the
-// stable IDs: no ID is minted, merged or changed here, and no library table is written.
+// stable IDs: no ID is minted, merged or changed here, and no library table is written (the genres it learns reach the
+// songs through music.scan's `fillGenres`).
 import { mkdir, rename, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { mediaFile } from "@catodi/files";
 import type { Logger } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
 import type { Tx } from "@catodi/kernel/events";
-import { and, eq, lte, ne, sql } from "drizzle-orm";
-import { isVarious, norm } from "../scan/names.ts";
+import { and, eq, inArray, lte, ne, sql } from "drizzle-orm";
+import type { ReleaseType } from "../scan/mapping.ts";
+import { isVarious } from "../scan/names.ts";
 import { album, albumArtist, artist, track } from "../scan/schema.ts";
 import {
+  albumQuery,
   arr,
   artistKind,
-  creditedArtists,
+  candidatesOf,
+  creditedAs,
   type ExternalLink,
   editionOf,
   fitsArtist,
+  genresOf,
   linksOf,
   mbidOf,
   obj,
   partialDate,
   phrase,
+  pickAlbum,
   pickArtist,
-  pickReleaseGroup,
   releaseType,
   str,
+  type Wanted,
 } from "./match.ts";
 import {
   type Clock,
@@ -60,6 +66,7 @@ type Kind = keyof typeof PRIORITY;
 /** An artist's Commons photo on disk. The extension only tells music.library's art it is an image; the content says
  * which kind. */
 const photoPath = (dir: string, artistId: string) => join(dir, `${artistId}.jpg`);
+type Artist = { id: string; name: string; mbid: string | null };
 type Result = { status: "done" | "none"; sooner?: boolean } | Miss;
 
 export type EnrichOptions = {
@@ -126,8 +133,13 @@ export function createEnrich(opts: EnrichOptions) {
           select ${kind}, id, 'queued', ${sql.raw(String(PRIORITY[kind]))}, 0, to_timestamp(0), ${ts(t)} from (${from}) s
           on conflict do nothing`);
       await seedFrom("album", sql`select id from album`);
-      // Album artists only: featured guests, composers and producers are looked up when someone opens them.
-      await seedFrom("artist", sql`select distinct artist_id as id from album_artist`);
+      // Album artists, and who performs a song that has no genre yet; featured guests, composers and producers are
+      // looked up when someone opens them.
+      await seedFrom(
+        "artist",
+        sql`select artist_id as id from album_artist union select ta.artist_id from track_artist ta
+          where ta.role = 'main' and not exists (select 1 from track_genre tg where tg.track_id = ta.track_id)`,
+      );
       if (acoustidOn()) await seedFrom("track", sql`select id from track where mbid is null`);
       await tx.execute(sql`update enrich_item set status = 'queued',
         priority = case kind when 'album' then ${sql.raw(String(PRIORITY.album))} when 'artist' then ${sql.raw(String(PRIORITY.artist))} else ${sql.raw(String(PRIORITY.track))} end
@@ -193,27 +205,85 @@ export function createEnrich(opts: EnrichOptions) {
         .where(eq(albumInfo.albumId, r.id));
   }
 
+  /**
+   * What tells an album without a release ID apart. A compilation has no album artist; when all its songs are one
+   * artist's (a store files a single song of an album so), it is that artist's.
+   */
+  async function wanted(id: string, a: { title: string; year: number | null; isCompilation: boolean }, by: Artist[]) {
+    const songs = [
+      ...(await d.execute(sql`select distinct disc_number as disc, track_number as number, lower(title) as title
+        from track where album_id = ${id}`)),
+    ] as { disc: number; number: number | null; title: string }[];
+    const last = new Map<number, number>();
+    for (const s of songs) last.set(s.disc, Math.max(last.get(s.disc) ?? 0, s.number ?? 0));
+    let artists = by.filter((x) => !isVarious(x.name, x.mbid ?? undefined));
+    const various = a.isCompilation || artists.length === 0;
+    if (!artists.length)
+      artists = [
+        ...(await d.execute(sql`select r.id, r.name, r.mbid from artist r where r.id in (
+          select ta.artist_id from track_artist ta join track t on t.id = ta.track_id
+          where t.album_id = ${id} and ta.role = 'main'
+          group by ta.artist_id having count(distinct t.id) = (select count(*) from track where album_id = ${id}))`)),
+      ] as Artist[];
+    const want: Wanted = {
+      title: a.title,
+      year: a.year,
+      artists: artists.map((x) => ({ name: x.name, mbid: mbidOf(x.mbid) })),
+      various,
+      songs: songs.map((s) => s.title),
+      numbered: [...last.values()].reduce((n, x) => n + x, 0),
+    };
+    return { want, ids: artists.map((x) => x.id) };
+  }
+
+  /** The release group of an album without a release ID: among its artist's known ones (no call), else by a search. */
+  async function findGroup(want: Wanted, artistIds: string[], signal: AbortSignal): Promise<string | null | Miss> {
+    const known = artistIds.length
+      ? await d.select().from(artistDiscography).where(inArray(artistDiscography.artistId, artistIds))
+      : [];
+    const hit = pickAlbum(
+      known.map((g) => ({
+        id: g.releaseGroupMbid,
+        titles: [g.title],
+        type: g.type as ReleaseType,
+        years: g.firstDate ? [Number(g.firstDate.slice(0, 4))] : [],
+        counts: [],
+        by: "ours",
+      })),
+      want,
+    );
+    if (hit) return hit;
+    const res = await mb.request("release", { query: albumQuery(want), limit: "100" }, signal);
+    if (res.error) return res.error === "not_found" ? null : res.error;
+    return pickAlbum(candidatesOf(res.data, want), want);
+  }
+
   async function enrichAlbum(id: string, signal: AbortSignal): Promise<Result> {
     const [a] = await d
-      .select({ title: album.title, mbid: album.mbid, oldGroup: albumInfo.releaseGroupMbid })
+      .select({
+        title: album.title,
+        mbid: album.mbid,
+        year: album.year,
+        isCompilation: album.isCompilation,
+        oldGroup: albumInfo.releaseGroupMbid,
+      })
       .from(album)
       .leftJoin(albumInfo, eq(albumInfo.albumId, album.id))
       .where(eq(album.id, id));
     if (!a) return { status: "none" };
     const artists = await d
-      .select({ id: artist.id, name: artist.name, mbid: artist.mbid, known: artistInfo.mbid })
+      .select({ id: artist.id, name: artist.name, mbid: artist.mbid })
       .from(albumArtist)
       .innerJoin(artist, eq(artist.id, albumArtist.artistId))
-      .leftJoin(artistInfo, eq(artistInfo.artistId, artist.id))
       .where(eq(albumArtist.albumId, id))
       .orderBy(albumArtist.position);
-    const fromTitle = editionOf(a.title);
     let release = mbidOf(a.mbid);
     let group: Record<string, unknown> | null = null;
     let found: Record<string, unknown> = {};
 
     if (release) {
-      const res = await mb.request(`release/${release}`, { inc: "release-groups+labels+artist-credits" }, signal);
+      const inc = "release-groups+labels+artist-credits+genres";
+      const res = await mb.request(`release/${release}`, { inc }, signal);
       if (res.error && res.error !== "not_found") return res.error;
       found = obj(res.data);
       group = mbidOf(obj(found["release-group"]).id) ? obj(found["release-group"]) : null;
@@ -221,43 +291,45 @@ export function createEnrich(opts: EnrichOptions) {
       if (!group) release = null;
     }
     if (!group) {
-      // ponytail: a compilation without a release ID in its tags has no artist to check a title against and stays
-      // unmatched; search by track list if the family's compilations need grouping.
-      const [first] = artists;
-      if (!first || isVarious(first.name, first.mbid ?? undefined)) return { status: "none" };
-      const mbid = mbidOf(first.mbid) ?? first.known;
-      const by = mbid ? `arid:${mbid}` : `artist:${phrase(first.name)}`;
-      const res = await mb.request(
-        "release-group",
-        { query: `releasegroup:${phrase(fromTitle.base)} AND ${by}`, limit: "10" },
-        signal,
-      );
-      if (res.error && res.error !== "not_found") return res.error;
-      group = pickReleaseGroup(res.data, fromTitle.base, { name: first.name, mbid });
-      if (!group) return { status: "none" };
+      const { want, ids } = await wanted(id, a, artists);
+      const hit = await findGroup(want, ids, signal);
+      if (isMiss(hit)) return hit;
+      const res = hit ? await mb.request(`release-group/${hit}`, { inc: "artist-credits+genres" }, signal) : null;
+      if (res?.error && res.error !== "not_found") return res.error;
+      group = obj(res?.data);
+      if (!mbidOf(group.id)) {
+        // Found before and no more (a doubtful match of an older rule): its group goes too.
+        const { oldGroup } = a;
+        if (oldGroup)
+          await d.transaction(async (tx) => {
+            await tx.delete(albumInfo).where(eq(albumInfo.albumId, id));
+            await regroup(tx, oldGroup);
+          });
+        return { status: "none" };
+      }
     }
 
     const groupId = mbidOf(group.id) as string;
-    const credited = creditedArtists(found["artist-credit"] ?? group["artist-credit"]);
+    const credit = found["artist-credit"] ?? group["artist-credit"];
     await d.transaction(async (tx) => {
       const row = {
         albumId: id,
         mbid: release,
         releaseGroupMbid: groupId,
-        editionLabel: str(found.disambiguation) ?? fromTitle.label,
+        editionLabel: str(found.disambiguation) ?? editionOf(a.title).label,
         type: releaseType(group["primary-type"], group["secondary-types"]),
         date: partialDate(found.date),
         originalDate: partialDate(group["first-release-date"]),
         recordLabel: str(obj(obj(arr(found["label-info"])[0]).label).name),
+        genres: genresOf(group),
         fetchedAt: at(),
       };
       const { albumId: _, ...set } = row;
       await tx.insert(albumInfo).values(row).onConflictDoUpdate({ target: albumInfo.albumId, set });
       // Which artist of that name is ours: said by the release, so the artist needs no search by name.
       for (const x of artists) {
-        const same = credited.find((c) => norm(c.name) === norm(x.name));
-        if (same && !mbidOf(x.mbid))
-          await tx.insert(artistInfo).values({ artistId: x.id, mbid: same.mbid }).onConflictDoNothing();
+        const mbid = mbidOf(x.mbid) ? null : creditedAs(credit, x.name);
+        if (mbid) await tx.insert(artistInfo).values({ artistId: x.id, mbid }).onConflictDoNothing();
       }
       if (a.oldGroup && a.oldGroup !== groupId) await regroup(tx, a.oldGroup);
       await regroup(tx, groupId);
@@ -281,7 +353,7 @@ export function createEnrich(opts: EnrichOptions) {
       mbid = pickArtist(res.data, r.name);
       if (!mbid) return { status: "none" };
     }
-    const res = await mb.request(`artist/${mbid}`, { inc: "url-rels+aliases" }, signal);
+    const res = await mb.request(`artist/${mbid}`, { inc: "url-rels+aliases+genres" }, signal);
     if (res.error) return res.error === "not_found" ? { status: "none" } : res.error;
     const a = obj(res.data);
     // An id remembered without a tag behind it that names someone else (the tag's id was distrusted since, scan
@@ -332,6 +404,7 @@ export function createEnrich(opts: EnrichOptions) {
         beginDate: partialDate(obj(a["life-span"]).begin),
         endDate: partialDate(obj(a["life-span"]).end),
         area: str(obj(a.area).name),
+        genres: genresOf(a),
         discographyAt: t,
         fetchedAt: t,
         // A biography that could not be fetched now keeps the one from before.
@@ -403,8 +476,14 @@ export function createEnrich(opts: EnrichOptions) {
 
   const work = { album: enrichAlbum, artist: enrichArtist, track: enrichTrack };
 
-  /** One run: works the due items until the budget is used; answers whether due items are left. */
-  async function run(jobSignal: AbortSignal = new AbortController().signal, progress?: (d: number, t: number) => void) {
+  /**
+   * One run: works the due items until the budget is used; answers whether due items are left, and until when a busy
+   * MusicBrainz wants to be left alone.
+   */
+  async function run(
+    jobSignal: AbortSignal = new AbortController().signal,
+    progress?: (d: number, t: number) => void,
+  ): Promise<{ done: number; more: boolean; until?: number }> {
     if (!enabled()) return { done: 0, more: false };
     const startedAt = now();
     lastRunAt = startedAt;
@@ -453,7 +532,7 @@ export function createEnrich(opts: EnrichOptions) {
           await clock.sleep(wait);
           continue;
         }
-        return { done, more: true };
+        return { done, more: true, until: b.until };
       }
       if (isMiss(res)) {
         // The service, not the item: stop here, everything stays queued for the next run.
@@ -511,6 +590,11 @@ export function createEnrich(opts: EnrichOptions) {
         .from(enrichItem)
         .groupBy(enrichItem.status);
       const n = (s: string) => rows.find((r) => r.status === s)?.n ?? 0;
+      const [bare] = [
+        ...(await d.execute(sql`select count(*)::int as n from track t join media_file f on f.id = t.file_id
+          where f.missing_since is null and f.trashed_at is null
+          and not exists (select 1 from track_genre tg where tg.track_id = t.id)`)),
+      ] as { n: number }[];
       const worked = Math.max(0, ...rows.map((r) => (r.at ? new Date(r.at).getTime() : 0)));
       const retryAt = mb.backoffState().until;
       const iso = (ms: number | null) => (ms ? new Date(ms).toISOString() : null);
@@ -519,7 +603,9 @@ export function createEnrich(opts: EnrichOptions) {
         acoustid: acoustidOn(),
         queued: n("queued"),
         done: n("done") + n("none"),
+        notFound: n("none"),
         failed: n("failed"),
+        songsWithoutGenre: bare?.n ?? 0,
         lastRunAt: iso(lastRunAt ?? (worked || null)),
         lastError,
         musicbrainzRetryAt: retryAt > now() ? iso(retryAt) : null,

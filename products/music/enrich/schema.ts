@@ -1,6 +1,7 @@
 // music.enrich's tables (spec.md): what MusicBrainz, Wikipedia, the Cover Art Archive and AcoustID add, keyed by the
 // stable music IDs. Enrichment writes only these and never mints, merges or changes an ID; no foreign keys to the
 // library, so rows survive a file that disappears and comes back under the same ID.
+import { sql } from "drizzle-orm";
 import { index, pgTable, primaryKey, smallint, text, timestamp } from "drizzle-orm/pg-core";
 
 /** The queue: one row per thing to look up. Lowest `priority` first, then oldest; opening something sets 0. */
@@ -45,6 +46,8 @@ export const artistInfo = pgTable(
     photoAuthor: text("photo_author"),
     photoLicense: text("photo_license"),
     photoUrl: text("photo_url"),
+    /** MusicBrainz' genres, most votes first, noise left out (`genresOf`); for songs whose files have none. */
+    genres: text().array().notNull().default(sql`'{}'::text[]`),
     discographyAt: timestamp("discography_at", { withTimezone: true }),
     fetchedAt: timestamp("fetched_at", { withTimezone: true }),
   },
@@ -83,6 +86,8 @@ export const albumInfo = pgTable(
     date: text(),
     originalDate: text("original_date"),
     recordLabel: text("record_label"),
+    /** As in `artist_info`. */
+    genres: text().array().notNull().default(sql`'{}'::text[]`),
     fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
   },
   (t) => [index("album_info_group").on(t.releaseGroupMbid), index("album_info_primary").on(t.primaryAlbumId)],

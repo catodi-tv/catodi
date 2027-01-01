@@ -440,11 +440,16 @@ export function createPlacer(deps: {
     for (const p of parsed) await deps.setItem(tx, p.fileId, idOf.get(p) as string, null);
     for (const chunk of chunks(ids)) {
       await tx.delete(trackArtist).where(inArray(trackArtist.trackId, chunk));
-      await tx.delete(trackGenre).where(inArray(trackGenre.trackId, chunk));
+      // The filled-in ones are `fillGenres`' to judge, right after this.
+      await tx.delete(trackGenre).where(and(inArray(trackGenre.trackId, chunk), eq(trackGenre.filled, false)));
       await tx.delete(trackCredit).where(inArray(trackCredit.trackId, chunk));
     }
     for (const chunk of chunks(artistLinks)) await tx.insert(trackArtist).values(chunk).onConflictDoNothing();
-    for (const chunk of chunks(genreLinks)) await tx.insert(trackGenre).values(chunk).onConflictDoNothing();
+    for (const chunk of chunks(genreLinks))
+      await tx
+        .insert(trackGenre)
+        .values(chunk)
+        .onConflictDoUpdate({ target: [trackGenre.trackId, trackGenre.genreId], set: { filled: false } });
     for (const chunk of chunks(creditLinks)) await tx.insert(trackCredit).values(chunk).onConflictDoNothing();
 
     // --- Rebuild every touched album from its tracks.
