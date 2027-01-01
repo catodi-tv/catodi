@@ -1579,20 +1579,23 @@ export function createScanner(deps: {
         if (!(await isThere(f.path))) gone.push(f);
       }
       if (!gone.length) return 0;
-      const libraries = [...new Set(gone.map((f) => f.libraryId))];
-      await db.db.transaction(async (tx) => {
-        await tx.delete(mediaFile).where(
-          inArray(
-            mediaFile.id,
-            gone.map((f) => f.id),
-          ),
-        );
-        for (const f of gone) await audit.record(tx, { kind: scanActivities.forgotten, actor: by, subject: f.id });
-        for (const subject of libraries)
+      // Not one a scan found again since.
+      const still = and(
+        inArray(
+          mediaFile.id,
+          gone.map((f) => f.id),
+        ),
+        isNotNull(mediaFile.missingSince),
+      );
+      const left = await db.db.transaction(async (tx) => {
+        const left = await tx.delete(mediaFile).where(still).returning({ id: mediaFile.id, libraryId: mediaFile.libraryId });
+        for (const f of left) await audit.record(tx, { kind: scanActivities.forgotten, actor: by, subject: f.id });
+        for (const subject of new Set(left.map((f) => f.libraryId)))
           await events.emit(tx, { type: "library.changed", subject, audience: "everyone" });
+        return left;
       });
-      for (const id of libraries) await placed(id);
-      return gone.length;
+      for (const id of new Set(left.map((f) => f.libraryId))) await placed(id);
+      return left.length;
     },
 
     /** The daily `files.purge-trash` job: files trashed over 30 days ago. */
