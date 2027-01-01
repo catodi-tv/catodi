@@ -52,7 +52,7 @@ Errors: `music.track-not-found` 404, `music.episode-unavailable` 404 (an episode
 ## Levelling, gapless and crossfade (W14.7, MU-1, MU-2)
 
 `GET|PATCH /api/v1/me/music-playback` (`music_playback_pref`, one row per person made on the first change): `levelling`
-`album` (default) | `track` | `off`, `gapless` (default on) and `crossfade` (below). Every `POST /streams` answer carries `gainDb` (`level.ts`):
+`album` (default) | `track` | `off`, `gapless` (default on), `crossfade` and `keepPlaying` (below). Every `POST /streams` answer carries `gainDb` (`level.ts`):
 ReplayGain 2 tags first (album gain in album mode, else the track's), else the measured loudness against -18 LUFS,
 never past the peak (tag peaks linear, measured true peak in dBTP), clamped to -24..+12 dB; null when off or unknown.
 A renderer plays what it is given, so cast URLs carry the gain in the stream itself (MUSIC-4): `decide` with a gain
@@ -79,7 +79,11 @@ nor does an episode, and a fade is never longer than half of either track (`gapl
 starts that long before the end and the two players turn down and up with equal power (`fadeGains`), web and apps
 alike. Only originals (exact length) fade; a transcode, and a speaker (UPnP plays one stream), play on gapless. The
 settings page offers off, 3, 6, 9 and 12 s. No MCP tool: a person's own choice, nothing an admin runs.
-Tests: `level.test.ts`, `prefs.test.ts`, `apps/music/src/gapless.test.ts`, `native-audio.test.ts`.
+
+`keepPlaying` (on by default): when an album, playlist or queue ends, the device that plays goes on with similar songs
+(`apps/music/spec.md` "Keep playing"). **Reason:** most people want the music to go on, as Spotify and Apple Music do
+(autoplay, on by default); some want an album to end in silence. No MCP tool, as for `crossfade`.
+Tests: `level.test.ts`, `prefs.test.ts`, `apps/music/src/gapless.test.ts`, `similar.test.ts`, `native-audio.test.ts`.
 
 ## Tests
 

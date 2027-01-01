@@ -1,4 +1,4 @@
-// Settings sections of W14.7 (boards DeskSettings, PhoneSettings, PhoneRooms): playback (levelling, gapless, crossfade), the
+// Settings sections of W14.7 (boards DeskSettings, PhoneSettings, PhoneRooms): playback (levelling, gapless, crossfade, keep playing), the
 // ListenBrainz and Last.fm connections, and the household's speakers (name, room, favourite, default, status in plain
 // words, "Check again", Wake). Saved on the server; every device reads them.
 import type { personal, playback } from "@catodi/contract/music";
@@ -69,6 +69,17 @@ export function PlaybackSettings() {
             value={p.crossfade}
             onChange={(crossfade) => void save({ crossfade })}
             options={CROSSFADE.map((n) => ({ value: n, label: n ? t("playbackSeconds", { n }) : t("musicLevelOff") }))}
+          />
+          <Row
+            title={t("musicKeepPlaying")}
+            detail={t("musicKeepPlayingHint")}
+            end={
+              <Switch
+                label={t("musicKeepPlaying")}
+                value={p.keepPlaying}
+                onChange={(keepPlaying) => void save({ keepPlaying })}
+              />
+            }
           />
         </>
       ) : prefs.error ? (

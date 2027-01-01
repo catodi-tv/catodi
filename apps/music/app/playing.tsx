@@ -127,7 +127,10 @@ export default function Playing() {
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
   }, [lyrics]);
-  const ctx = useQueueContext();
+  const started = useQueueContext();
+  // A similar song that followed the queue plays from no album or playlist.
+  const ctx =
+    p.queue.items[p.queue.at]?.origin === "autoplay" ? { kind: null, id: null, title: t("musicSimilar") } : started;
   if (!tr)
     return (
       <View role="main" style={styles.page}>

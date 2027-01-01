@@ -1,0 +1,1 @@
+ALTER TABLE "music_playback_pref" ADD COLUMN "keep_playing" boolean DEFAULT true NOT NULL;

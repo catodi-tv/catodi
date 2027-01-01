@@ -42,6 +42,17 @@ test("move and order rearrange what is to come; history stays", () => {
   expect(order(applyQueueOp(start, { type: "move", ids: ["item-000d"], afterId: null }))).toBe("dabc");
 });
 
+test("similar songs (autoplay) stay behind what is queued or moved", () => {
+  const more = applyQueueOp(start, {
+    type: "insert",
+    items: [item("x", "autoplay")],
+    afterId: "item-000d",
+  }) as QueueState;
+  const q = applyQueueOp(more, { type: "insert", items: [item("u", "user")], afterId: "item-000x" }) as QueueState;
+  expect(order(q)).toBe("abucdx");
+  expect(order(applyQueueOp(q, { type: "move", ids: ["item-000c"], afterId: "item-000x" }))).toBe("abudcx");
+});
+
 test("the next song: the ones heard are ticked off, the rest of the queue stays", () => {
   const q = applyQueueOp(start, { type: "setCurrent", id: "item-000c", heard: ["item-000b"] }) as QueueState;
   expect([order(q), q.currentId, q.items.map((i) => !!i.heard)]).toEqual([

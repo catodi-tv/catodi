@@ -35,9 +35,7 @@ export function replaceOp<T extends { id: string }>(q: Queue<T>): QueueOp {
 export function fromServer<T extends { id: string }>(s: ServerQueue, trackOf: (id: string) => T | undefined): Queue<T> {
   const items: Item<T>[] = s.items.flatMap((it) => {
     const track = trackOf(it.trackId);
-    // The app has no "autoplay" origin: what the server added on its own counts as the context.
-    const origin = it.origin === "user" ? "user" : "context";
-    return track ? [{ key: it.id, track, origin, ...(it.heard ? { heard: true } : {}) }] : [];
+    return track ? [{ key: it.id, track, origin: it.origin, ...(it.heard ? { heard: true } : {}) }] : [];
   });
   const index = new Map(s.items.map((it) => [it.id, it.index]));
   const at = items.findIndex((it) => it.key === s.currentId);
@@ -50,7 +48,9 @@ export function fromServer<T extends { id: string }>(s: ServerQueue, trackOf: (i
     shuffle: s.shuffle,
     repeat: s.repeat,
     context,
-    plain: s.shuffle ? [...items].sort((a, b) => (index.get(a.key) ?? 0) - (index.get(b.key) ?? 0)) : null,
+    plain: s.shuffle
+      ? items.filter((it) => it.origin !== "autoplay").sort((a, b) => (index.get(a.key) ?? 0) - (index.get(b.key) ?? 0))
+      : null,
   };
 }
 

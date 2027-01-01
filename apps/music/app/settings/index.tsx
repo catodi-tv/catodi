@@ -1,7 +1,7 @@
 // Settings (boards PhoneSettings, DeskSettings), in sections: who is signed in (no button), my devices, the theme of
 // this device (Cinema, Paper, Contrast; stored, shown from the next start so the music never stops), for admins the
-// way to Verwaltung, the AI agents (list, revoke), the version, and Abmelden last. Playback (levelling, gapless, crossfade),
-// ListenBrainz/Last.fm and the speakers are src/preferences.tsx. ponytail: the equalizer is not built.
+// way to Verwaltung, the AI agents (list, revoke), the version, and Abmelden last. Playback (levelling, gapless,
+// crossfade, keep playing), ListenBrainz/Last.fm and the speakers are src/preferences.tsx. ponytail: the equalizer is not built.
 import { canDeleteAccount, DeleteAccount, SourceLinks } from "@catodi/account-ui";
 import type { Lang } from "@catodi/i18n";
 import { Button, color, Field, Notice, radius, space, type } from "@catodi/ui-core";

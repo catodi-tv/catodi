@@ -1334,6 +1334,7 @@ export function QueueList({
   const next = upcoming(q);
   const mine = next.mine.slice(0, rows);
   const then = next.rest.slice(0, rows - mine.length);
+  const similar = next.similar.slice(0, rows - mine.length - then.length);
   const total = q.items.length;
   const played = playedBefore(q.items, q.at);
   // The songs of a long list are looked up when their rows show.
@@ -1474,10 +1475,21 @@ export function QueueList({
         </View>
       ) : null}
       {then.map(row)}
-      {next.mine.length + next.rest.length > rows ? (
+      {similar.length ? (
+        <View style={styles.queueSect}>
+          <Text style={[styles.over, styles.grow, styles.sectLabel]} numberOfLines={1}>
+            {t("musicSimilar")}
+          </Text>
+          {mine.length || then.length ? null : clear}
+        </View>
+      ) : null}
+      {similar.map(row)}
+      {total - q.at - 1 > rows ? (
         <Button label={t("musicShowMore")} variant="outline" onPress={() => setRows(rows + QUEUE_ROWS)} />
       ) : null}
-      {now && !mine.length && !then.length ? <Text style={type.meta}>{t("musicQueueEmpty")}</Text> : null}
+      {now && !mine.length && !then.length && !similar.length ? (
+        <Text style={type.meta}>{t("musicQueueEmpty")}</Text>
+      ) : null}
     </View>
   );
 }

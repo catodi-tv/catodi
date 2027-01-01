@@ -1,4 +1,4 @@
-// music.stream's table (spec.md): a person's levelling, gapless and crossfade choice. Streams themselves are signed paths, not rows.
+// music.stream's table (spec.md): a person's levelling, gapless, crossfade and keep-playing choice. Streams themselves are signed paths, not rows.
 import { person } from "@catodi/identity";
 import { boolean, integer, pgTable, text } from "drizzle-orm/pg-core";
 
@@ -11,4 +11,6 @@ export const musicPlaybackPref = pgTable("music_playback_pref", {
   gapless: boolean().notNull().default(true),
   /** Seconds, 0 (off) to 12. */
   crossfade: integer().notNull().default(0),
+  /** Similar songs go on when the queue ends (products/music/queue/spec.md). */
+  keepPlaying: boolean("keep_playing").notNull().default(true),
 });

@@ -17,7 +17,8 @@ import {
   switchSpeaker,
 } from "./cast.ts";
 import { type CastState, handOverCast } from "./cast-state.ts";
-import { EMPTY, start } from "./queue.ts";
+import { addSimilar, EMPTY, start } from "./queue.ts";
+import { keepPlaying } from "./similar.ts";
 import { playGlyph } from "./transport.ts";
 
 const fake = await startFakeRenderer({ profile: "sonos", trackMs: 3000 });
@@ -121,6 +122,36 @@ test("after a gapless advance the session hands over the track after it itself; 
   await cast.follow({ ...q, at: 1 });
   expect(asked.length).toBe(asks);
   expect(fake.calls.filter((c) => c.action === "SetNextAVTransportURI").length).toBe(sets);
+  await cast.takeBack();
+});
+
+test("similar songs reach the speaker while the queue's last song plays, and it goes on to them by itself", async () => {
+  let q = start([track(1)], 0, null);
+  const advanced: string[] = [];
+  // Wired as in player.tsx: every state of the speaker asks, and what is added follows at once.
+  const keep = keepPlaying<Track>({
+    queue: () => q,
+    sleep: () => null,
+    plays: () => cast.state().playing,
+    on: async () => true,
+    radio: async () => [track(1), track(4)],
+    add(items) {
+      q = addSimilar(q, items);
+      void cast.follow(q);
+    },
+    unreachable: () => false,
+  });
+  const cast = startCast({ description, profile, fetch: f }, deps, {
+    onState: () => void keep.tick(),
+    onAdvance: (k) => advanced.push(k),
+    onError: (e) => {
+      throw e;
+    },
+  });
+  await cast.load(q, 2000, true);
+  await until(() => fake.state().next?.uri.includes(track(4).id) === true);
+  await until(() => advanced.includes(q.items[1]?.key as string));
+  expect(fake.state().transport).toBe("PLAYING");
   await cast.takeBack();
 });
 
