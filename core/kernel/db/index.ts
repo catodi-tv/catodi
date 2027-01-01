@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { BootError, defineModule } from "../module.ts";
+import { refreshCollations } from "./collation.ts";
 import { ddl } from "./ddl.ts";
 
 export { ddl } from "./ddl.ts";
@@ -239,6 +240,7 @@ export const dbModule = defineModule({
     if (!url) throw new BootError(["DATABASE_URL is not set"]);
     const resetOnChange = ctx.env.CATODI_RESET_ON_SCHEMA_CHANGE === "1";
     const migrations = ctx.env.CATODI_MIGRATIONS || undefined;
+    await refreshCollations(url, ctx.log); // before the migrations: they read and write through these indexes
     const { schemaState, applied, ...db } = await openDb(url, { ...ctx.schema }, { resetOnChange, migrations });
     // The tags, so a check after a push sees which migrations this start ran.
     const ran = applied.length ? { migrations: applied } : undefined;

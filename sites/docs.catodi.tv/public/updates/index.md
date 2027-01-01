@@ -13,7 +13,7 @@ docker compose pull
 docker compose up -d
 ```
 
-The server brings its database up to date by itself when it starts. If that fails, it starts nothing and the old data stays as it was.
+The server brings its database up to date by itself when it starts. If that fails, it starts nothing and the old data stays as it was. After an update of Postgres it also rebuilds the indexes that need it; that start takes a few seconds longer, once.
 
 A [worker on a Mac](https://docs.catodi.tv/gpu/index.md#mac) is updated on the Mac.
 

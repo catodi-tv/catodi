@@ -103,6 +103,15 @@ here so modules can list `mcpTools`; core/mcp serves them (see its spec).
       the boot with a `BootError` (export, reset, import). With `CATODI_RESET_ON_SCHEMA_CHANGE=1` (staging's emergency
       option) a Catodi database in those cases is wiped and rebuilt; a database without Catodi's marks never is.
     The migration SQL is run with `"public".` stripped (drizzle-kit writes it) so it builds in the `search_path` schema.
+- **Collations** (`collation.ts`): a Postgres image with another C library or ICU sorts text differently (glibc 2.36 →
+  2.41 with the image's move to a newer Debian). Postgres only warns, while an index built before can miss rows or let
+  duplicates in, and `CREATE DATABASE` (a restore) is refused. So at start, before the migrations, one query (a few ms)
+  compares the recorded versions with the library's for the server's database, `<name>_before_restore`, `postgres` and
+  `template1`. Where they differ: under an advisory lock (the second server waits, then finds it done) every index that
+  sorts text by language is rebuilt (`REINDEX INDEX`, rows untouched; 1.7 s for 2 000 titles with 15 000 episodes), then the versions are
+  refreshed. An index that cannot be rebuilt (duplicates the old one hid, 23505; a table locked for over 10 s) is logged
+  with its name, table and code, never the row; the others are still done, the version stays as it was, the server
+  starts, and the next start tries again. A role that does not own the database logs the SQL its owner must run.
 - `bun run db:reset -- --yes` (`tools/dev/reset.ts`) drops and recreates the current schema of `DATABASE_URL` (by
   default the dev Postgres). Without `--yes` it only says what it would delete.
 - Tests: `testDb(schema)` from `tools/testdb` gives each test file its own Postgres schema, built from the same DDL,
