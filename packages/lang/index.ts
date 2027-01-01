@@ -40,6 +40,10 @@ export function baseCode(tag: string | null | undefined): string | null {
   return REGIONAL.has(regional) ? regional : primary;
 }
 
+/** The language most people of a country read (`AT` → `de`), for a name known by country only; null without one. */
+export const languageOfCountry = (country: string): string | null =>
+  /^[A-Z]{2}$/.test(country) ? baseCode(new Intl.Locale(`und-${country}`).maximize().language) : null;
+
 const FOLDER = new Map(Object.entries(FOLDER_WORDS).flatMap(([code, words]) => words.split(" ").map((w) => [w, code])));
 
 /** The language a folder name names, or null: the name split on non-letters; exactly one language must match. */

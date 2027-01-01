@@ -55,7 +55,7 @@ outlives sign-outs, which end the `dv_` session), `deviceName` (what the device 
 ## Provides (`Profiles`, see `index.ts`)
 
 `list(personId)`, `active(me)`, `languages(profileId)` (audio, subtitles, mode: the playback decision reads it in
-M3).
+M3), `textLanguages()` (every person's language and every profile's audio languages: what the catalogue keeps texts in).
 
 ## Routes
 

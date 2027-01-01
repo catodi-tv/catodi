@@ -35,6 +35,7 @@ const JOB_NAMES: Record<string, Key> = {
   "backup.nightly": "jobBackup",
   "backup.unpark": "jobUnpark",
   "catalog.daily": "jobCatalog",
+  "catalog.languages": "jobCatalog",
   "catalog.refresh": "jobCatalog",
   "files.purge-trash": "jobTrash",
   "markers.scan": "jobMarkers",

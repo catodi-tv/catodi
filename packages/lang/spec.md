@@ -14,6 +14,8 @@ are the contract. UI strings are `packages/i18n`, not this package.
   null (counted as tagged-but-unknown by `isUntagged` = false). Table: at least the ISO 639-1 languages with a
   639-2 code, plus the native names of en, de, it, fr, es, pt, nl, ja, ru, ko, zh, hi, ta, te, sv, da, no, fi, pl,
   tr, ar, he.
+- `languageOfCountry(country)`: the language most people of an ISO 3166-1 country read (`AT` → `de`, `BR` → `pt`; from
+  the runtime's likely subtags), for a title TMDB knows by country only; null without one.
 - `isUntagged(tag)`: absent, `und`, `mul`, `zxx`, `unknown`, `undetermined` (any case).
 - `languageOfName(folderName)`: the core/files folder rule (spec there), moved here with its table. W2.2 moves it and
   core/files imports it (the one edit W2.2 makes outside its folder).

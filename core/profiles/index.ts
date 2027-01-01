@@ -26,6 +26,8 @@ export type Profiles = {
   active(me: Me): Promise<Profile>;
   /** What the playback decision reads (M3). */
   languages(profileId: string): Promise<Pick<Profile, "audioLanguages" | "subtitleLanguages" | "subtitleMode">>;
+  /** Every person's language and every profile's audio languages: what titles are shown in (packages/lang `textLanguages`). */
+  textLanguages(): Promise<string[]>;
 };
 
 /** Mounts the profile routes; `me` is identity's requireMe. */

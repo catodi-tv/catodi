@@ -13,7 +13,7 @@ import type { Db } from "@catodi/kernel/db";
 import type { Events, Tx } from "@catodi/kernel/events";
 import * as lang from "@catodi/lang";
 import type { Profiles } from "@catodi/profiles";
-import { and, asc, eq, gt, inArray, isNotNull, isNull, like, lt, notExists, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, like, lt, notExists, or, sql } from "drizzle-orm";
 import { rating } from "../ratings/schema.ts";
 import { moveItemState, moveTitleState, withState } from "../state/move.ts";
 import type {
@@ -59,6 +59,7 @@ import {
 
 export const REFRESH = "catalog.refresh";
 export const DAILY = "catalog.daily";
+export const LANGUAGES = "catalog.languages";
 const DAY = 24 * 3600_000;
 const STALE_MS = 14 * DAY;
 const KEEP_IMAGES = 5;
@@ -156,7 +157,7 @@ export type CatalogDeps = {
   files: Files;
   jobs: Pick<Jobs, "enqueue">;
   events: Pick<Events, "emit">;
-  profiles: Pick<Profiles, "active">;
+  profiles: Pick<Profiles, "active" | "textLanguages">;
   tmdb: Tmdb | null;
   dataDir: string;
   fetch?: (req: Request) => Promise<Response>;
@@ -168,6 +169,10 @@ export type CatalogDeps = {
 export type CatalogCore = Catalog & {
   refreshNow(titleId: string): Promise<"refreshed" | "skipped">;
   daily(): Promise<{ queued: number; removed: number }>;
+  newLanguages(ctx?: {
+    signal?: AbortSignal;
+    progress?: (done: number, total: number) => void;
+  }): Promise<{ titles: number }>;
 };
 
 export function createCatalog(deps: CatalogDeps): CatalogCore {
@@ -232,13 +237,14 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
   const oneImage = (path: string | null | undefined, w: number, h: number): TmdbImage[] =>
     path ? [{ file_path: path, width: w, height: h, iso_639_1: null }] : [];
 
-  async function libraryLanguages(): Promise<string[]> {
-    return uniq((await files.libraries()).flatMap((l) => lang.baseCode(l.language) ?? []));
+  /** The languages that matter to this household: its libraries', its people's and their profiles', and English. */
+  async function languages(): Promise<string[]> {
+    const [libraries, people] = await Promise.all([files.libraries(), deps.profiles.textLanguages()]);
+    return uniq([...[...libraries.map((l) => l.language), ...people].flatMap((l) => lang.baseCode(l) ?? []), "en"]);
   }
 
-  async function fetchLanguages(original: string | null): Promise<string[]> {
-    return uniq([...(await libraryLanguages()), "en", ...(original ? [original] : [])]);
-  }
+  const fetchLanguages = async (original: string | null) =>
+    uniq([...(await languages()), ...(original ? [original] : [])]);
 
   const enqueueRefresh = (tx: Tx, titleId: string) =>
     jobs.enqueue(REFRESH, { titleId }, { dedupeKey: titleId, tx }).then((j) => j.id);
@@ -473,9 +479,12 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
         .insert(externalId)
         .values(ext.map(([source, value]) => ({ owner: t.id, source: source as "imdb" | "tvdb", value })))
         .onConflictDoNothing();
-    const tr = x.translations?.translations ?? [];
+    const tr = (x.translations?.translations ?? []).map((y) => ({
+      ...y,
+      lang: lang.baseCode(`${y.iso_639_1}-${y.iso_3166_1}`),
+    }));
     for (const l of langs) {
-      const r = tr.find((y) => y.iso_639_1 === l);
+      const r = tr.find((y) => y.lang === l) ?? tr.find((y) => y.iso_639_1 === l.split("-")[0]);
       const main = l === "en" && !r;
       await upsertText(tx, t.id, l, {
         // TMDB leaves the name out of the original language's translation.
@@ -490,7 +499,7 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
     const names: { lang: string | null; kind: "original" | "translation" | "alternative"; name: string }[] = [
       { lang: lang.baseCode(x.original_language), kind: "original", name: f.original },
       ...tr.map((y) => ({
-        lang: lang.baseCode(y.iso_639_1),
+        lang: y.lang,
         kind: "translation" as const,
         name: y.data.title ?? y.data.name ?? "",
       })),
@@ -500,7 +509,13 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
       "alternative_titles" in x
         ? ((x as TmdbMovie).alternative_titles?.titles ?? (x as TmdbShow).alternative_titles?.results ?? [])
         : [];
-    names.push(...alts.map((a) => ({ lang: null, kind: "alternative" as const, name: a.title })));
+    names.push(
+      ...alts.map((a) => ({
+        lang: lang.languageOfCountry(a.iso_3166_1),
+        kind: "alternative" as const,
+        name: a.title,
+      })),
+    );
     const rows = names
       .map((n) => ({ titleId: t.id, ...n, name: n.name.trim(), normalised: normaliseName(n.name) }))
       .filter((n, i, all) => n.normalised && all.findIndex((m) => m.normalised === n.normalised) === i);
@@ -662,31 +677,38 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
     await setImages(tx, id, "still", oneImage(e.still_path, 1920, 1080));
   }
 
-  async function refreshNow(titleId: string): Promise<"refreshed" | "skipped"> {
+  /**
+   * `added`: only languages new to the household, for a title that has the rest (`newLanguages`): seasons are asked for
+   * in these alone, and the title keeps its turn in the 14-day round (`refreshedAt`).
+   */
+  async function refreshNow(titleId: string, added?: string[]): Promise<"refreshed" | "skipped"> {
     const [t] = await d.select().from(title).where(eq(title.id, titleId));
     const ref = t && (await tmdbOf(titleId));
     if (!t || !ref || !tmdb) return "skipped";
     // The start, not the end: a file placed while this runs counts as later than it (`refreshLate`).
     const refreshedAt = at();
     const refreshed = (q: Tx | Db["db"]) => q.update(title).set({ refreshedAt }).where(eq(title.id, t.id));
+    const done = async (tx: Tx) => {
+      if (added) return;
+      await refreshed(tx);
+      await events.emit(tx, { type: "title.updated", subject: t.id, audience: "everyone" });
+    };
     const langs = await fetchLanguages(t.originalLanguage);
     if (ref.kind === "movie") {
       const m = await tmdb.movie(ref.id, langs);
       if (!m) return "skipped";
       // The series' film list is a nicety: TMDB failing here must not fail the refresh.
-      const parts = m.belongs_to_collection
-        ? await tmdb.collection(m.belongs_to_collection.id).catch(() => null)
-        : null;
+      const parts =
+        m.belongs_to_collection && !added ? await tmdb.collection(m.belongs_to_collection.id).catch(() => null) : null;
       await d.transaction(async (tx) => {
         await writeMovie(tx, t, m, uniq([...langs, lang.baseCode(m.original_language) ?? "en"]), parts);
-        await refreshed(tx);
-        await events.emit(tx, { type: "title.updated", subject: t.id, audience: "everyone" });
+        await done(tx);
       });
     } else {
       const s = await tmdb.tv(ref.id, langs);
       if (!s) {
         // TMDB dropped the show: its late episodes are not asked for with every scan. A first refresh stays due.
-        if (t.refreshedAt) await refreshed(d);
+        if (t.refreshedAt && !added) await refreshed(d);
         return "skipped";
       }
       const all = uniq([...langs, lang.baseCode(s.original_language) ?? "en"]);
@@ -699,7 +721,7 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
       for (const { n } of withFiles) {
         if (!s.seasons.some((x) => x.season_number === n)) continue;
         const byLang = new Map<string, TmdbSeason>();
-        for (const l of all) {
+        for (const l of added ?? all) {
           const p = await tmdb.season(ref.id, n, l);
           if (p) byLang.set(l, p);
         }
@@ -707,8 +729,7 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
       }
       await d.transaction(async (tx) => {
         await writeShow(tx, t, s, seasons, all);
-        await refreshed(tx);
-        await events.emit(tx, { type: "title.updated", subject: t.id, audience: "everyone" });
+        await done(tx);
       });
     }
     return "refreshed";
@@ -743,6 +764,62 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
         ),
       );
     for (const t of late) await jobs.enqueue(REFRESH, { titleId: t.id }, { dedupeKey: t.id });
+  }
+
+  /**
+   * The titles fetched before a language came to the household (a person, a profile or a library with a new one) get it,
+   * one after another. Whoever was asked has a `text_i18n` row per language, found or not, so nothing is asked twice
+   * and a run that was cut short goes on where it stopped.
+   */
+  const newLanguages: CatalogCore["newLanguages"] = async ({ signal, progress } = {}) => {
+    if (!tmdb) return { titles: 0 };
+    const langs = await languages();
+    const named = await d.select({ names: genre.names }).from(genre);
+    if (named.length && langs.some((l) => !named.some((g) => l in g.names))) await writeGenres(tmdb, langs);
+    const due = await d
+      .select({
+        id: title.id,
+        have: sql<string[]>`array(select x.lang from ${textI18n} x where x.owner = ${title.id})`,
+      })
+      .from(title)
+      .innerJoin(externalId, and(eq(externalId.owner, title.id), eq(externalId.source, "tmdb")))
+      .where(isNotNull(title.refreshedAt))
+      .orderBy(desc(title.addedAt), title.id)
+      .then((rows) =>
+        rows.flatMap((r) => {
+          const added = langs.filter((l) => !r.have.includes(l));
+          return added.length ? [{ id: r.id, added }] : [];
+        }),
+      );
+    let failed = 0;
+    for (const [i, { id, added }] of due.entries()) {
+      if (signal?.aborted) throw new Error("new languages interrupted");
+      try {
+        // TMDB no longer has the title: marked as asked all the same.
+        if ((await refreshNow(id, added)) === "skipped")
+          await d.transaction(async (tx) => {
+            for (const l of added) await upsertText(tx, id, l, {});
+          });
+        failed = 0;
+      } catch (err) {
+        // One title TMDB fails on waits for the next run; several in a row mean TMDB is down.
+        if (++failed === 3) throw err;
+      }
+      progress?.(i + 1, due.length);
+    }
+    return { titles: due.length };
+  };
+
+  async function writeGenres(from: Tmdb, langs: string[]) {
+    const names = new Map<number, Record<string, string>>();
+    for (const kind of ["movie", "tv"] as const)
+      for (const l of langs)
+        for (const g of await from.genres(kind, l)) names.set(g.id, { ...names.get(g.id), [l]: g.name });
+    for (const [id, n] of names)
+      await d
+        .insert(genre)
+        .values({ id, names: n })
+        .onConflictDoUpdate({ target: genre.id, set: { names: n } });
   }
 
   /** Daily: TMDB's changes, titles older than 14 days (a 14th of them a day), genres, then orphans. */
@@ -785,16 +862,7 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
         .orderBy(asc(title.refreshedAt));
       const stale = matched.filter((r) => !r.at || r.at.getTime() < now() - STALE_MS);
       await queue(stale.slice(0, Math.ceil(matched.length / 14)).map((r) => r.id));
-      const langs = await fetchLanguages(null);
-      const names = new Map<number, Record<string, string>>();
-      for (const kind of ["movie", "tv"] as const)
-        for (const l of langs)
-          for (const g of await tmdb.genres(kind, l)) names.set(g.id, { ...names.get(g.id), [l]: g.name });
-      for (const [id, n] of names)
-        await d
-          .insert(genre)
-          .values({ id, names: n })
-          .onConflictDoUpdate({ target: genre.id, set: { names: n } });
+      await writeGenres(tmdb, await languages());
     }
     // A title whose files wait in the trash stays, so that they come back to it with its watch state.
     const inTrash = d
@@ -1211,6 +1279,7 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
     peopleOf: people.seen,
     people: people.search,
     related: people.related,
+    languages,
 
     async viewer(me: Me, device: Viewer["device"] = "web"): Promise<Viewer> {
       const p = await deps.profiles.active(me);
@@ -1693,6 +1762,7 @@ export function createCatalog(deps: CatalogDeps): CatalogCore {
     },
 
     refreshNow,
+    newLanguages,
     daily,
   };
   return handle;

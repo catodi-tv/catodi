@@ -292,6 +292,11 @@ export function createProfiles(deps: ProfilesDeps) {
       if (!r) throw new Problem(profilesErrors.notFound);
       return { audioLanguages: r.audioLanguages, subtitleLanguages: r.subtitleLanguages, subtitleMode: r.subtitleMode };
     },
+    async textLanguages(): Promise<string[]> {
+      const rows = await db.sql<{ l: string }[]>`
+        select language as l from person union select jsonb_array_elements_text(audio_languages) from profile`;
+      return rows.map((r) => r.l);
+    },
     create,
     update,
     remove,

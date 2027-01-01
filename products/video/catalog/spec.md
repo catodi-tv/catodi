@@ -19,7 +19,7 @@ files (`media_file`, `media_stream`), reached through the `Files` handle.
 - `text_i18n`: one row per owner and language with `name`, `sortName`, `overview`, `tagline`, `locked[]` and
   `checked`. A row with every field null is the marker "TMDB was asked and has nothing in this language".
 - `alias`: every name of a title, normalised with `normaliseName` (packages/ids): the original title, every
-  translation's title, TMDB's alternative titles, and the parsed name of each file (`kind: file`) so a title is
+  translation's title, TMDB's alternative titles (`lang`: what most people of their country read, `languageOfCountry`), and the parsed name of each file (`kind: file`) so a title is
   found by its folder name too.
 - `image`: TMDB file path, size, `lang` (null = textless), rank. Served at the TMDB width that fits, never resized
   (poster 342; backdrop 780 on phones, else 1280; still 300; logo 300; profile 185). An `Image.url` is the cache key
@@ -43,8 +43,18 @@ files (`media_file`, `media_stream`), reached through the `Files` handle.
   alternative_titles,images,credits,external_ids,release_dates` (`content_ratings` for tv) and
   `include_image_language=<langs>,null`. Series: one `GET /3/tv/{id}/season/{n}` per season with files, per
   language that has no translation in the season payload (architecture §6). Docs: developer.themoviedb.org.
-- Languages fetched: every library language, plus `en` and the original language (ponytail: people's and profiles'
-  languages join when core offers a handle that lists them). The set is recomputed at each refresh; a new language triggers a refresh of all.
+- Languages fetched (`languages()`): every library's, every person's and every profile's audio languages
+  (core.profiles `textLanguages`), `en`, and the title's original one, so each person reads stories, taglines and genres
+  in their own language even when no library has it. Recomputed at each refresh. TMDB sends a title's translations all
+  at once (a regional one such as pt-BR apart from pt), so a language costs storage, plus one season call per season.
+- **A new language** (job `catalog.languages`, every 15 min, one query when there is nothing to do): a person, profile
+  or library brings a language that titles fetched earlier lack (no `text_i18n` row for it). They get it newest first,
+  one title after another: one call per title and one per season with files, in the new language only (about 3 000
+  calls, 10 to 15 minutes, for 2 000 titles with 14 000 episodes). Episode names and stories come with the season call;
+  without a translation the text rule's next language stays. What TMDB lacks is marked as asked, so nothing is asked
+  twice; a restart goes on where it stopped; three failures in a row end the run until its retry. The 14-day round
+  (`refreshedAt`) is not moved, and no `title.updated` is sent per title. From then on a refresh asks one more call per
+  season for it. A language that leaves keeps what was stored.
 - **Rate**: a token bucket of 40 requests per second (TMDB's documented soft limit is ~50); a 429 waits its
   `Retry-After`. A failed call retries the job (core/jobs backoff); the title keeps its old data.
 - **Refresh**: job `catalog.refresh` (payload `{ titleId }`, dedupe key the title, two at once). New matched titles
@@ -57,7 +67,7 @@ files (`media_file`, `media_stream`), reached through the `Files` handle.
   genre names (`/3/genre/{movie,tv}/list` per language), then removes orphans. Before all that it recomputes the
   libraries of titles that name a library that is gone (a removal whose `video.place` never ran). Locked fields and `matchLocked`
   matches stay.
-- Genres: one set for films and series (VAPP-1). TMDB's merged series genres are stored as the film genres they
+- Genres (names in every household language): one set for films and series (VAPP-1). TMDB's merged series genres are stored as the film genres they
   merge (`filmGenres` in tmdb.ts): Action & Adventure → Action, Adventure; Sci-Fi & Fantasy → Science Fiction,
   Fantasy; War & Politics → War; Kids → Family. Migration 0021 re-mapped stored titles and smart lists.
 - Series: every TMDB season gets a row; seasons with files get one season call per language and an item per TMDB
@@ -158,7 +168,7 @@ All need a session; a title, item or version the viewer may not see is `404 cata
 ## Provides (`Catalog`, see `index.ts`)
 
 Read side for screens and search: `viewer`, `cards`, `recent` (cards with `addedAt`), `cardsOf`, `title`, `backdrops` (the titles that have one, one read: Home's hero and continue art), `seasonItems`, `copies`, `items` (items by ID with their title's name and poster, for video.state), `version`,
-`person`, `people`, `related`, `chips`, `genres` (of one kind or both, optionally in some languages, with their titles newest first), `collections` (two or more visible titles; manual ones in their position
+`person`, `people`, `related`, `languages` (the household's, for search), `chips`, `genres` (of one kind or both, optionally in some languages, with their titles newest first), `collections` (two or more visible titles; manual ones in their position
 order), `titleIds` (every title a browse or smart-list query matches, in order; smartlists/spec.md), `movieCopies`, `coverage`,
 `imageFile`, `signImagesWith`, `countEpisodesWith` (video.screens hands over video.state's `episodeCounts` at
 start; from then every card read gives its series cards `eps`, the episode band, for the viewer's `profileId`, in one
@@ -192,6 +202,8 @@ keyset cursors past ~20k titles); the cursor is an offset.
 
 `late.test.ts`: seasons that arrive after the last refresh (one job per title, no repeat without TMDB data, a season
 placed during a refresh).
+`languages.test.ts`: a person's new language reaches the titles fetched before it once, seasons only in that language;
+nothing is asked when nobody is new; TMDB down stops the run and the next one goes on.
 `people.test.ts`: crew in enrich, the person route (details, bio language, roles, request subjects, the 14-day
 cache and a failed refetch, visibility and kids), people search and the related order with its reasons.
 `catalog.test.ts`, `../match/match.test.ts` (wiring in `testkit.ts`) against `tools/fake-tmdb` (written from the

@@ -7,6 +7,7 @@ import {
   collation,
   isUntagged,
   itemLanguages,
+  languageOfCountry,
   languageOfName,
   orderCopies,
   pickImage,
@@ -90,6 +91,11 @@ test("baseCode: every tag form to the base code; untagged and unknown to null", 
     ["xx", null],
     ["Klingon", null],
   ]);
+});
+
+test("languageOfCountry: what most people there read; null for what is no country", () => {
+  const of = ["DE", "AT", "US", "GB", "IT", "FR", "ES", "MX", "BR", "JP", "", "de"].map(languageOfCountry);
+  expect(of).toEqual(["de", "de", "en", "en", "it", "fr", "es", "es", "pt", "ja", null, null]);
 });
 
 test("baseCode: every ISO 639-1 row resolves by both codes and its name", () => {

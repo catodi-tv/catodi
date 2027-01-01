@@ -151,6 +151,8 @@ test("language priority order round-trips", async () => {
     subtitleMode: "always",
   });
   expect(changed.body.chips).toEqual(["it", "pt-BR"]);
+  // What titles are shown in: everyone's own language (German here) and the profiles' audio, not the subtitles.
+  expect((await profiles.textLanguages()).toSorted()).toEqual(["de", "en", "it"]);
 });
 
 test("selecting a profile affects only the calling session", async () => {

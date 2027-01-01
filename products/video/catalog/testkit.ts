@@ -122,12 +122,13 @@ export async function videoKit(
     chips: [],
     createdAt: new Date(clock).toISOString(),
   };
+  const peopleLanguages: string[] = [];
   const catalog = createCatalog({
     db,
     files,
     jobs,
     events,
-    profiles: { active: async () => profile },
+    profiles: { active: async () => profile, textLanguages: async () => peopleLanguages },
     tmdb,
     dataDir: join(tmp, "data"),
     ...(real ? {} : { fetch: fake.handle, imageBase: "http://tmdb/t/p" }),
@@ -149,6 +150,8 @@ export async function videoKit(
     placer,
     fake,
     profile,
+    /** What core/profiles' `textLanguages` answers: push a language to have someone here read it. */
+    peopleLanguages,
     recorded,
     media,
     tick: (ms: number) => {

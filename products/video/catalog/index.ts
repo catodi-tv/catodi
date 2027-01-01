@@ -14,7 +14,7 @@ import { eventsModule, type Tx } from "@catodi/kernel/events";
 import { profilesModule } from "@catodi/profiles";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
-import { type CatalogCore, catalogErrors, createCatalog, DAILY, REFRESH } from "./catalog.ts";
+import { type CatalogCore, catalogErrors, createCatalog, DAILY, LANGUAGES, REFRESH } from "./catalog.ts";
 import * as schema from "./schema.ts";
 import { createTmdb, TMDB_API, TMDB_IMAGES, type Tmdb, tmdbErrors } from "./tmdb.ts";
 
@@ -118,6 +118,8 @@ export type Placement = {
 
 export type Catalog = {
   viewer(me: Me, device?: Viewer["device"]): Promise<Viewer>;
+  /** The languages that matter to this household: its libraries', its people's and their profiles', and English. */
+  languages(): Promise<string[]>;
   /** A copy of the viewer for one screen: its reads share one read of the titles, their languages and ratings. */
   shared(viewer: Viewer): Viewer;
   cards(viewer: Viewer, query: TitleQuery): Promise<{ items: Card[]; nextCursor: string | null }>;
@@ -275,6 +277,7 @@ export const catalogModule = defineModule<OpenAPIHono, Catalog>({
       run: (payload) => started().refreshNow((payload as { titleId: string }).titleId),
     },
     [DAILY]: { everyMs: 24 * 3600_000, run: () => started().daily() },
+    [LANGUAGES]: { everyMs: 15 * 60_000, run: (_, ctx) => started().newLanguages(ctx) },
   },
   start: (ctx) => {
     const token = ctx.env.CATODI_TMDB_TOKEN ?? "";
