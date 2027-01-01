@@ -324,6 +324,8 @@ test("looked-up tracks fill their items; gone ones leave, except the current", (
   expect(f.items.map((i) => i.track)).toEqual([of("b", "B"), of("c"), of("d")]);
   expect(f.at).toBe(1);
   expect(f.items[1]?.key).toBe(q.items[2]?.key as string);
+  // Only the current one asked, and gone: the same queue, or its change would ask again for ever.
+  expect(fill(f, new Map(), new Set(["c"]))).toBe(f);
 });
 
 const songs = (ids: string) => [...ids].map((id) => ({ id }));

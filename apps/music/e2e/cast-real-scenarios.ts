@@ -19,7 +19,7 @@ function session(c: Ctx, from?: CastFrom) {
   const glyphs: string[] = [];
   const s = startCast(
     c.lan,
-    { stream: (i) => c.api.stream(i) },
+    { stream: (i) => c.api.stream(i), known: async (tr) => tr },
     {
       onState: (st) => {
         if (process.env.CAST_DEBUG)

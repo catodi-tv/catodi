@@ -39,6 +39,7 @@ const track = (n: number) =>
   }) as unknown as Track;
 const asked: string[] = [];
 const deps = {
+  known: async (tr: Track) => tr,
   pollMs: 30,
   stream: async (i: { trackId: string }) => {
     asked.push(i.trackId);
@@ -120,6 +121,34 @@ test("after a gapless advance the session hands over the track after it itself; 
   await cast.follow({ ...q, at: 1 });
   expect(asked.length).toBe(asks);
   expect(fake.calls.filter((c) => c.action === "SetNextAVTransportURI").length).toBe(sets);
+  await cast.takeBack();
+});
+
+test("a next song known by its ID only reaches the speaker with its title and the format its codec asks for", async () => {
+  const bare = { ...track(2), title: "", quality: { ...track(2).quality, codec: "" } };
+  const q = start([track(1), bare], 0, null);
+  const formats: string[] = [];
+  const cast = startCast(
+    { description, profile, fetch: f },
+    {
+      ...deps,
+      known: async (tr) => (tr === bare ? track(2) : tr),
+      stream: async (i) => {
+        formats.push(i.format);
+        return deps.stream(i);
+      },
+    },
+    {
+      onState: () => {},
+      onAdvance: () => {},
+      onError: (e) => {
+        throw e;
+      },
+    },
+  );
+  await cast.load(q, 0, true);
+  expect(formats).toEqual(["original", "original"]);
+  expect(fake.state().next?.title).toBe("Tone 2");
   await cast.takeBack();
 });
 
@@ -1140,6 +1169,7 @@ const pick = (
     ref: { current: null as CastSession | null },
     lan: { description, profile, fetch: f },
     stream: deps.stream,
+    known: deps.known,
     gapless: async () => true,
     queue: () => q,
     from: () => from,

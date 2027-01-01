@@ -51,6 +51,9 @@ export async function lookup(ids: readonly string[]): Promise<Map<string, Track>
   return out;
 }
 
+/** The song behind one known by its ID only; gone in the meantime, it stays as it is. */
+export const known = async (tr: Track) => (isBare(tr) ? ((await lookup([tr.id])).get(tr.id) ?? tr) : tr);
+
 const idsOf = (l: SongList, q: { at?: number; shuffle?: boolean }) =>
   music<TrackIds>("GET", l.path, undefined, { ...l.query, ...q });
 

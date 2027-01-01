@@ -78,7 +78,7 @@ import {
 import { t } from "./i18n.ts";
 import { lan } from "./lan.ts";
 import { findHere } from "./lan-native.ts";
-import { bare, isBare, lookup } from "./lists.ts";
+import { bare, isBare, known, lookup } from "./lists.ts";
 import { NativeAudio } from "./native-audio.ts";
 import { onOutboxTry, putLater, scopeOf } from "./outbox.ts";
 import { isEpisode, pausedEpisode, resumeFrom } from "./podcasts.ts";
@@ -167,7 +167,7 @@ const FADE_TICK_MS = 50;
 const unreachable = (e: unknown) => !(e instanceof ApiError) || e.status === 0 || e.status >= 500;
 
 /** Gapless is the person's choice too: off, the renderer is not told the next track early. */
-const castDeps = async (base: Pick<CastDeps, "stream">): Promise<CastDeps> => ({
+const castDeps = async (base: Pick<CastDeps, "stream" | "known">): Promise<CastDeps> => ({
   ...base,
   gapless: await music<{ gapless: boolean }>("GET", "/api/v1/me/music-playback")
     .then((p) => p.gapless)
@@ -378,8 +378,10 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
       });
   });
   const lookAhead = useRef((q: Queue<Track>) => {
-    if (q.items.slice(Math.max(0, q.at), q.at + NEAR).some((i) => isBare(i.track)))
-      look.current(q.at - AROUND.back, q.at + AROUND.on);
+    const missing = (from: number, to: number) => q.items.slice(Math.max(0, from), to).some((i) => isBare(i.track));
+    if (missing(q.at - 1, q.at + NEAR)) look.current(q.at - AROUND.back, q.at + AROUND.on);
+    // Repeat goes on at the start of the queue.
+    if (q.repeat === "all" && q.at + NEAR > q.items.length && missing(0, NEAR)) look.current(0, AROUND.on);
   });
   /** Asks for the stream of the item after `q`'s current and loads it into the spare (gapless, crossfade). */
   const warmNext = useRef((q: Queue<Track>, prefs?: Prefs) => {
@@ -390,9 +392,9 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
     if (!next || !cur || warm.current?.key === next.key || warming.current === next.key) return;
     warming.current = next.key;
     let fadeMs = 0;
-    (prefs ? Promise.resolve(prefs) : music<Prefs>("GET", "/api/v1/me/music-playback"))
-      .then((p) => {
-        fadeMs = crossfadeMs(p.crossfade, cur, next.track);
+    Promise.all([prefs ?? music<Prefs>("GET", "/api/v1/me/music-playback"), known(cur), known(next.track)])
+      .then(([p, from, to]) => {
+        fadeMs = crossfadeMs(p.crossfade, from, to);
         return p.gapless || fadeMs > 0
           ? music<Stream>("POST", "/api/v1/music/streams", { trackId: next.track.id })
           : null;
@@ -887,8 +889,12 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
     const ready = warm.current?.key === currentKey ? warm.current.stream : null;
     warm.current = null;
     warming.current = null;
-    Promise.all([ready ?? music<Stream>("POST", "/api/v1/music/streams", { trackId: current.id }), place])
-      .then(([s, fromProgress]) => {
+    Promise.all([
+      ready ?? music<Stream>("POST", "/api/v1/music/streams", { trackId: current.id }),
+      place,
+      known(current),
+    ])
+      .then(([s, fromProgress, track]) => {
         if (job.gone) return;
         loader.done(job);
         level.current = gainFactor(s.gainDb);
@@ -913,7 +919,7 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
         begin(listen, latest.current);
         // The apps: the track on the lock screen and in the media notification.
         if (a instanceof NativeAudio) {
-          a.nowPlaying(lockMeta(current));
+          a.nowPlaying(lockMeta(track));
           // After a swap back the other player may still think it has it.
           if (spare.current instanceof NativeAudio) spare.current.yieldLockScreen();
         }
@@ -1447,6 +1453,7 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
           ref: cast,
           lan: l,
           stream: castStream,
+          known,
           gapless: () =>
             music<{ gapless: boolean }>("GET", "/api/v1/me/music-playback")
               .then((p) => p.gapless)
@@ -1596,7 +1603,7 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
       if (isWeb || !thisDevice.current || cast.current) return;
       const asks = castAsks.current;
       const rooms = await music<{ items: RoomPresence[] }>("GET", "/api/v1/music/rooms");
-      const deps = await castDeps({ stream: castStream });
+      const deps = await castDeps({ stream: castStream, known });
       let mine = 0;
       const r = await reattachCast({
         rooms: rooms.items,

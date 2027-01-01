@@ -32,6 +32,8 @@ export type CastDeps = {
     format: "original" | "opus" | "aac" | "mp3" | "flac";
     maxSampleRate?: number;
   }): Promise<CastStream>;
+  /** The song behind one known by its ID only (`lists.ts`). */
+  known(tr: Track): Promise<Track>;
   pollMs?: number;
   /** The person's "play without a pause" setting; false: the next track goes to the renderer only once this one ends. */
   gapless?: boolean;
@@ -115,7 +117,7 @@ const streamInput = (lan: Lan, t: Track) => {
  * this answer to the new session's first load, so it is not asked for twice.
  */
 export async function askFirst(lan: Lan, deps: CastDeps, t: Track): Promise<CastDeps> {
-  const want = streamInput(lan, t);
+  const want = streamInput(lan, await deps.known(t));
   let first: CastStream | null = await deps.stream(want);
   return {
     ...deps,
@@ -279,9 +281,10 @@ export function startCast(lan: Lan, deps: CastDeps, ev: CastEvents, from?: CastF
   let gaplessOn = deps.gapless !== false;
   const gapless = () => lan.profile.capabilities.gapless && gaplessOn;
   // Jobs run later in the chain, when `queue` may be a newer one: they take the queue they were given.
-  const meta = (q: Queue<Track>, i: number) => {
+  const meta = async (q: Queue<Track>, i: number) => {
     const it = q.items[i] as NonNullable<(typeof q.items)[number]>;
-    return metaFor(lan, deps, it.key, it.track, i + 1);
+    // In a long list the next song may be an ID only so far: no title for the speaker, no codec to choose a format by.
+    return metaFor(lan, deps, it.key, await deps.known(it.track), i + 1);
   };
   /** The track after the current one goes to the renderer, so it can start it without a gap. */
   async function queueNext() {
@@ -608,6 +611,7 @@ export async function pickSpeaker(p: {
   ref: { current: CastSession | null };
   lan: Lan;
   stream: CastDeps["stream"];
+  known: CastDeps["known"];
   gapless(): Promise<boolean>;
   queue(): Queue<Track>;
   from(): CastFrom;
@@ -624,7 +628,7 @@ export async function pickSpeaker(p: {
   const gapless = await p.gapless();
   const own = p.ref.current;
   if (own?.rendererId === p.lan.description.udn) return { session: own, back: null, from: p.from() };
-  const probe = p.open(p.lan, { stream: p.stream, gapless });
+  const probe = p.open(p.lan, { stream: p.stream, known: p.known, gapless });
   const held = await probe.reattach(q, (s) => holding(s) && !p.from().playing).catch(() => undefined);
   if (held === undefined) {
     probe.detach();
@@ -639,7 +643,7 @@ export async function pickSpeaker(p: {
     return switched === "superseded" ? switched : { ...switched, from: p.from() };
   }
   if (held !== null) probe.detach();
-  const first = await askFirst(p.lan, { stream: p.stream }, track);
+  const first = await askFirst(p.lan, { stream: p.stream, known: p.known }, track);
   const deps = { ...first, gapless };
   if (!p.live()) return "superseded";
   const from = p.from();

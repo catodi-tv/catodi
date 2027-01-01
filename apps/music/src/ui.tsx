@@ -1119,36 +1119,35 @@ export const usePageScroll = () => useContext(PageScrollCtx);
  */
 export function Scroll({ children, width, over }: { children: ReactNode; width: number; over?: ReactNode }) {
   const pad = width < 768 ? space[4] : space[8];
-  const frame = useRef<ComponentRef<typeof View>>(null);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const at = useRef(0);
+  const main = useRef<ComponentRef<typeof View>>(null);
   const [heard] = useState(() => new Set<() => void>());
   const [page] = useState<PageScroll>(() => ({
     onScroll(f) {
       heard.add(f);
       return () => void heard.delete(f);
     },
+    // From the page's own start, never from where it is scrolled to: that is late after the page's height changed.
     toTop: (view, offset) =>
-      frame.current?.measureInWindow((_x, top) =>
+      main.current?.measureInWindow((_x, top) =>
         view?.measureInWindow((_vx, y) =>
-          scroller.current?.scrollTo({ y: Math.max(0, at.current + y - top + offset), animated: false }),
+          scroller.current?.scrollTo({ y: space[6] + y - top + offset, animated: false }),
         ),
       ),
   }));
   return (
-    <View ref={frame} collapsable={false} style={pageStyles.fill}>
+    <View style={pageStyles.fill}>
       <ScrollView
         ref={scroller}
         scrollEventThrottle={16}
-        onScroll={(e) => {
-          at.current = e.nativeEvent.contentOffset.y;
+        onScroll={() => {
           for (const f of heard) f();
         }}
         // A tap on a result while the keyboard is up acts at once (the default spends it on closing the keyboard).
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: pad, paddingTop: width < 768 ? space[6] : space[6], gap: space[8] }}
+        contentContainerStyle={{ padding: pad, paddingTop: space[6], gap: space[8] }}
       >
-        <View role="main" style={pageStyles.main}>
+        <View ref={main} collapsable={false} role="main" style={pageStyles.main}>
           <PageScrollCtx.Provider value={page}>{children}</PageScrollCtx.Provider>
         </View>
       </ScrollView>

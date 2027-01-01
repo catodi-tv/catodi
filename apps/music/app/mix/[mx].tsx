@@ -75,6 +75,6 @@ export default function MixPage() {
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "flex-end", gap: space[8] },
   headPhone: { flexDirection: "column", alignItems: "flex-start", gap: space[4] },
-  facts: { flex: 1, gap: 10, minWidth: 0 },
+  facts: { flex: 1, gap: 10, minWidth: 0, maxWidth: "100%" },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: space[2] },
 });

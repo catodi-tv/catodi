@@ -274,14 +274,22 @@ function SidePlaylists({ path }: { path: string }) {
   const [name, setName] = useState("");
   const field = useMountFocus(naming);
   const list = useQuery(playlistsQuery);
-  const create = async () => {
-    const n = name.trim();
+  const toast = useToast();
+  const close = () => {
     setNaming(false);
     setName("");
+  };
+  const create = async () => {
+    const n = name.trim();
+    close();
     if (!n) return;
-    const p = await music<{ id: string }>("POST", "/api/v1/me/playlists", { name: n });
-    qc.invalidateQueries({ queryKey: ["playlists"] });
-    go(`/playlist/${p.id}`);
+    try {
+      const p = await music<{ id: string }>("POST", "/api/v1/me/playlists", { name: n });
+      qc.invalidateQueries({ queryKey: ["playlists"] });
+      go(`/playlist/${p.id}`);
+    } catch (e) {
+      toast(t(errorKey(e)));
+    }
   };
   return (
     <>
@@ -299,6 +307,7 @@ function SidePlaylists({ path }: { path: string }) {
           onChangeText={setName}
           onSubmitEditing={create}
           onBlur={create}
+          onKeyPress={(e) => e.nativeEvent.key === "Escape" && close()}
           style={styles.sideField}
         />
       ) : null}
@@ -1310,11 +1319,11 @@ export function QueueList({
   const next = upcoming(q);
   const mine = next.mine.slice(0, rows);
   const then = next.rest.slice(0, rows - mine.length);
-  // The songs of a long list are looked up when their rows show.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `look` belongs to the player, not to a render
-  useEffect(() => p.look(q.at, q.at + 1 + rows), [q, rows]);
   const total = q.items.length;
   const played = playedBefore(q.items, q.at);
+  // The songs of a long list are looked up when their rows show.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `look` belongs to the player, not to a render
+  useEffect(() => p.look(past ? q.at - played.length : q.at, q.at + 1 + rows), [q, rows, past]);
   const row = (r: { item: (typeof q.items)[number]; index: number }) => {
     if (isBare(r.item.track)) return <Skeleton key={r.item.key} style={styles.rowSkeleton} />;
     const menu: MenuSection[] = [
@@ -1422,9 +1431,13 @@ export function QueueList({
       ) : null}
       {history && past ? (
         <View style={styles.history}>
-          {played.map((r) => (
-            <TrackRow key={r.item.key} track={r.item.track} cover onPress={() => p.jump(r.index)} />
-          ))}
+          {played.map((r) =>
+            isBare(r.item.track) ? (
+              <Skeleton key={r.item.key} style={styles.rowSkeleton} />
+            ) : (
+              <TrackRow key={r.item.key} track={r.item.track} cover onPress={() => p.jump(r.index)} />
+            ),
+          )}
         </View>
       ) : null}
       {mine.length ? (
