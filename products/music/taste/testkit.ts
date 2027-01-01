@@ -3,8 +3,10 @@
 import { person } from "@catodi/identity";
 import { profile, subtitleMode } from "@catodi/profiles";
 import { testDb } from "@catodi/testdb";
+import { norm } from "../scan/names.ts";
 import {
   type Card,
+  EMPTY_SOURCES,
   isScrobble,
   type MusicSources,
   type Play,
@@ -137,10 +139,19 @@ export function fakeSources(tracks: TrackFact[] = library(), plays: Omit<Play, "
     return tracks.some((x) => x.main.includes(id) || x.featured.includes(id)) ? { id, name: NAMES[id] ?? id } : null;
   };
   const sources: MusicSources = {
+    ...EMPTY_SOURCES,
     mbids: async () =>
       new Map(
         tracks.flatMap((t) => t.main.flatMap((a, i) => (t.artistMbids[i] ? [[a, t.artistMbids[i]] as const] : []))),
       ),
+    named: async (names) => {
+      const want = new Set(names.map(norm));
+      const own = new Map(tracks.flatMap((t) => t.main.map((a, i) => [a, norm(t.artists[i] ?? a)] as const)));
+      return Map.groupBy(
+        [...own.keys()].filter((a) => want.has(own.get(a) as string)),
+        (a) => own.get(a) as string,
+      );
+    },
     tracks: async (ids) => (ids ? ids.flatMap((id) => byId.get(id) ?? []) : [...tracks]),
     // Every track is a superset of what a query can match; callers apply the exact rule.
     find: async () => [...tracks],

@@ -1,4 +1,4 @@
-// W11.6 on the composed server: following artists, "new from artists you follow", what an artist's Abspielen plays,
+// W11.6 on the composed server: following artists, the Discover page, what an artist's Abspielen plays,
 // local "Beliebt", and the Wrapped extras, over HTTP on the scanned fixture library.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -64,16 +64,16 @@ afterAll(async () => {
   rmSync(data, { recursive: true, force: true });
 });
 
-t("follow an artist: listed, new albums show up in Home's row, unfollow clears both", async () => {
+t("follow an artist: listed, the Discover page is about them, unfollow clears both", async () => {
   const volt = (await call("/api/v1/search?q=volt")).json.artists[0];
   expect((await call("/api/v1/me/follows/ar_aaaaaaaaaaaaaaaa", { method: "PUT" })).json.code).toBe("follow.not-found");
   expect((await call(`/api/v1/me/follows/${volt.id}`, { method: "PUT" })).json).toEqual({ following: true });
   expect((await call("/api/v1/me/follows")).json.items.map((a: { id: string }) => a.id)).toEqual([volt.id]);
-  const fresh = (await call("/api/v1/me/follows/new")).json.items;
-  expect(fresh.map((a: { title: string }) => a.title)).toContain("High Current");
+  // The Discover page is about them now.
+  expect((await call("/api/v1/me/discover")).json.state).toBe("ready");
   expect((await call(`/api/v1/me/follows/${volt.id}`, { method: "DELETE" })).json).toEqual({ following: false });
   expect((await call("/api/v1/me/follows")).json.items).toEqual([]);
-  expect((await call("/api/v1/me/follows/new")).json.items).toEqual([]);
+  expect((await call("/api/v1/me/discover")).json.state).toBe("listen");
   expect((await call("/api/v1/me/follows", { auth: "nope" })).status).toBe(401);
 });
 

@@ -7,7 +7,8 @@ merges or changes an ID.
 
 - **Job** `music.enrich`, hourly and when someone opens an artist's or album's extras: seeds every album, every album
   artist and (with AcoustID) every track without a MusicBrainz ID, then works the due items, albums first, for at most
-  2 minutes. Done items come back after a year (albums), 30 days (artists, discographies grow) or ten years (tracks);
+  2 minutes. Done items come back after a year (albums), 30 days (artists, discographies grow; 7 days for those somebody
+  plays most or follows, `weekly`, called by the Discover page) or ten years (tracks);
   "none" after 90 days; a failed item backs off doubling up to 7 days.
 - **MusicBrainz**: one call at a time, at least a second apart, server-wide, `User-Agent: CatodiMusic/<v> ( <public
   URL> )`; 503/429 back off (Retry-After honoured); a short wait inside the run, a long one ends it.
@@ -16,7 +17,7 @@ merges or changes an ID.
   tracks, then lossless, then resolution and bitrate) stays primary while it is in the library; albums sharing a
   release ID are discs of one release, not editions. The library reads hide non-primary editions in lists.
 - **Artists**: the tag's or the release credit's MusicBrainz ID, else a name search; links, life span, area, every
-  release group (5 pages of 100), and the English Wikipedia lead through the Wikipedia or Wikidata link.
+  release group but bootlegs and promos (5 pages of 100), and the English Wikipedia lead through the Wikipedia or Wikidata link.
 - **Artist photo**: the Wikidata item's image (P18), asked once with the biography; Commons' `imageinfo` gives a
   960-pixel thumbnail on thumb.wikimedia.org (a standard size Commons keeps ready; an original that is smaller comes
   from upload.wikimedia.org) and the credit from `extmetadata`

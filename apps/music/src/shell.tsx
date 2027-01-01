@@ -117,13 +117,16 @@ const NAV: readonly { href: string; label: () => string; icon: IconName }[] = [
   { href: "/search", label: () => t("musicNavSearch"), icon: "search" },
   { href: "/playlists", label: () => t("musicPlaylists"), icon: "queue" },
 ];
-/** What the sidebar's "Entdecken" holds; the phone's library page adds Downloads and Wrapped (`MORE`). */
+/** What the sidebar holds below the tabs and the favourites; the phone's library page adds Downloads and Wrapped
+ * (`MORE`). */
 export const DISCOVER: readonly { href: string; label: () => string; icon: IconName }[] = [
+  { href: "/discover", label: () => t("musicDiscover"), icon: "compass" },
   { href: "/charts", label: () => t("musicCharts"), icon: "pulse" },
   { href: "/podcasts", label: () => t("musicPodcasts"), icon: "sound" },
   { href: "/requests", label: () => t("requestsTitle"), icon: "wish" },
 ];
 export const MORE: readonly { href: string; label: () => string; icon: IconName }[] = [
+  { href: "/discover", label: () => t("musicDiscover"), icon: "compass" },
   { href: "/podcasts", label: () => t("musicPodcasts"), icon: "sound" },
   { href: "/downloads", label: () => t("musicDownloads"), icon: "download" },
   { href: "/charts", label: () => t("musicCharts"), icon: "pulse" },
@@ -351,7 +354,7 @@ function SideNav({ path, wide }: { path: string; wide: boolean }) {
       ))}
       {/* Favourites: beside the tabs on desktop; phones reach it from Home and Library. */}
       <NavLink href="/liked" label={t("musicLiked")} icon="heart" path={path} wide={wide} tip={tip} />
-      {wide ? <Text style={styles.over}>{t("musicDiscover")}</Text> : null}
+      {wide ? <View style={styles.sideGap} /> : null}
       {discover.map((n) => (
         <NavLink key={n.href} href={n.href} label={n.label()} icon={n.icon} path={path} wide={wide} tip={tip} />
       ))}
@@ -1583,7 +1586,7 @@ export function Shell({ children }: { children: ReactNode }) {
   // without a reload; what is shown stays until the new answer is there.
   const qc = useQueryClient();
   useEvents(["music-library.changed"], () => {
-    for (const k of ["albums", "library", "genre", "album", "artist", "follows", "search"])
+    for (const k of ["albums", "library", "genre", "album", "artist", "follows", "discover", "search"])
       void qc.invalidateQueries({ queryKey: [k] });
   });
   // The server lost the stream's place (asleep past its 48 h): every answer may be stale.
@@ -1758,6 +1761,7 @@ const styles = StyleSheet.create({
   sideIn: { paddingVertical: 20, paddingHorizontal: space[3], gap: 2 },
   railIn: { alignItems: "center", gap: 6, paddingVertical: 20 },
   sideText: { flex: 1, minWidth: 0 },
+  sideGap: { height: space[3] },
   sideHead: { flexDirection: "row", alignItems: "center", marginTop: 6 },
   sideField: {
     ...type.body,

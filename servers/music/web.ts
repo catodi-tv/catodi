@@ -10,7 +10,7 @@ import { join, resolve, sep } from "node:path";
 
 /** The app's routes (apps/music/app); web.test.ts keeps it in sync with the screens. */
 export const APP_ROUTES =
-  /^\/(|library|search|playing|queue|rooms|requests|downloads|charts|wrapped|playlists|podcasts|liked|history|sign-in|connect|setup|join|recover|approve-tv|oauth\/consent|approve\/[^/]+|(settings|admin)(\/.*)?|(album|artist|mix|playlist|podcast|credits|genre|g)\/[^/]+)$/;
+  /^\/(|library|search|playing|queue|rooms|requests|downloads|charts|discover|wrapped|playlists|podcasts|liked|history|sign-in|connect|setup|join|recover|approve-tv|oauth\/consent|approve\/[^/]+|(settings|admin)(\/.*)?|(album|artist|mix|playlist|podcast|credits|genre|g)\/[^/]+)$/;
 const HASHED = /^\/(_expo|assets)\//;
 const FOREVER = "public, max-age=31536000, immutable";
 const HEADERS = {

@@ -1,9 +1,9 @@
 // The tracks MusicBrainz lists for an album that the library lacks (board DeskAlbum): dashed rows after the album's
 // own, each with "Wünschen", which asks once more before it sends. Nothing shows without a match or when MusicBrainz cannot be asked.
-import { Badge, Button, color, radius, space, type } from "@catodi/ui-core";
+import { Badge, Button, color, decorative, radius, space, type } from "@catodi/ui-core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { askAgain } from "./again.tsx";
 import { api, call, errorKey, music } from "./api.ts";
 import { t } from "./i18n.ts";
@@ -121,6 +121,7 @@ const styles = StyleSheet.create({
     borderColor: color.line,
     backgroundColor: color.ink1,
   },
+  front: { borderRadius: radius.sm },
   grow: { flex: 1, minWidth: 0 },
 });
 
@@ -151,10 +152,26 @@ export function useMissingAlbums(name: string, enabled: boolean) {
   return q.data ?? [];
 }
 
-type MissingAlbum = { subject: string; name: string; year: number | null };
+type MissingAlbum = { subject: string; name: string; year: number | null; artist?: string; posterUrl?: string | null };
 
-/** A card for an album the library lacks, beside the real ones: dashed, "missing", "Wünschen" (asks once more). */
-export function MissingAlbumCard({ album, width }: { album: MissingAlbum; width: number }) {
+/** A card for an album the library lacks, beside the real ones: dashed, "missing", "Wünschen" (asks once more). Off its
+ * artist's page it names the artist and shows the cover. */
+export function MissingAlbumCard({
+  album,
+  width,
+  line,
+  asked = false,
+  ask = true,
+}: {
+  album: MissingAlbum;
+  width: number;
+  /** Instead of the year and "missing". */
+  line?: string;
+  /** Requested already. */
+  asked?: boolean;
+  /** Whether it can be requested (an announced one not yet). */
+  ask?: boolean;
+}) {
   const toast = useToast();
   const qc = useQueryClient();
   const [done, setDone] = useState(false);
@@ -176,14 +193,27 @@ export function MissingAlbumCard({ album, width }: { album: MissingAlbum; width:
         <Text style={[type.t3, { color: color.sand, textAlign: "center" }]} numberOfLines={3}>
           {album.name}
         </Text>
+        {/* The Cover Art Archive's front, over the name, which shows where it has none. */}
+        {album.posterUrl ? (
+          <Image source={{ uri: album.posterUrl }} {...decorative} style={[StyleSheet.absoluteFill, styles.front]} />
+        ) : null}
       </View>
       <Text style={type.label} numberOfLines={1}>
         {album.name}
       </Text>
+      {album.artist ? (
+        <Text style={type.meta} numberOfLines={1}>
+          {album.artist}
+        </Text>
+      ) : null}
       <Text style={[type.meta, { color: color.requested }]} numberOfLines={1}>
-        {[album.year, t("musicMissingTag")].filter(Boolean).join(" · ")}
+        {line ?? [album.year, t("musicMissingTag")].filter(Boolean).join(" · ")}
       </Text>
-      {done ? <Badge label={t("musicRequested")} kind="requested" /> : <RequestButton onSend={send} />}
+      {done || asked ? (
+        <Badge label={t("musicRequested")} kind="requested" />
+      ) : ask ? (
+        <RequestButton onSend={send} />
+      ) : null}
     </View>
   );
 }

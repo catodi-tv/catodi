@@ -9,14 +9,15 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
 
 | Route | Board | What |
 |---|---|---|
-| `/` | Main, PhoneHome, Home1024 | Greeting; "Lieblingssongs" and "Lieblingsalben" buttons (the two Liked tabs, one tap); Weiterhören (a cover shelf of up to 20 albums of the recent listens, each once, from `GET /me/history?limit=200`); "Zuletzt gespielt" (the last 4 songs on phones, 6 wider, each once, playable, "Alle zeigen" to `/history`); the Wrapped card in season; "Für dich gemacht" (the day's mixes, `GET /me/mixes`); "Lieblingsalben" (liked albums, `GET /me/favourites/album`, "Alle zeigen"); new releases of followed artists; "Neu in der Mediathek" (newest albums no album shelf above shows). All queries run at once; an empty shelf is left out |
+| `/` | Main, PhoneHome, Home1024 | Greeting; "Lieblingssongs" and "Lieblingsalben" buttons (the two Liked tabs, one tap), on phones "Entdecken" before them; Weiterhören (a cover shelf of up to 20 albums of the recent listens, each once, from `GET /me/history?limit=200`); "Zuletzt gespielt" (the last 4 songs on phones, 6 wider, each once, playable, "Alle zeigen" to `/history`); the Wrapped card in season; "Für dich gemacht" (the day's mixes, `GET /me/mixes`); "Lieblingsalben" (liked albums, `GET /me/favourites/album`, "Alle zeigen"); new releases (the Discover page's first shelf, `GET /me/discover`, "Alle zeigen"); "Neu in der Mediathek" (newest albums no album shelf above shows). All queries run at once; an empty shelf is left out |
 | `/library` | Library1900 | Albums (newest first), artists (A–Z), songs (A–Z) or genres at their full length: only what is near the screen is drawn and loaded (`src/longlist.tsx`, 60 at a time). Sorted by a name, the letters jump there at once (`GET /library-index`): a rail beside the list on desktop, on phones a slim one at the edge for a tap or a drag (`LetterColumn`, `LetterRail`, packages/ui-core), shown once the list is at the top. Songs have "Shuffle all" |
 | `/genre/[ge]` | (DeskArtist's layout) | A genre tile in the Library opens it (never plays on a click, MUSIC-36): name, counts; play (the genre's radio), shuffle (its songs); Beliebt (most played here), artists, albums 60 at a time (`GET /me/genres/{ge}/screen`, `GET /albums?genre=`) |
 | `/liked`, `/history` | (PlaylistDesk's layout) | Liked (MUSIC-37, one name everywhere, MUS-6), from Home, the Library and the desktop sidebar ("Lieblinge"): tabs Songs, Albums (`?tab=albums`) and Artists (`?tab=artists`), and beside the first two the Library's sort button: Recently liked (default), Most played, Newest release, A–Z (`?sort=played|released|title`, the same on both). Songs: the hearted songs (`GET /me/favourites/track?sort=`), play, shuffle, 100 at a time; Albums: the hearted albums as cards (`GET /me/favourites/album?sort=`), 60 at a time; Artists: the followed ones (`GET /me/follows`), then the hearted ones. History: what was played newest first with when (`GET /me/history`) |
 | `/search` | DeskSearch | One field; artists, albums, songs from `GET /search`, and the playlists and podcasts the profile sees whose name has every typed word (`src/search.ts` `finds`). All shows the best of each kind; a kind's tab shows every result, more while scrolling |
 | `/album/[al]` | DeskAlbum | Cover, kind and year, artists, counts, format; play, shuffle, favourite, more (play next, add to queue, radio); tracks by disc. `?song=<track>` (a shared song's link) marks that song and, on the web, scrolls to it |
 | `/artist/[ar]` | DeskArtist | Name, counts; play (their tracks), shuffle, radio, follow, favourite (⋯); popular, then the releases by the server's type (`releaseGroups`: albums with the missing ones, singles and EPs, live, compilations and more), appears on, similar artists (the library's, then those it lacks for who may request: they open the search). The artist's own name is left out of its rows and cards |
-| `/mix/[mx]` | – | One mix with its generated cover and tracks |
+| `/discover` | – | Entdecken, beside the video app's: new releases of the artists the person plays and follows (also announced ones), artists they might like ("Like …"), missing albums of their most played artists (who may request), what ListenBrainz made, and the way to the charts. `GET /me/discover` in one answer; an empty page says why |
+| `/mix/[mx]` | – | One mix with its generated cover and tracks, or one of ListenBrainz' playlists (`GET /me/for-you`) |
 | `/playing` | PhoneNowPlaying, player-v1-spec | Phone: where it plays from (album, playlist, show) and the ⋯; cover (none: the album in type); title (2 lines) and artist; Dislike & skip, Like, + Playlist and the quality; 6px scrubber; shuffle, previous, play, next, repeat (a podcast: speed, −15 s, +30 s, sleep timer); Lyrics (own screen) · output · sleep ("23m") · queue. Desktop: lyrics, queue, credits tabs |
 | `/queue` | PhoneQueue | Now, next from you, then the context; each row's menu: play next, up, down, remove. The queue's head (page, drawer, sheet) has **Share queue** (MU-6, not on a kids profile; it shares this profile's queue): a panel that makes a 7-day link, shows it with Copy and Stop sharing (`src/sharequeue.tsx`, core's share-link routes) |
 | `/g/[token]` | – | A shared queue's guest page (MU-6, products/music/guest/spec.md): no sign-in, no chrome; what the sharer plays (cover, title, artist, album), "Paused by", up next, lyrics, until when; Listen along plays it in sync (`src/guest.ts`) |
@@ -75,7 +76,7 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   or tablet the device icon. Two devices of one name add when each signed in ("Signed in …", MUS-13; the snapshot's
   `signedInAt`). A line under the list always says which speakers appear: those the household's phones found on their
   network; a browser adds that playing on one starts from the phone app (MUS-18).
-- **Each title once on Home**: `homeRows` leaves out of "Neu" what Weiterhören and "Deine Alben" show, never just
+- **Each title once on Home**: `homeRows` leaves out of "Neu" what Weiterhören, "Deine Alben" and the new releases show, never just
   its first cards; "Deine Alben" stays whole (the person's own shelf).
   Mixes are not single titles and do not count.
 - **Open or play: one rule** (design CoverCard, QuickTile; desktop card). A card or tile (album,
@@ -87,9 +88,9 @@ tablet layouts included. Boards: `docs/design/catodi-music/screens`; rules: `doc
   artists (cards, the top result, the album header) are links of their own beside the card's link, never inside it;
   on touch a byline's names reach 44px through `hitSlop` (an invisible frame on the web) without moving anything,
   never into a neighbouring name (`touchSlop` in `src/browse.ts`).
-- **Navigation:** the four tabs (phones: the fourth is Playlists) or the sidebar's first four; then Charts, Podcasts,
+- **Navigation:** the four tabs (phones: the fourth is Playlists) or the sidebar's first four; then Discover, Charts, Podcasts,
   Requests and Your year (`MORE` in `src/shell.tsx`) in the sidebar and rail, and as buttons on the phone's Mediathek
-  page.
+  page. Discover is also a button on the phone's Home and on its Search before anything is typed.
 - **Back** follows the history (album → "go to album" → Back finds the first album: `go` pushes); lyrics, sheets
   and menus close first. Leaving Home for a tab pushes, other tab switches replace (`tabMove`), so Back on a tab lands
   on Home. With nothing under the page (a deep link, a notification), Android's Back goes Home from every page but

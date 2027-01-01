@@ -54,6 +54,8 @@ docker compose -f compose.music.yaml --profile requests up -d
 
 In Catodi Music, Admin → Requests, add a target with the address `http://requests-tidarr:8780` and set its token. A Tidarr reached inside your network over http needs no API key; if yours asks for one, set TIDARR_API_KEY and remove the # before apiKey in the file. Tidarr sends no webhooks: Catodi Music checks on the request every few minutes. New music is searched at MusicBrainz; when that does not answer, albums are searched through Tidarr instead.
 
+Discover then also offers new releases and missing albums of the artists you play.
+
 ### A change is an edit and a restart
 
 The service reads its file once at start. After an edit: `docker compose --profile requests restart requests-arr`.

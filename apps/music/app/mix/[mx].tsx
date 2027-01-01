@@ -1,10 +1,11 @@
-// One of the day's mixes (music.discover): its generated cover, title and tracks; play is the amber action.
+// One of the day's mixes (music.discover), or a playlist ListenBrainz made for the profile: its generated cover, title
+// and tracks; play is the amber action.
 import { Button, color, space, type } from "@catodi/ui-core";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { type Mix, music, type Track } from "../../src/api";
-import { lengthText, mixFace } from "../../src/home";
+import { ApiError, type ForYou, type Mix, music, type Track } from "../../src/api";
+import { lengthText, type MixLike, madeMix, mixFace } from "../../src/home";
 import { lang, t } from "../../src/i18n";
 import { usePlayer } from "../../src/player";
 import { DetailSkeleton, Failed, GenCover, Scroll, shuffleFrom, TrackRow, useTrackRows } from "../../src/ui";
@@ -16,9 +17,14 @@ export default function MixPage() {
   const player = usePlayer();
   const q = useQuery({
     queryKey: ["mix", mx],
-    queryFn: () => music<Mix & { tracks: Track[] }>("GET", `/api/v1/me/mixes/${mx}`),
+    queryFn: async () => {
+      if (mx.startsWith("mx_")) return music<Mix & { tracks: Track[] }>("GET", `/api/v1/me/mixes/${mx}`);
+      const made = (await music<ForYou>("GET", "/api/v1/me/for-you")).playlists.find((p) => p.id === mx);
+      if (!made) throw new ApiError("mix.not-found", 404);
+      return madeMix(made);
+    },
   });
-  const m = q.data;
+  const m: (MixLike & { id: string; tracks: Track[] }) | undefined = q.data;
   const row = useTrackRows(m?.tracks ?? []);
   if (!q.data && q.error) return <Failed q={q} />;
   if (!m) return <DetailSkeleton width={width} />;

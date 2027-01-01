@@ -4,11 +4,15 @@
 import type { Db } from "@catodi/kernel/db";
 import { sql } from "drizzle-orm";
 import { normalize } from "../discover/match.ts";
+import { editionOf } from "../enrich/match.ts";
 import type { LibraryQueries } from "../library/query.ts";
+import { norm } from "../scan/names.ts";
 import {
   type Card,
+  LIKE_POINTS,
   type MusicSources,
   type Play,
+  type Release,
   SCROBBLE_RULE,
   type SortKey,
   type TopOf,
@@ -112,8 +116,19 @@ const playCols = sql`select p.seq::float8 as seq, p.id, ${playProfile} as "profi
   p.track_id as "trackId", (extract(epoch from p.started_at) * 1000)::float8 as "startedAt",
   p.played_ms as "playedMs", p.completed from music_play p`;
 /** The listens of one profile (the person's index first, then the profile). */
-const ofProfile = (profileId: string) =>
-  sql`p.person_id = (select person_id from profile where id = ${profileId}) and ${playProfile} = ${profileId}`;
+const ofProfile = (profileId: string) => {
+  const person = sql`(select person_id from profile where id = ${profileId})`;
+  // `playProfile` = this one, said so that Postgres looks the person's first profile up once, not per listen.
+  return sql`p.person_id = ${person} and (p.profile_id = ${profileId} or (p.profile_id is null and ${profileId} =
+    (select pr.id from profile pr where pr.person_id = ${person} order by pr.created_at, pr.id limit 1)))`;
+};
+
+/** A play that counts as a listen (`isScrobble`), of `music_play p join track t`. */
+const isListen = sql`t.duration_ms >= ${SCROBBLE_RULE.minTrackMs}::int
+  and p.played_ms >= least(t.duration_ms * ${SCROBBLE_RULE.fraction}::float8, ${SCROBBLE_RULE.ms}::int)`;
+/** The album has a track whose file is there. */
+const inLibrary = (album: ReturnType<typeof sql>) => sql`exists (select 1 from track t
+  join media_file f on f.id = t.file_id where t.album_id = ${album} and f.missing_since is null and f.trashed_at is null)`;
 
 /** `librariesOf` is core.access' library restriction of a person (null: every library). */
 export function librarySources(
@@ -196,6 +211,70 @@ export function librarySources(
       return new Map(found.map((r) => [r.id, r.mbid]));
     },
 
+    async named(names) {
+      const found = await rows<{ id: string; name: string }>(sql`select r.id, r.search as name from artist r
+        where r.search = any(${ids(names.map(norm))})
+          and exists (select 1 from track_artist ta where ta.artist_id = r.id and ta.role = 'main')`);
+      const by = Map.groupBy(found, (r) => r.name);
+      return new Map([...by].map(([name, rs]) => [name, rs.map((r) => r.id)]));
+    },
+
+    async affinity(profileId, at) {
+      const mine = sql`m.profile_id = ${profileId}`;
+      const found = await rows<{ id: string; points: number }>(sql`select id,
+          (case when bool_or(no) then 0 else sum(points) end)::float8 as points from (
+          select ta.artist_id as id, false as no, sum(heard.points) as points
+            from (select p.track_id, sum(power(0.5::float8, greatest(0, extract(epoch from
+                  ${new Date(at).toISOString()}::timestamptz - p.started_at)::float8) / ${365 * 86_400}::float8)) as points
+                from music_play p join track t on t.id = p.track_id
+                where ${ofProfile(profileId)} and ${isListen} group by 1) heard
+            join track_artist ta on ta.track_id = heard.track_id and ta.role = 'main' group by 1
+          union all select ta.artist_id, false, count(*) * ${LIKE_POINTS.track}::int from music_taste m
+            join track_artist ta on ta.track_id = m.ref_id and ta.role = 'main'
+            where ${mine} and m.kind = 'track' and m.favourite group by 1
+          union all select aa.artist_id, false, count(*) * ${LIKE_POINTS.album}::int from music_taste m
+            join album_artist aa on aa.album_id = m.ref_id where ${mine} and m.kind = 'album' and m.favourite group by 1
+          union all select m.ref_id, m.disliked, ${LIKE_POINTS.artist}::int from music_taste m
+            where ${mine} and m.kind = 'artist' and (m.favourite or m.disliked)
+          union all select m.artist_id, false, ${LIKE_POINTS.artist}::int from music_follow m where ${mine}
+        ) s group by id order by points desc, id`);
+      return new Map(found.map((r) => [r.id, r.points]));
+    },
+
+    async releases(artistIds) {
+      if (!artistIds.length) return [];
+      const [listed, unmatched] = await Promise.all([
+        rows<Release>(sql`select d.artist_id as "artistId", r.name as artist, d.release_group_mbid as mbid, d.title,
+            d.type, d.first_date as date, coalesce(own.ids, '{}') as "albumIds"
+          from artist_discography d join artist r on r.id = d.artist_id
+          left join (select ai.release_group_mbid, array_agg(ai.album_id
+                order by ai.primary_album_id is not distinct from ai.album_id desc, ai.album_id) as ids
+              from album_info ai where ${inLibrary(sql`ai.album_id`)} group by 1) own
+            on own.release_group_mbid = d.release_group_mbid
+          where d.artist_id = any(${ids(artistIds)}) and d.type in ('album', 'ep', 'single')
+            and d.first_date is not null order by d.first_date desc, d.release_group_mbid, d.artist_id`),
+        // Albums that were not matched to MusicBrainz go by their title, without "(Deluxe Edition)".
+        rows<{ artistId: string; id: string; title: string }>(sql`select aa.artist_id as "artistId", a.id, a.title
+          from album_artist aa join album a on a.id = aa.album_id left join album_info ai on ai.album_id = a.id
+          where aa.artist_id = any(${ids(artistIds)}) and ai.release_group_mbid is null and ${inLibrary(sql`a.id`)}
+          order by a.id`),
+      ]);
+      const key = (artistId: string, title: string) => `${artistId}:${normalize(editionOf(title).base) || title}`;
+      const byTitle = Map.groupBy(unmatched, (a) => key(a.artistId, a.title));
+      if (!byTitle.size) return listed;
+      return listed.map((r) =>
+        r.albumIds.length ? r : { ...r, albumIds: byTitle.get(key(r.artistId, r.title))?.map((a) => a.id) ?? [] },
+      );
+    },
+
+    songs: async (artistIds) =>
+      artistIds.length
+        ? rows(sql`select distinct ta.artist_id as "artistId", t.title from track_artist ta
+            join track t on t.id = ta.track_id join media_file f on f.id = t.file_id
+            where ta.artist_id = any(${ids(artistIds)}) and ta.role = 'main'
+              and f.missing_since is null and f.trashed_at is null`)
+        : [],
+
     async names(kind, want) {
       if (!want.length) return new Map();
       const table = sql.raw(kind);
@@ -223,9 +302,7 @@ export function librarySources(
     async listens(profileId) {
       const [r] = await rows<{ n: number }>(sql`select count(*)::int as n from music_play p
         join track t on t.id = p.track_id
-        where ${ofProfile(profileId)}
-          and t.duration_ms >= ${SCROBBLE_RULE.minTrackMs}::int
-          and p.played_ms >= least(t.duration_ms * ${SCROBBLE_RULE.fraction}::float8, ${SCROBBLE_RULE.ms}::int)`);
+        where ${ofProfile(profileId)} and ${isListen}`);
       return r?.n ?? 0;
     },
 

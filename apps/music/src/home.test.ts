@@ -8,9 +8,11 @@ import {
   layoutFor,
   lengthText,
   loadColumn,
+  madeMix,
   mixFace,
   queueColumn,
   recentOnce,
+  releaseDate,
   retryWhileDown,
   saveColumn,
   wrappedSeason,
@@ -36,6 +38,19 @@ test("each album once on Home, without hiding the newest", () => {
   // "Deine Alben" is the person's own shelf: it stays whole.
   expect(favourites.map((a) => a.id)).toEqual(["n3", "x"]);
   expect(fresh.map((a) => a.id)).toEqual(["n1", "n4"]);
+  expect(homeRows([], [], [al("n1"), al("n2")], 2, ["n1", undefined]).fresh.map((a) => a.id)).toEqual(["n2"]);
+});
+
+test("a release's date as exactly as it is known; a ListenBrainz playlist by its own name", () => {
+  expect(["2027", "2027-02", "2026-11-20"].map((d) => releaseDate(d, "de"))).toEqual([
+    "2027",
+    "Februar 2027",
+    "20. Nov. 2026",
+  ]);
+  const name = (title: string) => madeMix({ id: "x", title, tracks: [] }).titleParts.name;
+  expect(name("Weekly Jams for ada, week of 2026-11-16 Mon")).toBe("Weekly Jams");
+  expect(name("Top Discoveries of 2026 for ada")).toBe("Top Discoveries of 2026");
+  expect(name("Songs for a long drive, part 2")).toBe("Songs for a long drive, part 2");
 });
 
 test("empty shelves stay empty (Home hides them)", () => {

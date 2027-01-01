@@ -19,17 +19,18 @@ export function recentOnce<A extends { id: string }>(fromListens: readonly (A | 
 }
 
 /**
- * Home's album rows with each album once in "Neu": Weiterhören and "Deine Alben" keep theirs (the second is the
- * person's own shelf, with "Alle zeigen"), "Neu" leaves out what they show (never just its first N cards, which
- * would hide the newest).
+ * Home's album rows with each album once in "Neu": Weiterhören, "Deine Alben" and the new releases keep theirs (the
+ * second is the person's own shelf, with "Alle zeigen"), "Neu" leaves out what they show (never just its first N
+ * cards, which would hide the newest).
  */
 export function homeRows<R extends { id: string }, F extends { id: string }, A extends { id: string }>(
   recent: readonly R[],
   favourites: readonly F[],
   newest: readonly A[],
   max: number,
+  released: readonly (string | undefined)[] = [],
 ) {
-  const shown = new Set([...recent, ...favourites].map((a) => a.id));
+  const shown = new Set<string | undefined>([...[...recent, ...favourites].map((a) => a.id), ...released]);
   return {
     recent: [...recent],
     favourites: [...favourites],
@@ -42,9 +43,30 @@ export const greeting = (hour: number): Key =>
   hour >= 5 && hour < 12 ? "musicMorning" : hour >= 12 && hour < 18 ? "musicAfternoon" : "musicEvening";
 
 export type MixLike = {
-  kind: "daily" | "genre" | "rediscover" | "new";
-  titleParts: { artists?: string[]; genre?: string; n?: number };
+  kind: "daily" | "genre" | "rediscover" | "new" | "listenbrainz";
+  titleParts: { artists?: string[]; genre?: string; n?: number; name?: string };
 };
+
+/** A playlist ListenBrainz made for the profile as a mix: "Weekly Jams for ada, week of 2026-11-16 Mon" is "Weekly
+ * Jams". Its ID is ListenBrainz' own, never `mx_…`. */
+export const madeMix = <T>(p: { id: string; title: string; tracks: T[] }) => ({
+  id: p.id,
+  kind: "listenbrainz" as const,
+  titleParts: { name: p.title.replace(/ for [^,]+(, week of .*)?$/, "") },
+  tracks: p.tracks,
+  trackCount: p.tracks.length,
+});
+
+/** When a release came or comes out, as exactly as its date says: "2027", "February 2027" or "20 Nov 2026". */
+export function releaseDate(date: string, l: Lang): string {
+  const [y = 0, m, d] = date.split("-").map(Number);
+  if (!m) return String(y);
+  return new Date(y, m - 1, d ?? 1).toLocaleDateString(l, {
+    year: "numeric",
+    month: d ? "short" : "long",
+    day: d ? "numeric" : undefined,
+  });
+}
 
 /** A mix's generated cover: its kicker, title and subtitle, and the cover ground (`gen-*`). */
 export function mixFace(
@@ -65,6 +87,8 @@ export function mixFace(
     }
     case "genre":
       return { kicker: t("musicMixGenre"), title: m.titleParts.genre ?? "", meta, ground: "rust" };
+    case "listenbrainz":
+      return { kicker: "ListenBrainz", title: m.titleParts.name ?? "", meta, ground: "ink" };
     case "rediscover":
       return { kicker: t("musicMixRediscover"), title: t("musicMixRediscoverTitle"), meta, ground: "plum" };
     default:

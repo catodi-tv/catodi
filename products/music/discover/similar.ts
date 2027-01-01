@@ -3,6 +3,7 @@
 // the seed with them, which genre tags alone cannot (a fifth of a library may have none).
 import type { Db } from "@catodi/kernel/db";
 import { and, eq, inArray, like } from "drizzle-orm";
+import { norm } from "../scan/names.ts";
 import type { Card, MusicSources, Viewer } from "../taste/sources.ts";
 import type { Cache } from "./cache.ts";
 import type { Vec } from "./pick.ts";
@@ -73,22 +74,38 @@ export function createSimilar(deps: {
     return new Map(rows.map((r) => [r.key.slice("similar:".length), r.body as Similar[]]));
   }
 
+  /** The library's artists behind each of these, by MusicBrainz ID: by that ID, else by name for one that has none.
+   * Absent: the library lacks it. `mbids`: the port's. */
+  async function here(list: readonly Similar[], mbids: ReadonlyMap<string, string>): Promise<Map<string, string[]>> {
+    const byMbid = Map.groupBy(mbids.keys(), (id) => mbids.get(id) as string);
+    const unknown = list.filter((s) => !byMbid.has(s.mbid));
+    const named = await deps.sources().named(unknown.map((s) => s.name));
+    return new Map(
+      list.flatMap((s) => {
+        const ids = byMbid.get(s.mbid) ?? (named.get(norm(s.name)) ?? []).filter((id) => !mbids.has(id));
+        return ids.length ? [[s.mbid, ids] as const] : [];
+      }),
+    );
+  }
+
   return {
     of,
+    kept,
+    here,
 
     /** For an artist's page: similar artists the profile may see, and those the library lacks (`missing`, to request). */
     async page(v: Viewer, artistId: string): Promise<{ artists: Card[]; missing: { mbid: string; name: string }[] }> {
       const mbids = await deps.sources().mbids();
       const mbid = mbids.get(artistId);
       const list = mbid ? await of(mbid) : [];
-      const byMbid = Map.groupBy(mbids.keys(), (id) => mbids.get(id) as string);
-      const here = list.flatMap((s) => byMbid.get(s.mbid) ?? []);
+      const have = await here(list, mbids);
+      const own = list.flatMap((s) => have.get(s.mbid) ?? []);
       return {
-        artists: (await deps.sources().cards("artist", here, v)).slice(0, SHOWN),
+        artists: (await deps.sources().cards("artist", own, v)).slice(0, SHOWN),
         missing: v.kids
           ? []
           : list
-              .filter((s) => !byMbid.has(s.mbid))
+              .filter((s) => !have.has(s.mbid))
               .slice(0, SHOWN)
               .map(({ mbid, name }) => ({ mbid, name })),
       };

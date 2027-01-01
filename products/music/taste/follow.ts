@@ -1,4 +1,4 @@
-// Following artists (spec.md): a profile's list of artists, and what came into the library from them lately.
+// Following artists (spec.md): a profile's list of artists.
 import { defineError, Problem } from "@catodi/kernel";
 import type { Db } from "@catodi/kernel/db";
 import { and, desc, eq } from "drizzle-orm";
@@ -8,10 +8,6 @@ import type { MusicSources, Viewer } from "./sources.ts";
 export const followErrors = {
   notFound: defineError({ code: "follow.not-found", status: 404, title: "No such artist." }),
 };
-
-/** "New from artists you follow" looks this far back. */
-export const NEW_WINDOW_DAYS = 60;
-const DAY = 86_400_000;
 
 export function createFollow(deps: { db: Db; sources: () => MusicSources; now?: () => number }) {
   const d = deps.db.db;
@@ -60,13 +56,6 @@ export function createFollow(deps: { db: Db; sources: () => MusicSources; now?: 
         items: cards.slice(from, from + page.limit),
         nextCursor: from + page.limit < cards.length ? String(from + page.limit) : null,
       };
-    },
-
-    /** Albums of followed artists that came in during the last 60 days, newest first (Home's row). */
-    async newFrom(v: Viewer, limit: number) {
-      const followed = await ids(v);
-      const albums = await deps.sources().newAlbums(followed, now() - NEW_WINDOW_DAYS * DAY);
-      return { items: (await deps.sources().cards("album", albums, v)).slice(0, limit) };
     },
   };
 }

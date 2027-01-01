@@ -46,6 +46,8 @@ const PRIORITY = { album: 100, artist: 110, track: 120 } as const;
 /** When something done is asked again (an artist's discography grows), and something not found. */
 const REFRESH_MS = { album: 365 * DAY, artist: 30 * DAY, track: 3650 * DAY } as const;
 const NONE_MS = 90 * DAY;
+/** An artist people play most or follow (`weekly`): a new release shows within the week. */
+const WEEKLY_MS = 7 * DAY;
 /** A part could not be fetched (the biography): the item counts as done but is asked again soon. */
 const SOONER_MS = 7 * DAY;
 /** Opening something done asks again only when it is older than this. */
@@ -302,7 +304,13 @@ export function createEnrich(opts: EnrichOptions) {
     for (let page = 0; page < DISCOGRAPHY_PAGES && !complete; page++) {
       const list = await mb.request(
         "release-group",
-        { artist: mbid, limit: "100", offset: String(groups.length) },
+        // Without what came out only as a bootleg or a promo.
+        {
+          artist: mbid,
+          "release-group-status": "website-default",
+          limit: "100",
+          offset: String(groups.length),
+        },
         signal,
       );
       if (list.error) return list.error === "not_found" ? { status: "none" } : list.error;
@@ -489,6 +497,13 @@ export function createEnrich(opts: EnrichOptions) {
     return rows[0]?.status === "queued";
   }
 
+  /** These artists' releases are looked up again after a week, not a month. Asking again changes nothing. */
+  async function weekly(artistIds: readonly string[]) {
+    await d.execute(sql`update enrich_item set next_at = updated_at + ${WEEKLY_MS / 1000}::int * interval '1 second'
+      where kind = 'artist' and status = 'done' and ref_id = any(${sql.param([...artistIds])}::text[])
+        and next_at > updated_at + ${WEEKLY_MS / 1000}::int * interval '1 second'`);
+  }
+
   async function state(kind: "artist" | "album", id: string) {
     if (!enabled()) return "off" as const;
     const [r] = await d
@@ -501,6 +516,7 @@ export function createEnrich(opts: EnrichOptions) {
   return {
     run,
     bump,
+    weekly,
     state,
     regroup: (releaseGroup: string) => d.transaction((tx) => regroup(tx, releaseGroup)),
     /** The one MusicBrainz client, with the limit for the whole server (W7.3's requests search may use it). */

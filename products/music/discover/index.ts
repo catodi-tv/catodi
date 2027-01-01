@@ -12,6 +12,7 @@ import { tokenboxModule } from "@catodi/tokenbox";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
+import { enrichModule } from "../enrich/index.ts";
 import { type Library, libraryErrors, libraryModule, queueIds } from "../library/index.ts";
 import { compact } from "../library/mcp.ts";
 import type { Follow } from "../taste/follow.ts";
@@ -22,6 +23,7 @@ import { viewers } from "../taste/viewer.ts";
 import { type Accounts, accountErrors, createAccounts, SCROBBLE_EVERY_MS, SCROBBLE_JOB } from "./accounts.ts";
 import { createCache } from "./cache.ts";
 import { type ChartRange, type Charts, createCharts } from "./charts.ts";
+import { createDiscover, type DiscoverPage } from "./discover.ts";
 import { createRadio, type Radio, type RadioSeed, radioErrors } from "./radio.ts";
 import * as schema from "./schema.ts";
 import { createLastfm, createListenBrainz } from "./services.ts";
@@ -31,6 +33,7 @@ import { createWrapped, wrappedErrors } from "./wrapped.ts";
 export * from "./accounts.ts";
 export * from "./cache.ts";
 export * from "./charts.ts";
+export * from "./discover.ts";
 export * from "./match.ts";
 export * from "./pick.ts";
 export * from "./radio.ts";
@@ -151,6 +154,7 @@ type Discover = {
   wrapped: ReturnType<typeof createWrapped>;
   charts: Charts;
   similar: SimilarArtists;
+  page: DiscoverPage;
   accounts: Accounts;
   sources: () => MusicSources;
   playArtist(v: Viewer, artistId: string, count: number): ReturnType<typeof artistPlay>;
@@ -173,11 +177,12 @@ const Input = z.object({
       "artistTop",
       "artistPlay",
       "similar",
+      "discover",
       "forYou",
       "accounts",
     ])
     .describe(
-      "history: recent plays; radio: next tracks for a seed; mixes / mix: the daily mixes; wrapped: years, or one year with `year`; chart: the community Top 100; artistTop: an artist's top tracks (`local`: only what was played here); artistPlay: what the artist's Abspielen plays, Beliebt then its radio; similar: artists like this one, the library's and those it lacks (request `mbid:artist:<mbid>`); forYou: ListenBrainz' playlists for them; accounts: their ListenBrainz and Last.fm state.",
+      "history: recent plays; radio: next tracks for a seed; mixes / mix: the daily mixes; wrapped: years, or one year with `year`; chart: the community Top 100; artistTop: an artist's top tracks (`local`: only what was played here); artistPlay: what the artist's Abspielen plays, Beliebt then its radio; similar: artists like this one, the library's and those it lacks (request `mbid:artist:<mbid>`); discover: the Discover page: new releases of the artists they play, like or follow (last 90 days and announced; without `album` the library lacks it: request its `subject`), artists they might like and why, and albums their most played artists made that the library lacks; forYou: ListenBrainz' playlists for them; accounts: their ListenBrainz and Last.fm state.",
     ),
   seed: routes.RadioSeed.optional().describe("radio."),
   count: z.int().min(1).max(50).default(25),
@@ -219,6 +224,8 @@ async function tool(input: Input, personId: string) {
       return s.playArtist(v, need(input.artist, "artist"), input.count);
     case "similar":
       return s.similar.page(v, need(input.artist, "artist"));
+    case "discover":
+      return s.page.screen(v);
     case "forYou": {
       const got = await s.charts.forYou(v);
       if (got.connected) return got;
@@ -242,6 +249,7 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
     "core.profiles",
     "core.settings",
     "core.tokenbox",
+    "music.enrich",
     "music.library",
     "music.taste",
   ],
@@ -304,12 +312,13 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
           ),
       );
     const cache = createCache({ db, log: ctx.log });
+    const enabled = () => settings.get<boolean>("enrich.enabled");
     const similar = createSimilar({
       db,
       cache,
       sources: taste.sources,
       ask: listenbrainz.similarArtists,
-      enabled: () => settings.get<boolean>("enrich.enabled"),
+      enabled,
     });
     const radio = createRadio({ db, taste, near: similar.near });
     const charts = createCharts({ db, cache, sources: taste.sources, listenbrainz, accounts });
@@ -318,6 +327,7 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
       wrapped: createWrapped({ sources: taste.sources }),
       charts,
       similar,
+      page: createDiscover({ sources: taste.sources, similar, refresh: ctx.need(enrichModule).weekly, enabled }),
       accounts,
       sources: taste.sources,
       playArtist: (v, artistId, count) =>
@@ -371,6 +381,7 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
     app.openapi(routes.getSimilarArtists, async (c) =>
       c.json(await started().similar.page(await v(c), c.req.valid("param").id), 200),
     );
+    app.openapi(routes.getDiscover, async (c) => c.json(await started().page.screen(await v(c)), 200));
     app.openapi(routes.getGenreScreen, async (c) => {
       const library = ctx.need(libraryModule);
       const [tv, lv] = await Promise.all([v(c), library.viewer(c.req.raw)]);
@@ -414,7 +425,7 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
     {
       name: "music_discover",
       description:
-        "Discovery for the token owner (first profile): recent plays, a radio from a seed (never repeats within 100), the daily mixes, Wrapped, the ListenBrainz chart, an artist's top tracks and similar artists (with what the library lacks, to request), ListenBrainz playlists made for them, and their ListenBrainz and Last.fm accounts. Accounts are connected in the app, never through an agent.",
+        "Discovery for the token owner (first profile): recent plays, a radio from a seed (never repeats within 100), the daily mixes, Wrapped, the ListenBrainz chart, an artist's top tracks and similar artists (with what the library lacks, to request), the Discover page, ListenBrainz playlists made for them, and their ListenBrainz and Last.fm accounts. Accounts are connected in the app, never through an agent.",
       scope: "watch",
       input: Input,
       run: async (input: Input, tctx) => compact(await tool(input, tctx.person)),

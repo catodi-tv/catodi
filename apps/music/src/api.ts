@@ -21,6 +21,9 @@ export type Track = z.output<typeof library.Track>;
 export type Art = z.output<typeof library.Art>;
 export type SearchResult = z.output<typeof library.SearchResult>;
 export type Mix = z.output<typeof personal.Mix>;
+export type DiscoverScreen = z.output<typeof personal.DiscoverScreen>;
+/** `GET /api/v1/me/for-you`: what ListenBrainz made for the profile, with the tracks the library has. */
+export type ForYou = { connected: boolean; playlists: { id: string; title: string; tracks: Track[] }[] };
 export type HistoryEntry = z.output<typeof personal.HistoryEntry>;
 export type Stream = z.output<typeof playback.Stream>;
 export type PlayEvent = z.input<typeof playback.PlayEvent>;
