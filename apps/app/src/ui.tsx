@@ -73,12 +73,13 @@ import {
   type Tab,
   tabCurrent,
   tabIndex,
+  tabsFor,
   topTabs,
   webTab,
 } from "./nav.ts";
 import { queryClient } from "./query.tsx";
 import { canManage, canRequest, showRequests } from "./requests.ts";
-import { useRequestCounts, useTargets } from "./requests-ui.tsx";
+import { useExplores, useRequestCounts, useTargets } from "./requests-ui.tsx";
 import { useSession } from "./session.tsx";
 import { toasts } from "./toast.ts";
 
@@ -375,6 +376,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { width } = useWindowDimensions();
   const { me, status } = useSession();
+  const explores = useExplores();
+  const phoneTabs = tabsFor(libraryTabs, explores);
+  const barTabs = tabsFor(topTabs, explores);
   const [menu, setMenu] = useState(false);
   const [chips, setChips] = useState<Chips | null>(null);
   const [glassy, setGlassy] = useState(false);
@@ -442,7 +446,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const goHome = useRef((): boolean => false);
   goHome.current = () => {
     if (!backHome(path, router.canGoBack())) return false;
-    goTab(libraryTabs, "/");
+    goTab(phoneTabs, "/");
     return true;
   };
   useEffect(() => {
@@ -457,10 +461,10 @@ export function Shell({ children }: { children: ReactNode }) {
   });
   const phone = {
     header: () => (
-      <PhoneHeader home={home(libraryTabs)} end={<BarEnd open={() => setMenu((m) => !m)} opened={menu} phone />} />
+      <PhoneHeader home={home(phoneTabs)} end={<BarEnd open={() => setMenu((m) => !m)} opened={menu} phone />} />
     ),
     tabBar: (at: string) => (
-      <TabBar label={t("libraryNav")} items={tabsAt(libraryTabs, at)} bottomInset={insets.bottom} />
+      <TabBar label={t("libraryNav")} items={tabsAt(phoneTabs, at)} bottomInset={insets.bottom} />
     ),
     owner,
     landed,
@@ -471,9 +475,9 @@ export function Shell({ children }: { children: ReactNode }) {
     bar === "top" || bar === "back" ? (
       <TopBar
         width={width}
-        home={home(topTabs)}
+        home={home(barTabs)}
         label={t("libraryNav")}
-        tabs={tabsAt(topTabs, path)}
+        tabs={tabsAt(barTabs, path)}
         back={bar === "back" ? { label: t("back"), onPress: goBack } : undefined}
         end={
           <>

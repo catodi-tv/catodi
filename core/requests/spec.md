@@ -93,7 +93,8 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
 - **Request button:** `listRequestTargets` gives people who may request the enabled targets, with name, kind and
   language and `scopes` only (what the service takes, e.g. `episodes`; the app offers single episodes
   only there; `findRequestable` says the same). No enabled target of a kind: clients show no request button for
-  that kind (architecture §11). A kids profile and a person without the `request` flag get an empty list.
+  that kind (architecture §11). A kids profile and a person without the `request` flag get an empty list. `kinds` (what
+  `wishKinds` says) goes to everyone: the app shows or hides Discover by it.
 - **Wish lists:** `wishKinds` (handle) gives the kinds an enabled target takes, whoever asks (kinds only, no target details); video.discover lists only titles of those kinds.
 - **Admin page (both apps, Admin → Requests; packages/account-ui `request-targets.tsx`):** everything above works by
   hand, without an agent, and names no download app. The list shows each target's kind, language, address, on/off,

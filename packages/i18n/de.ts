@@ -727,6 +727,10 @@ export const de: Strings = {
   requestsNone: "Noch keine Wünsche",
   requestsNoneBody:
     "Such einen Film oder eine Serie zum Wünschen, oder wünsch eine fehlende Sprache auf der Seite eines Titels.",
+  requestsOff: "Wünsche sind noch nicht eingerichtet",
+  requestsOffAdmin:
+    "Catodi muss wissen, wohin Wünsche gehen. Füge ein Ziel hinzu, dann erscheint bei allem, was in der Mediathek fehlt, ein Wunsch-Knopf.",
+  requestsOffAsk: "Ein Admin kann unter Verwaltung → Wünsche ein Ziel dafür hinzufügen.",
   requestKindMovie: "Film",
   requestKindSeries: "Serie",
   requestInLibrary: "in der Mediathek",

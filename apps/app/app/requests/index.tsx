@@ -11,6 +11,7 @@ import {
   isTV,
   isWeb,
   linkPress,
+  maxContent,
   Notice,
   Page,
   Picture,
@@ -37,6 +38,7 @@ import {
   RequestTabs,
   useRequestAction,
   useRequests,
+  useTargets,
 } from "../../src/requests-ui";
 import { queryError } from "../../src/screens";
 import { useSession } from "../../src/session";
@@ -70,77 +72,102 @@ export default function Requests() {
   const place = usePlace(!!mine.data);
   const items = mine.data?.items ?? [];
   const hits = found.data?.items ?? [];
+  const targets = useTargets(allowed);
+  // Nowhere to send a request: only a manager still gets here then (`showRequests`).
+  const off =
+    targets.data && !targets.data.items.some((x) => x.enabled) ? (
+      <Empty
+        title={t("requestsOff")}
+        body={t(me?.role === "admin" ? "requestsOffAdmin" : "requestsOffAsk")}
+        action={
+          me?.role === "admin" ? (
+            <Button
+              label={t("targetAdd")}
+              icon="plus"
+              primary
+              onPress={() =>
+                router.push(targets.data?.items.length ? "/admin/requests" : "/admin/requests/targets/new")
+              }
+            />
+          ) : undefined
+        }
+      />
+    ) : null;
   // A guide without a button inside would hold the focus for nothing.
   const mineFocus = isTV && items.some((r) => r.status === "pending" || (r.status === "available" && r.titleId));
 
   return (
-    <Page title={t("requestsTitle")} maxWidth={isTV ? 1728 : 1344}>
+    <Page title={t("requestsTitle")} maxWidth={maxContent}>
       {/* The heading first, the switch under it (the design; VAPP-21). */}
       <RequestTabs />
       {!allowed ? (
         <Notice text={t("request.not-allowed")} />
+      ) : off && mine.data && !items.length ? (
+        off
       ) : (
         <View ref={place} style={[styles.columns, wide && styles.wide]}>
           <Column autoFocus={isTV} style={wide ? styles.finder : null}>
-            <Overline title={t("requestsFind")}>
-              <Field label={t("requestsFindLabel")} value={text} onChangeText={setText} inputMode="search" />
-              <Failed of={found} />
-              {q.length >= 2 && found.data && hits.length === 0 ? <Notice text={t("searchNone", { q })} /> : null}
-              {hits.length > 0 ? (
-                <View style={styles.group}>
-                  {hits.map((x, i) => (
-                    <View key={x.subject} style={[styles.li, i > 0 && styles.hair]}>
-                      <Focusable
-                        focusInside
-                        role="link"
-                        aria-label={x.year ? `${x.name} (${x.year})` : x.name}
-                        {...(isWeb ? ({ href: discoverHref(x) } as object) : {})}
-                        onPress={linkPress(discoverHref(x), () => openDiscover(x))}
-                        style={(s: PressState) => [
-                          styles.open,
-                          { backgroundColor: stateFill("transparent", color.cream, s) },
-                          isTV && s.focused && styles.openTv,
-                        ]}
-                      >
-                        <View style={styles.thumb}>
-                          <Picture uri={x.posterUrl} ratio={2 / 3} small />
-                        </View>
-                        <View style={styles.liText}>
-                          <Text style={isTV ? type.tvLabel : type.label}>
-                            {x.year ? `${x.name} (${x.year})` : x.name}
-                          </Text>
-                          <Text style={type.meta}>
-                            {[
-                              t(x.kind === "movie" ? "requestKindMovie" : "requestKindSeries"),
-                              x.titleId ? t("requestInLibrary") : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </Text>
-                        </View>
-                      </Focusable>
-                      <View style={styles.actions}>
-                        {x.titleId ? (
-                          <Button
-                            label={t("heroOpen")}
-                            variant="outline"
-                            onPress={() => openTitle(x.titleId as string)}
+            {off ?? (
+              <Overline title={t("requestsFind")}>
+                <Field label={t("requestsFindLabel")} value={text} onChangeText={setText} inputMode="search" />
+                <Failed of={found} />
+                {q.length >= 2 && found.data && hits.length === 0 ? <Notice text={t("searchNone", { q })} /> : null}
+                {hits.length > 0 ? (
+                  <View style={styles.group}>
+                    {hits.map((x, i) => (
+                      <View key={x.subject} style={[styles.li, i > 0 && styles.hair]}>
+                        <Focusable
+                          focusInside
+                          role="link"
+                          aria-label={x.year ? `${x.name} (${x.year})` : x.name}
+                          {...(isWeb ? ({ href: discoverHref(x) } as object) : {})}
+                          onPress={linkPress(discoverHref(x), () => openDiscover(x))}
+                          style={(s: PressState) => [
+                            styles.open,
+                            { backgroundColor: stateFill("transparent", color.cream, s) },
+                            isTV && s.focused && styles.openTv,
+                          ]}
+                        >
+                          <View style={styles.thumb}>
+                            <Picture uri={x.posterUrl} ratio={2 / 3} small />
+                          </View>
+                          <View style={styles.liText}>
+                            <Text style={isTV ? type.tvLabel : type.label}>
+                              {x.year ? `${x.name} (${x.year})` : x.name}
+                            </Text>
+                            <Text style={type.meta}>
+                              {[
+                                t(x.kind === "movie" ? "requestKindMovie" : "requestKindSeries"),
+                                x.titleId ? t("requestInLibrary") : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </Text>
+                          </View>
+                        </Focusable>
+                        <View style={styles.actions}>
+                          {x.titleId ? (
+                            <Button
+                              label={t("heroOpen")}
+                              variant="outline"
+                              onPress={() => openTitle(x.titleId as string)}
+                            />
+                          ) : null}
+                          {/* Catodi has no album targets (album is Catodi Music's kind in the shared contract). */}
+                          <RequestButtons
+                            subject={x.subject}
+                            kind={x.kind as "movie" | "series"}
+                            have={x.have}
+                            what={x.name}
+                            primary
                           />
-                        ) : null}
-                        {/* Catodi has no album targets (album is Catodi Music's kind in the shared contract). */}
-                        <RequestButtons
-                          subject={x.subject}
-                          kind={x.kind as "movie" | "series"}
-                          have={x.have}
-                          what={x.name}
-                          primary
-                        />
+                        </View>
                       </View>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-            </Overline>
+                    ))}
+                  </View>
+                ) : null}
+              </Overline>
+            )}
           </Column>
           <Column autoFocus={mineFocus} style={styles.grow}>
             <Overline title={t("requestsMine")}>

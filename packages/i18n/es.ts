@@ -716,6 +716,10 @@ export const es: Strings = {
   requestsNone: "Aún no hay solicitudes",
   requestsNoneBody:
     "Busca una película o serie para solicitar, o solicita un idioma que falta en la página de un título.",
+  requestsOff: "Las solicitudes aún no están configuradas",
+  requestsOffAdmin:
+    "Catodi necesita saber adónde van las solicitudes. Añade un destino y todo lo que falte en la biblioteca tendrá un botón para solicitarlo.",
+  requestsOffAsk: "Un admin puede añadir un destino en Administración → Solicitudes.",
   requestKindMovie: "Película",
   requestKindSeries: "Serie",
   requestInLibrary: "en la biblioteca",

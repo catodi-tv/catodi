@@ -72,6 +72,25 @@ export function useTargets(enabled: boolean) {
   });
 }
 
+/**
+ * Whether Discover has more than Home's own rows, so it gets a tab: somebody in the household can request films or
+ * series, and this is no kids profile (the server's `types`). Kept on disk, so the tab does not come and go at a start;
+ * until it is known the tab shows.
+ */
+export function useExplores(): boolean {
+  const { me } = useSession();
+  const scope = useScope();
+  const kid = me?.profile?.kidsMaxAge != null;
+  const { data } = useQuery({
+    queryKey: [...scope, "screen", "explores"],
+    queryFn: async () =>
+      (await call(api().GET("/api/v1/request-targets"))).kinds.some((k) => k === "movie" || k === "series"),
+    enabled: !!me && !kid,
+    staleTime: 5 * 60_000,
+  });
+  return !kid && data !== false;
+}
+
 /** What the library and each target have of a subject. */
 function useFind(subject: string, enabled = true) {
   const scope = useScope();

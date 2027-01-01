@@ -136,6 +136,10 @@ export const libraryTabs: readonly Tab[] = [
   { key: "navSearch", href: "/search", icon: "search" },
 ];
 
+/** The tabs without Discover while it would only repeat Home's rows (`useExplores`); its address still works. */
+export const tabsFor = (tabs: readonly Tab[], explores: boolean) =>
+  explores ? tabs : tabs.filter((x) => x.href !== "/discover");
+
 /** The top bar from 768 and on a TV: Home · Movies · Shows · Lists · Discover; search is an icon at its end. */
 export const topTabs: readonly Tab[] = [...libraryTabs.slice(0, 3), listsTab, ...libraryTabs.slice(3, 4)];
 

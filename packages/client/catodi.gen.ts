@@ -10615,6 +10615,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["RequestTarget"][];
+                        /** @description The kinds an enabled target takes, the same for everyone. */
+                        kinds: components["schemas"]["RequestKind"][];
                     };
                 };
             };

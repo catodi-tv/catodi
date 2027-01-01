@@ -4,6 +4,7 @@ import { batcher, LIVE_TYPES, staleFor } from "./live.ts";
 test("staleFor: requests refresh their lists, arrivals and scans the screens, the rest nothing", () => {
   expect(staleFor("request.approved")).toEqual(["requests"]);
   expect(staleFor("request.available")).toEqual(["requests", "screen"]);
+  expect(staleFor("request-target.changed")).toEqual(["requests", "screen"]);
   expect(staleFor("title.added")).toEqual(["screen"]);
   expect(staleFor("library.changed")).toEqual(["screen"]);
   expect(staleFor("play-state.updated")).toEqual(["screen", "season", "next-up", "history"]);

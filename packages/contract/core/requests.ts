@@ -462,7 +462,17 @@ export const listRequestTargets = createRoute({
   tags,
   summary:
     "Request targets: enabled ones for people who may request (no kind listed: no request button), all for admins",
-  responses: { 200: json(z.object({ items: z.array(RequestTarget) }), "Every target the caller may see.") },
+  responses: {
+    200: json(
+      z.object({
+        items: z.array(RequestTarget),
+        kinds: z
+          .array(RequestKind)
+          .openapi({ description: "The kinds an enabled target takes, the same for everyone." }),
+      }),
+      "Every target the caller may see.",
+    ),
+  },
 });
 
 export const createRequestTarget = createRoute({

@@ -720,6 +720,10 @@ export const fr: Strings = {
   requestsNone: "Pas encore de demandes",
   requestsNoneBody:
     "Cherchez un film ou une série à demander, ou demandez une langue manquante sur la page d’un titre.",
+  requestsOff: "Les demandes ne sont pas encore configurées",
+  requestsOffAdmin:
+    "Catodi doit savoir où vont les demandes. Ajoutez une cible : tout ce qui manque à la médiathèque aura alors un bouton de demande.",
+  requestsOffAsk: "Un admin peut ajouter une cible sous Administration → Demandes.",
   requestKindMovie: "Film",
   requestKindSeries: "Série",
   requestInLibrary: "dans la médiathèque",

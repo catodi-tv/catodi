@@ -16473,10 +16473,18 @@
                       "items": {
                         "$ref": "#/components/schemas/RequestTarget"
                       }
+                    },
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RequestKind"
+                      },
+                      "description": "The kinds an enabled target takes, the same for everyone."
                     }
                   },
                   "required": [
-                    "items"
+                    "items",
+                    "kinds"
                   ]
                 }
               }

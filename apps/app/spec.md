@@ -92,7 +92,8 @@ person's language, else the device's.
 - Home's "Trending" row (off by default; also in Settings → Home) is the `trending` row of the same answer, asked only
   when the row is on; Settings hides it while nothing can be explored.
 - **Navigation:** Discover is the fourth tab on phones, where Lists is in the profile menu; from 768 and on a TV the top
-  bar has both.
+  bar has both. Without an enabled target for films or series, and for a kids profile, it would only repeat Home: no tab
+  and no "See all" on Home (`useExplores`, `tabsFor`); its address still opens.
 
 ## Requests (M4, W4.4)
 
@@ -125,7 +126,8 @@ open screens poll every 30 s.
   wrong. A plain request answered `request.already-available` offers the same panel. Request
   rows say "Asked again: …", and a broken one on its way adds that the download app replaces only with a better release.
 - **`/requests`**: find a film or series outside the library (TMDB through the server), request it, and my requests
-  with status and phase ("Downloading · 40 %", "Declined: reason"); pending ones can be cancelled.
+  with status and phase ("Downloading · 40 %", "Declined: reason"); pending ones can be cancelled. Without an enabled
+  target it says that requests are not set up, with the way to add one for an admin and whom to ask for the others.
 - **`/requests/queue`** (managers): pending to approve or decline with a reason, failed to retry or cancel, what is on
   its way. The managers' badge ("Requests · 2 waiting") is on the top bar, the profile menu and the queue tab.
 - **Arrivals**: one Home panel with my requests that turned available in the last 14 days (the home route's `arrivals`).

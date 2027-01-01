@@ -704,6 +704,10 @@ export const en = {
   requestsFindLabel: "Movie or series",
   requestsNone: "No requests yet",
   requestsNoneBody: "Find a movie or series to request, or request a missing language on a title’s page.",
+  requestsOff: "Requests are not set up yet",
+  requestsOffAdmin:
+    "Catodi needs to know where requests go. Add a target, then a request button appears on everything the library lacks.",
+  requestsOffAsk: "An admin can add a target for them under Admin → Requests.",
   requestKindMovie: "Movie",
   requestKindSeries: "Series",
   requestInLibrary: "in the library",
