@@ -1323,9 +1323,16 @@ export function QueueList({
   const played = playedBefore(q.items, q.at);
   // The songs of a long list are looked up when their rows show.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `look` belongs to the player, not to a render
-  useEffect(() => p.look(past ? q.at - played.length : q.at, q.at + 1 + rows), [q, rows, past]);
+  useEffect(() => p.look((past ? played[0]?.index : null) ?? q.at, q.at + 1 + rows), [q, rows, past]);
   const row = (r: { item: (typeof q.items)[number]; index: number }) => {
     if (isBare(r.item.track)) return <Skeleton key={r.item.key} style={styles.rowSkeleton} />;
+    const remove = () => {
+      const { item, index } = r;
+      p.remove(index);
+      undoable(t("musicRemovedTitle", { title: item.track.title }), t("musicRemovedFromQueue"), "trash", () =>
+        p.restore(item, index),
+      );
+    };
     const menu: MenuSection[] = [
       {
         title: t("musicPositionOf", { n: r.index + 1, total }),
@@ -1333,7 +1340,7 @@ export function QueueList({
           { label: t("musicPlayNext"), icon: "skip", onPress: () => p.move(r.index, q.at + 1) },
           { label: t("musicMoveUp"), icon: "up", onPress: () => p.move(r.index, r.index - 1) },
           { label: t("musicMoveDown"), icon: "down", onPress: () => p.move(r.index, r.index + 1) },
-          { label: t("musicRemoveFromQueue"), icon: "trash", onPress: () => p.remove(r.index) },
+          { label: t("musicRemoveFromQueue"), icon: "trash", onPress: remove },
         ],
       },
       {
@@ -1352,13 +1359,7 @@ export function QueueList({
         after={q.at}
         total={total}
         onMove={p.move}
-        onRemove={() => {
-          const { item, index } = r;
-          p.remove(index);
-          undoable(t("musicRemovedTitle", { title: item.track.title }), t("musicRemovedFromQueue"), "trash", () =>
-            p.restore(item, index),
-          );
-        }}
+        onRemove={remove}
         track={r.item.track}
         cover
         onPress={() => p.jump(r.index)}

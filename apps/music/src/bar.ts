@@ -43,9 +43,15 @@ export const barParts = (width: number) => ({
   middle: width >= 1200 ? 400 : 200,
 });
 
-/** The queue sheet's history: shown only when asked for; the toggle exists when anything was played before. */
-export const playedBefore = <T>(items: readonly T[], at: number, max = 50) =>
-  items.slice(Math.max(0, at - max), Math.max(0, at)).map((item, i) => ({ item, index: Math.max(0, at - max) + i }));
+/**
+ * The queue sheet's history: shown only when asked for; the toggle exists when anything was played before. Songs
+ * before the start of a list begun in its middle were not.
+ */
+export const playedBefore = <T extends { heard?: boolean }>(items: readonly T[], at: number, max = 50) =>
+  items
+    .slice(Math.max(0, at - max), Math.max(0, at))
+    .map((item, i) => ({ item, index: Math.max(0, at - max) + i }))
+    .filter((r) => r.item.heard);
 
 /** "Leeren" shows when something follows the playing track (it clears only what comes next). */
 export const canClear = (at: number, total: number) => at >= 0 && total > at + 1;

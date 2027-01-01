@@ -362,6 +362,8 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
     setQueue(f);
   });
   const looking = useRef(new Set<string>());
+  /** The rest of the list just started, while it is on its way (`play`); a clear sends it away. */
+  const joining = useRef<Promise<unknown> | null>(null);
   const look = useRef((from: number, to: number) => {
     const ids = latest.current.items
       .slice(Math.max(0, from), to)
@@ -1277,8 +1279,9 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
         const started = start(tracks, first, context, { shuffle: opts?.shuffle });
         change.current((q) => ({ ...started, repeat: q.repeat }));
         const mine = started.items[started.at]?.key;
+        joining.current = opts?.rest ?? null;
         void opts?.rest?.then((rest) => {
-          if (!rest) return;
+          if (!rest || joining.current !== opts.rest) return;
           const before = contextItems(rest.before);
           const after = contextItems(rest.after);
           // Something else was started meanwhile: that plays.
@@ -1424,7 +1427,10 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
       },
       restore: (item, index) => setQueue((q) => reinsert(q, item, index)),
       move: (from, to) => setQueue((q) => move(q, from, to)),
-      clear: () => setQueue((q) => clearUpcoming(q)),
+      clear() {
+        joining.current = null;
+        setQueue((q) => clearUpcoming(q));
+      },
       unclear: (before) => setQueue((q) => unclear(q, before)),
       setShuffle: (on) => setQueue((q) => setShuffle(q, on)),
       setRepeat: (repeat) => setQueue((q) => ({ ...q, repeat })),

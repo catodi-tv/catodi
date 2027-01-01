@@ -46,13 +46,12 @@ test("each side's parts fit its 1fr share, so nothing pushes into the transport"
 });
 
 test("history toggle and Leeren: what was played, and whether anything follows", () => {
-  const items = ["a", "b", "c", "d"];
-  expect(playedBefore(items, 0)).toEqual([]);
-  expect(playedBefore(items, 2)).toEqual([
-    { item: "a", index: 0 },
-    { item: "b", index: 1 },
-  ]);
-  expect(playedBefore(items, 3, 1)).toEqual([{ item: "c", index: 2 }]);
+  const items = [{ heard: true }, {}, { heard: true }, {}];
+  const at = (n: number, max?: number) => playedBefore(items, n, max).map((r) => r.index);
+  expect(at(0)).toEqual([]);
+  expect(at(2)).toEqual([0]); // the second was skipped
+  expect(at(3)).toEqual([0, 2]);
+  expect(at(3, 1)).toEqual([2]);
   expect(canClear(1, 4)).toBe(true);
   expect(canClear(3, 4)).toBe(false);
   expect(canClear(-1, 0)).toBe(false);
