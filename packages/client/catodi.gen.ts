@@ -1152,6 +1152,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library-health/forget-missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take missing files out of the library now instead of after 30 days
+         * @description Only Catodi's entry goes, never a file. A file that is there again stays and comes back with the next scan. Refused while the library folder is unavailable (files.folder-unavailable).
+         */
+        post: operations["forgetMissing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library-health/issues": {
         parameters: {
             query?: never;
@@ -8716,6 +8736,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscRepack"];
+                };
+            };
+        };
+    };
+    forgetMissing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    files: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description How many entries went. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        files: number;
+                    };
                 };
             };
         };

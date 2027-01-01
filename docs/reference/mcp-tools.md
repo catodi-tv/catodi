@@ -129,6 +129,14 @@ The libraries with their folders and content language; with folders: true, the f
 
 Clean up the library's files, only when the person asks: delete (trash) one file, a season or a title into the trash for 30 days, rename a file or a title's folder, give a title, season or library Catodi's tidy names, or move files to another library or folder. IDs, watch state, chapters and subtitles stay with the file; nothing is ever overwritten; a file someone watches is refused. Start with look (or dryRun): the preview lists each file with its new path and what is in the way. A wrong match is fixed with title_identify first, a better copy comes with request_create.
 
+## `library_forget_missing`
+
+- Scope: `admin.write`
+- Input: `{"type":"object","properties":{"files":{"minItems":1,"maxItems":200,"type":"array","items":{"type":"string","pattern":"^mf_[0-9a-hjkmnp-tv-z]{16}$"}}},"required":["files"],"additionalProperties":false}`
+- Covers: `forgetMissing`
+
+Take files that are gone from disk out of the library now; without this they go by themselves 30 days after they went missing. Only Catodi's entry goes, never a file, and watched marks stay. Give the fileIds of library_health (issues: missing). A file that is there again is left alone (library_scan brings it back); refused while the library folder is unavailable. Returns how many went.
+
 ## `library_health`
 
 - Scope: `admin.read`

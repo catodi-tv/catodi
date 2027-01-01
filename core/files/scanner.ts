@@ -144,6 +144,7 @@ export const scanActivities = {
   moved: defineActivity("file.moved", z.object({ from: z.string(), to: z.string() })),
   restored: defineActivity("file.restored", z.object({})),
   purged: defineActivity("file.purged", z.object({})),
+  forgotten: defineActivity("file.forgotten", z.object({})),
 };
 
 /** Catodi Music's media (`useExtensions`): every audio format its tag reader knows. */
@@ -1560,6 +1561,40 @@ export function createScanner(deps: {
       const f = await fileRow(fileId);
       if (!f.trashedAt) throw new Problem(scanErrors.fileNotFound, { id: fileId });
       await purgeRow(f, by, o.quiet);
+    },
+
+    /**
+     * Takes missing files out of Catodi before their 30 days are over: their rows, never a file. One that is there
+     * again stays (the next scan finds it), and nothing goes while its library folder is unavailable. Returns how many.
+     */
+    async forget(fileIds: string[], by: string): Promise<number> {
+      const rows = await db.db
+        .select()
+        .from(mediaFile)
+        .where(and(inArray(mediaFile.id, fileIds), isNotNull(mediaFile.missingSince), isNull(mediaFile.trashedAt)));
+      const paths = await db.db.select().from(libraryPath);
+      const gone: FileRow[] = [];
+      for (const f of rows) {
+        const folder = folderOf(f, paths);
+        if (folder && (await folderState(folder, [f])) === "unavailable")
+          throw new Problem(scanErrors.unavailable, { paths: [folder] });
+        if (!(await isThere(f.path))) gone.push(f);
+      }
+      if (!gone.length) return 0;
+      const libraries = [...new Set(gone.map((f) => f.libraryId))];
+      await db.db.transaction(async (tx) => {
+        await tx.delete(mediaFile).where(
+          inArray(
+            mediaFile.id,
+            gone.map((f) => f.id),
+          ),
+        );
+        for (const f of gone) await audit.record(tx, { kind: scanActivities.forgotten, actor: by, subject: f.id });
+        for (const subject of libraries)
+          await events.emit(tx, { type: "library.changed", subject, audience: "everyone" });
+      });
+      for (const id of libraries) await placed(id);
+      return gone.length;
     },
 
     /** The daily `files.purge-trash` job: files trashed over 30 days ago. */

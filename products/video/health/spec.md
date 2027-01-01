@@ -40,6 +40,7 @@ Contract: `packages/contract/video/health.ts` (health part). The trash is core.f
 |---|---|---|---|
 | `getLibraryHealth`, `listHealthIssues` | `library_health` | `admin.read` | – |
 | `retryUnreadable` | `library_retry_unreadable` | `admin.write` | – |
+| `forgetMissing` | `library_forget_missing` | `admin.write` | – |
 | `getDiscFilms`, `repackDisc`, `cancelRepackDisc` | `disc_repack` (`look`, `start`, `cancel`) | `admin.write` | `start` 1 (a new file as large as the disc) |
 
 ## Errors and limits
@@ -89,3 +90,7 @@ are no duplicate pair.
 cannot be read is left out). Admin → Health puts one action under each count: missing → scan the libraries that have
 missing files, unmatched → open Identify, unreadable → `retryUnreadable` (clears the "could not be read" mark of every
 present file and scans the libraries that had some, so their probes run again).
+
+Missing files leave by themselves after 30 days (core.files). **Forget** (`forgetMissing`, one or all shown, 200 at most)
+takes their entries out now: never a file, and what was watched stays. A file that is there again keeps its entry, and the
+page says to scan; a library folder that is away refuses it (`files.folder-unavailable`).

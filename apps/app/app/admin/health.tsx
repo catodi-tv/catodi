@@ -1,7 +1,7 @@
 // Admin → Health (products/video/health), board AdminHealth: four tiles (files, missing, unmatched, unreadable),
 // the problems of one kind as a table (unmatched titles open identify), each library's last scan, and the request
 // targets with a status word. A disc image's row offers to repackage it (disc-repack.tsx); any other unreadable
-// file can go to the trash.
+// file can go to the trash. A missing file's entry leaves by itself after 30 days, or now ("Forget").
 import { spaceLine, spaceLow } from "@catodi/account";
 import type { Schemas } from "@catodi/client";
 import { Button, Choice, color, Notice, Row, Section, space, type } from "@catodi/ui-core";
@@ -16,6 +16,7 @@ import { useFileChanges } from "../../src/file-change";
 import { useAction, useLoad } from "../../src/hooks";
 import { issueKey } from "../../src/household";
 import { lang, t, when } from "../../src/i18n";
+import { Confirm } from "../../src/ui";
 
 type Kind = Schemas["HealthIssueKind"];
 const counted: Record<Kind, "missing" | "unmatched" | "probeFailed"> = {
@@ -48,6 +49,13 @@ export default function Health() {
         await call(api().POST("/api/v1/libraries/{lb}/scans", { params: { path: { lb: l.id } } }));
       health.reload();
     });
+  // Only Catodi's entries: an admin who deleted the files need not look at them for 30 days.
+  const forget = (files: string[]) =>
+    act.run(async () => {
+      const gone = await call(api().POST("/api/v1/library-health/forget-missing", { body: { files } }));
+      setDone(gone.files < files.length ? t("healthForgetBack") : null);
+      reload();
+    });
   const retry = () =>
     act.run(async () => {
       await call(api().POST("/api/v1/library-health/retry-unreadable"));
@@ -60,6 +68,7 @@ export default function Health() {
     const id = setInterval(issues.reload, 5000);
     return () => clearInterval(id);
   }, [repacking, issues.reload]);
+  const missing = issues.data?.items.flatMap((i) => (i.kind === "missing" && i.fileId ? [i.fileId] : [])) ?? [];
   const libName = (lb: string) => h?.libraries.find((l) => l.id === lb)?.name ?? "";
   const n = (v: number) => v.toLocaleString(lang());
   const codeText = (code: string | null) => {
@@ -79,8 +88,8 @@ export default function Health() {
           <Stat
             label={t("healthMissing")}
             value={n(h.totals.missing)}
-            tint={color.danger}
-            note={t("healthMissingNote")}
+            tint={h.totals.missing ? color.danger : color.sand}
+            note={h.totals.missing ? t("healthMissingNote") : undefined}
             action={
               h.totals.missing ? (
                 <Button label={t("healthActScan")} variant="outline" onPress={scanMissing} disabled={act.busy} />
@@ -90,8 +99,8 @@ export default function Health() {
           <Stat
             label={t("healthUnmatched")}
             value={n(h.totals.unmatched)}
-            tint={color.requested}
-            note={t("healthUnmatchedNote")}
+            tint={h.totals.unmatched ? color.requested : color.sand}
+            note={h.totals.unmatched ? t("healthUnmatchedNote") : undefined}
             action={
               h.totals.unmatched ? (
                 <Button
@@ -137,6 +146,13 @@ export default function Health() {
           }))}
         />
         {issues.data && !issues.data.items.length ? <Notice text={t("healthNoIssues")} /> : null}
+        {kind === "missing" && missing.length > 1 ? (
+          <Confirm
+            label={t("healthForgetAll", { n: missing.length })}
+            ask={t("healthForgetAsk")}
+            onConfirm={() => forget(missing)}
+          />
+        ) : null}
         {issues.data?.items.length ? (
           <Table
             label={t(issueKey[kind])}
@@ -161,6 +177,17 @@ export default function Health() {
                     <DiscRepack issue={i} reload={reload} onTrash={trash(i.fileId ?? "", i.path)} />
                   ) : i.code ? (
                     <Text style={[type.caption, { color: color.danger }]}>{codeText(i.code)}</Text>
+                  ) : null}
+                  {i.kind === "missing" && i.fileId ? (
+                    <View style={{ alignSelf: "flex-start" }}>
+                      <Button
+                        label={t("healthForget")}
+                        name={`${t("healthForget")}: ${i.path}`}
+                        variant="outline"
+                        onPress={() => forget([i.fileId as string])}
+                        disabled={act.busy}
+                      />
+                    </View>
                   ) : null}
                   {i.kind === "probe-failed" && i.fileId && !i.disc ? (
                     <View style={{ alignSelf: "flex-start" }}>

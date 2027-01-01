@@ -103,7 +103,9 @@ and counts in the result's `skipped`, which the admin's scan line and health sho
   the collision rule, ids §3), `addedAt` now, `item_id` null, and a probe is queued.
 - A row not seen and not reconciled gets `missingSince` = now (kept if already set). It stays a Version with
   `missingSince` set for **30 days** (fixed, architecture §4: an unmounted NAS must not empty the library), then the
-  hourly scan deletes the row (its item keeps its ID through `id_key`; the product drops empty items).
+  hourly scan deletes the row (its item keeps its ID through `id_key`; the product drops empty items). `forget(mf[], by)`
+  does it now for rows an admin names: only rows, never a file; one whose file is there again stays, and a folder that is
+  unavailable refuses it (`files.folder-unavailable`). Activity `file.forgotten`.
 - Two present paths with the same `(dev, inode)` are hardlinks: two rows, never a duplicate.
 - L1 also needs the same size (a reused inode of a deleted file is not a move). L2 also finds a row already missing
   in another library (a move between two language libraries); the row then changes library. Identical files each take
@@ -307,7 +309,7 @@ unique only among rows that are not trashed, so a new file may take the path mea
 
 Activities: `library.created`, `library.updated`, `library.deleted`, `library.scan-requested` (a person or agent
 asked; scheduled scans write none), `duplicate.dismissed`, `file.moved`, `file.trashed`, `file.restored`, `file.purged` (actor
-`system` for the daily job). Job `files.purge-trash` daily. Events: `library.changed`,
+`system` for the daily job), `file.forgotten`. Job `files.purge-trash` daily. Events: `library.changed`,
 `library.scanned`.
 
 ## Errors

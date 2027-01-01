@@ -704,6 +704,25 @@ test("restore puts a trashed file and its sidecar back under the same ID and ite
   expect(await code(scanner.restore(id, "us_x"))).toBe("files.file-not-found");
 });
 
+test("a missing file is forgotten on request: only its entry, never one that is there again or on a disk that is away", async () => {
+  const l = await lib(["forget"]);
+  for (const x of ["gone", "back", "stays"]) put(`forget/${x}.mkv`, x);
+  await scanner.run(l.id);
+  const r = await rows(l.id);
+  const [gone, back, stays] = ["gone", "back", "stays"].map((x) => r[`forget/${x}.mkv`]?.id ?? "") as string[];
+  for (const x of ["gone", "back"]) unlinkSync(join(root, `forget/${x}.mkv`));
+  await scanner.run(l.id);
+  const ids = [gone, back, stays] as string[];
+  renameSync(join(root, "forget"), join(tmp, "forget-away"));
+  expect(await code(scanner.forget(ids, "us_x"))).toBe("files.folder-unavailable");
+  renameSync(join(tmp, "forget-away"), join(root, "forget"));
+  put("forget/back.mkv", "back");
+  expect(await scanner.forget(ids, "us_x")).toBe(1);
+  expect(Object.keys(await rows(l.id)).sort()).toEqual(["forget/back.mkv", "forget/stays.mkv"]);
+  expect(readFileSync(join(root, "forget/back.mkv"), "utf8")).toBe("back");
+  expect(recorded.filter((a) => a.kind === "file.forgotten").map((a) => a.subject)).toEqual([gone as string]);
+});
+
 test("the purge job deletes only files trashed over 30 days ago, also when their trash copy is not there today", async () => {
   const l = await lib(["purge"]);
   put("purge/old.mkv", "old one");

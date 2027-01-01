@@ -20387,6 +20387,63 @@
         }
       }
     },
+    "/api/v1/library-health/forget-missing": {
+      "post": {
+        "operationId": "forgetMissing",
+        "tags": [
+          "health"
+        ],
+        "summary": "Take missing files out of the library now instead of after 30 days",
+        "description": "Only Catodi's entry goes, never a file. A file that is there again stays and comes back with the next scan. Refused while the library folder is unavailable (files.folder-unavailable).",
+        "x-catodi-admin": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
+                      "example": "mf_vqcpgmb1ewsq2bbd"
+                    },
+                    "minItems": 1,
+                    "maxItems": 200
+                  }
+                },
+                "required": [
+                  "files"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many entries went.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "files": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "files"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/library-health/discs/{mf}": {
       "get": {
         "operationId": "getDiscFilms",
