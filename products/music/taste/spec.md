@@ -14,7 +14,9 @@ by the words of a title, album or main artist name), read through indexes (`trac
 `album_info_group`, the `*_search_trgm` trigram indexes on the padded `search`), a superset the caller filters with
 its exact rule. Request paths (request search and status, missing tracks, charts, an artist's top tracks and play)
 use `find`; only radio, the mixes and smart playlists read every track (28 Nov: whole-library reads per request
-OOM-killed staging's Postgres). The server keeps **one copy of the track facts** for those, read in pages of 2000 right
+OOM-killed staging's Postgres). For the Discover page: `affinity(profileId, at)` (what each artist is worth to a profile,
+`LIKE_POINTS`), `releases(artistIds)` (the dated albums, EPs and singles MusicBrainz lists, with the library's albums of
+each), `songs(artistIds)`, `newAlbums(artistIds, since)` and `named(names)` (artists without an ID, by name). The server keeps **one copy of the track facts** for those, read in pages of 2000 right
 after the start, in the background (0.8 s for 30 000 tracks, which the first mixes and radio used to wait for; about 46 MB at 100 000 tracks), and dropped when a scan added or changed tracks (music.scan's `onChanged`).
 It holds only what a track is: which tracks are present and which libraries the person may see are asked on every
 read, and plays, likes and the kids filter are never kept. **Wiring (W8.9):** music.taste registers
@@ -51,9 +53,8 @@ null = the person's first profile) and `seq` is `music_play.seq`, the arrival or
 
 `music_follow(profile, artist, followed_at)`: no row, not following. `PUT|DELETE /api/v1/me/follows/{id}` (idempotent;
 `follow.not-found` for an artist the profile cannot see), `GET /api/v1/me/follows` (artist cards, newest follow first),
-`GET /api/v1/me/follows/new` (albums by followed artists that came into the library in the last 60 days, newest first:
-Home's "Neu von Künstlern, denen du folgst"). The sources port has `newAlbums(artistIds, since)` for it. The MCP tool
-`music_taste` has the actions follow, unfollow, follows and newFromFollowed.
+The MCP tool `music_taste` has the actions follow, unfollow and follows. Their new releases are on music.discover's
+Discover page.
 
 ## Routes and tool
 

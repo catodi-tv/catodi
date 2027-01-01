@@ -169,6 +169,22 @@ t("opening something moves it to the front; recently done stays done", async () 
   expect(await s.enrich.state("album", a?.id ?? "")).toBe("none");
 });
 
+t("an artist people play is asked about again after a week, the others after a month", async () => {
+  const s = await setup();
+  await s.enrich.run();
+  const [ada] = await s.k.db.db.select().from(artistInfo).where(eq(artistInfo.mbid, IDS.ada));
+  await s.enrich.weekly([ada?.artistId ?? ""]);
+  const due = async (days: number) => {
+    s.clock.advance(days * 24 * 3600_000);
+    const before = s.net.calls.length;
+    await s.enrich.run();
+    return new Set(s.net.calls.slice(before).flatMap((c) => c.url.match(/artist[/=]([0-9a-f-]{36})/)?.[1] ?? []));
+  };
+  expect(await due(6)).toEqual(new Set());
+  expect(await due(1.1)).toEqual(new Set([IDS.ada]));
+  expect((await due(23)).has(IDS.volt)).toBe(true);
+});
+
 t("a remembered artist id that names someone else is dropped with what it brought (MUSIC-49)", async () => {
   const s = await setup();
   await s.enrich.run();

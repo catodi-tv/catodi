@@ -522,7 +522,15 @@ export function AlbumCard({
   );
 }
 
-export function ArtistCard({ artist, width }: { artist: Artist; width: number }) {
+/** Why an artist is suggested ("Like …"), under its card. */
+const because = (note?: string) =>
+  note ? (
+    <Text style={type.meta} numberOfLines={2}>
+      {note}
+    </Text>
+  ) : null;
+
+export function ArtistCard({ artist, width, note }: { artist: Artist; width: number; note?: string }) {
   const player = usePlayer();
   const toast = useToast();
   const h = loaded(player, toast, artistSource(artist));
@@ -533,6 +541,7 @@ export function ArtistCard({ artist, width }: { artist: Artist; width: number })
       href={`/artist/${artist.id}`}
       width={width}
       round
+      byline={because(note)}
       art={<Cover art={artist.art} size={width} title={artist.name} round={width / 2} initials />}
       onPlay={h.play}
       menu={{ label: t("musicCardMore", { title: artist.name }), items: h.items }}
@@ -541,7 +550,7 @@ export function ArtistCard({ artist, width }: { artist: Artist; width: number })
 }
 
 /** An artist the library lacks: opens the search for the name, where their albums can be requested. */
-export function LackingArtistCard({ name, width }: { name: string; width: number }) {
+export function LackingArtistCard({ name, width, note }: { name: string; width: number; note?: string }) {
   return (
     <SquareCard
       title={name}
@@ -550,6 +559,7 @@ export function LackingArtistCard({ name, width }: { name: string; width: number
       href={`/search?q=${encodeURIComponent(name)}`}
       width={width}
       round
+      byline={because(note)}
       art={<Cover art={null} size={width} title={name} round={width / 2} initials />}
     />
   );
@@ -1192,6 +1202,19 @@ export const Shelf = ({ children, label }: { children: ReactNode; label: string 
   <ContentRow title={label} head={false} bleed={false} arrows={{ back: t("rowBack"), next: t("rowNext") }}>
     {children}
   </ContentRow>
+);
+
+/** A heading and a shelf of square cards while they load, in the real ones' shape: the covers land where they wait. */
+export const ShelfSkeleton = ({ card }: { card: number }) => (
+  <View style={{ gap: 14 }}>
+    <Skeleton style={{ height: 28, width: 160, borderRadius: radius.xs }} />
+    <View style={{ flexDirection: "row", gap: space[4], overflow: "hidden" }}>
+      {Array.from({ length: 6 }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: placeholders
+        <Skeleton key={i} style={{ width: card, height: card, borderRadius: radius.md }} />
+      ))}
+    </View>
+  </View>
 );
 
 const pageStyles = StyleSheet.create({

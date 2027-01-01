@@ -3,6 +3,7 @@
 // scrolls. A song plays the found songs from there. Below, what the download app or MusicBrainz finds and the library
 // lacks, to request (albums, songs or artists, one kind at a time), for people who may request.
 import {
+  Button,
   Choice,
   color,
   Empty,
@@ -29,7 +30,7 @@ import { cardHeight, LongList, songHeight, useCardGrid } from "../src/longlist";
 import { usePlayer } from "../src/player";
 import { type MusicKind, Requestables } from "../src/requests";
 import { finds, topResult } from "../src/search";
-import { podcastsQuery, TabTitle, useRequestKinds, useToast } from "../src/shell";
+import { go, podcastsQuery, TabTitle, useRequestKinds, useToast } from "../src/shell";
 import {
   AlbumByline,
   AlbumCard,
@@ -167,6 +168,11 @@ export default function Search() {
         ) : null}
       </View>
       {!q ? <Text style={type.meta}>{t("musicSearchHint")}</Text> : null}
+      {!q && phone ? (
+        <View style={{ flexDirection: "row" }}>
+          <Button label={t("musicDiscover")} icon="compass" variant="outline" onPress={() => go("/discover")} />
+        </View>
+      ) : null}
       {res && !none ? (
         // Edge to edge: with playlists and podcasts found too, the tabs are wider than a phone.
         <ScrollView

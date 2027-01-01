@@ -77,6 +77,7 @@ export default function ArtistPage() {
       await music(following ? "DELETE" : "PUT", `/api/v1/me/follows/${a.id}`);
       if (!following) toast(t("musicFollowedToast", { name: a.name }));
       qc.invalidateQueries({ queryKey: ["follows"] });
+      qc.invalidateQueries({ queryKey: ["discover"] });
     } catch (e) {
       flip(following);
       toast(t(errorKey(e)));

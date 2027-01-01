@@ -114,15 +114,6 @@ export const listFollows = createRoute({
   request: { query: pageQuery },
   responses: { 200: json(page(Card), "A page of artist cards.") },
 });
-export const newFromFollowed = createRoute({
-  method: "get",
-  path: "/api/v1/me/follows/new",
-  operationId: "listMusicNewFromFollowed",
-  tags,
-  summary: "Albums of followed artists that came into the library in the last 60 days, newest first",
-  request: { query: z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }) },
-  responses: { 200: json(z.object({ items: z.array(Card) }), "Album cards for Home's row.") },
-});
 
 // --- Playlists ----------------------------------------------------------------------------------------------------
 
@@ -533,6 +524,41 @@ export const getSimilarArtists = createRoute({
       "Similar artists.",
     ),
   },
+});
+/** A release on a shelf of the Discover page. */
+const DiscoverRelease = z
+  .object({
+    subject: z.string().nullable().openapi({ description: "What to request; null when `album` is the library's." }),
+    name: z.string(),
+    artist: z.string(),
+    date: z
+      .string()
+      .openapi({ example: "2026-11-20", description: "A year, a month or a day; later than today: announced." }),
+    posterUrl: z.string().nullable(),
+    album: Card.nullable(),
+  })
+  .openapi("MusicDiscoverRelease");
+export const DiscoverScreen = z
+  .object({
+    state: z.enum(["listen", "off", "ready"]).openapi({
+      description: "listen: too little played or liked yet; off: the household looks nothing up (enrich.enabled).",
+    }),
+    releases: z.array(DiscoverRelease),
+    artists: z.array(
+      z.object({ mbid: z.string(), name: z.string(), artist: Card.nullable(), because: z.array(z.string()) }),
+    ),
+    missing: z.array(DiscoverRelease),
+  })
+  .openapi("MusicDiscoverScreen");
+export const getDiscover = createRoute({
+  method: "get",
+  path: "/api/v1/me/discover",
+  operationId: "getMusicDiscover",
+  tags,
+  summary: "The Discover page in one answer: new releases, artists the profile might like, missing albums",
+  description:
+    "From the artists the profile plays, likes and follows. `releases`: out in the last 90 days, newest first, then announced ones; `artists`: who the same people listen to, best first, with the artists they are like in `because` (`artist` null: the library lacks it); `missing`: studio albums the library lacks, a few of each artist. Read from what the server keeps, never from outside. A kids profile gets only what the library has.",
+  responses: { 200: json(DiscoverScreen, "Everything the Discover page's first paint needs.") },
 });
 export const getGenreScreen = createRoute({
   method: "get",

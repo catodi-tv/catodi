@@ -247,6 +247,7 @@ try {
     ["requests", "/requests"],
     ["playlists", "/playlists"],
     ["playlist", `/playlist/${playlist.json.id}`],
+    ["discover", "/discover"],
     ["charts", "/charts"],
     ["podcasts", "/podcasts"],
     ["wrapped", "/wrapped"],
@@ -288,9 +289,9 @@ try {
   await ab("wait", "500");
   await ab("eval", "window.__sameDocument = 1");
   const entries = (await js(
-    `["/", "/library", "/search", "/charts", "/podcasts", "/requests"].filter((h) => document.querySelector('a[href="' + h + '"]'))`,
+    `["/", "/library", "/search", "/discover", "/charts", "/podcasts", "/requests"].filter((h) => document.querySelector('a[href="' + h + '"]'))`,
   )) as string[];
-  if (entries.length < 6) findings.push(`the sidebar has only ${entries.length} links`);
+  if (entries.length < 7) findings.push(`the sidebar has only ${entries.length} links`);
   for (const href of entries) {
     await ab("eval", `document.querySelector('a[href="${href}"]').click()`);
     await ab("wait", "400");

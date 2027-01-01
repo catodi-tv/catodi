@@ -33,9 +33,9 @@ const started = () => {
 
 const TasteInput = z.object({
   action: z
-    .enum(["get", "set", "favourites", "follow", "unfollow", "follows", "newFromFollowed"])
+    .enum(["get", "set", "favourites", "follow", "unfollow", "follows"])
     .describe(
-      "get / set: one opinion; favourites: the list of a kind; follow / unfollow: an artist (`id`); follows: the followed artists; newFromFollowed: recent albums of followed artists.",
+      "get / set: one opinion; favourites: the list of a kind; follow / unfollow: an artist (`id`); follows: the followed artists (their new releases: music_discover, action discover).",
     ),
   kind: routes.CardKind.default("artist"),
   id: z.string().min(1).max(64).optional().describe("get, set: the track, album or artist ID from the library."),
@@ -109,22 +109,18 @@ export const tasteModule = defineModule<OpenAPIHono, TasteCore & { follow: Follo
     app.openapi(routes.listFollows, async (c) =>
       c.json(await started().follow.list(await who.of(c.req.raw), c.req.valid("query")), 200),
     );
-    app.openapi(routes.newFromFollowed, async (c) =>
-      c.json(await started().follow.newFrom(await who.of(c.req.raw), c.req.valid("query").limit), 200),
-    );
   },
   mcpTools: [
     {
       name: "music_taste",
       description:
-        "The token owner's music taste (their first profile): follow or unfollow artists, list who they follow and the recent albums of those artists, read or set favourite, dislike and a 0-5 rating of a track, album or artist (favourite and disliked exclude each other), or list their favourites of a kind (newest liked, most played, newest release or A–Z). A dislike keeps it out of shuffle, radio and mixes. IDs come from the library tools.",
+        "The token owner's music taste (their first profile): follow or unfollow artists, list who they follow, read or set favourite, dislike and a 0-5 rating of a track, album or artist (favourite and disliked exclude each other), or list their favourites of a kind (newest liked, most played, newest release or A–Z). A dislike keeps it out of shuffle, radio and mixes. IDs come from the library tools.",
       scope: "watch",
       input: TasteInput,
       run: async (input: TasteInput, tctx) => {
         const s = started();
         const v = await s.agent(tctx.person);
         if (input.action === "follows") return s.follow.list(v, input);
-        if (input.action === "newFromFollowed") return compact(await s.follow.newFrom(v, Math.min(input.limit, 50)));
         if (input.action === "follow" || input.action === "unfollow") {
           if (!input.id) throw new Problem(kernelErrors.invalidInput, { field: "id" });
           return input.action === "follow" ? s.follow.follow(v, input.id) : s.follow.unfollow(v, input.id);

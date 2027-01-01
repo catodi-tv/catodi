@@ -1,7 +1,8 @@
 // Music Home (boards Main, PhoneHome, Home1024; README "Home rhythm": each title once). The greeting with the way to
 // the favourites, Weiterhören (the albums of the recent listens), the recent songs, the day's mixes
-// (music.discover), "Deine Alben" (favourite albums), new releases of followed artists, and the newest albums the
-// album shelves above do not already show. Every query runs at once; an empty shelf is left out.
+// (music.discover), "Deine Alben" (favourite albums), new releases of the artists the profile plays or follows (the
+// Discover page's first shelf), and the newest albums the album shelves above do not already show. Every query runs at
+// once; an empty shelf is left out.
 import {
   Button,
   color,
@@ -10,7 +11,6 @@ import {
   linkPress,
   type PressState,
   radius,
-  Skeleton,
   size,
   space,
   stateFill,
@@ -18,25 +18,15 @@ import {
 } from "@catodi/ui-core";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type Album, type HistoryEntry, type Mix, music, type Page, type Track } from "../src/api";
-import { greeting, homeRows, homeState, mixFace, recentOnce, wrappedSeason } from "../src/home";
+import { MixCard, ReleaseShelf, useDiscover } from "../src/discover";
+import { greeting, homeRows, homeState, recentOnce, wrappedSeason } from "../src/home";
 import { t } from "../src/i18n";
 import { usePlayer } from "../src/player";
 import { useSession } from "../src/session";
-import { AccountButton, go, useToast } from "../src/shell";
-import {
-  AlbumCard,
-  GenCover,
-  Head,
-  loaded,
-  MusicGlyph,
-  Scroll,
-  Shelf,
-  SquareCard,
-  TrackRow,
-  useTrackRows,
-} from "../src/ui";
+import { AccountButton, go } from "../src/shell";
+import { AlbumCard, Head, MusicGlyph, Scroll, Shelf, ShelfSkeleton, TrackRow, useTrackRows } from "../src/ui";
 
 /** The album a listen came from, as a card: the history carries its id, title, cover and the song's artists. */
 const albumOf = (tr: Track) =>
@@ -49,29 +39,6 @@ const albumOf = (tr: Track) =>
     year: null,
     isCompilation: !tr.albumArtists.length,
   }) as unknown as Album;
-
-function MixCard({ m, width }: { m: Mix; width: number }) {
-  const player = usePlayer();
-  const toast = useToast();
-  const face = mixFace(m, t);
-  const h = loaded(player, toast, {
-    title: face.title,
-    ctx: { kind: "mix", id: m.id, title: face.title },
-    tracks: async () => (await music<Mix & { tracks: Track[] }>("GET", `/api/v1/me/mixes/${m.id}`)).tracks,
-  });
-  return (
-    <SquareCard
-      hideTitle
-      title={`${face.kicker}: ${face.title}`}
-      meta={face.meta || t("musicTracks", { n: m.trackCount })}
-      href={`/mix/${m.id}`}
-      width={width}
-      art={<GenCover kicker={face.kicker} title={face.title} ground={face.ground} size={width} />}
-      onPlay={h.play}
-      menu={{ label: t("musicCardMore", { title: face.title }), items: h.items }}
-    />
-  );
-}
 
 export default function Home() {
   const { width } = useWindowDimensions();
@@ -89,10 +56,7 @@ export default function Home() {
       music<Page<Album>>("GET", "/api/v1/albums", undefined, { sort: "addedAt", order: "desc", limit: 30 }),
   });
 
-  const followed = useQuery({
-    queryKey: ["follows", "new"],
-    queryFn: () => music<{ items: Album[] }>("GET", "/api/v1/me/follows/new", undefined, { limit: 20 }),
-  });
+  const releases = useDiscover().data?.releases ?? [];
   const liked = useQuery({
     queryKey: ["favourites", "album"],
     queryFn: () => music<Page<Album>>("GET", "/api/v1/me/favourites/album", undefined, { limit: 20 }),
@@ -106,7 +70,13 @@ export default function Home() {
   const recent = recentOnce(played.map(albumOf), 20);
   const songs = recentOnce(played, phone ? 4 : 6);
   const songRow = useTrackRows(songs);
-  const rows = homeRows(recent, liked.data?.items ?? [], newest.data?.items ?? [], 20);
+  const rows = homeRows(
+    recent,
+    liked.data?.items ?? [],
+    newest.data?.items ?? [],
+    20,
+    releases.map((r) => r.album?.id),
+  );
   const cover = phone ? 140 : 164;
   const loading = history.isPending || newest.isPending;
   const state = homeState(loading, history.isError || newest.isError, !!(rows.recent.length || rows.fresh.length));
@@ -141,22 +111,22 @@ export default function Home() {
       ) : state === "empty" ? (
         <Empty title={t("musicEmptyTitle")} body={t("musicEmptyBody")} />
       ) : null}
-      {/* Favourites one tap away (owner, 12 Dec 2026): the songs and the albums tab of the same page. */}
-      <View style={styles.yours}>
+      {/* Favourites one tap away (owner, 12 Dec 2026): the songs and the albums tab of the same page. A phone has no
+          sidebar, so its way to Discover is here too, all in one sideways row as in the Library. */}
+      <ScrollView
+        horizontal={phone}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[styles.yours, phone && styles.yoursPhone]}
+        style={phone && styles.yoursScroll}
+      >
+        {phone ? (
+          <Button label={t("musicDiscover")} icon="compass" variant="outline" onPress={() => go("/discover")} />
+        ) : null}
         <Button label={t("musicLikedSongs")} icon="heart" variant="outline" onPress={() => go("/liked")} />
         <Button label={t("musicLikedAlbums")} icon="heart" variant="outline" onPress={() => go("/liked?tab=albums")} />
-      </View>
+      </ScrollView>
       {loading ? (
-        // The "Jump back in" shelf's shape, its heading included, so the covers land where they wait.
-        <View style={styles.section}>
-          <Skeleton style={{ height: 28, width: 160, borderRadius: radius.xs }} />
-          <View style={[styles.row, { overflow: "hidden" }]}>
-            {Array.from({ length: 6 }, (_, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: placeholders
-              <Skeleton key={i} style={{ width: cover, height: cover, borderRadius: radius.md }} />
-            ))}
-          </View>
-        </View>
+        <ShelfSkeleton card={cover} />
       ) : rows.recent.length ? (
         <View style={styles.section}>
           <Head title={t("musicContinue")} />
@@ -226,14 +196,14 @@ export default function Home() {
           </Shelf>
         </View>
       ) : null}
-      {followed.data?.items.length ? (
+      {releases.length ? (
         <View style={styles.section}>
-          <Head title={t("musicNewReleases")} note={t("musicNewReleasesNote")} />
-          <Shelf label={t("musicNewReleases")}>
-            {followed.data.items.map((a) => (
-              <AlbumCard key={a.id} album={a} width={cover} />
-            ))}
-          </Shelf>
+          <Head
+            title={t("musicNewReleases")}
+            note={phone ? undefined : t("musicNewReleasesNote")}
+            end={<Button label={t("homeSeeAll")} variant="ghost" onPress={() => go("/discover")} />}
+          />
+          <ReleaseShelf label={t("musicNewReleases")} items={releases} width={cover} />
         </View>
       ) : null}
       {rows.fresh.length ? (
@@ -254,7 +224,8 @@ const styles = StyleSheet.create({
   section: { gap: 14 },
   hello: { flexDirection: "row", alignItems: "center", gap: 10 },
   yours: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  row: { flexDirection: "row", gap: space[4] },
+  yoursPhone: { flexWrap: "nowrap", paddingHorizontal: space[4] },
+  yoursScroll: { marginHorizontal: -space[4], flexGrow: 0 },
   wrapped: { gap: space[1], padding: space[5], borderRadius: radius.md },
   grow: { flex: 1, minWidth: 0, paddingRight: space[2] },
 });

@@ -57,15 +57,35 @@ port (music.taste).
   the library lacks (to request), else the household's own most played. Answers kept in `music_discover_cache`
   (6 h, artists 7 days); shown while ListenBrainz is down (`stale`), a failed refresh waits 10 minutes.
 - "Created for you": the ListenBrainz playlists made for a connected profile, newest of each kind, matched and
-  missing. Cached per profile; disconnecting drops them. "New releases of followed artists"
-  needs W7.1's discographies; not built yet (MUSIC-20).
+  missing. Cached per profile; disconnecting drops them.
+
+## Discover
+
+`discover.ts`, `GET /api/v1/me/discover`: the app's Discover page in one answer, from what the jobs keep; no outside
+service is asked while somebody waits. `state`: `ready`, `listen` (nothing played, liked or followed yet), `off`
+(`enrich.enabled` is off, so nothing new is learnt).
+
+- **Whose:** the 100 artists worth most to the profile (`sources.affinity`: a point per counted listen, half after a
+  year; a liked song 2, album 5, artist or a follow 10; a disliked one 0), each at least 2.5 points.
+- **`releases`:** their albums, EPs and singles of the last 90 days, newest first, at most 20; then up to 20 announced
+  ones, soonest first. At most three of an artist, albums before singles; a single goes when its album is there or the
+  library has the song. `album` when the library has it, else `subject` to request. What is in a library the person may
+  not see is left out, not offered. An album that came in lately with a tag year of the window counts too when
+  MusicBrainz does not list it. music.enrich asks about these artists every week (`weekly`), not every month.
+- **`artists`:** who the same people listen to (the similar artists below), scored by how many of the profile's artists
+  point there, how strongly and how much they are worth; never one it played, liked, follows or dislikes. Up to 20 the
+  library has and 20 it lacks, in one order, each with the two artists that count most (`because`).
+- **`missing`:** the newest studio album the library lacks of each artist, most played first, then a second one; at
+  most 20.
+- A kids profile gets only what the library has and it may play. The app shows `missing` and the lacking artists only
+  to people who may request; a lacking new release shows without a button.
 
 ## Similar artists
 
 - `similar.ts`: who the same people listen to, from ListenBrainz' sessions (its labs data set `similar-artists`, no
   account), per MusicBrainz artist ID (the tag's, else enrichment's), at most 100, kept 30 days in
-  `music_discover_cache` (`similar:<mbid>`) and matched to the library's artists by ID on every read. An artist without
-  an ID has none.
+  `music_discover_cache` (`similar:<mbid>`) and matched to the library's artists on every read, by ID or, for one
+  without an ID, by name. An artist without an ID has none of its own.
 - `GET /api/v1/me/artists/{id}/similar`: the artist page's last shelf, closest first: the library's artists the profile
   may see (`artists`) and those it lacks (`missing`, 20 each; none for a kids profile), which open the search.
 - Radio and mixes: a similar artist is 0.5 to 0.9 near, the ten closest ones' own neighbours up to 0.45, so an artist
@@ -90,6 +110,6 @@ port (music.taste).
 
 ## Routes, tools
 
-Under `/api/v1/me/…` (history, radio, mixes, similar artists, wrapped, for-you, accounts) and `/api/v1/charts…`; the admin route
+Under `/api/v1/me/…` (history, radio, mixes, similar artists, discover, wrapped, for-you, accounts) and `/api/v1/charts…`; the admin route
 `GET /api/v1/admin/scrobbling` (`music_scrobbling`, `admin.read`). MCP `music_discover` (`watch`). Env:
-`LASTFM_API_KEY`, `LASTFM_API_SECRET`. Tests: `radio.test.ts`, `similar.test.ts`, `accounts.test.ts` (fake ListenBrainz and Last.fm).
+`LASTFM_API_KEY`, `LASTFM_API_SECRET`. Tests: `radio.test.ts`, `similar.test.ts`, `discover.test.ts`, `accounts.test.ts` (fake ListenBrainz and Last.fm).

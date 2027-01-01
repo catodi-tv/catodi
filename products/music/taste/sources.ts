@@ -61,6 +61,16 @@ export type MusicSources = {
   /** The MusicBrainz ID of every artist with a main credit that has one (the tags', else enrichment's), most tracks
    * first. */
   mbids(): Promise<Map<string, string>>;
+  /** The artists (with a main credit) of these names, by `norm` of the name: the ones an ID from outside misses. */
+  named(names: readonly string[]): Promise<Map<string, string[]>>;
+  /** What each artist is worth to a profile, most first: a point per listen (main credits; half after a year) and
+   * some for a like or follow (`LIKE_POINTS`). Every artist it ever heard or liked; a disliked one has 0. */
+  affinity(profileId: string, at: number): Promise<Map<string, number>>;
+  /** The dated albums, EPs and singles MusicBrainz lists of these artists (music.enrich's discographies), newest
+   * first, each with the library's editions of it. */
+  releases(artistIds: readonly string[]): Promise<Release[]>;
+  /** The titles of every song of these artists (main credit) in the library. */
+  songs(artistIds: readonly string[]): Promise<{ artistId: string; title: string }[]>;
   /** Display names of artists, genres or albums by ID. */
   names(kind: "artist" | "genre" | "album", ids: readonly string[]): Promise<Map<string, string>>;
   /** Cards in the order of `ids`; what does not exist, is in a library the person may not see or a kids profile may
@@ -85,6 +95,20 @@ export type MusicSources = {
   sortKeys(kind: CardKind, ids: readonly string[], profileId: string): Promise<Map<string, SortKey>>;
 };
 
+/** `albumIds`: the library's editions of it, the primary first, whoever may see them. `date`: "2026", "2026-11" or
+ * "2026-11-20". */
+export type Release = {
+  mbid: string;
+  artistId: string;
+  artist: string;
+  title: string;
+  type: "album" | "ep" | "single";
+  date: string;
+  albumIds: string[];
+};
+/** How many listens a like stands for. */
+export const LIKE_POINTS = { track: 2, album: 5, artist: 10 } as const;
+
 export type SortKey = { title: string; year: number | null; plays: number };
 
 /** Whose tracks `topPlayed` ranks. */
@@ -107,6 +131,10 @@ export const EMPTY_SOURCES: MusicSources = {
   tracks: async () => [],
   find: async () => [],
   mbids: async () => new Map(),
+  named: async () => new Map(),
+  affinity: async () => new Map(),
+  releases: async () => [],
+  songs: async () => [],
   names: async () => new Map(),
   cards: async () => [],
   visible: async () => new Set(),
