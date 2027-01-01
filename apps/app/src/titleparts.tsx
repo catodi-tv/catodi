@@ -243,7 +243,7 @@ export function RelatedRow({ ti }: { ti: string }) {
 }
 
 /**
- * Download (README build default 8; every device but a TV, and only with the download flag): one fixed-size button.
+ * Download (README build default 8; every device but a TV, and only with the download flag): one button.
  * Idle, a tap opens the quality choice. While it runs it shows where it is (preparing or downloading with a ring and
  * the percentage, paused, failed) and a tap opens a sheet to pause, resume, retry or cancel. Once every file is on the
  * device it says Downloaded and a tap opens Downloads. A phone action tile or a glass pill.
@@ -297,7 +297,8 @@ export function DownloadButton({ offer, tile }: { offer: DownloadOffer; tile: bo
       ) : (
         <Button
           label={label}
-          swap={t("dlTileLoading", { pct: 100 })}
+          // Reserved while the number counts up, so the buttons beside it stand still; else as wide as its word.
+          swap={busy ? t("dlTileLoading", { pct: 100 }) : undefined}
           icon={icon}
           glyph={glyph}
           variant="glass"
