@@ -112,6 +112,8 @@ export default function Title() {
   const [menuAt, setMenuAt] = useState<MenuAt | null>(null);
   const moreRef = useRef<ComponentRef<typeof View>>(null);
   const [all, setAll] = useState(false);
+  // "About this episode": its whole description, which the season's list carries (the page's rows have the start).
+  const [aboutEp, setAboutEp] = useState<Item | null>(null);
   // Back from the player: draw again (a copy it found unplayable is greyed out) and read the screen again (its
   // resume point and next episode); the first focus is the screen's own first read.
   const [, redraw] = useState(0);
@@ -129,7 +131,8 @@ export default function Title() {
   const s = screen.data;
   const kind = s?.title.kind;
   const shown = s?.season;
-  const rest = useSeasonItems(ti, shown?.number ?? 0, all && !!shown && shown.total > shown.items.length);
+  const long = all && !!shown && shown.total > shown.items.length;
+  const rest = useSeasonItems(ti, shown?.number ?? 0, long || !!aboutEp);
   const targets = useTargets(canRequest(me));
   const picks = usePicked();
   // Play on TV: the button shows while one of the account's TVs is on.
@@ -667,6 +670,8 @@ export default function Title() {
                 icon: "download" as const,
                 onPress: () => setDlEp({ ...download, items: [one] }),
               });
+            if (e.overview)
+              items.push({ label: t("episodeAbout"), icon: "info" as const, onPress: () => setAboutEp(e) });
             return (
               <EpisodeRow
                 key={e.id}
@@ -685,6 +690,13 @@ export default function Title() {
           })}
         </View>
         {dlEp ? <DownloadSheet offer={dlEp} onClose={() => setDlEp(null)} /> : null}
+        {aboutEp ? (
+          <Sheet title={aboutEp.name} onClose={() => setAboutEp(null)}>
+            <Text style={type.body}>
+              {rest.data?.items.find((e) => e.id === aboutEp.id)?.overview ?? aboutEp.overview}
+            </Text>
+          </Sheet>
+        ) : null}
         {againEp && subject ? (
           <RequestAgain
             key={`${againEp.season}-${againEp.episode}`}

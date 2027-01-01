@@ -1394,6 +1394,7 @@ export const de: Strings = {
   markedWatched: "Als gesehen markiert.",
   markedUnwatched: "Als ungesehen markiert.",
   episodeMore: "Mehr zu {{name}}",
+  episodeAbout: "Über diese Folge",
   shareShort: "Teilen",
   tvBackToPlay: "Zurück zum Abspielen",
   // W8.10: the admin's section menu on a phone (no tabs beside Back).

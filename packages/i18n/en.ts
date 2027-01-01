@@ -1353,6 +1353,7 @@ export const en = {
   markedWatched: "Marked as watched.",
   markedUnwatched: "Marked as not watched.",
   episodeMore: "More for {{name}}",
+  episodeAbout: "About this episode",
   shareShort: "Share",
   tvBackToPlay: "Back to play",
   // W8.10: the admin's section menu on a phone (no tabs beside Back).
