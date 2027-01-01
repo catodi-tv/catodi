@@ -521,6 +521,7 @@ export const de: Strings = {
   playerTrackSdh: "{{lang}}, für Hörgeschädigte",
   playerTrackUnknown: "Unbekannte Sprache",
   playerNext: "Nächste Folge",
+  playerFromStart: "Von vorn",
   playerReport: "Problem melden",
   playerReportNote: "Was ist schiefgegangen? (freiwillig)",
   playerReportSend: "Senden",
@@ -1774,7 +1775,7 @@ export const de: Strings = {
   tvHintCard: "OK: Titelseite · ▶︎: Abspielen",
   tvHintGenre: "OK: alle zeigen",
   tvHintBox: "OK: Sammlung öffnen",
-  tvHintUp: "OK: weiterschauen",
+  tvHintHold: "Lang OK: mehr",
   // W9.4: die TV-Mediathek (Folgenband, Genre-Leiste, Sammlungen, Person).
   tvLocale: "de",
   /** Numbers from here on get a group mark (design README: es writes 1504 but 12.504). */
@@ -2049,7 +2050,7 @@ export const de: Strings = {
   inviteHeading: "Einladungen",
   reportsShow: "Anzeigen",
   workersGone: "Länger nicht gesehen",
-  tvHintResume: "OK: weiterschauen oder neu starten",
+  tvHintResume: "OK: weiterschauen · Lang OK: mehr",
   playerMoreMenu: "Mehr",
   playerEndsAt: "endet um {{time}}",
   playerSpeed: "Geschwindigkeit",

@@ -39,7 +39,7 @@
   background: var(--ink-200);
   color: var(--dust);
 }
-.card.seen .art.poster {
+.card.seen:not(:focus) .art.poster {
   opacity: 0.55;
 }
 .card .name {
@@ -365,6 +365,11 @@ button.railitem:focus {
 .cbtns {
   display: flex;
   margin-top: 32px;
+}
+/* A focused button grows to the right, into its margin: never past the safe area, never onto its neighbour. */
+.cbtns button {
+  margin-right: 40px;
+  transform-origin: left center;
 }
 /* Screen-wide like every row: the cards slide out to both edges and start on the safe area, under the heading. */
 .lcollection .ctrack {

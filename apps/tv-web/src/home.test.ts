@@ -110,6 +110,7 @@ const cc = (n: S["NextUp"], art: S["Image"] | null, nobd = false): S["ContinueCa
 test("a continue card: episode overline, its 16:9 art on stage (never a poster), time left", () => {
   const s = upStage(t, cc(up(), img("b1")), heroes);
   expect(s.over).toBe("S2 · E4 · The Lighthouse");
+  expect(upStage(t, cc(up({}, { name: "4" }), null), heroes).over).toBe("S2 · E4"); // the file gave only the number
   expect(s.image).toEqual(img("b1"));
   expect(s.facts).toBe("38 min left");
   expect(s.overview).toBe("A night train."); // the hero's, when the episode has none

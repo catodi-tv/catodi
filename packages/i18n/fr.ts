@@ -515,6 +515,7 @@ export const fr: Strings = {
   playerTrackSdh: "{{lang}}, pour sourds et malentendants",
   playerTrackUnknown: "Langue inconnue",
   playerNext: "Épisode suivant",
+  playerFromStart: "Depuis le début",
   playerReport: "Signaler un problème",
   playerReportNote: "Qu'est-ce qui n'a pas marché ? (facultatif)",
   playerReportSend: "Envoyer",
@@ -1770,7 +1771,7 @@ export const fr: Strings = {
   tvHintCard: "OK : page du titre · ▶︎ : lecture",
   tvHintGenre: "OK : tout afficher",
   tvHintBox: "OK : ouvrir la collection",
-  tvHintUp: "OK : reprendre",
+  tvHintHold: "OK long : plus",
   // W9.4 : la médiathèque sur la TV (bandeau d'épisodes, genres, collections, personne).
   tvLocale: "fr",
   /** Numbers from here on get a group mark (design README: es writes 1504 but 12.504). */
@@ -2047,7 +2048,7 @@ export const fr: Strings = {
   inviteHeading: "Invitations",
   reportsShow: "Afficher",
   workersGone: "Plus vus depuis un moment",
-  tvHintResume: "OK : reprendre ou recommencer",
+  tvHintResume: "OK : reprendre · OK long : plus",
   playerMoreMenu: "Plus",
   playerEndsAt: "se termine à {{time}}",
   playerSpeed: "Vitesse",

@@ -511,6 +511,7 @@ export const es: Strings = {
   playerTrackSdh: "{{lang}}, para personas sordas",
   playerTrackUnknown: "Idioma desconocido",
   playerNext: "Siguiente episodio",
+  playerFromStart: "Desde el principio",
   playerReport: "Informar de un problema",
   playerReportNote: "¿Qué ha fallado? (opcional)",
   playerReportSend: "Enviar",
@@ -1757,7 +1758,7 @@ export const es: Strings = {
   tvHintCard: "OK: página del título · ▶︎: reproducir",
   tvHintGenre: "OK: mostrar todos",
   tvHintBox: "OK: abrir la colección",
-  tvHintUp: "OK: seguir viendo",
+  tvHintHold: "OK largo: más",
   // W9.4: la biblioteca en la TV (banda de episodios, géneros, colecciones, persona).
   tvLocale: "es",
   /** Numbers from here on get a group mark (design README: es writes 1504 but 12.504). */
@@ -2032,7 +2033,7 @@ export const es: Strings = {
   inviteHeading: "Invitaciones",
   reportsShow: "Mostrar",
   workersGone: "Sin verse desde hace un tiempo",
-  tvHintResume: "OK: seguir viendo o empezar de nuevo",
+  tvHintResume: "OK: seguir viendo · OK largo: más",
   playerMoreMenu: "Más",
   playerEndsAt: "termina a las {{time}}",
   playerSpeed: "Velocidad",

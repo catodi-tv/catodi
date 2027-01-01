@@ -6,9 +6,9 @@
 //   <Panel label={t("tvOptions", { name })} close={() => setOpen(false)} head={<…/>} hint={t("tvOptionsHint")}>
 //     <PanelRow icon="play" name={t("tvPlay")} onClick={play} />
 //   </Panel>
-import { focus, focusFirst, isBack } from "@catodi/ui-tv";
+import { focus, focusFirst, isBack, keyDir } from "@catodi/ui-tv";
 import type { ComponentChildren } from "preact";
-import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon, type IconName } from "./icons.tsx";
 import "./panel.css";
 
@@ -21,6 +21,8 @@ export function Panel(props: {
   close: () => void;
   /** What the panel is about: a poster and a name, an avatar and a name. */
   head?: ComponentChildren;
+  /** A description in full, between the head and the rows; a long one scrolls with Up and Down. */
+  text?: string;
   /** One quiet line at the bottom ("Zurück schließt."). */
   hint?: string;
   /** A failed action ("Keine Verbindung …"), in place of the hint; the panel stays open and usable. */
@@ -46,7 +48,9 @@ export function Panel(props: {
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     const el = box.current as HTMLElement;
-    const first = (el.querySelector("[data-primary]") || el.querySelector("[data-focusable]")) as HTMLElement | null;
+    const first = (el.querySelector("[data-primary]") ||
+      el.querySelector(".plist [data-focusable]") ||
+      el.querySelector("[data-focusable]")) as HTMLElement | null;
     if (first) focus(first);
     return () => {
       if (opener && document.body.contains(opener)) focus(opener);
@@ -59,6 +63,7 @@ export function Panel(props: {
       <div class="tvdim" aria-hidden="true" />
       <div class="tvpanel" role="dialog" aria-label={props.label} data-focus-trap ref={box}>
         {props.head && <div class="phead">{props.head}</div>}
+        {props.text && <Text text={props.text} label={props.label} />}
         <div class="plist" data-focus-group>
           {props.children}
         </div>
@@ -72,6 +77,46 @@ export function Panel(props: {
         )}
       </div>
     </div>
+  );
+}
+
+/** How far one Up or Down moves a long text: four of its lines. */
+const TEXT_STEP = 4 * 34;
+
+/** The panel's text: what fits is plain; a longer one takes focus (Up from the rows) and moves before focus does. */
+function Text({ text, label }: { text: string; label: string }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const [long, setLong] = useState(false);
+  const [more, setMore] = useState(false);
+  const measure = () => {
+    const el = box.current as HTMLElement;
+    setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+  };
+  useLayoutEffect(() => {
+    const el = box.current as HTMLElement;
+    setLong(el.scrollHeight > el.clientHeight + 1);
+    measure();
+  }, [text]);
+  const onKey = (e: KeyboardEvent) => {
+    const el = box.current as HTMLElement;
+    const dir = keyDir(e.keyCode);
+    if (dir === "down" ? !more : dir !== "up" || el.scrollTop <= 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    el.scrollTop += dir === "down" ? TEXT_STEP : -TEXT_STEP;
+    measure();
+  };
+  return (
+    <section
+      class={more ? "ptext more" : "ptext"}
+      aria-label={label}
+      tabIndex={long ? 0 : undefined}
+      data-focusable={long || undefined}
+      data-key="panel/text"
+      onKeyDown={onKey}
+    >
+      <p ref={box}>{text}</p>
+    </section>
   );
 }
 

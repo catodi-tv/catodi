@@ -327,7 +327,8 @@ export function Collections({ ctx, landKey }: { ctx: Ctx; landKey?: string }) {
 
 /**
  * One collection (board TvCollection): the first title's backdrop, "Sammlung · 4 Titel", the name, years and how
- * much is watched, play from part 1, then the titles in order, numbered.
+ * much is watched, "Continue with part 2" once something was (as in the app), play from part 1, then the titles in
+ * order, numbered, the watched ones dimmed and marked.
  */
 export function Collection({ ctx, co, landKey }: { ctx: Ctx; co: string; landKey?: string }) {
   const { t } = ctx;
@@ -341,6 +342,8 @@ export function Collection({ ctx, co, landKey }: { ctx: Ctx; co: string; landKey
   const ids = cards.map((c) => c.id);
   const backdrop = collection.backdrop;
   const facts = [yearSpan(cards), boxLines(t, collection).watched].filter(Boolean).join(" · ");
+  const first = collection.start ? collection.start.titleId : lead;
+  const next = collection.watched > 0 ? collection.next : null;
   return (
     <div class="lcollection">
       <Landing ready landKey={landKey} />
@@ -352,16 +355,29 @@ export function Collection({ ctx, co, landKey }: { ctx: Ctx; co: string; landKey
         <h1 class="tv-hero">{collection.name}</h1>
         {facts && <p class="cap">{facts}</p>}
         {lead && (
-          <div class="cbtns">
-            <button
-              type="button"
-              data-focusable
-              data-primary
-              data-key="co/play"
-              onClick={() => playTitle(ctx, lead, queueAfter(ids, lead))}
-            >
-              {t("tvCollectionPlay")}
-            </button>
+          <div class="cbtns" data-focus-group>
+            {next && (
+              <button
+                type="button"
+                data-focusable
+                data-primary
+                data-key="co/next"
+                onClick={() => ctx.open({ at: "player", it: next.itemId, queue: queueAfter(ids, next.titleId) })}
+              >
+                {t("collectionContinue", { part: next.part })}
+              </button>
+            )}
+            {(!next || next.titleId !== first) && (
+              <button
+                type="button"
+                data-focusable
+                data-primary={!next || undefined}
+                data-key="co/play"
+                onClick={() => playTitle(ctx, first, queueAfter(ids, first))}
+              >
+                {t("tvCollectionPlay")}
+              </button>
+            )}
           </div>
         )}
       </section>
@@ -369,7 +385,14 @@ export function Collection({ ctx, co, landKey }: { ctx: Ctx; co: string; landKey
       <div class="cards ctrack" data-focus-group>
         <div class="track">
           {cards.map((c, i) => (
-            <Card key={c.id} ctx={ctx} card={c} dataKey={`co/${c.id}`} name={`${i + 1} · ${c.name}`} />
+            <Card
+              key={c.id}
+              ctx={ctx}
+              card={c}
+              dataKey={`co/${c.id}`}
+              name={`${i + 1} · ${c.name}`}
+              seen={collection.watchedIds.indexOf(c.id) >= 0}
+            />
           ))}
         </div>
       </div>

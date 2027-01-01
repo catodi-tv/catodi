@@ -3,7 +3,7 @@
    chips and episodes), one column: the text at the top, the languages or seasons and episodes at the bottom with the
    hint. A long title, overview, request line and progress push the bottom down and the screen grows past the TV
    (showScreen then shows its bottom for the episodes), never under each other. The second, one Down press below:
-   cast and collection over the dimmed backdrop; it grows when its rows need more than a screen. */
+   cast, "Mehr wie das" (both fit one screen) and the collection over the dimmed backdrop. */
 .title,
 .tmore {
   position: relative;
@@ -88,11 +88,15 @@
 .title .scrim {
   flex: 1;
   min-width: 0;
-  max-width: 1000px;
+  max-width: none;
   padding-top: 0;
 }
-.title.series .scrim {
-  max-width: 980px;
+/* The text stays over the veil; the buttons may use the whole line (German and Italian words need it). */
+.title h1,
+.title .facts,
+.title .request,
+.title .tplays {
+  max-width: 1000px;
 }
 .title h1 {
   font-size: 72px;
@@ -135,16 +139,14 @@
 .title .actions {
   display: flex;
   flex-wrap: wrap;
-  margin-top: 16px;
+  /* The last button's margin hangs past the safe area. */
+  margin: 16px -40px 0 0;
 }
 .title .actions button {
   display: inline-flex;
   align-items: center;
   margin: 0 40px 16px 0;
   transform-origin: left center;
-}
-.title .actions button:not(:focus) {
-  background: rgba(246, 236, 221, 0.14);
 }
 .title .ico,
 .tmore .ico {
@@ -165,6 +167,10 @@
    chips wrap within the row. Room above (from the buttons) and below (the hint, then the safe area). */
 .title .trows {
   margin: 24px 0 16px;
+}
+/* A series needs the room: with its episodes focused, a one-line name still shows whole at the top. */
+.title.series .trows {
+  margin-top: 0;
 }
 .title .trow {
   display: flex;
@@ -257,7 +263,18 @@
 .tmore .thead {
   display: flex;
   align-items: center;
-  padding: 54px 0 32px;
+  padding: 54px 0 8px;
+}
+/* Less air than elsewhere, so the cast and "Mehr wie das" fit one screen together. */
+.tmore .cards {
+  margin-bottom: -72px;
+}
+.tmore .cast,
+.tmore .cast .ph {
+  width: 160px;
+}
+.tmore .cast .ph {
+  height: 160px;
 }
 .tmore section h2 {
   margin: 24px 0 0;
@@ -272,13 +289,18 @@
   flex: none;
 }
 .title .hint span {
-  margin-right: var(--tv-safe-x);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* What the keys do here: at the right edge, as Home's row hint. */
+.title .hint .hold {
+  flex: none;
+  margin: 0 var(--tv-safe-x) 0 auto;
+  padding-left: 48px;
+}
 .tmore .grow {
-  flex: 1;
+  flex: 1 0 48px;
 }
 .tmore .notice {
   position: relative;
@@ -319,8 +341,9 @@
 .title .tbottom .tseasons + .episodes {
   margin-top: -104px;
 }
-/* An episode's name is one line with an ellipsis: a long one wrapped and pushed its card up (T13). */
-.title .episodes .card .name {
+/* A card's name is one line with an ellipsis here: a long one wrapped and pushed its card up (T13), or moved the page. */
+.title .episodes .card .name,
+.tmore .card .name {
   display: block;
   white-space: nowrap;
   text-overflow: ellipsis;
