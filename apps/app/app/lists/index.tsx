@@ -15,6 +15,7 @@ import {
   gutter,
   Icon,
   isTV,
+  maxContent,
   Notice,
   PosterCard,
   type PressState,
@@ -36,7 +37,7 @@ import { useAction, useLoad } from "../../src/hooks";
 import { entryLabel, smartFields, smartFilter } from "../../src/household";
 import { t } from "../../src/i18n";
 import { artUrl } from "../../src/library";
-import { SmartForm } from "../../src/listparts";
+import { NewForm, SmartForm } from "../../src/listparts";
 import { entryPoster, listCaption, stripPosters, tileLists } from "../../src/lists";
 import { openDiscover } from "../../src/open-subject";
 import { placeRow, usePlace } from "../../src/place-ui";
@@ -73,8 +74,8 @@ export default function Lists() {
         style={[
           styles.column,
           {
-            // The content is 1344 wide like Page's (collections, requests): the gutter sits outside it.
-            maxWidth: isTV ? 1920 : 1344 + 2 * gutter(width),
+            // The left edge every page starts at (ui-core `Page`).
+            maxWidth: maxContent + 2 * gutter(width, isTV),
             paddingHorizontal: gutter(width, isTV),
             paddingTop: phone ? space[4] : 40,
             paddingBottom: space[16],
@@ -254,26 +255,29 @@ function NewList({ onCancel }: { onCancel: () => void }) {
       openList(made.id);
     });
   return (
-    <View style={styles.form}>
-      <Section title={t("listNew")}>
-        <Field label={t("listName")} value={name} onChangeText={setName} maxLength={60} />
-        <Choice<Kind>
-          label={t("listKind")}
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: "playlist", label: t("listPlaylist") },
-            { value: "smart", label: t("listSmart") },
-          ]}
-        />
-        {kind === "smart" ? <SmartForm value={rules} set={setRules} /> : null}
-        <View style={styles.newRow}>
-          <Button label={t("listCreate")} onPress={create} primary disabled={act.busy || !name.trim()} />
-          <Button label={t("cancel")} variant="ghost" onPress={onCancel} />
-        </View>
-        <Notice text={act.error} danger />
-      </Section>
-    </View>
+    <NewForm title={t("listNew")} onCancel={onCancel}>
+      <Field
+        label={t("listName")}
+        value={name}
+        onChangeText={setName}
+        onSubmitEditing={() => void (name.trim() && create())}
+        maxLength={60}
+        autoFocus
+      />
+      <Choice<Kind>
+        label={t("listKind")}
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: "playlist", label: t("listPlaylist") },
+          { value: "smart", label: t("listSmart") },
+        ]}
+      />
+      {kind === "smart" ? <SmartForm value={rules} set={setRules} /> : null}
+      <Button label={t("listCreate")} onPress={create} primary disabled={act.busy || !name.trim()} />
+      <Button label={t("cancel")} variant="ghost" onPress={onCancel} />
+      <Notice text={act.error} danger />
+    </NewForm>
   );
 }
 
@@ -288,8 +292,6 @@ const styles = StyleSheet.create({
     gap: space[6],
   },
   bigTitle: { fontSize: 40, lineHeight: 44 },
-  newRow: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
-  form: { backgroundColor: color.ink2, borderRadius: radius.md, padding: space[5], maxWidth: 640 },
   tiles: { flexDirection: "row", flexWrap: "wrap", margin: -space[2] },
   tile: {
     flexDirection: "row",

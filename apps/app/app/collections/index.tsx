@@ -4,15 +4,13 @@
 import {
   Button,
   CardSkeleton,
-  color,
   Empty,
   Field,
+  maxContent,
   Notice,
   Page,
   PosterCard,
   posterWidth,
-  radius,
-  Section,
   space,
 } from "@catodi/ui-core";
 import { router } from "expo-router";
@@ -22,7 +20,7 @@ import { api, call, serverBase } from "../../src/api";
 import { useAction, useLoad } from "../../src/hooks";
 import { t } from "../../src/i18n";
 import { artUrl } from "../../src/library";
-import { usePageBack } from "../../src/listparts";
+import { NewForm, usePageBack } from "../../src/listparts";
 import { usePlace } from "../../src/place-ui";
 import { useSession } from "../../src/session";
 import { Failed } from "../../src/ui";
@@ -46,22 +44,26 @@ export default function Collections() {
 
   const back = usePageBack("/lists");
   return (
-    <Page title={t("collectionsTitle")} back={back} maxWidth={1344}>
+    <Page title={t("collectionsTitle")} back={back} maxWidth={maxContent}>
       {me?.flags.manageCollections ? (
         <View style={styles.row}>
           <Button label={t("collectionNew")} icon="plus" variant="outline" onPress={() => setMaking(!making)} />
         </View>
       ) : null}
       {making ? (
-        <View style={styles.form}>
-          <Section title={t("collectionNew")}>
-            <Field label={t("listName")} value={name} onChangeText={setName} maxLength={80} />
-            <View style={styles.row}>
-              <Button label={t("listCreate")} onPress={create} primary disabled={act.busy || !name.trim()} />
-            </View>
-            <Notice text={act.error} danger />
-          </Section>
-        </View>
+        <NewForm title={t("collectionNew")} onCancel={() => setMaking(false)}>
+          <Field
+            label={t("listName")}
+            value={name}
+            onChangeText={setName}
+            onSubmitEditing={() => void (name.trim() && create())}
+            maxLength={80}
+            autoFocus
+          />
+          <Button label={t("listCreate")} onPress={create} primary disabled={act.busy || !name.trim()} />
+          <Button label={t("cancel")} variant="ghost" onPress={() => setMaking(false)} />
+          <Notice text={act.error} danger />
+        </NewForm>
       ) : null}
       {cols.data && !cols.data.items.length ? <Empty title={t("collectionsNone")} /> : null}
       <View ref={place} style={[styles.grid, { gap: width < 768 ? space[3] : space[5] }]}>
@@ -94,5 +96,4 @@ export default function Collections() {
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap" },
   row: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
-  form: { backgroundColor: color.ink2, borderRadius: radius.md, padding: space[5], maxWidth: 640 },
 });

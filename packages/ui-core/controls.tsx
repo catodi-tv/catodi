@@ -18,8 +18,8 @@ import { font, isTV, isWeb, radius, size, space, type } from "./tokens.ts";
  * ring, TV scale) comes on top and keeps the on/off look (`chipLook`).
  */
 /**
- * `focus`: takes the remote's focus when it appears (TV). Without `on` the chip is a link (a genre on a details page):
- * the off look without the ring, a real link with `href`.
+ * `focus`: takes the remote's focus when it appears (TV). Without `on` the chip is no toggle: the off look without the
+ * ring, a real link with `href` (a genre on a details page), else a button (a suggested search).
  */
 export function Chip({
   label,
@@ -35,24 +35,24 @@ export function Chip({
   href?: string;
 }) {
   const on = !!state;
-  const link = state === undefined;
+  const plain = state === undefined;
   const look = chipLook(on, {});
   const disc = isTV ? 30 : 20;
   return (
     <Focusable
       hasTVPreferredFocus={focus}
-      role={link ? "link" : "button"}
+      role={href ? "link" : "button"}
       aria-pressed={state}
       aria-label={label}
       {...(isWeb && href ? ({ href } as object) : {})}
       onPress={linkPress(href, onPress)}
       style={(s: PressState) => [
         styles.chip,
-        link && styles.chipLink,
+        plain && styles.chipLink,
         { backgroundColor: chipLook(on, s).fill, borderColor: look.border },
       ]}
     >
-      {link ? null : (
+      {plain ? null : (
         <View
           style={[
             styles.chipMark,
@@ -260,7 +260,8 @@ export function Menu({
       role="menu"
       aria-label={label}
       style={[styles.menu, glass("layer"), fill ? { flexShrink: 1 } : { maxHeight }]}
-      {...((isWeb ? { onKeyDown: menuKeys } : {}) as object)}
+      // On the way down: the filter field keeps its keys to itself on the way up.
+      {...((isWeb ? { onKeyDownCapture: menuKeys } : {}) as object)}
     >
       {lead ? <Text style={[type.meta, styles.menuLead]}>{lead}</Text> : null}
       {filtering ? (
@@ -321,10 +322,13 @@ function MenuRow({ it, focus }: { it: MenuItem; focus: boolean }) {
   );
 }
 
-/** ↑ / ↓ move between a menu's items, Home / End to the first and last (web; TV moves with the D-pad). */
-function menuKeys(e: { key: string; currentTarget: unknown; preventDefault: () => void }) {
+/**
+ * ↑ / ↓ move between a menu's items, Home / End to the first and last (web; TV moves with the D-pad). In the filter
+ * field Home and End stay the text's own.
+ */
+function menuKeys(e: { key: string; target: unknown; currentTarget: unknown; preventDefault: () => void }) {
   const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-  if (!step && e.key !== "Home" && e.key !== "End") return;
+  if (!step && ((e.key !== "Home" && e.key !== "End") || (e.target as HTMLElement).tagName === "INPUT")) return;
   const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role^="menuitem"]')];
   if (!items.length) return;
   e.preventDefault();

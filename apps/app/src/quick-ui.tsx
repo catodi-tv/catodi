@@ -207,7 +207,9 @@ function Palette({ close, sheet }: { close: () => void; sheet: () => void }) {
     close();
     router.push(r.href as Href);
   };
-  const onKeyDown = (e: KeyboardEvent) => {
+  // On the field itself: a text field's keys never reach what is around it (react-native-web stops them there).
+  const onKeyPress = (e: KeyboardEvent & { nativeEvent: KeyboardEvent }) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       setSel(moveSel(at, e.key === "ArrowDown" ? 1 : -1, rows.length));
@@ -235,7 +237,6 @@ function Palette({ close, sheet }: { close: () => void; sheet: () => void }) {
           aria-modal
           aria-label={t("quickTitle")}
           style={[styles.palette, { width: Math.min(680, width - 2 * space[6]) }]}
-          {...({ onKeyDown } as object)}
         >
           <View style={styles.pin}>
             <Icon name="search" tint={color.sand} />
@@ -253,6 +254,7 @@ function Palette({ close, sheet }: { close: () => void; sheet: () => void }) {
               aria-controls="quick-list"
               aria-activedescendant={rows[at] ? `quick-${at}` : undefined}
               style={styles.input}
+              {...({ onKeyPress } as object)}
             />
             <Kbd k="Esc" />
           </View>
@@ -267,7 +269,7 @@ function Palette({ close, sheet }: { close: () => void; sheet: () => void }) {
                 <Text style={styles.over}>{t("quickSearches")}</Text>
                 <View style={styles.chips}>
                   {recentQ.map((r) => (
-                    <Chip key={r} label={r} on={false} onPress={() => setText(r)} />
+                    <Chip key={r} label={r} onPress={() => setText(r)} />
                   ))}
                 </View>
               </View>

@@ -1,14 +1,14 @@
 // The secret page (auth spec §13, core/settings spec): an admin types a secret setting here, never through an agent
 // or with other settings. The value is never shown back; the page says only whether one is set.
-import { Button, Field, Notice, Page } from "@catodi/ui-core";
+import { Button, buttonRows, Field, Notice } from "@catodi/ui-core";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { SidePage } from "../../../src/admin-ui";
 import { api, call } from "../../../src/api";
 import { useAction, useLoad } from "../../../src/hooks";
 import { t } from "../../../src/i18n";
 import { useSession } from "../../../src/session";
 import { useStepUp } from "../../../src/stepup";
-import { Back } from "../../../src/ui";
 
 export default function Secret() {
   const { key } = useLocalSearchParams<{ key: string }>();
@@ -35,7 +35,7 @@ export default function Secret() {
     });
 
   return (
-    <Page title={t("secretTitle")} top={<Back to={me?.role === "admin" ? "/admin/sign-in" : "/"} />}>
+    <SidePage kind="settings" title={t("secretTitle")}>
       {me?.role !== "admin" ? (
         <Notice text={t("access.forbidden")} danger />
       ) : settings.data && !item ? (
@@ -53,15 +53,17 @@ export default function Secret() {
             autoCapitalize="none"
             autoFocus
           />
-          <Button label={t("secretStore")} onPress={store} primary disabled={put.busy || put.asking || !value} />
+          {buttonRows(
+            <Button label={t("secretStore")} onPress={store} primary disabled={put.busy || put.asking || !value} />,
+          )}
           {put.field}
-          {item.set ? <Button label={t("secretClear")} onPress={clear} danger disabled={act.busy} /> : null}
+          {item.set ? buttonRows(<Button label={t("secretClear")} onPress={clear} danger disabled={act.busy} />) : null}
         </>
       ) : null}
       <Notice
         text={put.error ?? act.error ?? settings.error ?? done}
         danger={!!(put.error ?? act.error ?? settings.error)}
       />
-    </Page>
+    </SidePage>
   );
 }

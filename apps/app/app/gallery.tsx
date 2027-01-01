@@ -852,7 +852,7 @@ export default function Gallery() {
 
         <Item
           name="Back placement"
-          rule="One place everywhere: the button's outer edge on the page gutter. Desktop and tablet 48px from the left, centred in the 72px top row; phone 16px in and 16px under the safe area (icon only); TV the safe area. The top bar with Back, every page and the player take it from backPlace, so Back never jumps."
+          rule="One place everywhere: the button's outer edge on the page gutter. Desktop 48px and tablet 24px from the left, centred in the 72px top row; phone 16px in and 16px under the safe area (icon only); TV the safe area. The top bar with Back, every page and the player take it from backPlace, so Back never jumps."
         >
           <View style={[styles.box, styles.backStage]}>
             <BackButton label="Zurück (Beispiel Desktop)" width={1440} safeTop={0} onPress={noop} />

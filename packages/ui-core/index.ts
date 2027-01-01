@@ -82,6 +82,7 @@ export {
   Button,
   type ButtonVariant,
   backRow,
+  buttonRows,
   canBlur,
   Empty,
   Focusable,

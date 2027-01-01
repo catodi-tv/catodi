@@ -18,6 +18,7 @@ import {
   listWindow,
   type MenuAt,
   MenuPopover,
+  maxContent,
   posterHeight,
   rowsNear,
   space,
@@ -39,8 +40,6 @@ import { Failed, Gone } from "../../src/ui";
 
 const SORTS: readonly Sort[] = ["added", "name", "year", "rating"];
 
-/** The page's widest column. */
-const MAX = isTV ? 1920 : 1600;
 /** Cards that stand in while the first page loads. */
 const LOADING = 14;
 
@@ -99,13 +98,18 @@ export default function Browse() {
 
   const pad = gutter(width, isTV);
   const padTop = phone ? space[4] : 40;
-  const frame = { paddingHorizontal: pad, paddingTop: padTop, paddingBottom: space[16] };
+  const frame = {
+    maxWidth: maxContent + 2 * pad,
+    paddingHorizontal: pad,
+    paddingTop: padTop,
+    paddingBottom: space[16],
+  };
   const count = first?.matches ?? (browse.error ? 0 : LOADING);
   // By name a long list has its letters: a column beside it, on a phone and a tablet a rail under the finger.
   const letters = count > BROWSE_PAGE ? first?.letters : undefined;
   const side = letters ? (phone || !isWeb ? space[3] : LETTER_COLUMN) : 0;
   const [measured, setMeasured] = useState(0);
-  const grid = useGridRows([], (measured || Math.min(width, MAX) - 2 * pad) - side);
+  const grid = useGridRows([], (measured || Math.min(width - 2 * pad, maxContent)) - side);
   const step = posterHeight(grid.card, fontScale) + grid.gap.row;
   const rows = Math.ceil(count / grid.cols);
   // Where the page is, and where the list starts in it.
@@ -311,7 +315,7 @@ const rowKey = (_row: unknown, index: number) => String(index);
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  column: { width: "100%", maxWidth: MAX, alignSelf: "center" },
+  column: { width: "100%", alignSelf: "center" },
   stack: { gap: space[6] },
   withLetters: { flexDirection: "row", justifyContent: "space-between" },
   grid: { flex: 1 },

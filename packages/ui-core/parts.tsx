@@ -1,9 +1,12 @@
 // The primitives (docs/design/catodi/system, components/Button and friends): Focusable, Button, Screen, Page,
 // Section, Row, Notice and Empty.
 import {
+  Children,
   Component,
   type ComponentRef,
   createContext,
+  isValidElement,
+  type ReactElement,
   type ReactNode,
   type Ref,
   useContext,
@@ -39,6 +42,7 @@ import {
   gutter,
   isTV,
   isWeb,
+  maxContent,
   opacity,
   radius,
   size,
@@ -492,14 +496,16 @@ export const backRow = (width: number): ViewStyle => {
 export const BarScroll = createContext<(y: number, heroBottom?: number) => void>(() => {});
 
 /**
- * A scrolling page with exactly one h1, centred at `maxWidth`. `top` sits above the title (a back link; tabs go below),
- * `children` below it.
+ * A scrolling page with exactly one h1. Its left edge is the one every page starts at (`maxContent` centred), however
+ * narrow its content (`maxWidth`); `alone` centres that content: a page outside the app's tabs. `top` sits above the
+ * title (a back link; tabs go below), `children` below it.
  */
 export function Page({
   title,
   top,
   back,
   maxWidth = 560,
+  alone = false,
   loading = false,
   children,
 }: {
@@ -510,6 +516,7 @@ export function Page({
   /** Back at the shared place (`backPlace`), above the column. */
   back?: ReactNode;
   maxWidth?: number;
+  alone?: boolean;
   children: ReactNode;
 }) {
   const { width } = useWindowDimensions();
@@ -525,16 +532,44 @@ export function Page({
       contentContainerStyle={{ paddingVertical: isTV ? tvSafe.y : space[8], paddingTop: back ? 0 : undefined }}
     >
       {back ? <View style={[styles.backRow, backRow(width)]}>{back}</View> : null}
-      <View role="main" style={[styles.column, { maxWidth: maxWidth + 2 * pad, paddingHorizontal: pad }]}>
-        {top}
-        <Text role="heading" aria-level={1} style={[type.pageTitle, loading && styles.titleLoading]}>
-          {title}
-        </Text>
-        {children}
+      <View
+        role="main"
+        style={[styles.column, { maxWidth: (alone ? maxWidth : maxContent) + 2 * pad, paddingHorizontal: pad }]}
+      >
+        <View style={[styles.content, { maxWidth }]}>
+          {top}
+          <Text role="heading" aria-level={1} style={[type.pageTitle, loading && styles.titleLoading]}>
+            {title}
+          </Text>
+          {children}
+        </View>
       </View>
     </ScrollView>
   );
 }
+
+/**
+ * A column's children with the buttons that stand between them as wide as their text, neighbours side by side: a column
+ * stretches a button over the whole page otherwise.
+ */
+export function buttonRows(children: ReactNode): ReactNode {
+  const out: ReactNode[][] = [];
+  for (const child of Children.toArray(children)) {
+    const last = out.at(-1);
+    if (isButton(child) && isButton(last?.[0])) last?.push(child);
+    else out.push([child]);
+  }
+  return out.map((some) =>
+    isButton(some[0]) ? (
+      <View key={some[0].key} style={styles.buttons}>
+        {some}
+      </View>
+    ) : (
+      some[0]
+    ),
+  );
+}
+const isButton = (child: ReactNode): child is ReactElement => isValidElement(child) && child.type === Button;
 
 /** A section heading (h2) with its content. */
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -543,7 +578,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
       <Text role="heading" aria-level={2} style={type.section}>
         {title}
       </Text>
-      {children}
+      {buttonRows(children)}
     </View>
   );
 }
@@ -644,13 +679,17 @@ const styles = StyleSheet.create({
     gap: space[4],
   },
   page: { flex: 1, backgroundColor: color.ink0 },
-  column: { width: "100%", alignSelf: "center", gap: space[6] },
+  column: { width: "100%", alignSelf: "center" },
+  content: { width: "100%", gap: space[6] },
   backRow: { flexDirection: "row" },
   section: { gap: space[3] },
+  buttons: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[3] },
   row: {
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
+    // A wrapping row stacks its lines at the top: one line would sit there, not in the middle of `minHeight`.
+    alignContent: "center",
     gap: space[3],
     minHeight: 56,
     paddingVertical: 10,

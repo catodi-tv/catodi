@@ -6,6 +6,7 @@ import {
   BackButton,
   Button,
   backPlace,
+  buttonRows,
   color,
   gutter,
   MenuPopover,
@@ -132,7 +133,7 @@ export function SidePage({
             ))}
           </View>
         ) : (
-          children
+          buttonRows(children)
         )}
       </View>
     </ScrollView>
@@ -205,7 +206,7 @@ export function Stat({
       <Text style={type.meta}>{label}</Text>
       <Text style={[styles.statValue, { color: tint }]}>{value}</Text>
       {note ? <Text style={[type.caption, { color: color.dust }]}>{note}</Text> : null}
-      {action}
+      {buttonRows(action)}
     </View>
   );
 }
@@ -277,8 +278,10 @@ export function Table({
 export function Status({ text, kind }: { text: string; kind: "ok" | "danger" | "plain" }) {
   const tint = kind === "ok" ? color.available : kind === "danger" ? color.danger : color.sand;
   return (
-    <View style={[styles.status, { borderColor: tint }]}>
-      <Text style={[type.caption, { color: tint, fontWeight: "700" }]}>{text}</Text>
+    <View style={styles.statusLine}>
+      <View style={[styles.status, { borderColor: tint }]}>
+        <Text style={[type.caption, { color: tint, fontWeight: "700" }]}>{text}</Text>
+      </View>
     </View>
   );
 }
@@ -321,8 +324,8 @@ const styles = StyleSheet.create({
   },
   stack: { flexDirection: "column", alignItems: "stretch", gap: space[2] },
   stackCell: { gap: 2 },
+  statusLine: { flexDirection: "row" },
   status: {
-    alignSelf: "flex-start",
     borderWidth: 1.5,
     borderRadius: radius.pill,
     paddingHorizontal: 10,

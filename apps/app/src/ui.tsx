@@ -10,6 +10,7 @@ import {
   BarScroll,
   Button,
   barGlass,
+  buttonRows,
   color,
   duration,
   Empty,
@@ -725,20 +726,23 @@ export function Failed({ of }: { of: Loadable }) {
 /** A destructive button that asks once more before it acts. */
 export function Confirm({ label, ask, onConfirm }: { label: string; ask: string; onConfirm: () => void }) {
   const [asking, setAsking] = useState(false);
-  if (!asking) return <Button label={label} onPress={() => setAsking(true)} danger />;
+  if (!asking) return buttonRows(<Button label={label} onPress={() => setAsking(true)} danger />);
   return (
     <View style={styles.confirm}>
       <Notice text={ask} />
-      <Button
-        label={t("confirmYes")}
-        onPress={() => {
-          setAsking(false);
-          onConfirm();
-        }}
-        danger
-        autoFocus
-      />
-      <Button label={t("cancel")} onPress={() => setAsking(false)} />
+      {buttonRows([
+        <Button
+          key="yes"
+          label={t("confirmYes")}
+          onPress={() => {
+            setAsking(false);
+            onConfirm();
+          }}
+          danger
+          autoFocus
+        />,
+        <Button key="no" label={t("cancel")} onPress={() => setAsking(false)} />,
+      ])}
     </View>
   );
 }

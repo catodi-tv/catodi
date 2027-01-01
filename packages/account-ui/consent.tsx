@@ -78,7 +78,7 @@ function Consent() {
 
   const needsTotp = [...boxes].some(risky) && c?.secondFactor === "unavailable";
   return (
-    <Page title={t("consentTitle")}>
+    <Page title={t("consentTitle")} alone>
       {c && !answered ? (
         <>
           <Text style={[type.section]}>{clientName(c.client)}</Text>

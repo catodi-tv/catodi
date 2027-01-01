@@ -5,14 +5,17 @@
 /** Window widths: phone below 768, tablet and desktop from there (README "Space, shape and layout"). */
 const PHONE = 768;
 
+/** The page's side padding by window width: phone 16, tablet 24, desktop 48 (tokens.ts `gutter` adds the TV). */
+export const sidePad = (width: number) => (width < PHONE ? 16 : width < 1024 ? 24 : 48);
+
 /**
- * Where Back's outer edge sits (README build default 7), from the safe area's top left: desktop and tablet 48px from
- * the left, centred in the 72px top row; phone 16px in and 16px under the safe area; TV the TV safe area. Every page,
- * the player and the top bar take it from here, so Back never jumps when the page changes.
+ * Where Back's outer edge sits (README build default 7), from the safe area's top left: on the page's own left edge
+ * (`sidePad`), centred in the 72px top row; on a phone 16px under the safe area; TV the TV safe area. Every page, the
+ * player and the top bar take it from here, so Back never jumps when the page changes.
  */
 export function backPlace(width: number, tv = false): { left: number; top: number } {
   if (tv) return { left: 96, top: 54 };
-  return width < PHONE ? { left: 16, top: 16 } : { left: 48, top: (72 - 44) / 2 };
+  return { left: sidePad(width), top: width < PHONE ? 16 : (72 - 44) / 2 };
 }
 
 /**

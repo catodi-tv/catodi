@@ -38,9 +38,9 @@ import {
   trickFit,
 } from "./rules.ts";
 
-test("Back sits on the gutter: desktop and tablet 48, phone 16, TV the safe area", () => {
+test("Back sits on the page's left edge: desktop 48, tablet 24, phone 16, TV the safe area", () => {
   expect(backPlace(1440)).toEqual({ left: 48, top: 14 });
-  expect(backPlace(800)).toEqual({ left: 48, top: 14 });
+  expect(backPlace(800)).toEqual({ left: 24, top: 14 });
   expect(backPlace(390)).toEqual({ left: 16, top: 16 });
   expect(backPlace(767)).toEqual({ left: 16, top: 16 });
   expect(backPlace(1920, true)).toEqual({ left: 96, top: 54 });

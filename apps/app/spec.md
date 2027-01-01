@@ -322,7 +322,7 @@ server applies the quirks and decides.
   from a heartbeat answer (`withTrickplay`).
 - **Veils**: the top and bottom veils are drawn three times over a tall box, so the title line and the foot's buttons
   hold 4.5:1 over a white frame (wave 7b's contrast finding).
-- **Back** sits at the app's one place (`backPlace`): desktop 48px in, centred in the 72px top row; a phone (also in
+- **Back** sits at the app's one place (`backPlace`): on the page's left edge (desktop 48px, tablet 24px), centred in the 72px top row; a phone (also in
   landscape) 16px inside the safe area, icon only; TV the safe area.
 - **Back from the player:** Play past the title page (Home's Continue and hero, a list's Play) puts the title page under the player, an
   episode's show on its season (`playOverTitle`), with `from=title`: closing the player lands there, the next Back
@@ -362,7 +362,7 @@ From the player the remote replaces it, so this device stops. The Android TV bui
   playlist (the movie's copy, else the title), "Share with a guest" for a movie (1, 7 or 30 days, play once; the link
   and a QR code), and "Report a problem" in a title page's "More" (a sheet: a problem kind and a note). Cards show `★ 7.8`.
 - **Lists** (`/lists`, a tab from 768, in the profile menu on a phone): My list first, then playlists and smart lists; a new playlist or a smart list
-  from a few filters (kind, minimum rating, unwatched, sort). `/lists/<ls>`: the entries 200 at a time ("Show
+  from a few filters (kind, minimum rating, unwatched, sort; the form takes the focus and closes on Cancel or Escape, as "New collection" does). `/lists/<ls>`: the entries 200 at a time ("Show
   more"), Play, move up, remove; wanted titles show their name and year and open their details page. Edit beside the caption: the name, a smart
   list's rules (filter fields set elsewhere stay) and Delete.
 - **Collections** (`/collections`, `/collections/<co>`; "See all" on Home's and the Lists page's row): TMDB and
