@@ -4,7 +4,9 @@ import type { Track } from "./api.ts";
 /** An episode as the show page lists it (contract `MusicEpisode`, the part the page uses). */
 export type Episode = {
   id: string;
+  podcastId: string;
   title: string;
+  description: string | null;
   publishedAt: string | null;
   durationMs: number | null;
   explicit: boolean;

@@ -96,6 +96,7 @@ import {
   move,
   nextIndex,
   playNext,
+  playNow,
   prevIndex,
   type Queue,
   type Repeat,
@@ -190,6 +191,8 @@ type Player = {
   positionMs: number;
   durationMs: number;
   play(tracks: readonly Track[], first: number, context: Context | null, opts?: { shuffle?: boolean }): void;
+  /** One item now with the queue kept (queue.ts `playNow`); the current one just goes on. */
+  playNow(t: Track): void;
   toggle(): void;
   next(): void;
   previous(): void;
@@ -1222,6 +1225,17 @@ export function PlayerProvider({ children, turn }: { children: ReactNode; turn: 
         stream.current = null;
         autoplay.current = true;
         setQueue((q) => start(tracks, first, context, { shuffle: opts?.shuffle ?? false, repeat: q.repeat }));
+      },
+      playNow(t) {
+        if (current?.id === t.id) {
+          if (!shownPlaying) value.toggle();
+          return;
+        }
+        sendListen(false);
+        stream.current = null;
+        failStreak.current = 0;
+        autoplay.current = true;
+        setQueue((q) => playNow(q, t));
       },
       toggle() {
         if (castState) {

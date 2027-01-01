@@ -137,6 +137,16 @@ export function remove<T>(q: Queue<T>, index: number): Queue<T> {
 }
 
 /**
+ * One item (a podcast episode) now, with the queue kept: it goes right after the current item and becomes current, the
+ * rest follows it. Waiting further down already, it moves up instead of coming twice.
+ */
+export function playNow<T extends { id: string }>(q: Queue<T>, track: T, random?: () => number): Queue<T> {
+  if (q.at < 0) return start([track], 0, null, { repeat: q.repeat, random });
+  const waiting = q.items.findIndex((i, n) => n > q.at && i.track.id === track.id);
+  return jumpTo(playNext(waiting < 0 ? q : remove(q, waiting), track, random), q.at + 1);
+}
+
+/**
  * Undo of a removed upcoming item: back at `index`, never at or above the current one (the queue may have moved on
  * meanwhile); once it is there again (a second undo) nothing changes.
  */

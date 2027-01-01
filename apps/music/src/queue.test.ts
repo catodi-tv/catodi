@@ -3,6 +3,7 @@ import {
   addToQueue,
   clearUpcoming,
   clock,
+  EMPTY,
   heard,
   isListen,
   jumpKind,
@@ -14,7 +15,9 @@ import {
   move,
   nextIndex,
   playNext,
+  playNow,
   prevIndex,
+  type Queue,
   reinsert,
   remove,
   setShuffle,
@@ -62,6 +65,19 @@ test("play next goes first, add to queue after what was queued, both before the 
   const u = upcoming(q);
   expect(u.mine.map((m) => m.item.track).join("")).toBe("zxy");
   expect(u.rest.map((m) => m.item.track).join("")).toBe("bcde");
+});
+
+test("an episode played now keeps the queue: after the current song, the rest follows, never twice", () => {
+  const song = (id: string) => ({ id });
+  const ids = (q: Queue<{ id: string }>) => q.items.map((i) => i.track.id).join("");
+  let q = addToQueue(start(["a", "b", "c"].map(song), 0, null), song("x"));
+  q = addToQueue(q, song("e"));
+  q = playNow(q, song("e"));
+  expect(ids(q)).toBe("aexbc");
+  expect(q.items[q.at]?.track.id).toBe("e");
+  expect(ids(playNow(q, song("f")))).toBe("aefxbc");
+  expect(ids(playNow(EMPTY, song("e")))).toBe("e");
+  expect(playNow(EMPTY, song("e")).at).toBe(0);
 });
 
 test("remove and move keep the current item current", () => {
