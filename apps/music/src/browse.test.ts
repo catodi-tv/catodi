@@ -9,6 +9,7 @@ import {
   movePages,
   oneAtATime,
   playingRow,
+  releaseGroups,
   rowPress,
   sharePath,
   shuffleStart,
@@ -145,4 +146,16 @@ test("groundOf: a missing cover's ground is the same for a title every time, nev
   );
   expect(seen.size).toBeGreaterThan(1);
   for (const g of seen) expect(COVER_GROUNDS).toContain(g);
+});
+
+test("an artist's releases by type: no type is an album, a soundtrack goes with the compilations", () => {
+  const al = (
+    id: string,
+    type: "album" | "single" | "ep" | "live" | "compilation" | "soundtrack" | "other" | null,
+  ) => ({
+    id,
+    type,
+  });
+  const g = releaseGroups([al("a", "single"), al("b", null), al("c", "live"), al("d", "soundtrack"), al("e", "ep")]);
+  expect([g.albums, g.singles, g.live, g.more].map((x) => x.map((a) => a.id).join(""))).toEqual(["b", "ae", "c", "d"]);
 });

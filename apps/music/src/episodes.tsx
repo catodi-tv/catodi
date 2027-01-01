@@ -18,7 +18,7 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { type ComponentRef, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { errorKey, music, type Page } from "./api.ts";
-import { minutes } from "./home.ts";
+import { lengthText } from "./home.ts";
 import { lang, t } from "./i18n.ts";
 import { usePlayer } from "./player.tsx";
 import { type Episode, episodeTrack, fraction, minutesLeft, plain } from "./podcasts.ts";
@@ -43,7 +43,7 @@ export function EpisodeRow({ e, show, cover = false }: { e: Episode; show: Show;
   const time = left
     ? t("musicMinLeft", { n: left })
     : e.durationMs
-      ? t("musicMinutes", { n: minutes([e.durationMs]) })
+      ? lengthText([e.durationMs], lang())
       : t("musicPlayEpisode");
   const about = plain(e.description);
   const markPlayed = once(async () => {

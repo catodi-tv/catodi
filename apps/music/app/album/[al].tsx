@@ -7,8 +7,8 @@ import { type ComponentRef, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { askAgain } from "../../src/again";
 import { type AlbumDetail, music } from "../../src/api";
-import { minutes } from "../../src/home";
-import { t } from "../../src/i18n";
+import { lengthText } from "../../src/home";
+import { lang, t } from "../../src/i18n";
 import { MissingTracks } from "../../src/missing";
 import { usePlayer } from "../../src/player";
 import { useMayRequest, useToast } from "../../src/shell";
@@ -107,7 +107,7 @@ export default function AlbumPage() {
               <Text style={type.label}>{t("musicVarious")}</Text>
             )}
             <Text style={type.meta}>
-              · {t("musicTracks", { n: a.trackCount })} · {t("musicMinutes", { n: minutes([a.durationMs]) })}
+              · {t("musicTracks", { n: a.trackCount })} · {lengthText([a.durationMs], lang())}
             </Text>
             {quality ? <Badge label={quality} /> : null}
           </View>

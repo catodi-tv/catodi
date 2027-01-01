@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type Mix, music, type Track } from "../../src/api";
-import { minutes, mixFace } from "../../src/home";
-import { t } from "../../src/i18n";
+import { lengthText, mixFace } from "../../src/home";
+import { lang, t } from "../../src/i18n";
 import { usePlayer } from "../../src/player";
 import { DetailSkeleton, Failed, GenCover, Scroll, shuffleFrom, TrackRow, useTrackRows } from "../../src/ui";
 
@@ -42,7 +42,10 @@ export default function MixPage() {
           <Text style={type.meta}>
             {[
               t("musicTracks", { n: m.tracks.length }),
-              t("musicMinutes", { n: minutes(m.tracks.map((x) => x.durationMs)) }),
+              lengthText(
+                m.tracks.map((x) => x.durationMs),
+                lang(),
+              ),
             ]
               .filter(Boolean)
               .join(" · ")}

@@ -1,13 +1,14 @@
 // An artist (board DeskArtist, answers 18, 19): the round photo (a Commons photo with its credit; without one a 2x2
 // of the album covers, else initials) beside the name, fan art or the
 // photo blurred and dimmed behind; Abspielen (Beliebt, then the artist's radio), Folgen, ⋯; Beliebt from what was
-// played here; the discography as a grid, then the albums they appear on.
+// played here; the releases by type as grids, then the albums they appear on.
 import { Button, color, decorative, type MenuAt, MenuPopover, radius, space, type } from "@catodi/ui-core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { type ComponentRef, useRef, useState } from "react";
 import { Image, Linking, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type ArtistDetail, artUrl, errorKey, music, type Track } from "../../src/api";
+import { releaseGroups } from "../../src/browse";
 import { t } from "../../src/i18n";
 import { MissingAlbumCard, useMissingAlbums } from "../../src/missing";
 import { usePlayer } from "../../src/player";
@@ -77,6 +78,13 @@ export default function ArtistPage() {
     tracks: () => playTracks(a.id),
     radio: { kind: "artist", id: a.id },
   });
+  const groups = releaseGroups(a.albums);
+  const releases = [
+    [t("musicAlbums"), groups.albums],
+    [t("musicSinglesEps"), groups.singles],
+    [t("musicKindLive"), groups.live],
+    [t("musicMoreReleases"), groups.more],
+  ] as const;
   const wide = width >= 1200;
   const card = phone ? 140 : wide ? 150 : 176;
   const backdrop = artUrl(a.art, 1280);
@@ -176,16 +184,23 @@ export default function ArtistPage() {
           </View>
         ) : null}
         {a.albums.length || missing.length ? (
-          <View style={[styles.section, wide && { flex: 1, minWidth: 0 }]}>
-            <Head title={t("musicDiscography")} />
-            <View style={styles.grid}>
-              {a.albums.map((al) => (
-                <AlbumCard key={al.id} album={al} width={card} />
-              ))}
-              {missing.map((m) => (
-                <MissingAlbumCard key={m.subject} album={m} width={card} />
-              ))}
-            </View>
+          <View style={[styles.releases, wide && { flex: 1, minWidth: 0 }]}>
+            {releases.map(([title, albums]) =>
+              albums.length || (albums === groups.albums && missing.length) ? (
+                <View key={title} style={styles.section}>
+                  <Head title={title} />
+                  <View style={styles.grid}>
+                    {albums.map((al) => (
+                      <AlbumCard key={al.id} album={al} width={card} ownArtist={a.id} />
+                    ))}
+                    {/* MusicBrainz names the studio albums the library lacks. */}
+                    {albums === groups.albums
+                      ? missing.map((m) => <MissingAlbumCard key={m.subject} album={m} width={card} />)
+                      : null}
+                  </View>
+                </View>
+              ) : null,
+            )}
           </View>
         ) : null}
       </View>
@@ -234,6 +249,7 @@ const styles = StyleSheet.create({
   facts: { flex: 1, gap: 10, minWidth: 0 },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: space[2] },
   section: { gap: 14 },
+  releases: { gap: space[8] },
   body: { gap: space[8] },
   bodyWide: { flexDirection: "row", alignItems: "flex-start" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: space[4] },

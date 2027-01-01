@@ -2,7 +2,7 @@
 // Weiterhören is the albums of the recent listens, newest first; "Deine Alben" the favourite albums; "Neu in der
 // Mediathek" the newest albums neither already shows. Mixes are not single titles, so they do not count.
 import { passing } from "@catodi/account";
-import type { Key } from "@catodi/i18n";
+import { type Key, type Lang, translator } from "@catodi/i18n";
 import { here } from "./volume.ts";
 
 /** The listens' albums or tracks in the listens' order (newest first), at most `max`, each once. */
@@ -98,8 +98,12 @@ export function saveColumn(open: boolean, store: Pick<Storage, "setItem"> | null
   } catch {}
 }
 
-/** Minutes, rounded up, of a list of durations. */
-export const minutes = (ms: readonly number[]) => Math.ceil(ms.reduce((a, b) => a + b, 0) / 60_000);
+/** How long a list of durations takes together, minutes rounded up: "45 min", "1 h 5 min". */
+export function lengthText(ms: readonly number[], l: Lang): string {
+  const all = Math.ceil(ms.reduce((a, b) => a + b, 0) / 60_000);
+  const h = Math.floor(all / 60);
+  return h ? translator(l)("musicHoursMinutes", { h, min: all % 60 }) : translator(l)("musicMinutes", { n: all });
+}
 
 /**
  * The year whose Wrapped card Home shows now (answers 1, 2): from 1 December of that year, once the server lists it,

@@ -6,8 +6,8 @@ import {
   homeRows,
   homeState,
   layoutFor,
+  lengthText,
   loadColumn,
-  minutes,
   mixFace,
   queueColumn,
   recentOnce,
@@ -50,7 +50,9 @@ test("greeting by the hour; layouts by width", () => {
   expect([390, 800, 1100, 1300].map(layoutFor)).toEqual(["phone", "rail", "railTop", "side"]);
   expect(queueColumn(1440)).toBe(true);
   expect(queueColumn(1439)).toBe(false);
-  expect(minutes([60_000, 30_000])).toBe(2);
+  expect(lengthText([60_000, 30_000], "en")).toBe("2 min");
+  expect(lengthText([59 * 60_000, 59_000], "en")).toBe("1 h 0 min");
+  expect(lengthText([91 * 60_000 * 60], "de")).toBe("91 Std. 0 Min.");
 });
 
 test("mix faces from the title parts", () => {

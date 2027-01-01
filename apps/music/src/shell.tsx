@@ -82,8 +82,8 @@ import {
 import { barMid, barParts, barSide, canClear, playedBefore } from "./bar.ts";
 import { homeOf } from "./browse.ts";
 import { dropAt, landAt, type RowTops, removeClaims, shiftAt, swipeRemoves } from "./gestures.ts";
-import { COLUMN, layoutFor, loadColumn, minutes, queueColumn, RAIL, SIDE, saveColumn } from "./home.ts";
-import { t } from "./i18n.ts";
+import { COLUMN, layoutFor, lengthText, loadColumn, queueColumn, RAIL, SIDE, saveColumn } from "./home.ts";
+import { lang, t } from "./i18n.ts";
 import { LinkNotice } from "./linknotice.tsx";
 import { NowPlayingMore, SleepButton, swallowClick, useDislikeSkip, useSkipSwipe } from "./nowplaying.tsx";
 import { usePlayer } from "./player.tsx";
@@ -99,7 +99,7 @@ import { TakeOverPrompt } from "./takeover.tsx";
 import { useFavourite, useTrackTaste } from "./taste.ts";
 import { nextRepeat, repeatIcon } from "./transport.ts";
 import { Cover, MusicGlyph, OutputChip, PlayGlyph, TrackRow, trackArtists, useNarrowRows } from "./ui.tsx";
-import { type MusicKind, requestKinds, showRequests } from "./wishes.ts";
+import { hasTarget, type MusicKind, requestKinds, showRequests } from "./wishes.ts";
 
 // --- Toasts ---------------------------------------------------------------------------------------------------------
 
@@ -151,6 +151,11 @@ const useTargetsQuery = () =>
 export const useRequestKinds = () => requestKinds(useSession().me, useTargetsQuery().data?.items ?? []);
 /** Whether this person has Requests at all (the nav entry and the page agree, MUS-7). */
 export const useShowRequests = () => showRequests(useSession().me, useTargetsQuery().data?.items);
+/** Whether a request could go anywhere: a service that takes music (true while the targets load). */
+export const useHasTarget = () => {
+  const targets = useTargetsQuery().data?.items;
+  return !targets || hasTarget(targets);
+};
 export const useMayRequest = (kind: MusicKind) => useRequestKinds().includes(kind);
 /**
  * To a page: a push, so Back returns (the router's navigate updated a page of the same kind in place: album → "go to
@@ -1211,7 +1216,11 @@ export function QueueHead({
         {items.length ? (
           // It gives way (ellipsis) rather than push the close button to a line of its own (German, MUS-11).
           <Text style={[type.meta, styles.shrink]} numberOfLines={1}>
-            {t("musicQueueSummary", { n: items.length, min: minutes(items.map((r) => r.track.durationMs)) })}
+            {t("musicTracks", { n: items.length })} ·{" "}
+            {lengthText(
+              items.map((r) => r.track.durationMs),
+              lang(),
+            )}
           </Text>
         ) : null}
         {kids ? null : <ShareQueueButton open={sharing} onToggle={() => setSharing(!sharing)} />}

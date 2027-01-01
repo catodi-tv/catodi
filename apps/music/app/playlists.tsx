@@ -20,8 +20,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type Art, errorKey, music, type Page, type Track } from "../src/api";
-import { minutes } from "../src/home";
-import { t } from "../src/i18n";
+import { lengthText } from "../src/home";
+import { lang, t } from "../src/i18n";
 import { usePlayer } from "../src/player";
 import { PlaylistCover } from "../src/playlistcover";
 import { key } from "../src/queue";
@@ -54,7 +54,7 @@ export const playlistTracks = async (id: string) =>
 export const playlistMeta = (p: Playlist) =>
   [
     t("musicTracks", { n: p.trackCount }),
-    t("musicMinutes", { n: minutes([p.durationMs]) }),
+    lengthText([p.durationMs], lang()),
     p.owner && !p.isOwner
       ? t("musicSharedBy", { name: p.owner.name })
       : p.shared && !p.collaborative

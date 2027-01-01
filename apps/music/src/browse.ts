@@ -1,6 +1,6 @@
 // The pure parts of browsing, for the tests: the track menu's order (answer 23), the shuffle start, a playlist's
 // 2x2 cover albums, an artist's initials and a moved playlist row.
-import type { Track } from "./api.ts";
+import type { Album, Track } from "./api.ts";
 import { isEpisode } from "./podcasts.ts";
 import type { Context, Queue } from "./queue.ts";
 
@@ -54,6 +54,17 @@ export const albumLinkOf = (
   ownAlbum?: string,
 ): { id: string; title: string } | null =>
   !tr.albumTitle || tr.albumId === ownAlbum || isEpisode(tr.id) ? null : { id: tr.albumId, title: tr.albumTitle };
+
+/** An artist's releases by the type the server has, in the page's order; one without a type counts as an album. */
+export function releaseGroups<A extends Pick<Album, "type">>(albums: readonly A[]) {
+  const of = (...types: (Album["type"] | null)[]) => albums.filter((a) => types.includes(a.type ?? "album"));
+  return {
+    albums: of("album"),
+    singles: of("single", "ep"),
+    live: of("live"),
+    more: of("compilation", "soundtrack", "other"),
+  };
+}
 
 /** Shuffle starts at a random track of the list (never always the first). */
 export const shuffleStart = (length: number, random: () => number = Math.random) =>
