@@ -36,6 +36,23 @@ export function moveLanguage(list: readonly string[], code: string, up: boolean)
   return out;
 }
 
+/**
+ * Problem reports of the same person, file and error as one (Admin → Playback), newest first: `count` of them in `ids`,
+ * the first one at `since`. Without an error code, what set them off tells them apart; every note is kept.
+ */
+export function groupReports(reports: readonly Schemas["ReportSummary"][]) {
+  const groups = new Map<string, Schemas["ReportSummary"] & { ids: string[]; since: string; notes: string[] }>();
+  for (const r of reports) {
+    const key = [r.person.id, r.versionId, r.errorCode ?? r.triggers.join()].join("|");
+    const g = groups.get(key) ?? { ...r, ids: [], since: r.createdAt, notes: [] };
+    g.ids.push(r.id);
+    g.since = r.createdAt;
+    if (r.note && !g.notes.includes(r.note)) g.notes.push(r.note);
+    groups.set(key, g);
+  }
+  return [...groups.values()];
+}
+
 /** An error code as the person's words when the strings have it, else null (the page shows the code itself). */
 export const codeKey = (code: string | null | undefined): Key | null =>
   code && code in strings.en ? (code as Key) : null;

@@ -146,6 +146,7 @@ export const ReportSummary = PlaybackReport.pick({
 })
   .extend({
     itemName: z.string(),
+    versionId: PlaybackReport.shape.file.shape.versionId.openapi({ description: "The file that played." }),
     platform: Platform,
     mode: Decision.shape.mode,
     errorCode: z.string().nullable().openapi({ description: "The worker's fail code or the player's error code." }),
@@ -160,7 +161,14 @@ export const listReports = createRoute({
   operationId: "listPlaybackReports",
   tags,
   summary: "Playback reports, newest first",
-  request: { query: pageQuery.extend({ state: ReportState.optional() }) },
+  request: {
+    query: pageQuery.extend({
+      state: z
+        .enum(["open", ...ReportState.options])
+        .optional()
+        .openapi({ description: "`open`: everything not resolved yet (kept and sent). Absent: every report." }),
+    }),
+  },
   responses: { 200: json(page(ReportSummary), "One page.") },
   ...admin,
 });

@@ -535,6 +535,7 @@ test("retention: kept 30 days, sent until resolved, resolved 30 days more; draft
   expect((await r.list({ limit: 10 })).items.map((i) => i.sessionId).sort()).toEqual(
     [fk.sessionId, fs.sessionId].sort(),
   );
+  expect((await r.list({ state: "open", limit: 10 })).items).toHaveLength(2); // whoever noticed it
   await expect(r.get((await rowOf(fd.sessionId))?.id ?? "")).rejects.toMatchObject({
     def: { code: "report.not-found" },
   });
@@ -542,9 +543,11 @@ test("retention: kept 30 days, sent until resolved, resolved 30 days more; draft
   await r.prune();
   expect(await rowOf(fk.sessionId)).toBeUndefined();
   expect(await rowOf(fd.sessionId)).toBeUndefined();
+  expect((await r.list({ state: "open", limit: 10 })).items.map((i) => i.id)).toEqual([reportId]);
   const resolved = await r.resolve(reportId, "Re-encoded the file", "us_admin");
   expect(resolved).toMatchObject({ state: "resolved", resolution: "Re-encoded the file" });
   expect((await r.list({ state: "resolved", limit: 10 })).items).toHaveLength(1);
+  expect((await r.list({ state: "open", limit: 10 })).items).toEqual([]);
   clock += KEEP_MS - 1000;
   await r.prune();
   expect(await rowOf(fs.sessionId)).toBeDefined();

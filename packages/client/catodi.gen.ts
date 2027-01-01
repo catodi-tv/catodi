@@ -5409,6 +5409,11 @@ export interface components {
             state: components["schemas"]["ReportState"];
             /** @description Every trigger that fired, first first. */
             triggers: components["schemas"]["ReportTrigger"][];
+            /**
+             * @description The file that played.
+             * @example mf_vqcpgmb1ewsq2bbd
+             */
+            versionId: string;
         };
         /**
          * @description tap: someone pressed Report a problem; stall: over 5 s; fallback: direct play to transcode, or hardware to CPU.
@@ -9999,8 +10004,8 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: number;
-                /** @description kept: a trigger fired, nobody sent it; sent: a person tapped; resolved: an admin closed it. */
-                state?: components["schemas"]["ReportState"];
+                /** @description `open`: everything not resolved yet (kept and sent). Absent: every report. */
+                state?: "open" | "kept" | "sent" | "resolved";
             };
             header?: never;
             path?: never;

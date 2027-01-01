@@ -7042,6 +7042,12 @@
           "itemName": {
             "type": "string"
           },
+          "versionId": {
+            "type": "string",
+            "pattern": "^mf_[0-9a-hjkmnp-tv-z]{16}$",
+            "example": "mf_vqcpgmb1ewsq2bbd",
+            "description": "The file that played."
+          },
           "platform": {
             "$ref": "#/components/schemas/Platform"
           },
@@ -7072,6 +7078,7 @@
           "note",
           "recoveredBy",
           "itemName",
+          "versionId",
           "platform",
           "mode",
           "errorCode"
@@ -19659,10 +19666,17 @@
           },
           {
             "schema": {
-              "$ref": "#/components/schemas/ReportState"
+              "type": "string",
+              "enum": [
+                "open",
+                "kept",
+                "sent",
+                "resolved"
+              ],
+              "description": "`open`: everything not resolved yet (kept and sent). Absent: every report."
             },
             "required": false,
-            "description": "kept: a trigger fired, nobody sent it; sent: a person tapped; resolved: an admin closed it.",
+            "description": "`open`: everything not resolved yet (kept and sent). Absent: every report.",
             "name": "state",
             "in": "query"
           }

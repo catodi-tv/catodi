@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
+import type { Schemas } from "@catodi/client";
 import { strings } from "@catodi/i18n";
-import { codeKey, moveLanguage, parallelKeys, scanShare, scanTone, signInKeys } from "./admin.ts";
+import { codeKey, groupReports, moveLanguage, parallelKeys, scanShare, scanTone, signInKeys } from "./admin.ts";
 
 const user = (over: Partial<Parameters<typeof signInKeys>[0]> = {}) => ({
   hasPassword: false,
@@ -53,4 +54,32 @@ test("a worker's analysis at once uses the page's words for each kind, never the
   expect(parallelKeys(undefined)).toEqual([]);
   for (const [key] of parallelKeys({ trickplay: 1, keyframes: 1, fingerprint: 1 }))
     expect(strings.de[key]).toBeTruthy();
+});
+
+test("the same problem of the same person with the same file is one row, with its count, first time and notes", () => {
+  const r = (id: string, over: Partial<Schemas["ReportSummary"]> = {}) =>
+    ({
+      id,
+      person: { id: "us_a", name: "Anna" },
+      versionId: "mf_1",
+      errorCode: "media.4",
+      triggers: ["player-error"],
+      createdAt: id,
+      note: null,
+      ...over,
+    }) as Schemas["ReportSummary"];
+  const groups = groupReports([
+    r("5"),
+    r("4", { versionId: "mf_2" }),
+    r("3", { triggers: ["tap"], note: "No sound" }),
+    r("2", { person: { id: "us_b", name: "Ben" } }),
+    r("1", { note: "No sound" }),
+    r("0", { errorCode: null }),
+  ]);
+  expect(groups.map((g) => [g.id, g.ids, g.since, g.notes])).toEqual([
+    ["5", ["5", "3", "1"], "1", ["No sound"]],
+    ["4", ["4"], "4", []],
+    ["2", ["2"], "2", []],
+    ["0", ["0"], "0", []],
+  ]);
 });
