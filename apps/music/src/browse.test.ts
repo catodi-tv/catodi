@@ -10,13 +10,17 @@ import {
   oneAtATime,
   playingRow,
   rowPress,
+  sharePath,
   shuffleStart,
   trackActions,
 } from "./browse.ts";
 import { start } from "./queue.ts";
 
-const tr = (albumId: string, role: "main" | "featured" = "main") =>
-  ({ albumId, artists: [{ artistId: "ar_x", name: "X", role }] }) as unknown as Pick<Track, "albumId" | "artists">;
+const tr = (albumId: string, role: "main" | "featured" = "main", id = "tr_a") =>
+  ({ id, albumId, artists: [{ artistId: "ar_x", name: "X", role }] }) as unknown as Pick<
+    Track,
+    "id" | "albumId" | "artists"
+  >;
 
 test("the track menu keeps the designer's order and leaves out what does not apply", () => {
   expect(trackActions(tr("al_a"))).toEqual([
@@ -30,6 +34,12 @@ test("the track menu keeps the designer's order and leaves out what does not app
   expect(trackActions(tr("al_a"), "al_a")[3]).toEqual(["artist", "credits"]);
   expect(trackActions(tr("al_a", "featured"))[3]).toEqual(["album", "credits"]);
   expect(trackActions(tr("al_a"), undefined, true).slice(4)).toEqual([["share"], ["again"], ["dislike"]]);
+  expect(trackActions(tr("pc_a", "main", "ep_a"), undefined, true)).toEqual([["next", "queue"], ["album"], ["share"]]);
+});
+
+test("a shared song leads to its album with the song marked, an episode to its show", () => {
+  expect(sharePath({ id: "tr_a", albumId: "al_a" })).toBe("/album/al_a?song=tr_a");
+  expect(sharePath({ id: "ep_a", albumId: "pc_a" })).toBe("/podcast/pc_a");
 });
 
 test("shuffle starts anywhere in the list, never past its end", () => {

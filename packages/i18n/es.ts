@@ -1450,6 +1450,7 @@ export const es: Strings = {
   musicPlayNext: "Reproducir a continuación",
   musicAddToQueue: "Añadir a la cola",
   musicGoToAlbum: "Ir al álbum",
+  musicGoToPodcast: "Ir al podcast",
   musicGoToArtist: "Ir al artista",
   musicStartRadio: "Iniciar radio",
   musicQueued: "Añadido a la cola.",

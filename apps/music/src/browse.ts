@@ -1,6 +1,7 @@
 // The pure parts of browsing, for the tests: the track menu's order (answer 23), the shuffle start, a playlist's
 // 2x2 cover albums, an artist's initials and a moved playlist row.
 import type { Track } from "./api.ts";
+import { isEpisode } from "./podcasts.ts";
 import type { Context, Queue } from "./queue.ts";
 
 export type TrackAction =
@@ -18,13 +19,15 @@ export type TrackAction =
 /**
  * The track menu's groups in the designer's order: play next, queue · playlist · radio · album, artist, credits ·
  * share · dislike. No "Zum Album" on the album's own page, no "Zum Künstler" for a song without a main artist.
- * "Request again" (`again`: the person may request) sits after share.
+ * "Request again" (`again`: the person may request) sits after share. A podcast episode only goes in the queue, to its
+ * show and out as a link: the rest is for songs.
  */
 export function trackActions(
-  tr: Pick<Track, "albumId" | "artists">,
+  tr: Pick<Track, "id" | "albumId" | "artists">,
   ownAlbum?: string,
   again = false,
 ): TrackAction[][] {
+  if (isEpisode(tr.id)) return [["next", "queue"], ["album"], ["share"]];
   const hasArtist = tr.artists.some((a) => a.role === "main");
   return [
     ["next", "queue"],
@@ -37,14 +40,20 @@ export function trackActions(
   ];
 }
 
+/** The page a queue item comes from: a song's album, an episode's show. */
+export const homeOf = (tr: Pick<Track, "id" | "albumId">) =>
+  isEpisode(tr.id) ? `/podcast/${tr.albumId}` : `/album/${tr.albumId}`;
+
+/** Where a shared song or episode leads: its album with the song marked, its show. */
+export const sharePath = (tr: Pick<Track, "id" | "albumId">) =>
+  isEpisode(tr.id) ? homeOf(tr) : `${homeOf(tr)}?song=${encodeURIComponent(tr.id)}`;
+
 /** The album a row or the player links to: none on its own page or for a podcast episode (its "album" is the show). */
 export const albumLinkOf = (
   tr: Pick<Track, "id" | "albumId" | "albumTitle">,
   ownAlbum?: string,
 ): { id: string; title: string } | null =>
-  !tr.albumTitle || tr.albumId === ownAlbum || tr.id.startsWith("ep_")
-    ? null
-    : { id: tr.albumId, title: tr.albumTitle };
+  !tr.albumTitle || tr.albumId === ownAlbum || isEpisode(tr.id) ? null : { id: tr.albumId, title: tr.albumTitle };
 
 /** Shuffle starts at a random track of the list (never always the first). */
 export const shuffleStart = (length: number, random: () => number = Math.random) =>

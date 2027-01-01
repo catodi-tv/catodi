@@ -1462,6 +1462,7 @@ export const fr: Strings = {
   musicPlayNext: "Lire ensuite",
   musicAddToQueue: "Ajouter à la file",
   musicGoToAlbum: "Aller à l'album",
+  musicGoToPodcast: "Aller au podcast",
   musicGoToArtist: "Aller à l'artiste",
   musicStartRadio: "Lancer la radio",
   musicQueued: "Ajouté à la file.",

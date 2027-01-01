@@ -16,13 +16,14 @@ import { useFavourite } from "../../src/taste";
 import {
   ArtistLink,
   Cover,
-  copyAlbumLink,
   DetailSkeleton,
   Failed,
   loaded,
   Scroll,
+  shareLink,
   shuffleFrom,
   TrackRow,
+  useNarrowRows,
   useTrackRows,
 } from "../../src/ui";
 
@@ -37,7 +38,8 @@ const KINDS = {
 } as const;
 
 export default function AlbumPage() {
-  const { al } = useLocalSearchParams<{ al: string }>();
+  // `song`: a shared song's link (sharePath) opens its album with the song marked.
+  const { al, song } = useLocalSearchParams<{ al: string; song?: string }>();
   const { width } = useWindowDimensions();
   const phone = width < 768;
   const big = width >= 1024;
@@ -51,6 +53,7 @@ export default function AlbumPage() {
   const q = useQuery({ queryKey: ["album", al], queryFn: () => music<AlbumDetail>("GET", `/api/v1/albums/${al}`) });
   const a = q.data;
   const row = useTrackRows(a?.tracks ?? [], { albumId: al });
+  const narrow = useNarrowRows();
   if (!q.data && q.error) return <Failed q={q} />;
   if (!a)
     return (
@@ -143,7 +146,9 @@ export default function AlbumPage() {
         <View style={styles.header} aria-hidden>
           <Text style={[type.overline, styles.hn]}>#</Text>
           <Text style={[type.overline, { flex: 1, color: color.dust }]}>{t("musicColTitle")}</Text>
-          <Text style={[type.overline, { color: color.dust, marginRight: 56 }]}>{t("musicColDuration")}</Text>
+          {narrow ? null : (
+            <Text style={[type.overline, { color: color.dust, marginRight: 56 }]}>{t("musicColDuration")}</Text>
+          )}
         </View>
         {discs.map((d) => (
           <View key={d}>
@@ -154,6 +159,7 @@ export default function AlbumPage() {
                   key={tr.id}
                   {...row(tr)}
                   n={tr.trackNumber ?? i + 1}
+                  marked={tr.id === song}
                   playing={player.current?.id === tr.id}
                   onPress={() => player.play(a.tracks, i, ctx)}
                 />
@@ -203,7 +209,7 @@ export default function AlbumPage() {
               {
                 label: t("musicShare"),
                 icon: "share" as const,
-                onPress: () => copyAlbumLink({ albumId: a.id }, toast),
+                onPress: () => shareLink(`/album/${a.id}`, toast),
               },
             ],
           },

@@ -1455,6 +1455,7 @@ export const it: Strings = {
   musicPlayNext: "Riproduci dopo",
   musicAddToQueue: "Aggiungi alla coda",
   musicGoToAlbum: "Vai all'album",
+  musicGoToPodcast: "Vai al podcast",
   musicGoToArtist: "Vai all'artista",
   musicStartRadio: "Avvia radio",
   musicQueued: "Aggiunto alla coda.",

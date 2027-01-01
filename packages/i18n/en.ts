@@ -1425,6 +1425,7 @@ export const en = {
   musicPlayNext: "Play next",
   musicAddToQueue: "Add to queue",
   musicGoToAlbum: "Go to album",
+  musicGoToPodcast: "Go to podcast",
   musicGoToArtist: "Go to artist",
   musicStartRadio: "Start radio",
   musicQueued: "Added to the queue.",

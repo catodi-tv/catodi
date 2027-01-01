@@ -1466,6 +1466,7 @@ export const de: Strings = {
   musicPlayNext: "Als Nächstes spielen",
   musicAddToQueue: "Zur Warteschlange",
   musicGoToAlbum: "Zum Album",
+  musicGoToPodcast: "Zum Podcast",
   musicGoToArtist: "Zum Künstler",
   musicStartRadio: "Radio starten",
   musicQueued: "Zur Warteschlange hinzugefügt.",

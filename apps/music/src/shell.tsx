@@ -78,6 +78,7 @@ import {
   type Track,
 } from "./api.ts";
 import { barMid, barParts, barSide, canClear, playedBefore } from "./bar.ts";
+import { homeOf } from "./browse.ts";
 import { dropAt, landAt, type RowTops, removeClaims, shiftAt, swipeRemoves } from "./gestures.ts";
 import { layoutFor, minutes, queueColumn } from "./home.ts";
 import { t } from "./i18n.ts";
@@ -85,6 +86,7 @@ import { LinkNotice } from "./linknotice.tsx";
 import { NowPlayingMore, SleepButton, swallowClick, useDislikeSkip, useSkipSwipe } from "./nowplaying.tsx";
 import { usePlayer } from "./player.tsx";
 import type { Podcast } from "./podcast-show.tsx";
+import { isEpisode } from "./podcasts.ts";
 import { clock, keyMove, upcoming } from "./queue.ts";
 import { backHome, isCurrent, isGuest, pageHref, pagesAhead, phoneFrame, TABS, tabMove } from "./route.ts";
 import { useSession } from "./session.tsx";
@@ -94,7 +96,7 @@ import { PlayerKeys } from "./shortcuts.tsx";
 import { TakeOverPrompt } from "./takeover.tsx";
 import { useFavourite, useTrackTaste } from "./taste.ts";
 import { nextRepeat, repeatIcon } from "./transport.ts";
-import { Cover, MusicGlyph, OutputChip, PlayGlyph, TrackRow, trackArtists } from "./ui.tsx";
+import { Cover, MusicGlyph, OutputChip, PlayGlyph, TrackRow, trackArtists, useNarrowRows } from "./ui.tsx";
 import { type MusicKind, requestKinds, showRequests } from "./wishes.ts";
 
 // --- Toasts ---------------------------------------------------------------------------------------------------------
@@ -903,6 +905,7 @@ export function MoveRow({
   // A touch drag is under way on this row (it follows the finger by `follow`, never by re-renders).
   const [lifted, setLifted] = useState(false);
   const touch = !isWeb || !finePointer();
+  const narrow = useNarrowRows();
   const live = useRef({ index, after, total, onMove, onRemove, w: 360, h: 56 });
   live.current = { ...live.current, index, after, total, onMove, onRemove };
   const d = useSyncExternalStore(subDrag, getDrag, getDrag);
@@ -968,7 +971,8 @@ export function MoveRow({
       onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: !isWeb }).start(),
     }),
   ).current;
-  const lift = held && lifted ? { zIndex: 2, opacity: 0.9 } : held && d ? { opacity: 0.5 } : null;
+  // Solid, so the row it passes over never shows through its text.
+  const lift = held && d ? styles.lifted : null;
   const row = (
     <Animated.View
       onLayout={(e) => {
@@ -996,7 +1000,9 @@ export function MoveRow({
           end={
             // With a mouse the grip shows on hover and focus in the time's place, so it reserves no width of its own.
             <View style={touch ? styles.qend : undefined}>
-              <Text style={[styles.time, !touch && near && { opacity: 0 }]}>{clock(track.durationMs)}</Text>
+              {narrow ? null : (
+                <Text style={[styles.time, !touch && near && { opacity: 0 }]}>{clock(track.durationMs)}</Text>
+              )}
               <View
                 role="img"
                 aria-label={t("musicDragToMove", { title: track.title })}
@@ -1167,7 +1173,13 @@ export function QueueList({
           { label: t("musicRemoveFromQueue"), icon: "trash", onPress: () => p.remove(r.index) },
         ],
       },
-      { items: [{ label: t("musicGoToAlbum"), icon: "disc", onPress: () => go(`/album/${r.item.track.albumId}`) }] },
+      {
+        items: [
+          isEpisode(r.item.track.id)
+            ? { label: t("musicGoToPodcast"), icon: "sound", onPress: () => go(homeOf(r.item.track)) }
+            : { label: t("musicGoToAlbum"), icon: "disc", onPress: () => go(homeOf(r.item.track)) },
+        ],
+      },
     ];
     return editable ? (
       <MoveRow
@@ -1592,6 +1604,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   qnow: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  lifted: {
+    zIndex: 2,
+    borderRadius: radius.sm,
+    backgroundColor: color.ink3,
+    boxShadow: "0 6px 16px rgba(0,0,0,.45)",
+  },
   grip: { width: 24, alignItems: "center", cursor: "grab" } as never,
   swipeBin: { position: "absolute", top: 0, bottom: 0, right: space[4], justifyContent: "center" },
   gripOver: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, width: "auto", justifyContent: "center" },
