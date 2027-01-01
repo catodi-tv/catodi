@@ -99,6 +99,8 @@ export const homeState = (loading: boolean, failed: boolean, hasRows: boolean) =
   loading ? "loading" : hasRows ? "rows" : failed ? "down" : "empty";
 /**
  * Every query's `refetchInterval` (app/_layout.tsx): while its server is out of reach, it tries again every 15 s, so
- * a page comes back by itself once the server answers (MUSIC-36). A refusal (404, 403) answers the same next time.
+ * a page comes back by itself once the server answers (MUSIC-36). A refusal (404, 403) answers the same next time. A
+ * browser that knows it is offline waits for its network instead (`refetchOnReconnect`).
  */
-export const retryWhileDown = (q: { state: { error: unknown } }) => (passing(q.state.error) ? 15_000 : false);
+export const retryWhileDown = (q: { state: { error: unknown } }) =>
+  passing(q.state.error) && globalThis.navigator?.onLine !== false ? 15_000 : false;

@@ -400,11 +400,16 @@ person's language. Admin pages still use `useLoad` and are never persisted.
 - A failed load shows `Failed` (`src/ui.tsx`): the translated message and an outline "Try again", never a stuck
   skeleton or an empty page. When nothing answered, too slowly, or a gateway sent 502-504 (`passing`), it also tries
   again every 10 s and when the browser is back online, and says so. The "Cannot reach your server" cover does the
-  same (`SessionProvider`, both apps).
-- When the server drops out while the screens show what they loaded (the newest answer in the query cache is such a
-  failure of a query that keeps its data: `droppedOut`), a small banner over the toasts says "Offline — showing what
-  was loaded." and those screens' `Failed` stays away; the screens on show try again every 10 s and when the browser is
+  same (`SessionProvider`, both apps). A browser without a network counts the same: its requests fail at once
+  (`networkMode: "always"`, both apps) instead of waiting behind placeholders for the network.
+- When the server drops out while the screens show what they loaded (since its last answer a query that keeps its
+  data failed that way: `droppedOut`), a small banner over the toasts says "Offline — showing what
+  was loaded." and those screens' `Failed` stays away (a page that has nothing to show keeps its `Failed` and gets no
+  banner); a browser that loses its network asks at once, so the banner comes straight away; the screens on show try again every 10 s and when the browser is
   back online, and the banner goes with the first answer.
+- The web page loads a card's picture once it is within about one screen of the view, down the page and along its row
+  (`CardImage`, packages/ui-core/content.tsx); one that failed without a network loads again when it is back. Phone and
+  TV apps mount only the rows and cards near the screen (`listWindow`), so their pictures need nothing of their own.
 - My list flips at once and back with the reason when refused; a device's default profile likewise. Marking watched
   lands at once too (`markWatched`): the film's state, the episode rows, the seasons' counts and the next-up it
   finished on the title page, and the Continue cards on Home, all back as they were with the reason when refused; the

@@ -52,7 +52,7 @@ import {
 import { BackHandler, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { account, errorKey, passing } from "./api.ts";
-import { droppedOut } from "./cache.ts";
+import { droppedOut, isPage } from "./cache.ts";
 import { ChipBar } from "./cards.tsx";
 import { t } from "./i18n.ts";
 import { type Chips, chipStore } from "./library.ts";
@@ -680,7 +680,8 @@ export function Failed({ of }: { of: Loadable }) {
   useEffect(() => {
     if (!auto) return;
     const go = () => again.current?.();
-    const timer = setInterval(go, AUTO_RETRY_MS);
+    // A browser that knows it is offline waits for `online`: each try would swap the message for placeholders.
+    const timer = setInterval(() => globalThis.navigator?.onLine !== false && go(), AUTO_RETRY_MS);
     globalThis.addEventListener?.("online", go);
     return () => {
       clearInterval(timer);
@@ -767,7 +768,8 @@ export function Toasts() {
 }
 
 const cache = queryClient.getQueryCache();
-const droppedNow = () => droppedOut(cache.getAll().map((q) => q.state));
+const droppedNow = () =>
+  droppedOut(cache.getAll().map((q) => ({ ...q.state, page: q.isActive() && isPage(q.queryKey) })));
 
 /**
  * The server dropped out while the screens show what they loaded (src/cache.ts `droppedOut`): true until it answers
@@ -776,8 +778,12 @@ const droppedNow = () => droppedOut(cache.getAll().map((q) => q.state));
 function useDroppedOut() {
   const out = useSyncExternalStore(cache.subscribe, droppedNow, droppedNow);
   useEffect(() => {
-    if (!out) return;
     const go = () => void queryClient.refetchQueries({ type: "active" });
+    // The browser lost its network: ask at once, so the banner comes now and not with the next page.
+    if (!out) {
+      globalThis.addEventListener?.("offline", go);
+      return () => globalThis.removeEventListener?.("offline", go);
+    }
     const timer = setInterval(go, AUTO_RETRY_MS);
     globalThis.addEventListener?.("online", go);
     return () => {

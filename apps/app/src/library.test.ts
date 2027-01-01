@@ -222,4 +222,8 @@ test("droppedOut: the newest answer is a passing failure of a screen that keeps 
   expect(droppedOut([failed(5, down), ok(9)])).toBe(false); // the server answered again
   expect(droppedOut([ok(5), failed(9, new ApiError("not_found", 404))])).toBe(false); // a refusal, not a drop
   expect(droppedOut([ok(5), failed(9, down, false)])).toBe(false); // no data: that screen shows Failed
+  expect(droppedOut([ok(5), failed(9, down), failed(10, down, false)])).toBe(true); // beside one that has data
+  const bare = { ...failed(10, down, false), page: true };
+  expect(droppedOut([ok(5), failed(9, down), bare])).toBe(false); // the page itself is empty and says so
+  expect(droppedOut([ok(5), failed(9, down), { ...bare, error: null }])).toBe(false); // while it tries again
 });

@@ -45,7 +45,17 @@ const reopen = (to: string) => router.push(to as never);
 const newClient = () =>
   new QueryClient({
     defaultOptions: {
-      queries: { staleTime: 60_000, retry: retryOnce, refetchInterval: retryWhileDown, enabled: () => signedIn },
+      queries: {
+        staleTime: 60_000,
+        retry: retryOnce,
+        refetchInterval: retryWhileDown,
+        enabled: () => signedIn,
+        // Without a network a request fails at once, as on a phone: the browser's "offline" only paused it, so the
+        // page kept its placeholders and never said why. Back online everything stale loads again.
+        networkMode: "always",
+        refetchOnReconnect: true,
+      },
+      mutations: { networkMode: "always" },
     },
   });
 

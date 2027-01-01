@@ -22,10 +22,15 @@ export const queryClient = new QueryClient({
       staleTime: 30_000,
       gcTime: MAX_AGE,
       retry: retryOnce,
+      // Without a network a request fails at once, as on a phone: the browser's "offline" only paused it, so the page kept
+      // its placeholders and never said why. Back online everything stale loads again.
+      networkMode: "always",
+      refetchOnReconnect: true,
       // Signed-in data waits for the session: a key scoped to nobody (useScope while it loads, or signed out) would
       // only answer 401 (APP-56). Guest links have their own key; a query's own `enabled` still decides for it.
       enabled: (q) => q.queryKey[0] === "guest" || q.queryKey[1] !== "",
     },
+    mutations: { networkMode: "always" },
   },
 });
 
