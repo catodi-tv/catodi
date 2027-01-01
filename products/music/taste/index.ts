@@ -61,6 +61,8 @@ export const tasteModule = defineModule<OpenAPIHono, TasteCore & { follow: Follo
     const sources = librarySources(db, library.q, async (id) => (await library.agentViewer(id)).libraries);
     taste.useSources(sources);
     ctx.need(scanModule).onChanged(sources.forget);
+    // Read before anyone asks, without holding up the start: the day's first mixes and radio waited for it.
+    sources.tracks().catch(() => {});
     const follow = createFollow({ db, sources: taste.sources });
     // Offline changes (music.sync's outbox) land on the session's active profile, the newer change per part winning.
     const profiles = ctx.need(profilesModule);

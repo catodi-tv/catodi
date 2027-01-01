@@ -212,7 +212,8 @@ export async function openDb(
   const sql = postgres(url, {
     max: opts.max ?? 10,
     onnotice: () => {},
-    ...(opts.searchPath ? { connection: { search_path: opts.searchPath } } : {}),
+    // No JIT: compiling a big query took longer than running it (the charts' 250 ms had 30 ms of work).
+    connection: { jit: "off", ...(opts.searchPath ? { search_path: opts.searchPath } : {}) },
   });
   try {
     await ensureExtensions(sql);

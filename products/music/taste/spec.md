@@ -14,8 +14,8 @@ by the words of a title, album or main artist name), read through indexes (`trac
 `album_info_group`, the `*_search_trgm` trigram indexes on the padded `search`), a superset the caller filters with
 its exact rule. Request paths (request search and status, missing tracks, charts, an artist's top tracks and play)
 use `find`; only radio, the mixes and smart playlists read every track (28 Nov: whole-library reads per request
-OOM-killed staging's Postgres). The server keeps **one copy of the track facts** for those, read in pages of 2000 on
-first use (about 46 MB at 100 000 tracks) and dropped when a scan added or changed tracks (music.scan's `onChanged`).
+OOM-killed staging's Postgres). The server keeps **one copy of the track facts** for those, read in pages of 2000 right
+after the start, in the background (0.8 s for 30 000 tracks, which the first mixes and radio used to wait for; about 46 MB at 100 000 tracks), and dropped when a scan added or changed tracks (music.scan's `onChanged`).
 It holds only what a track is: which tracks are present and which libraries the person may see are asked on every
 read, and plays, likes and the kids filter are never kept. **Wiring (W8.9):** music.taste registers
 the real port at start (`library.ts` `librarySources`): track facts from the scan tables (present files only), names,

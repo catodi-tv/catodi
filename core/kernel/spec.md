@@ -112,6 +112,8 @@ here so modules can list `mcpTools`; core/mcp serves them (see its spec).
   refreshed. An index that cannot be rebuilt (duplicates the old one hid, 23505; a table locked for over 10 s) is logged
   with its name, table and code, never the row; the others are still done, the version stays as it was, the server
   starts, and the next start tries again. A role that does not own the database logs the SQL its owner must run.
+- **No JIT**: every connection sets `jit = off`. Compiling a query with many parts took far longer than running it
+  (Music's charts: 250 ms, of which 30 ms were work).
 - `bun run db:reset -- --yes` (`tools/dev/reset.ts`) drops and recreates the current schema of `DATABASE_URL` (by
   default the dev Postgres). Without `--yes` it only says what it would delete.
 - Tests: `testDb(schema)` from `tools/testdb` gives each test file its own Postgres schema, built from the same DDL,
