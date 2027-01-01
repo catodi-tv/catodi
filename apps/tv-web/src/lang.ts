@@ -2,7 +2,7 @@
 // out of it and writes each as `lang-<l>.js` beside it, a classic script that fills the empty object the bundle keeps
 // for that language. That keeps four fifths of the strings out of the first-paint JS (W7.6). Under `bun test` and
 // in a build without that split the strings are already there and nothing loads.
-import { type Lang, strings, translator } from "@catodi/i18n";
+import { appLanguage, type Lang, strings, translator } from "@catodi/i18n";
 import { loadScript } from "./play.ts";
 
 /** The file a language's strings come in, beside main.js. */
@@ -25,5 +25,9 @@ export function langReady(
   );
 }
 
-/** A translator for `l`, after its strings are in (English if they never come). */
-export const loadLang = (l: Lang) => langReady(l).then(translator);
+/** A translator for `l`, after its strings are in (English if they never come); clocks and ratings follow it (`appLanguage`). */
+export const loadLang = (l: Lang) =>
+  langReady(l).then((lang) => {
+    appLanguage.set(lang);
+    return translator(lang);
+  });

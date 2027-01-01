@@ -2,10 +2,14 @@
 // direction, so a remote works without per-screen wiring. Mark an element with `data-focusable` and a tabIndex.
 // A row or list marked `data-focus-group` remembers its last focused element: moving back into the group lands
 // there, not on the geometrically nearest one (ui-rules §4.1); only Up and Down between rows of cards land on the
-// card nearest across in the adjacent row (pickRow). Scrolling is the browser's own: `focus()` scrolls the
-// element into view at once, except in a row of cards: a group whose first child is a `.track` gets one transform
-// write that centres the card on screen (rowScroll), sliding by the track's CSS transition. Written in ES2019 on purpose: Bun bundles it for
-// Chromium 79 without lowering syntax.
+// card nearest across in the adjacent row (pickRow). Left and Right stay in their line: only an element that shares
+// some height with the focused one counts, as in the Android TV app. Areas that stand side by side (a list beside a
+// grid) are marked `data-focus-side`: with nothing straight across, Left and Right go over to the nearest element of
+// the other area, and Up and Down never do. The menu is marked `data-focus-menu`: Up enters it on the open tab, Left
+// and Right stay in it. Scrolling is the browser's own: `focus()` scrolls the element into view at once, except in a
+// row of cards: a group whose first child is a `.track` gets one transform write that centres the card on screen
+// (rowScroll), sliding by the track's CSS transition. Written in ES2019 on purpose: Bun bundles it for Chromium 79
+// without lowering syntax.
 
 export type Dir = "up" | "down" | "left" | "right";
 export type Rect = { left: number; top: number; width: number; height: number };
@@ -51,9 +55,9 @@ export const toWindow = (px: number) => px * zoom;
  * Index of the best candidate to move to from `from` towards `dir`, or -1 when nothing lies that way.
  * A candidate must start beyond `from`'s edge (1 px slack for borders); the score is the gap along the direction
  * plus twice the offset of the centres across it, so the element in the same row or column wins over a nearer
- * diagonal one.
+ * diagonal one. Left and Right take only one that shares some height with `from`, unless `anyLine`.
  */
-export function pick(from: Rect, candidates: Rect[], dir: Dir): number {
+export function pick(from: Rect, candidates: Rect[], dir: Dir, anyLine = false): number {
   const horizontal = dir === "left" || dir === "right";
   const sign = dir === "right" || dir === "down" ? 1 : -1;
   let best = -1;
@@ -68,6 +72,7 @@ export function pick(from: Rect, candidates: Rect[], dir: Dir): number {
         ? r.top - (from.top + from.height)
         : from.top - (r.top + r.height);
     if (gap < -1) continue;
+    if (horizontal && !anyLine && (r.top >= from.top + from.height || from.top >= r.top + r.height)) continue;
     const offset = horizontal
       ? Math.abs(r.top + r.height / 2 - (from.top + from.height / 2))
       : Math.abs(r.left + r.width / 2 - (from.left + from.width / 2));
@@ -114,7 +119,12 @@ const focusables = (root: ParentNode) =>
 
 /** The last focused element per `data-focus-group` element. */
 const remembered = new WeakMap<Element, HTMLElement>();
+/** The last focused element of all, and the one focus left for the menu. */
+let last: HTMLElement | null = null;
+let left: HTMLElement | null = null;
 const groupOf = (el: Element) => el.closest("[data-focus-group]");
+const menuOf = (el: Element) => el.closest("[data-focus-menu]");
+const sideOf = (el: Element) => el.closest("[data-focus-side]");
 
 /**
  * How far a row's track moves left so a card's centre sits on the screen's centre: `centre` is the card's centre on
@@ -126,8 +136,10 @@ export const rowScroll = (centre: number, view: number, max: number) =>
 
 /** Focuses `el`, notes it as its group's last focused element and, in a row of cards, centres it (slideRow). */
 export function focus(el: HTMLElement) {
-  const from = document.activeElement;
+  const from = document.activeElement as HTMLElement | null;
+  if (from && from !== document.body && menuOf(el) && !menuOf(from)) left = from;
   el.focus();
+  last = el;
   const group = groupOf(el) as HTMLElement | null;
   if (!group) return;
   remembered.set(group, el);
@@ -176,17 +188,30 @@ function slideRow(group: HTMLElement, track: HTMLElement, el: HTMLElement, slide
   }
 }
 
-/** Focuses the first `[data-focusable]` in `root` unless focus already is on one; call it after a screen renders. */
-export function focusFirst(root: ParentNode = document): boolean {
+/**
+ * Focus fell off (the screen was hidden, or its rows were sorted anew and the focused card moved): puts it back on the
+ * element that had it last. False when that one is gone from `root` too.
+ */
+export function refocus(root: ParentNode = document): boolean {
   const all = focusables(root);
   if (all.indexOf(document.activeElement as HTMLElement) >= 0) return true;
-  if (all[0]) focus(all[0]);
-  return all.length > 0;
+  if (!last || all.indexOf(last) < 0) return false;
+  focus(last);
+  return true;
+}
+
+/** Focuses the element focused last, else the first `[data-focusable]` in `root`, unless focus already is on one. */
+export function focusFirst(root: ParentNode = document): boolean {
+  if (refocus(root)) return true;
+  const el = focusables(root)[0];
+  if (el) focus(el);
+  return !!el;
 }
 
 /**
- * Moves focus among `[data-focusable]` in `root`; focuses the first one when focus is elsewhere. Left and Right in a
- * row of cards stay in the row: at its ends focus stays put (handled, so the key does nothing else).
+ * Moves focus among `[data-focusable]` in `root`; puts it back (focusFirst) when focus is elsewhere. Left and Right in
+ * a row of cards stay in the row, in the menu they stay in the menu: at the ends focus stays put (handled, so the key
+ * does nothing else), as it does for Up in the menu. Down from the menu goes back to where Up left the page.
  */
 export function move(dir: Dir, root: ParentNode = document): boolean {
   const all = focusables(root);
@@ -194,25 +219,49 @@ export function move(dir: Dir, root: ParentNode = document): boolean {
   if (!current || all.indexOf(current) < 0) return focusFirst(root);
   const own = groupOf(current);
   const cardRow = own && trackOf(own) ? own : null;
-  const inRow = dir === "left" || dir === "right" ? cardRow : null;
-  const others = all.filter((el) => el !== current && (!inRow || groupOf(el) === inRow));
-  if (inRow && !others.length) return true;
+  const menu = menuOf(current);
+  const side = sideOf(current);
   const from = rectOf(current);
-  const rects = others.map(rectOf);
-  // Up and Down from a row of cards go to the adjacent row, on the card nearest across (pickRow); with no row of
-  // cards that way, plain geometry (the menu above Home's first row).
-  const rowMove = !inRow && cardRow && (dir === "up" || dir === "down");
-  const rows = rowMove ? others.map((el) => groupOf(el)).map((g) => (g && trackOf(g) ? g : null)) : [];
-  let i = rowMove ? pickRow(from, rects, rows, dir as "up" | "down") : -1;
-  if (i < 0) i = pick(from, rects, dir);
-  if (i < 0) return !!inRow;
-  let target = others[i] as HTMLElement;
-  const group = groupOf(target);
-  // A group remembers its last element, except a row of cards entered from another: there the card across wins.
-  if (group && group !== own && !rows[i]) {
-    const last = remembered.get(group);
-    if (last && last !== current && all.indexOf(last) >= 0) target = last;
+  const across = dir === "left" || dir === "right";
+  const near = (els: HTMLElement[], anyLine?: boolean) => els[pick(from, els.map(rectOf), dir, anyLine)];
+  const others = all.filter((el) => el !== current);
+  let target: HTMLElement | undefined;
+  /** The card across in the next row of cards wins over the one that row remembers. */
+  let card = false;
+  if (across) {
+    target = near(others.filter((el) => (cardRow ? groupOf(el) === own : menuOf(el) === menu)));
+    if (!target && side)
+      target = near(
+        others.filter((el) => sideOf(el) && sideOf(el) !== side),
+        true,
+      );
+  } else if (cardRow) {
+    // Up and Down from a row of cards go to the adjacent row, on the card nearest across (pickRow); with no row of
+    // cards that way, plain geometry (the menu above Home's first row).
+    const rows = others.map(groupOf).map((g) => (g && trackOf(g) ? g : null));
+    target = others[pickRow(from, others.map(rectOf), rows, dir as "up" | "down")];
+    card = !!target;
   }
+  if (!target && !across) {
+    // The group's own next line first (buttons and chips that wrapped), then whatever lies that way.
+    target =
+      (own && !cardRow && near(others.filter((el) => groupOf(el) === own))) ||
+      (menu && dir === "down" && left && all.indexOf(left) >= 0 ? left : undefined) ||
+      near(
+        others.filter((el) =>
+          menu && dir === "up" ? menuOf(el) === menu : !side || !sideOf(el) || sideOf(el) === side,
+        ),
+      );
+  }
+  if (!target) return !!menu || (across && !!cardRow);
+  const into = menuOf(target);
+  const tab = into && into !== menu ? (into.querySelector('[aria-current="page"]') as HTMLElement | null) : null;
+  const group = groupOf(target);
+  // A group remembers its last element, except a row of cards entered from another (there the card across wins) and the
+  // menu: Right from the tabs skipped the language chips before the one left last.
+  const kept = group && group !== own && !card && !into ? remembered.get(group) : undefined;
+  if (tab) target = tab;
+  else if (kept && kept !== current && all.indexOf(kept) >= 0) target = kept;
   focus(target);
   return true;
 }

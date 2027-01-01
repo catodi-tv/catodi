@@ -5,8 +5,8 @@
 
 import type { Found } from "@catodi/account/find-server";
 import { badgeLabels, yearRating } from "@catodi/client/home";
-import type { Key } from "@catodi/i18n";
-import { focus, focusFirst, isBack, rectOf, toPage, toWindow } from "@catodi/ui-tv";
+import { appLanguage, type Key } from "@catodi/i18n";
+import { focus, focusFirst, isBack, rectOf, refocus, toPage, toWindow } from "@catodi/ui-tv";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type ApiError, errorKey, type S } from "./api.ts";
 import { Browse, Collection, Collections, MyList } from "./browse.tsx";
@@ -15,7 +15,7 @@ import { Home } from "./home.tsx";
 import { Icon } from "./icons.tsx";
 import { Leave } from "./leave.tsx";
 import { Menu, type Tab, tone } from "./menu.tsx";
-import { playViews } from "./options.ts";
+import { type Held, playViews } from "./options.ts";
 import { CardOptions, useCardKeys } from "./options.tsx";
 import { Panel, PanelRow } from "./panel.tsx";
 import { Person } from "./person.tsx";
@@ -110,9 +110,9 @@ export function Library(props: {
   const [exit, setExit] = useState(false);
   /** The item the player plays (its `onItem`), for Back to its title page. */
   const playing = useRef<S["Item"] | null>(null);
-  /** The open panel: a card's options (its title ID; a continue card's item too) or the profile's. */
-  const [panel, setPanel] = useState<{ ti: string; it: string | null } | "profile" | null>(null);
-  /** Counts closed card panels: My list and Home read theirs again (the title may have left them). */
+  /** The open panel: the options of what OK was held on, or the profile's. */
+  const [panel, setPanel] = useState<Held | "profile" | null>(null);
+  /** Counts closed option panels: My list, Home and the title page read theirs again (marked, listed, removed). */
   const [closed, setClosed] = useState(0);
   const top = stack[stack.length - 1] as Entry;
 
@@ -238,7 +238,7 @@ export function Library(props: {
     setChips,
     who: props.profile ? props.profile.name : "",
   };
-  useCardKeys(ctx, (ti, it) => setPanel({ ti, it }));
+  useCardKeys(ctx, setPanel);
 
   if (exit) return <Leave t={t} stay={() => setExit(false)} />;
 
@@ -286,7 +286,7 @@ export function Library(props: {
       )}
       <SavedPlace.Provider value={top.place}>
         {v.at === "home" && <Home ctx={ctx} landKey={top.key} nonce={closed} />}
-        {v.at === "browse" && <Browse ctx={ctx} view={v} landKey={top.key} set={replace} />}
+        {v.at === "browse" && <Browse key={v.kind} ctx={ctx} view={v} landKey={top.key} set={replace} />}
         {v.at === "mylist" && <MyList ctx={ctx} landKey={top.key} nonce={closed} />}
         {v.at === "collections" && <Collections ctx={ctx} landKey={top.key} />}
         {v.at === "collection" && <Collection ctx={ctx} co={v.co} landKey={top.key} />}
@@ -307,7 +307,7 @@ export function Library(props: {
         )}
         {v.at === "person" && <Person ctx={ctx} pe={v.pe} landKey={top.key} />}
         {v.at === "title" && (
-          <Title ctx={ctx} view={v} landKey={top.key} season={(season) => replace({ ...v, season })} />
+          <Title ctx={ctx} view={v} landKey={top.key} nonce={closed} season={(season) => replace({ ...v, season })} />
         )}
         {v.at === "settings" && (
           <Settings
@@ -327,8 +327,7 @@ export function Library(props: {
       {panel && panel !== "profile" && (
         <CardOptions
           ctx={ctx}
-          ti={panel.ti}
-          it={panel.it}
+          held={panel}
           close={() => {
             setPanel(null);
             setClosed(closed + 1);
@@ -457,9 +456,9 @@ export function Landing({ ready, landKey }: { ready: boolean; landKey: string | 
   const place = useContext(SavedPlace);
   // Before the frame is painted: the first frame already has focus where it lands (and Home's rows on their line).
   useLayoutEffect(() => {
-    // Landed already: only pick focus up again when a revalidated body dropped the focused card (My list after a
-    // title left it), so the remote never points at nothing.
-    if (!ready || (done.current && document.activeElement !== document.body)) return;
+    // Landed already: only pick focus up again when a revalidated body moved the focused card (a row sorted anew) or
+    // dropped it (My list after a title left it), so the remote never points at nothing.
+    if (!ready || (done.current && (document.activeElement !== document.body || refocus()))) return;
     const first = !done.current;
     done.current = true;
     const back = landKey ? (document.querySelector(`[data-key="${landKey}"]`) as HTMLElement | null) : null;
@@ -542,6 +541,8 @@ export function Card(props: {
   onFocus?: () => void;
   name?: string;
   meta?: string;
+  /** Watched: dimmed, and the meta line says so. */
+  seen?: boolean;
 }) {
   const { ctx, card } = props;
   const badges = badgeLabels(card.badges);
@@ -552,11 +553,16 @@ export function Card(props: {
     firstCard = true;
     (window as unknown as { catodiFirstCard: number }).catodiFirstCard = performance.now();
   }, []);
-  const meta = props.meta !== undefined ? props.meta : yearRating(card);
+  const meta =
+    props.meta !== undefined
+      ? props.meta
+      : props.seen
+        ? [`${ctx.t("episodeWatched")}\u00a0✓`, card.year].filter(Boolean).join(" · ")
+        : yearRating(card, appLanguage.get());
   return (
     <button
       type="button"
-      class={`card${card.availability === "missing" ? " missing" : ""}${band && band.done ? " seen" : ""}`}
+      class={`card${card.availability === "missing" ? " missing" : ""}${props.seen || (band && band.done) ? " seen" : ""}`}
       data-focusable
       data-key={props.dataKey}
       data-ti={card.id}

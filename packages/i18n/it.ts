@@ -1777,7 +1777,7 @@ export const it: Strings = {
   tvHintCard: "OK: pagina del titolo · ▶︎: riproduci",
   tvHintGenre: "OK: mostra tutti",
   tvHintBox: "OK: apri la raccolta",
-  tvHintUp: "OK: continua a guardare",
+  tvHintHold: "OK a lungo: altro",
   // W9.4: la libreria sulla TV (banda episodi, generi, raccolte, persona).
   tvLocale: "it",
   /** Numbers from here on get a group mark (design README: es writes 1504 but 12.504). */
@@ -2064,7 +2064,7 @@ export const it: Strings = {
   inviteHeading: "Inviti",
   reportsShow: "Mostra",
   workersGone: "Non visti da un po'",
-  tvHintResume: "OK: riprendi o ricomincia",
+  tvHintResume: "OK: continua a guardare · OK a lungo: altro",
   playerMoreMenu: "Altro",
   playerEndsAt: "finisce alle {{time}}",
   playerSpeed: "Velocità",

@@ -64,39 +64,43 @@ function useCall<B>(ctx: Ctx, path: string | null): B | null {
 const SAFE_Y = 54;
 
 /** Scrolls the page so the screen that just got focus fills the TV (no animation, principle 7): its top, or, when the
- * focused control would end below the safe area (a long first screen's episodes, the second screen's lower rows),
- * just far enough to show it whole. */
+ * focused control would end below the safe area, the next place that shows it whole and cuts no heading: the bottom of
+ * a long first screen, a row of the second one. Never by the card's own height: moving sideways made the page jump. */
 const showScreen = (e: FocusEvent) => {
-  const screen = rectOf(e.currentTarget as HTMLElement);
-  const focused = rectOf(e.target as HTMLElement);
+  const el = e.currentTarget as HTMLElement;
+  const screen = rectOf(el);
   const height = toPage(window.innerHeight);
-  const low = focused.bottom - screen.top > height - SAFE_Y;
-  const y = low ? screen.top + (focused.bottom - screen.top) + SAFE_Y - height : screen.top;
-  window.scrollTo(0, toWindow(y) + window.pageYOffset);
+  const stops = [screen.top];
+  if (el.classList.contains("title")) stops.push(screen.bottom - height);
+  else [].forEach.call(el.querySelectorAll("section"), (s: HTMLElement) => stops.push(rectOf(s).top - SAFE_Y));
+  const { bottom } = rectOf(e.target as HTMLElement);
+  const y = stops.filter((top) => bottom - top <= height - SAFE_Y)[0];
+  window.scrollTo(0, toWindow(y === undefined ? (stops.pop() as number) : y) + window.pageYOffset);
 };
 
 /**
  * Up and Down where spatial focus would guess wrong, now that the poster moves the buttons right: from the buttons, the
  * languages' last line and the episodes to the season shown (not the tab that happens to sit nearest), and from the
  * first screen's last row to the second screen's first row (not a card of a lower row; it skipped the cast). Down from
- * the seasons lands on the episode the row opens on, or on the one left there.
+ * the seasons lands on the episode the row opens on, or on the one left there. Buttons that wrapped are walked through
+ * line by line first.
  */
 const rowKey = (e: KeyboardEvent) => {
   const dir = keyDir(e.keyCode);
   const at = document.activeElement as HTMLElement;
   const page = e.currentTarget as HTMLElement;
   const shown = ".tseasons [aria-pressed=true]";
+  const from = rectOf(at);
+  const below = (all: string) =>
+    [].some.call(page.querySelectorAll(all), (el: HTMLElement) => rectOf(el).top >= from.bottom - 1);
   let to: HTMLElement | null = null;
   if (dir === "up" && at.closest(".episodes")) to = page.querySelector(shown);
   else if (dir === "down" && at.closest(".tseasons")) {
     const row = page.querySelector(".episodes");
     to = row && (lastIn(row) || row.querySelector("[data-opens]"));
-  } else if (dir === "down" && at.closest(".title .actions"))
-    to = page.querySelector(`${shown}, .tlangs [aria-pressed=true]`);
-  else if (dir === "down" && at.closest(".title")) {
-    const from = rectOf(at);
-    const below = (all: string) =>
-      [].some.call(page.querySelectorAll(all), (el: HTMLElement) => rectOf(el).top >= from.bottom - 1);
+  } else if (dir === "down" && at.closest(".title .actions")) {
+    if (!below(".actions [data-focusable]")) to = page.querySelector(`${shown}, .tlangs [aria-pressed=true]`);
+  } else if (dir === "down" && at.closest(".title")) {
     if (at.closest(".tlangs") && !below(".tlangs [data-focusable]")) to = page.querySelector(shown);
     if (!to && !below(".title [data-focusable]")) to = page.querySelector(".tmore [data-focusable]");
   }
@@ -110,11 +114,13 @@ export function Title(props: {
   ctx: Ctx;
   view: Extract<View, { at: "title" }>;
   landKey?: string;
+  /** Changes when the options panel closed: what it marked shows. */
+  nonce: number;
   season: (n: number) => void;
 }) {
   const { ctx, view } = props;
   const { t } = ctx;
-  const s = useScreen<S["TitleScreen"]>(ctx.screens, titlePath(view.ti, view.season));
+  const s = useScreen<S["TitleScreen"]>(ctx.screens, titlePath(view.ti, view.season), undefined, props.nonce);
   const screen = s.body;
   const kind = screen ? screen.title.kind : null;
   // The copy tab picked here goes with Play only, as the app's language table (`copyPick: "chosen"`).
@@ -196,8 +202,10 @@ export function Title(props: {
   const people = castAndCrew(t, title.cast, title.crew);
   const backdrop = title.backdrop ? art(ctx.base, title.backdrop) : null;
   const sk = seriesKind(t, screen);
-  /** After "**Serie**": "3 Staffeln · 2021 · FSK 12 · Drama · IMDb 8.1"; a film's facts alone. */
-  const tail = [sk ? sk.rest : "", facts(t, screen)].filter(Boolean).join(" · ");
+  /** After "**Serie**": "3 Staffeln · 2021 · FSK 12 · Drama · IMDb 8.1"; a film's facts alone, and that it was watched. */
+  const tail = [sk ? sk.rest : "", facts(t, screen), state && state.watched ? t("episodeWatched") : ""]
+    .filter(Boolean)
+    .join(" · ");
   const runtime = kind === "movie" && title.runtimeMs ? Math.round(title.runtimeMs / 60000) : 0;
   const short = [title.year === null ? "" : String(title.year), runtime ? t("tvMinutes", { n: runtime }) : ""]
     .filter(Boolean)
@@ -234,6 +242,8 @@ export function Title(props: {
                   data-focusable
                   data-primary
                   data-key="play"
+                  data-ti={title.id}
+                  data-it={first.itemId}
                   onClick={() => ctx.open({ at: "player", it: first.itemId, ...pick, ...q, ...vPlay })}
                 >
                   <Icon name="play" />
@@ -256,6 +266,8 @@ export function Title(props: {
                   data-focusable
                   data-primary
                   data-key="play"
+                  data-ti={title.id}
+                  data-it={ep.it}
                   onClick={() => ctx.open({ at: "player", it: ep.it, ...q, ...epLang })}
                 >
                   <Icon name="play" />
@@ -389,15 +401,15 @@ export function Title(props: {
               season={season}
               lang={lang}
               start={rowStart(props.landKey, next, season.number)}
+              hold={epLang}
               onPlay={(it) => ctx.open({ at: "player", it: it.id, ...epLang })}
             />
           )}
-          {hint && (
-            <p class="hint">
-              <Icon name="down" />
-              <span>{hint}</span>
-            </p>
-          )}
+          <p class="hint">
+            {hint && <Icon name="down" />}
+            {hint && <span>{hint}</span>}
+            <span class="hold">{t("tvHintHold")}</span>
+          </p>
         </section>
       </div>
       {hint && (
@@ -537,6 +549,8 @@ export function Episodes(p: {
   current?: string;
   class?: string;
   label?: string;
+  /** A held OK opens an episode's options (the title page; the player's row plays at once), with its language picked. */
+  hold?: { lang?: string };
   onPlay: (it: S["Item"]) => void;
 }) {
   const { season } = p;
@@ -595,6 +609,7 @@ export function Episodes(p: {
             played={played[it.id]}
             current={it.id === p.current}
             opens={win.from + j === opens}
+            hold={p.hold}
             onFocus={() => {
               const i = win.from + j;
               if (short && i >= items.length - REST_AHEAD) rest();
@@ -660,7 +675,14 @@ function MyListToggle({ ctx, ti, on: shown, primary }: { ctx: Ctx; ti: string; o
       () => undefined,
     );
   return (
-    <button type="button" data-focusable data-key="mylist" data-primary={primary || undefined} onClick={toggle}>
+    <button
+      type="button"
+      data-focusable
+      data-key="mylist"
+      data-ti={primary ? ti : undefined}
+      data-primary={primary || undefined}
+      onClick={toggle}
+    >
       <Icon name={on ? "check" : "plus"} />
       {ctx.t(on ? "myListOn" : "myListAdd")}
     </button>
@@ -696,6 +718,7 @@ function EpisodeCard(p: {
   current?: boolean;
   /** The card the row opens on (rowKey). */
   opens: boolean;
+  hold?: { lang?: string };
   onFocus: () => void;
   onPlay: () => void;
 }) {
@@ -711,6 +734,10 @@ function EpisodeCard(p: {
       data-key={`episode/${it.id}`}
       data-current={p.current || undefined}
       data-opens={p.opens || undefined}
+      data-ti={p.hold && it.titleId}
+      data-it={p.hold && it.id}
+      data-season={p.hold && it.season}
+      data-lang={p.hold && p.hold.lang}
       class={it.available ? "card wide" : "card wide missing"}
       aria-label={[name, line].filter(Boolean).join(", ")}
       aria-current={p.current || undefined}

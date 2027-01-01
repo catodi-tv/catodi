@@ -116,7 +116,7 @@ const titleScreen = (ti: string, season: number | null): S["TitleScreen"] => {
       textLanguage: "en",
       originalLanguage: "en",
       year: 2001,
-      overview: "What happens.",
+      overview: STORY,
       tagline: null,
       genres: ["Drama"],
       certification: "12",
@@ -127,7 +127,15 @@ const titleScreen = (ti: string, season: number | null): S["TitleScreen"] => {
       langs: ["de", "it"],
       externalIds: {} as S["TitleScreen"]["title"]["externalIds"],
       matched: true,
-      cast: [{ id: "pe_1", name: "Someone", character: null, photo: null }],
+      // One-line and two-line names side by side: the page must not move between them.
+      cast: ["Someone", "Annamaria Longname-Lighthouse", "Bo Short", "Maximiliane von der Langen Strasse"]
+        .concat(["Cy", "Dora Middleton", "Evaristo Verylongsurname", "Fay"])
+        .map((name, i) => ({
+          id: `pe_${i + 1}`,
+          name,
+          character: i % 3 ? `The ${i % 2 ? "assistant lighthouse keeper's cousin" : "pilot"}` : null,
+          photo: null,
+        })),
       crew: [],
       imdbRating: { value: 7.8, votes: 12345 },
       addedAt: "2026-11-24T00:00:00.000Z",
@@ -157,31 +165,12 @@ const titleScreen = (ti: string, season: number | null): S["TitleScreen"] => {
       ? {
           number: n,
           total: 10,
-          items: Array.from({ length: 10 }, (_, e) => ({
-            id: `it_s${n}e${e + 1}`,
-            kind: "episode" as const,
-            titleId: ti,
-            season: n,
-            number: e + 1,
-            name: `Episode ${e + 1} of season ${n}`,
-            overview: "An episode.",
-            airDate: null,
-            runtimeMs: 2_400_000,
-            still: null,
-            langs: ["de"],
-            joinedTo: null,
-            available: e !== 9,
-          })),
-          // Episodes 1 and 2 watched, 3 half way: the cards' "Gesehen" and progress bar.
-          played: [
-            { itemId: `it_s${n}e1`, watched: true, positionMs: 0, durationMs: 2_400_000 },
-            { itemId: `it_s${n}e2`, watched: true, positionMs: 0, durationMs: 2_400_000 },
-            { itemId: `it_s${n}e3`, watched: false, positionMs: 1_200_000, durationMs: 2_400_000 },
-          ],
+          items: episodes(ti, n, STORY.slice(0, 199) + "…"), // shortened, as the server's
+          played: playedIn(n),
         }
       : null,
     defaults: series ? { copyId: null, lang: "de", versionId: null } : { copyId: "cp_m1", lang: "de", versionId: null },
-    playState: null,
+    playState: seen.watched[ti] ? watchedState : null,
     nextUp: (series && upNext.filter((u) => u.item.titleId === ti)[0]) || null,
     onList: seen.watchlist.has(ti),
   };
@@ -194,7 +183,7 @@ export const seen = {
   screens: 0,
   notModified: 0,
   paths: [] as string[],
-  starts: [] as { startMs: number; deviceProfile: { hls: { native: boolean } } }[],
+  starts: [] as { itemId: string; startMs: number; deviceProfile: { hls: { native: boolean } } }[],
   beats: [] as { positionMs: number; events: { kind: string }[] }[],
   tracks: [] as unknown[],
   reports: 0,
@@ -220,7 +209,53 @@ export const seen = {
     stillWatchingAfter: 3,
   } as S["PlaybackSettings"],
   watchlist: new Set<string>([id(1), id(2), id(21)]),
+  /** What the app marked as watched or not (POST …/watched), by item or title ID. */
+  watched: {} as Record<string, boolean>,
 };
+
+const watchedState: S["PlayState"] = {
+  itemId: "it_m1",
+  audioLang: null,
+  durationMs: 30_000,
+  edition: null,
+  finishedAt: "2026-11-24T20:15:00Z",
+  playCount: 1,
+  positionMs: 0,
+  subtitle: null as unknown as S["SubtitleChoice"],
+  updatedAt: "2026-11-24T20:15:00Z",
+  versionId: null,
+  watched: true,
+};
+/** Long texts for the options panel: the title page shows three lines, an episode's card none. */
+const STORY = Array.from(
+  { length: 9 },
+  (_, i) => `Part ${i + 1} of the story: the keeper climbs the tower once more and the lamp goes out before the storm.`,
+).join(" ");
+/** A season's episodes; the fourth has no name of its own, the last is missing from disk. */
+const episodes = (ti: string, n: number, overview: string): S["Item"][] =>
+  Array.from({ length: 10 }, (_, e) => ({
+    id: `it_s${n}e${e + 1}`,
+    kind: "episode" as const,
+    titleId: ti,
+    season: n,
+    number: e + 1,
+    name: e === 3 ? "4" : `Episode ${e + 1} of season ${n}`,
+    overview,
+    airDate: null,
+    runtimeMs: 2_400_000,
+    still: null,
+    langs: ["de"],
+    joinedTo: null,
+    available: e !== 9,
+  }));
+/** Episodes 1 and 2 watched, 3 half way (the cards' "Gesehen" and progress bar), until the app marks them. */
+const playedIn = (n: number) =>
+  Array.from({ length: 10 }, (_, e) => {
+    const itemId = `it_s${n}e${e + 1}`;
+    const marked = seen.watched[itemId];
+    const watched = marked === undefined ? e < 2 : marked;
+    return { itemId, watched, positionMs: e === 2 && !watched ? 1_200_000 : 0, durationMs: 2_400_000 };
+  }).filter((p) => p.watched || p.positionMs);
 
 // --- My list and collections (W4.9) ---------------------------------------------------------------------------
 const listsBody = {
@@ -264,8 +299,8 @@ const collectionDetail = (n: number): S["CollectionDetail"] => ({
   backdrop: { url: "/s/t/img/b31.svg", w: 1280, h: 720 },
   watchedIds: n === 1 ? [id(31)] : [],
   missing: [],
-  start: null,
-  next: null,
+  start: { titleId: id(31), itemId: "it_m1" },
+  next: n === 1 ? { titleId: id(32), itemId: "it_m1", part: 2 } : null,
 });
 
 // --- the player: a 30 s HLS stream (fMP4, 6 s segments, muxed A/V, as the origin serves) and one WebVTT track -----
@@ -330,9 +365,12 @@ const episodeItem = (n: number): S["Item"] => ({
   kind: "episode",
   season: 2,
   number: n,
-  name: ["Nordwind", "Die Rückkehr", "Das Leuchtfeuer", "Nebel", "Schwarzes Eis", "Heimweg", "Kaltfront"][
-    n % 7
-  ] as string,
+  name:
+    n === 4
+      ? "4"
+      : (["Nordwind", "Die Rückkehr", "Das Leuchtfeuer", "Nebel", "Schwarzes Eis", "Heimweg", "Kaltfront"][
+          n % 7
+        ] as string),
   runtimeMs: 52 * 60_000,
 });
 const episodeScreen = (n: number): S["PlayerScreen"] => ({
@@ -344,6 +382,9 @@ const episodeScreen = (n: number): S["PlayerScreen"] => ({
 });
 /** The quality cap in force (tracks `maxHeight`, or the new session's profile); the stream URL carries it. */
 let capNow: number | null = null;
+/** Season 2's episode 7 has closing credits: "Skip credits" goes straight on to episode 8. */
+const CREDITS: S["Marker"] = { kind: "credits", source: "chapter", startMs: 16_000, endMs: 27_000 };
+let itemNow = "it_m1";
 const session = (subtitleOn = false, cap: number | null = capNow): S["PlaybackSession"] => ({
   id: "ps_1",
   itemId: "it_m1",
@@ -373,7 +414,7 @@ const session = (subtitleOn = false, cap: number | null = capNow): S["PlaybackSe
       selected: subtitleOn,
     },
   ],
-  markers: [],
+  markers: itemNow === "it_s2e7" ? [CREDITS] : [],
   chapters: [
     { startMs: 0, endMs: 10_000, title: "Opening" },
     { startMs: 10_000, endMs: 20_000, title: "The heist" },
@@ -578,6 +619,7 @@ export const server = Bun.serve({
         return Response.json({ code: "playback.no-worker" }, { status: 503 });
       seen.starts.push(body);
       capNow = body.deviceProfile?.maxHeight ?? null;
+      itemNow = body.itemId;
       if (seen.startGate) await seen.startGate;
       return Response.json({ ...session(), startMs: body.startMs ?? 0 }, { status: 201 });
     }
@@ -631,6 +673,20 @@ export const server = Bun.serve({
       return Response.json({
         items: [41, 42, 43].map((n) => ({ title: card(n), why: { kind: "genre", name: "Drama" } })),
       });
+    const season = p.match(/^\/api\/v1\/titles\/(ti_\d+)\/seasons\/(\d+)\/items$/);
+    if (season)
+      return screen(req, {
+        items: episodes(season[1] as string, Number(season[2]), STORY),
+        played: playedIn(Number(season[2])),
+      });
+    // "Mark as watched", "Mark as not watched" and "Mark the season up to here" (the options panel).
+    const mark = p.match(/^\/api\/v1\/me\/(?:play-states|titles)\/(\w+)\/watched$/);
+    if (mark) {
+      const b = (await req.json()) as { watched: boolean; season?: number; upTo?: number };
+      if (b.upTo) for (let e = 1; e <= b.upTo; e++) seen.watched[`it_s${b.season}e${e}`] = b.watched;
+      else seen.watched[mark[1] as string] = b.watched;
+      return new Response(null, { status: 204 });
+    }
     if (p === "/api/v1/me/next-up") return screen(req, { items: upNext });
     if (p === "/api/v1/me/lists") return screen(req, listsBody);
     if (p === "/api/v1/me/lists/ls_w/entries") return screen(req, entriesBody());

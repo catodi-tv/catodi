@@ -3,11 +3,11 @@
 // words (day marks, arrivals, box sets). There is no carousel on TV (D20): the backdrop and text follow
 // focus. ES2019 only (no `?.`, no `??`).
 import { genreKind, type HomeSection, homeSections, panelKind, yearRating } from "@catodi/client/home";
-import type { Key } from "@catodi/i18n";
+import { appLanguage, type Key } from "@catodi/i18n";
 import { genreCover } from "@catodi/ui-tv";
 import type { S } from "./api.ts";
 import { browsePath, collectionPath, titlePath } from "./screens.ts";
-import { left } from "./title.ts";
+import { left, ownName } from "./title.ts";
 
 /** A picture that is there (the contract's Image is nullable). */
 type Pic = NonNullable<S["Image"]>;
@@ -186,7 +186,7 @@ export function titleStage(
     image,
     over: hero ? t(KICKER[hero.reason]) : "",
     name: card.name,
-    facts: yearRating(card),
+    facts: yearRating(card, appLanguage.get()),
     overview,
     load: (image && overview) || lands ? undefined : titlePath(card.id),
   };
@@ -215,7 +215,9 @@ export function upStage(t: T, n: S["ContinueCard"], heroes: S["Hero"][]): Stage 
   const overview = it.overview || (hero ? hero.overview : null);
   return {
     image,
-    over: code ? `${t("episodeCode", { s: it.season as number, e: it.number as number })} · ${it.name}` : "",
+    over: code
+      ? [t("episodeCode", { s: it.season as number, e: it.number as number }), ownName(it)].filter(Boolean).join(" · ")
+      : "",
     name: n.titleName,
     facts: timeLeft(t, n),
     overview,

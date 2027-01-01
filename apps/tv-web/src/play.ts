@@ -13,6 +13,7 @@ import {
   trackNotes,
 } from "@catodi/lang/streams";
 import type { S } from "./api.ts";
+import { ownName } from "./title.ts";
 
 type T = (key: Key, vars?: Record<string, string | number>) => string;
 export type PlayerEvent = S["PlayerEvent"];
@@ -165,14 +166,18 @@ export function rowSub<X extends { language: string | null; title: string | null
   return [own, x.title || t("tvTrackN", { n: twins.indexOf(x) + 1 })].filter(Boolean).join(" · ");
 }
 
+/** "S2 · E4 · The Lighthouse", without a name that is only the number; "" for a film. */
+export const episodeWords = (t: T, it: S["Item"] | null) =>
+  it && it.kind === "episode" && it.season !== null && it.number !== null
+    ? [t("playerEpisodeShort", { season: it.season, n: it.number }), ownName(it)].filter(Boolean).join(" · ")
+    : "";
+
 /** The player's caption under the title: "S2 · F4 · Der Leuchtturm · Deutsch · Untertitel aus" (TvPlayerBar). */
 export function playerCaption(t: T, it: S["Item"] | null, session: S["PlaybackSession"] | null): string {
   const audio = session ? session.audio.filter((a) => a.selected)[0] : undefined;
   const sub = session ? session.subtitles.filter((x) => x.selected)[0] : undefined;
   return [
-    it && it.kind === "episode" && it.season !== null && it.number !== null
-      ? `${t("playerEpisodeShort", { season: it.season, n: it.number })} · ${it.name}`
-      : "",
+    episodeWords(t, it),
     audio ? trackLabel(t, audio) : "",
     session ? (sub ? t("tvSubtitlesOn", { lang: trackLabel(t, sub) }) : t("tvSubtitlesNone")) : "",
   ]
@@ -237,6 +242,25 @@ export function activeMarker(markers: readonly Marker[], posMs: number): Marker 
   for (const m of markers) if (posMs >= m.startMs && posMs < m.endMs - 2000) return m;
   return null;
 }
+
+/**
+ * Whether "Skip credits" starts the next episode instead of jumping past them: an episode follows, and these are the
+ * closing credits (in the second half). The app's twin is apps/app/src/player.ts.
+ */
+export const skipsToNext = (
+  m: Pick<Marker, "kind" | "startMs">,
+  durationMs: number,
+  next: Pick<S["Item"], "kind"> | null,
+) => m.kind === "credits" && m.startMs >= durationMs / 2 && !!next && next.kind === "episode";
+
+/** How long after a resume "From the start" is offered, and the least it must be worth. */
+const FROM_START_MS = 30_000;
+/**
+ * Whether the bar offers "From the start": the playback went on from a resume point (`startMs`) and is still about
+ * there. The app's twin is apps/app/src/player.ts.
+ */
+export const offersStart = (posMs: number, startMs: number) =>
+  startMs >= FROM_START_MS && Math.abs(posMs - startMs) < FROM_START_MS;
 
 /** The chapter the position is in, or undefined before the first (W10.5; the app's twin is ui-core/rules.ts). */
 export function chapterAt<T extends { startMs: number }>(chapters: readonly T[], ms: number): T | undefined {
@@ -356,6 +380,13 @@ export function startGuard(startMs: number) {
  * or `bar` (shown, a control focused: the D-pad moves between them).
  */
 export type Bar = "hidden" | "peek" | "pointer" | "bar";
+/**
+ * What a change of the screen does with the D-pad's focus: `land` on the main control shown, `drop` it (a peeking
+ * bar: the next Left or Right seeks again) or `keep` it (the pointer's bar never moves it). Only a playing picture
+ * has a bar: the next-episode card, "Schaust du noch?" and the error screen always land, whatever the bar was.
+ */
+export const barFocus = (playing: boolean, bar: Bar): "land" | "drop" | "keep" =>
+  !playing ? "land" : bar === "pointer" ? "keep" : bar === "peek" ? "drop" : "land";
 /**
  * What a remote key does on a hidden, peeking or pointer's bar (owner, 26 and 27 Nov): null leaves it to the focused
  * control. A key on the pointer's bar is back in D-pad mode and acts as on a peek. OK on the shown bar (`focused`: a

@@ -69,6 +69,41 @@
   line-height: 28px;
   color: var(--sand);
 }
+/* A description in full: six lines show, a longer one scrolls (panel.tsx Text) and fades where it goes on. */
+.ptext {
+  position: relative;
+  flex: none;
+  margin: -12px 0 24px;
+  padding: 12px 24px;
+  border-radius: 14px;
+  outline: none;
+}
+.ptext p {
+  margin: 0;
+  max-height: 204px;
+  overflow: hidden;
+  font-size: 24px;
+  line-height: 34px;
+  color: var(--sand);
+  white-space: pre-line;
+}
+.ptext.more::after {
+  content: "";
+  position: absolute;
+  right: 24px;
+  bottom: 12px;
+  left: 24px;
+  height: 68px;
+  background: linear-gradient(0deg, var(--ink-200) 0%, rgba(27, 23, 19, 0) 100%);
+}
+.ptext:focus {
+  box-shadow:
+    inset 0 0 0 4px var(--glow),
+    0 0 40px 6px rgba(246, 182, 72, 0.3);
+}
+.ptext:focus p {
+  color: var(--cream);
+}
 .plist {
   flex: 1;
   min-height: 0;

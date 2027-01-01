@@ -1,6 +1,7 @@
 // The TV title page's pure parts (boards TvFilm, TvSeries): the facts line, the language chips, the play button and
 // each episode card's line. library.tsx draws them. ES2019 only (no `?.`, no `??`) for Chromium 79.
-import type { Key } from "@catodi/i18n";
+import { ratingValue } from "@catodi/client/home";
+import { appLanguage, type Key } from "@catodi/i18n";
 import { languageName, subtitleRow, versionOptions } from "@catodi/lang/streams";
 import type { S } from "./api.ts";
 
@@ -16,7 +17,7 @@ export function facts(t: T, s: S["TitleScreen"]): string {
     x.certification || "",
     x.kind === "movie" && mins(x.runtimeMs) ? t("tvMinutes", { n: mins(x.runtimeMs) }) : "",
     x.genres.slice(0, 3).join(", "),
-    x.imdbRating ? `IMDb ${x.imdbRating.value.toFixed(1)}` : "",
+    x.imdbRating ? `IMDb ${ratingValue(x.imdbRating.value, appLanguage.get())}` : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -143,24 +144,27 @@ export function left(t: T, positionMs: number, durationMs: number): string {
   return m > 60 && m % 60 ? t("hoursLeft", { h: Math.floor(m / 60), m: m % 60 }) : t("minutesLeft", { n: m });
 }
 
+/** An episode's own name, "" when the file gave only its number: a bare "3" says nothing beside "S1 · E3". */
+export const ownName = (e: S["Item"]) => (e.name === String(e.number) ? "" : e.name);
+
 /**
  * An episode's name under its card: "3. The Lighthouse"; an episode without a name of its own (the file gave only its
  * number, "1. 1") reads "Episode 3". T12.
  */
 export function episodeName(t: T, e: S["Item"]): string {
-  const bare = !e.name || e.name === String(e.number);
   if (e.number === null) return e.name;
-  return bare ? t("episodeKicker", { n: e.number }) : `${e.number}. ${e.name}`;
+  return ownName(e) ? `${e.number}. ${e.name}` : t("episodeKicker", { n: e.number });
 }
 
-const code = (t: T, e: S["Item"]) =>
+/** "S2 · E4" as the play button writes it; a special's own name. */
+export const episodeCode = (t: T, e: S["Item"]) =>
   e.season !== null && e.number !== null ? t("titleEpisodeCode", { s: e.season, e: e.number }) : e.name;
 
 /** The series' play button: continue next-up, else the first available episode of the season shown. */
 export function seriesPlay(t: T, next: S["NextUp"] | null, episodes: S["Item"][]) {
-  if (next) return { it: next.item.id, label: t("titleContinue", { code: code(t, next.item) }) };
+  if (next) return { it: next.item.id, label: t("titleContinue", { code: episodeCode(t, next.item) }) };
   const first = episodes.filter((e) => e.available)[0];
-  return first ? { it: first.id, label: t("titleStartEpisode", { code: code(t, first) }) } : null;
+  return first ? { it: first.id, label: t("titleStartEpisode", { code: episodeCode(t, first) }) } : null;
 }
 
 /** One episode's play state (`season.played`, a whole season's `played`); absent: unplayed. */

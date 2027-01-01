@@ -1745,7 +1745,7 @@ export const en = {
   tvHintCard: "OK: title page · ▶︎: play",
   tvHintGenre: "OK: show them all",
   tvHintBox: "OK: open the collection",
-  tvHintUp: "OK: continue watching",
+  tvHintHold: "Hold OK: more",
   // W9.4: the TV library screens (episode band, genre rail, collections, person).
   tvLocale: "en",
   /** Numbers from here on get a group mark (design README: es writes 1504 but 12.504). */
@@ -2024,7 +2024,7 @@ export const en = {
   inviteHeading: "Invitations",
   reportsShow: "Show",
   workersGone: "Not seen for a while",
-  tvHintResume: "OK: resume or start over",
+  tvHintResume: "OK: continue watching · Hold OK: more",
   playerMoreMenu: "More",
   playerEndsAt: "ends at {{time}}",
   playerSpeed: "Speed",

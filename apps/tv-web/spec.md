@@ -42,7 +42,9 @@ docs/specs/auth.md §10; code in `src/`.
   search and the avatar stay on screen. Fixed on the safe area's top line; on every screen but Start a
   solid band to 140px lies behind it, and a focused element that would sit under it is scrolled below it. Start,
   Browse, My list, Collections, Person and Settings show it; title pages, search, a collection and the player do
-  not. A tab replaces whatever is above Start, so Back from any tab lands on Start.
+  not. A tab replaces whatever is above Start, so Back from any tab lands on Start. Up from the page lands on the open
+  tab (none open, as in Settings: the nearest entry), Up in the menu does nothing, Down goes back to the control Up
+  left.
 - **Full HD models** (owner, 21 Dec 2026): LG gives an app there a 1280×720 window. Every screen stays drawn for
   1920×1080 and `fitScreen` (`@catodi/ui-tv`) zooms the page to fit; code that measures uses `rectOf`, `toPage` and
   `toWindow`, never `getBoundingClientRect` or `innerHeight` alone. `package:webos` makes both packages (`dist/` for
@@ -56,11 +58,15 @@ docs/specs/auth.md §10; code in `src/`.
 - **Panel** (`panel.tsx`, `tvpanel`): 680px from the right, full height, solid ink-200, the page dimmed. Focus
   starts on its first row (or `data-primary`), stays inside (`main.tsx` moves within `trapRoot()`), Back closes it
   before anything else sees the key, and focus returns to where it was. Rows (`PanelRow`) are 84px; the list scrolls
-  with focus in an overflow-hidden box and fades at the bottom (`tvfade`), never a scroll bar. W9.3–W9.5 reuse it.
+  with focus in an overflow-hidden box and fades at the bottom (`tvfade`), never a scroll bar. W9.3–W9.5 reuse it. A
+  long description on top (`text`) shows six lines; Up from the rows reaches it and Up and Down read on.
 - **Cards** (`options.tsx`): every card carries `data-ti` (a continue card also `data-it`). OK opens it, ▶︎ (or
   play/pause) plays at once (a film's first copy, a series' next-up or first available episode; the title page when
-  nothing plays), a held OK (500 ms) opens its options panel: Play, Go to the title page, Add to / Remove from My
-  list. A card without artwork is a quiet frame with the film glyph; the name is printed once, below. Play past the
+  nothing plays), a held OK (500 ms) opens its options panel with the whole description: Play, Go to the title page,
+  Add to / Remove from My list. Held on an episode of the title page (`heldOn`, `marks`; the app's episode menu):
+  Play, Start over, Mark as watched or not watched, Mark the season up to here as watched; held on the page's Play:
+  what the page has no button for (a film watched or not, My list). The page reads itself again when the panel closes.
+  A held OK repeats only on a `data-repeat` control (search's Delete, the audio offset). A card without artwork is a quiet frame with the film glyph; the name is printed once, below. Play past the
   title page (a continue card's OK, ▶︎, the panel's Play) puts the title page under the player, an episode's show on
   its season (`playViews`): Back from the player lands there, the next Back where Play was pressed. On that title
   page itself the player alone; a row's or collection's "Play all" queue keeps its own page under it.
@@ -92,7 +98,8 @@ Reads only the screen routes (products/video/screens/spec.md), with the session 
   in the menu (TvHome). Everything comes from the one home screen; each title shows once, as the server sends it.
   The rows, in the app's order (`tvSections`, `homeSections` in @catodi/client): **Continue watching** under "Für
   dich" (16:9 cards of 400 with the amber progress, from the screen's `continue`, with a continue hero leading it
-  again in the art a continue card gets: still, backdrop, else the poster inside the frame; OK plays the item; long OK
+  again in the art a continue card gets: still, backdrop, else the poster inside the frame; an episode whose file gave
+  only its number says "S2 · E4" alone; the row says what OK and a held OK do; OK plays the item; long OK
   adds "Start over" (with a position), "Mark as watched" for that item and "Remove from Continue watching", as the app's card menu), then the rows the
   profile switched on in its order (`home.rows`, SettingsHome): the arrivals panel (each arrived title a button), Neu
   in der Mediathek (day marks), Weil du … geschaut hast (`because`), genre tiles, Sammlungen (box sets) and Gerade
@@ -126,7 +133,7 @@ Reads only the screen routes (products/video/screens/spec.md), with the session 
 - **Title** (`/api/v1/screens/title/{ti}?season=`, boards TvFilm, TvSeries and TvFilmMore; `titleview.tsx`): no
   top menu (Back returns). Two screens of 1080px. The first: the backdrop under a veil strong enough for bright and
   busy art, name, facts (year · certification · runtime for movies · genres · IMDb), overview (three lines), a
-  series' coverage line (left out when it would only name the one language every episode is in), the request status, one play button and My list with their icons, "Plays in Deutsch" under them when there is a language choice (C1-11: a pick says what it changes), the progress; at the
+  series' coverage line (left out when it would only name the one language every episode is in), "Watched" for a watched film, the request status, one play button and My list with their icons, "Plays in Deutsch" under them when there is a language choice (C1-11: a pick says what it changes), the progress; at the
   bottom a movie's labelled rows (owner, 13 Dec 2026: say what each row is): **Audio** (the copies and editions as
   `Toggle` chips, focusable: OK picks the copy Play and "Von vorn" open, sent as `copyPick: "chosen"` as in the app; a
   missing language is quiet text, requesting is in the app), **Subtitles** (the copy's subtitle languages as read-only chips
@@ -144,10 +151,12 @@ Reads only the screen routes (products/video/screens/spec.md), with the session 
   back on the season shown whenever focus leaves it) and a row of 16:9 episode cards (progress on next-up, a missing one's picture
   faded; only the cards within eight of the focused one are mounted; past the screen's 60 episodes the rest is read
   from `/api/v1/titles/{ti}/seasons/{n}/items` when focus nears the end, and until then it says how many more; it opens on the
-  next episode when that is in the season shown, without taking focus from Play, and Down from the tabs lands there or on the card left last, `rowStart`), then the hint "▼ Besetzung, Teil der Sammlung „…“". One Down
+  next episode when that is in the season shown, without taking focus from Play, and Down from the tabs lands there or on the card left last, `rowStart`), then the hint "▼ Besetzung, Teil der Sammlung „…“" with "Hold OK: more" at the right. One Down
   press below: the second screen over the dimmed backdrop, the title line with "▲ Zurück zum Abspielen", the cast
   (round photo or initials) and the collection's box set (OK opens the collection), the TMDB and IMDb notices. The
-  page scrolls so the screen with the focus fills the TV. Play is "Resume at …" with a progress bar when the movie's
+  page scrolls so the screen with the focus fills the TV (`showScreen`): its top, else the bottom of a long first
+  screen or the top of a row of the second, never by the focused card's own height (one-line names there; the cast and
+  "More like this" fit one screen). The buttons use the whole line beside the poster. Play is "Resume at …" with a progress bar when the movie's
   play state (the screen's `playState`) has a point, and for a series "Continue S2 · E4" from the screen's `nextUp`, else the
   season's first episode on disk. Both extras are best effort: when they fail the page still plays.
 - **TV pass (W9.5; boards TvFilm, TvSeries):** the poster sits at the left edge beside the text (260 × 390 for a film,
@@ -167,7 +176,13 @@ Reads only the screen routes (products/video/screens/spec.md), with the session 
   stays so focus keeps its place. The server exposes the `ETag` header to other origins for this.
 - **Focus**: every row, the chips and the episode list are `data-focus-group`s that remember their last card
   (`@catodi/ui-tv`), so up and down return to where you were; between two rows of cards (Home, the title page, a
-  collection) Up and Down always land in the adjacent row, on the card nearest across (`pickRow`, clamped to its cards). OK opens a card. **Back** closes a panel, pops the
+  collection) Up and Down always land in the adjacent row, on the card nearest across (`pickRow`, clamped to its cards).
+  **Left and Right stay in their line** (owner, 1 Jan 2027): only a control at the same height takes them, at a line's
+  end nothing happens; areas that stand side by side (`data-focus-side`: the genre rail and the grid, Settings' rail
+  and its pane, search's keyboard and the hits) are reached from each other's edge whatever the height, and Up and Down
+  never cross between them. Wrapped buttons and chips are walked line by line. **Focus is never lost**: when its
+  control went away for a moment (the screensaver, a row sorted anew after the player) it goes back to it, else to the
+  screen's first (`refocus`, `focusFirst`). OK opens a card. **Back** closes a panel, pops the
   view and lands on the card you left; at Start it goes to the menu, then asks (Shell, above). Leave calls Tizen's
   `exit()`, else `window.close()` (webOS, with `disableBackHistoryAPI`).
 - **Loading and errors** (`library.tsx`): a screen with nothing kept for it yet shows quiet blocks in its shape
@@ -186,7 +201,9 @@ Reads only the screen routes (products/video/screens/spec.md), with the session 
 ### My list and collections (M4)
 
 The menu has My list and Collections. My list is the watchlist's titles as cards; titles not in the library yet
-are one plain line ("Not in the library yet: …"). Collections is a grid of collections; OK opens one's titles. The
+are one plain line ("Not in the library yet: …"). Collections is a grid of collections; OK opens one's titles. One
+that was started offers "Continue with part N" first (the server's `next`, queued on to the end) beside "Play from part
+1"; watched parts are dimmed and say "Watched ✓". The
 title page has "Add to My list" / "On My list" and shows the IMDb rating with its notice. These read
 `/api/v1/me/lists`, `…/entries`, `/api/v1/collections` and `/api/v1/me/watchlist/{ref}` through the screen cache. When
 a revalidated screen drops the focused card (a title taken off My list), focus goes back to the screen's first one.
@@ -236,7 +253,7 @@ the control that opened it.
    plays ends on the error screen instead of a new session every 40 s (`retryBudget`, W14.10). A server that cannot be reached (offline, no answer, a proxy's 502-504: `unreachable`)
    spends none of them (TV-N14): the player asks again after 1, 2, 4, 8, then every 10 s for 5 minutes ("Reconnecting…"),
    at once on `online`, and a playback that gave up on it goes on by itself when `online` comes; its error screen
-   offers no other copies. A heartbeat's `subtitles` fill text subtitles extracted after the start (TV-N2). `playback.interrupted`
+   offers no other copies. Any other error screen offers the copies that did not fail in this playback (`broken`). A heartbeat's `subtitles` fill text subtitles extracted after the start (TV-N2). `playback.interrupted`
    (the conversion's worker restarted or went away, not the file) is such a broken stream too: a new session at the
    position with the same copy and pick, from the same budget; spent, it shows the conversion's sentence. Only
    `playback.failed` (the file) shows the error screen at once. Only a format refusal steps a playback down (play.ts `refused`: `media.3`/`media.4`, hls.js
@@ -295,7 +312,10 @@ the control that opened it.
    before the file's sprites were made gets them in a heartbeat answer; until a sheet loaded, the preview is the time
    alone. On the focused bar
    (TvSeek) left and right move a preview only (trickplay frame, time above the knob, the way from now), the film
-   plays on; OK jumps, Back lets it go, held keys grow 10 s, 30 s, 1 min. A seek or stall keeps the last picture and
+   plays on; OK jumps, and so do the bar hiding, Up, Down and the media keys (owner, 1 Jan 2027: a seek made was lost when
+   the bar hid); only Back lets it go, held keys grow 10 s, 30 s, 1 min. The pointer's own preview never jumps.
+   **From the start** stands beside Play while the picture is within 30 s of the resume point it went on from (one of
+   30 s or more; `offersStart`, the app's twin): it plays from 0 and goes. A seek or stall keeps the last picture and
    shows a small ring, never "Loading…" over it. The account's playback settings (W14.2, also in Settings →
    Playback): a marker's button, an automatic skip or nothing; the next card's countdown (0 waits for OK); after
    N episodes ended without a key, "Schaust du noch?" (TvStillWatching) waits for an answer, and the screensaver
@@ -320,7 +340,11 @@ the control that opened it.
 7. **Report a problem:** `POST …/{ps}/report {}`; "Sent to Max" from `sentTo`, or `report.gone` says to play it
    again first. One tap, no note (typing on a remote is slow).
 8. **Next episode:** at the end, with `next`, a 10 s countdown with "Next episode" and Cancel; the countdown or OK
-   plays it (a new player) at its resume point (owner, 13 Dec, ATV-21), Cancel or Back closes.
+   plays it (a new player) at its resume point (owner, 13 Dec, ATV-21), Cancel or Back closes. The card has the focus
+   the moment it shows, whatever the bar was doing (`barFocus`), and shows the episode's still, else its title's
+   backdrop or poster (a collection's film). "Skip credits" on the closing credits of an episode with another after it
+   starts that one at once (owner, 1 Jan 2027; `skipsToNext`), and this one counts as watched; after a film or the last
+   episode it jumps past the credits.
 9. **Design (W6.3, TvPlayer):** the OSD is a full-screen layer on two veils, the title and its line (S1 · E2, the
    copy) at the top, Scrubber, time and controls at the foot. Audio and Subtitles open a right-side panel (rows of at
    least 72px, the chosen one glow-fill with a check, "Gemerkt für <title>." under them; up and down move). While a
@@ -366,7 +390,7 @@ confirmed. TrueHD and ALAC tracks are left out of `audioTracks` altogether.
 Down from the controls of an episode opens the season's episodes as a row under them (the title page's
 `EpisodeCard`: still, progress, "Watched", the one playing marked "Playing now" and focused); Left and Right move,
 OK plays another episode (the player's `next`, from its resume point), Up or Back
-gives the bar back with Play focused. The bar stays up while the row is open. The season comes from the title screen
+gives the bar back with Play focused. The bar stays up while the row is open, on a taller, darker veil. The season comes from the title screen
 (`?season=`) through the screen cache. A resume after a pause of a minute or more steps back a few seconds
 (`resumeRewind` in `@catodi/client/playback`); a jump made while paused is where it goes on.
 
@@ -413,7 +437,8 @@ ES2019 only and at most 120 KB gzipped JS before first paint (the build fails ot
 person's after sign-in, English when a file is missing. The fonts are files beside `main.css` (Bun's CSS bundler
 would inline them as base64). Images: `loading="lazy"` and `decoding="async"` on cards and stills. `hls.js` (about 119 KB
 gzipped) is a separate file loaded only by the player, checked for ES2019 syntax (its UMD wrapper names
-`globalThis` behind a `typeof` guard, so the feature check is skipped for it). Strings come from `@catodi/i18n`. Focus moves
+`globalThis` behind a `typeof` guard, so the feature check is skipped for it). Strings come from `@catodi/i18n`; clocks and ratings are written
+in that language too (`appLanguage`), not the TV's own. Focus moves
 with the remote's arrows (`@catodi/ui-tv`); every screen focuses its first control. CSS: `src/style.css` is the base
 (tokens, buttons, cards, rows) and is imported first; each screen imports its own file after it (`menu.css`,
 `panel.css`, `settings.css`, `signin.css`, `profiles.css`, `home.css`, `title.css`, `person.css`, `search.css`,

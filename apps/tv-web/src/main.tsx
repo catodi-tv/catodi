@@ -60,9 +60,9 @@ window.addEventListener("blur", release);
 
 document.addEventListener("keydown", (e) => {
   // A held OK repeats: the repeats would press whatever the next screen focuses (a collection, then its first
-  // title, then Play: C1 tour #11). One press, one action; cancelling the keydown also cancels its click. The audio
-  // offset stepper is the one control whose long press repeats (README build default 4).
-  if (isOk(e.keyCode) && e.repeat && !(e.target as Element).closest(".stepper")) return e.preventDefault();
+  // title, then Play: C1 tour #11). One press, one action; cancelling the keydown also cancels its click. A long press
+  // repeats only on the audio offset stepper (README build default 4) and search's Delete.
+  if (isOk(e.keyCode) && e.repeat && !(e.target as Element).closest("[data-repeat]")) return e.preventDefault();
   const dir = keyDir(e.keyCode);
   // An open panel keeps focus inside it (panel.tsx).
   if (dir && move(dir, trapRoot())) e.preventDefault();

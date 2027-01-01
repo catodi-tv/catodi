@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   focus,
+  focusFirst,
   genreCover,
   isBack,
   isOk,
@@ -11,6 +12,7 @@ import {
   pick,
   pickRow,
   type Rect,
+  refocus,
   reveal,
   rowScroll,
 } from "./index.ts";
@@ -29,11 +31,15 @@ test("moves to the neighbour in each direction", () => {
   expect(pick(from, others, "down")).toBe(-1);
 });
 
-test("prefers the same row over a nearer diagonal", () => {
+test("Left and Right take only what shares some height, Up and Down the same column over a nearer diagonal", () => {
   const from = r(0, 0);
   const sameRowFar = r(400, 0);
   const diagonalNear = r(120, 150);
   expect(pick(from, [diagonalNear, sameRowFar], "right")).toBe(1);
+  expect(pick(from, [diagonalNear], "right")).toBe(-1);
+  expect(pick(from, [r(120, 99)], "right")).toBe(0); // one pixel of it is enough: lines of different heights
+  expect(pick(from, [diagonalNear], "right", true)).toBe(0);
+  expect(pick(from, [r(120, 120), r(0, 400)], "down")).toBe(0);
 });
 
 test("ignores overlapping and behind candidates", () => {
@@ -50,9 +56,10 @@ test("maps remote keys", () => {
   expect(isBack(13)).toBe(false);
 });
 
-// A tiny fake DOM: elements with a box, an optional group, and focus() that sets document.activeElement.
-type El = { rect: Rect; group?: object; focus(): void; getBoundingClientRect(): Rect; closest(): object | null };
-function fakeDom(boxes: { rect: Rect; group?: object }[]) {
+// A tiny fake DOM: elements with a box, the areas they sit in, and focus() that sets document.activeElement.
+type Box = { rect: Rect; group?: object; menu?: object; side?: object };
+type El = Box & { focus(): void; getBoundingClientRect(): Rect; closest(sel: string): object | null };
+function fakeDom(boxes: Box[]) {
   const doc = { activeElement: null as El | null, querySelectorAll: () => els };
   const els: El[] = boxes.map((b) => ({
     ...b,
@@ -62,8 +69,8 @@ function fakeDom(boxes: { rect: Rect; group?: object }[]) {
     getBoundingClientRect() {
       return this.rect;
     },
-    closest() {
-      return this.group || null;
+    closest(sel) {
+      return this[sel.slice("[data-focus-".length, -1) as "group" | "menu" | "side"] || null;
     },
   }));
   (globalThis as { document?: unknown }).document = doc;
@@ -185,6 +192,126 @@ test("Up and Down between rows of cards land on the card across, not the one rem
   expect(doc.activeElement).toBe(els[3] as El);
   delete (globalThis as { document?: unknown }).document;
   delete (globalThis as { window?: unknown }).window;
+});
+
+test("buttons that wrapped: Right stays in the line, Up and Down reach the other line first", () => {
+  const buttons = {};
+  const episodes = {};
+  const { doc, els } = fakeDom([
+    { rect: r(0, 0, 200), group: buttons },
+    { rect: r(220, 0, 200), group: buttons },
+    { rect: r(0, 120, 200), group: buttons }, // the long label on a second line
+    { rect: r(220, 240, 200), group: episodes },
+    { rect: r(600, 240, 200), group: episodes },
+  ]);
+  const root = doc as unknown as ParentNode;
+  (els[1] as El).focus();
+  expect(move("right", root)).toBe(false); // was the episode down there
+  expect(doc.activeElement).toBe(els[1] as El);
+  move("down", root); // the episode is straight below, but the buttons' own line comes first
+  expect(doc.activeElement).toBe(els[2] as El);
+  move("down", root);
+  expect(doc.activeElement).toBe(els[3] as El);
+  delete (globalThis as { document?: unknown }).document;
+});
+
+test("areas side by side: Left and Right go over even with nothing straight across, Up and Down never do", () => {
+  const list = {};
+  const grid = {};
+  const { doc, els } = fakeDom([
+    { rect: r(0, 0), group: list, side: list },
+    { rect: r(0, 600), group: list, side: list },
+    { rect: r(300, 0), group: grid, side: grid },
+    { rect: r(420, 0), group: grid, side: grid },
+    { rect: r(300, 900), side: grid }, // a button under the grid
+  ]);
+  const root = doc as unknown as ParentNode;
+  (els[1] as El).focus();
+  move("right", root); // the nearest of the other area
+  expect(doc.activeElement).toBe(els[4] as El);
+  expect(move("down", root)).toBe(false);
+  move("up", root);
+  expect(doc.activeElement).toBe(els[2] as El);
+  move("right", root);
+  move("left", root); // the grid's own line before the list
+  expect(doc.activeElement).toBe(els[2] as El);
+  move("left", root);
+  expect(doc.activeElement).toBe(els[0] as El);
+  expect(move("up", root)).toBe(false);
+  (els[1] as El).focus();
+  expect(move("down", root)).toBe(false); // the button under the grid is lower, but not in the list
+  expect(doc.activeElement).toBe(els[1] as El);
+  delete (globalThis as { document?: unknown }).document;
+});
+
+test("the menu: Up enters it on the open tab, Up inside it does nothing, Left and Right stay in it", () => {
+  const tabs = {};
+  const menu = { querySelector: (): unknown => null };
+  const { doc, els } = fakeDom([
+    { rect: r(0, 0), group: tabs, menu },
+    { rect: r(120, 0), group: tabs, menu },
+    { rect: r(1700, 0), menu }, // search
+    { rect: r(1700, -300) }, // a card of a row scrolled out of sight
+    { rect: r(1820, 50) }, // and one that lies behind the menu
+    { rect: r(1700, 300) },
+  ]);
+  const root = doc as unknown as ParentNode;
+  (els[5] as El).focus();
+  move("up", root); // no open tab (settings, a person): the nearest
+  expect(doc.activeElement).toBe(els[2] as El);
+  expect(move("up", root)).toBe(true);
+  expect(move("right", root)).toBe(true);
+  expect(doc.activeElement).toBe(els[2] as El);
+  move("down", root);
+  expect(doc.activeElement).toBe(els[5] as El);
+  menu.querySelector = () => els[1];
+  move("up", root);
+  expect(doc.activeElement).toBe(els[1] as El);
+  move("right", root);
+  expect(doc.activeElement).toBe(els[2] as El);
+  (els[3] as El).rect = r(1700, 150); // a row above the one left, faded out but nearer to the menu
+  move("down", root); // back to the card left, not the nearest
+  expect(doc.activeElement).toBe(els[5] as El);
+  els.pop(); // the page under the menu changed: the nearest
+  (els[2] as El).focus();
+  move("down", root);
+  expect(doc.activeElement).toBe(els[3] as El);
+  delete (globalThis as { document?: unknown }).document;
+});
+
+test("the menu walks through every chip, not to the one it was left on", () => {
+  const [tabs, chips, menu] = [{}, {}, { querySelector: () => null }];
+  const { doc, els } = fakeDom([
+    { rect: r(0, 0), group: tabs, menu },
+    { rect: r(1300, 0), group: chips, menu },
+    { rect: r(1420, 0), group: chips, menu },
+  ]);
+  focus(els[2] as unknown as HTMLElement);
+  focus(els[0] as unknown as HTMLElement);
+  move("right", doc as unknown as ParentNode);
+  expect(doc.activeElement).toBe(els[1] as El);
+  delete (globalThis as { document?: unknown }).document;
+});
+
+test("focus that fell off goes back to the element that had it, else to the first", () => {
+  const { doc, els } = fakeDom([{ rect: r(0, 0) }, { rect: r(0, 200) }, { rect: r(0, 400) }]);
+  const root = doc as unknown as ParentNode;
+  const lose = () => {
+    doc.activeElement = null;
+  };
+  focus(els[1] as unknown as HTMLElement);
+  lose(); // the screensaver hid the screen
+  expect(focusFirst(root)).toBe(true);
+  expect(doc.activeElement).toBe(els[1] as El);
+  lose();
+  move("down", root); // the key puts focus back, it does not move on from nowhere
+  expect(doc.activeElement).toBe(els[1] as El);
+  lose();
+  els.splice(1, 1); // gone meanwhile
+  expect(refocus(root)).toBe(false);
+  expect(focusFirst(root)).toBe(true);
+  expect(doc.activeElement).toBe(els[0] as El);
+  delete (globalThis as { document?: unknown }).document;
 });
 
 test("reveal slides a row to an element past the screen's edge without focusing it", () => {

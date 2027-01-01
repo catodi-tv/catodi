@@ -1,11 +1,19 @@
 import { expect, test } from "bun:test";
-import { langFile, langReady } from "./lang.ts";
+import { appLanguage } from "@catodi/i18n";
+import { langFile, langReady, loadLang } from "./lang.ts";
 
 const never = () => Promise.reject(new Error("must not load"));
 
 test("a language whose strings are bundled is ready at once, nothing loads", async () => {
   expect(await langReady("en", never)).toBe("en");
   expect(await langReady("de", never)).toBe("de"); // under bun test every language is bundled
+});
+
+test("clocks and ratings follow the language the app speaks, not the TV's own", async () => {
+  await loadLang("de");
+  expect(appLanguage.get()).toBe("de");
+  await loadLang("en");
+  expect(appLanguage.get()).toBe("en");
 });
 
 test("a split language loads its file, then speaks it", async () => {

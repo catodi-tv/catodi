@@ -112,7 +112,7 @@ export function Settings(props: {
   );
   return (
     <div class="tvsettings">
-      <aside class="rail" data-focus-group>
+      <aside class="rail" data-focus-group data-focus-side>
         <h1>{t("settingsTitle")}</h1>
         {rail("langs", t("tvLanguages"))}
         {rail("playback", t("playbackTitle"))}
@@ -131,7 +131,7 @@ export function Settings(props: {
         <p class="railhint">{profilesHint(t)}</p>
       </aside>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the remote's Back from a value to its rail item, not a control */}
-      <section class="pane" onKeyDown={paneBack}>
+      <section class="pane" data-focus-side onKeyDown={paneBack}>
         {section === "langs" && props.locked && <p class="over">{t("accountLocked")}</p>}
         {section === "langs" && profile && !props.locked && (
           <Langs ctx={ctx} profile={profile} setProfile={props.setProfile} />
