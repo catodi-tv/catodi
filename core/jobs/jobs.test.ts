@@ -519,3 +519,25 @@ test("a month of a job that runs every minute, some failed: the counts and the l
   expect((await jobs.list({ state: "failed", kind: "test.minute" })).map((j) => j.id)).toEqual(["jb_many40000"]);
   await t.db.delete(job).where(eq(job.kind, "test.minute"));
 });
+
+test("a job queued while the runner takes its last look starts at once, not at the next tick", async () => {
+  const ran: string[] = [];
+  const kinds = new Map<string, JobDef>([["test.late", { run: async (_, ctx) => void ran.push(ctx.id) }]]);
+  const other = createJobs({ db: t, events, log, kinds, now });
+  let late: (() => Promise<void>) | null = async () => {
+    await other.enqueue("test.late");
+    void jobs.runDue(); // what the event of the queued job does
+  };
+  // The first claim finds nothing; the job comes in before the runner hears that.
+  const transaction = async (f: Parameters<typeof t.db.transaction>[0]) => {
+    const r = await t.db.transaction(f);
+    const then = late;
+    late = null;
+    await then?.();
+    return r;
+  };
+  const slow = new Proxy(t.db, { get: (o, k) => (k === "transaction" ? transaction : Reflect.get(o, k)) });
+  const jobs = createJobs({ db: { ...t, db: slow }, events, log, kinds, now });
+  await jobs.runDue();
+  expect(ran).toHaveLength(1);
+});

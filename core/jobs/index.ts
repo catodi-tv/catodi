@@ -619,17 +619,23 @@ export function createJobs(deps: {
   }
 
   let draining: Promise<void> | null = null;
+  /** Asked for since the last look began: a job queued during it may have been missed, so look once more. */
+  let again = false;
   return {
     ...api,
     /** Claims and starts every due job the server runs itself. Resolves when the started ones have finished. */
     async runDue(): Promise<void> {
       if (!handled.length || stopping) return;
+      again = true;
       if (!draining)
         draining = (async () => {
           try {
-            for (let c = await api.claim({ kinds: handled, by: "server" }); c; ) {
-              launch(c);
-              c = stopping ? null : await api.claim({ kinds: handled, by: "server" });
+            while (again && !stopping) {
+              again = false;
+              for (let c = await api.claim({ kinds: handled, by: "server" }); c; ) {
+                launch(c);
+                c = stopping ? null : await api.claim({ kinds: handled, by: "server" });
+              }
             }
           } finally {
             draining = null;
