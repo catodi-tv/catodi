@@ -192,9 +192,12 @@ function NavLink({
   path,
   wide,
   tip,
+  sub,
 }: {
   href: string;
   label: string;
+  /** A second, quiet line (whose playlist it is). */
+  sub?: string;
   icon: IconName;
   path: string;
   wide: boolean;
@@ -211,7 +214,7 @@ function NavLink({
       onPressIn={tip && (() => tip(null))}
       accessibilityRole="link"
       aria-current={on ? "page" : undefined}
-      aria-label={label}
+      aria-label={sub ? `${label}, ${sub}` : label}
       {...navLink(href, (h) => (TABS.includes(h) ? goTab(path, h) : go(h)))}
       style={(s: PressState) => [
         wide ? styles.sideLink : styles.railLink,
@@ -220,9 +223,16 @@ function NavLink({
     >
       <Icon name={icon} size={wide ? 20 : 24} tint={on ? color.cream : color.sand} />
       {wide ? (
-        <Text style={[type.label, styles.sideText, { color: on ? color.cream : color.sand }]} numberOfLines={1}>
-          {label}
-        </Text>
+        <View style={styles.sideText}>
+          <Text style={[type.label, { color: on ? color.cream : color.sand }]} numberOfLines={1}>
+            {label}
+          </Text>
+          {sub ? (
+            <Text style={[type.caption, { color: color.dust }]} numberOfLines={1}>
+              {sub}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
     </Focusable>
   );
@@ -232,7 +242,11 @@ function NavLink({
 /** The person's playlists (sidebar, queue): one query, one cache entry. */
 const playlistsQuery = {
   queryKey: ["playlists"],
-  queryFn: () => music<{ items: { id: string; name: string }[] }>("GET", "/api/v1/me/playlists"),
+  queryFn: () =>
+    music<{ items: { id: string; name: string; isOwner: boolean; owner: { name: string } | null }[] }>(
+      "GET",
+      "/api/v1/me/playlists",
+    ),
 };
 
 /**
@@ -281,7 +295,15 @@ function SidePlaylists({ path }: { path: string }) {
         />
       ) : null}
       {(list.data?.items ?? []).map((p) => (
-        <NavLink key={p.id} href={`/playlist/${p.id}`} label={p.name} icon="list" path={path} wide />
+        <NavLink
+          key={p.id}
+          href={`/playlist/${p.id}`}
+          label={p.name}
+          sub={p.isOwner || !p.owner ? undefined : t("musicSharedBy", { name: p.owner.name })}
+          icon="list"
+          path={path}
+          wide
+        />
       ))}
     </>
   );

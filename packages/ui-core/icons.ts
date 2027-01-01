@@ -163,6 +163,7 @@ export const icons = {
     ],
   },
   pulse: { stroke: 2, shapes: [["path", { d: "M3 12h4l3-7 4 14 3-7h4" }]] },
+  edit: { stroke: 2, shapes: [["path", { d: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4" }]] },
   trash: { stroke: 2, shapes: [["path", { d: "M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13" }]] },
   link: {
     stroke: 2,

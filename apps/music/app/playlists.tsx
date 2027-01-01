@@ -35,6 +35,7 @@ export type Playlist = {
   /** Null for an imported playlist (a playlist file in the library). */
   owner: { id: string; name: string } | null;
   shared: boolean;
+  collaborative: boolean;
   canEdit: boolean;
   isOwner: boolean;
   trackCount: number;
@@ -49,12 +50,24 @@ export const playlistTracks = async (id: string) =>
     (i) => i.track,
   );
 
-const meta = (p: Playlist) =>
+/** The counts, then whose a shared playlist is or who one's own is shared with, and that everyone may edit it. */
+export const playlistMeta = (p: Playlist) =>
   [
-    p.isOwner ? null : p.owner?.name,
-    p.kind === "smart" ? t("musicSmartPlaylist") : p.kind === "imported" ? t("musicImportedPlaylist") : null,
     t("musicTracks", { n: p.trackCount }),
     t("musicMinutes", { n: minutes([p.durationMs]) }),
+    p.owner && !p.isOwner
+      ? t("musicSharedBy", { name: p.owner.name })
+      : p.shared && !p.collaborative
+        ? t("musicSharedWithAll")
+        : null,
+    p.collaborative ? t("musicEveryoneEdits") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+const meta = (p: Playlist) =>
+  [
+    p.kind === "smart" ? t("musicSmartPlaylist") : p.kind === "imported" ? t("musicImportedPlaylist") : null,
+    playlistMeta(p),
   ]
     .filter(Boolean)
     .join(" · ");
