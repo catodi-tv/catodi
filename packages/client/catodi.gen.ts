@@ -11099,6 +11099,7 @@ export interface operations {
         parameters: {
             query: {
                 kind?: components["schemas"]["RequestKind"];
+                limit?: number;
                 q: string;
             };
             header?: never;

@@ -244,12 +244,13 @@ export const searchRequestable = createRoute({
     query: z.object({
       q: z.string().trim().min(2).max(200),
       kind: RequestKind.optional(),
+      limit: z.coerce.number().int().min(1).max(40).default(20),
     }),
   },
   responses: {
     200: json(
       z.object({
-        items: z.array(Requestable).max(20),
+        items: z.array(Requestable).max(40),
         catalogue: z.enum(["ok", "target", "unreachable"]).openapi({
           description:
             'target: the catalogue (MusicBrainz, TMDB) did not answer, so `items` come from a request service\'s own search. unreachable: the catalogue (MusicBrainz, TMDB) could not be asked in time, nothing was cached and no request service could search, so `items` is empty without meaning "nothing found"; asking again may work.',

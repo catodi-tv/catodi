@@ -76,6 +76,10 @@ person's language, else the device's.
   the library's own two rows and Trending, which mixes the types, have none.
 - **Nothing to explore** (`types` empty: a kids profile, no request target, no TMDB): only the library's rows, no type
   switch, no filters; a link to a list shows the rows.
+- **Search to request** (`?q=`; for people who may request, while there is something to explore): the field under the
+  title finds films and series the library lacks (`/requests/search`, TMDB, up to 40 hits; `useRequestable`, the same as
+  Search's "Not in the library"), as a grid in place of the rows or the list; a card opens its page, where it is
+  requested. What the library has is only counted: "Already in the library: N" leads to Search with the same words.
 - **My requests:** one panel under the head: three (a phone: one) with their state, those under way first and no
   cancelled ones, each a link to its title, and "See all". The rows wait for it, so they never move under a finger.
 - **The list** is the same page with the server's filter names in the URL (`type, when, out, score, genre, tag,

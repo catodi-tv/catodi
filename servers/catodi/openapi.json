@@ -16020,6 +16020,17 @@
             "required": false,
             "name": "kind",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 40,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
           }
         ],
         "responses": {
@@ -16035,7 +16046,7 @@
                       "items": {
                         "$ref": "#/components/schemas/Requestable"
                       },
-                      "maxItems": 20
+                      "maxItems": 40
                     },
                     "catalogue": {
                       "type": "string",

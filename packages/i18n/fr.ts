@@ -1274,6 +1274,8 @@ export const fr: Strings = {
   filterNoneBody: "Assouplissez un filtre ou réinitialisez tout.",
   // Discover: the page, its rows and filters.
   navDiscover: "Découvrir",
+  discoverSearch: "Chercher et demander",
+  discoverHave: "Déjà dans la médiathèque : {{n}}",
   discoverRowEpisodes: "Nouveaux épisodes",
   discoverRowAdded: "Nouveau dans Catodi",
   discoverRowHome: "À voir chez soi dès maintenant",

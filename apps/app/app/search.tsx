@@ -2,28 +2,10 @@
 // (video.search), within the chips; hits in other languages are offered as one button. Before typing it says what
 // works; under the library's hits come the titles it lacks, to request; nothing found is the cat's empty state. Cards carry the card menu; Back from a title finds the hits, the
 // scroll position and the card again (src/place-ui.ts).
-import {
-  Button,
-  CastCard,
-  Chip,
-  Chips,
-  color,
-  Empty,
-  font,
-  Icon,
-  isTV,
-  isWeb,
-  maxContent,
-  Page,
-  radius,
-  size,
-  space,
-  type,
-  useMountFocus,
-} from "@catodi/ui-core";
-import { type Href, router, useIsFocused, useLocalSearchParams } from "expo-router";
+import { Button, CastCard, Chip, Chips, color, Empty, Icon, maxContent, Page, space, type } from "@catodi/ui-core";
+import { type Href, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, TextInput, TVFocusGuideView, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { serverBase } from "../src/api";
 import { useTitleMenu } from "../src/cardmenu";
 import { CardGrid, ChipBar } from "../src/cards";
@@ -33,6 +15,7 @@ import { t } from "../src/i18n";
 import { artUrl, chipStore, langName, useChipParam } from "../src/library";
 import { usePlace } from "../src/place-ui";
 import { useSearch, useSuggestions } from "../src/screens";
+import { SearchBox } from "../src/searchbox";
 import { Failed } from "../src/ui";
 
 export default function Search() {
@@ -41,17 +24,7 @@ export default function Search() {
   const [text, setText] = useState(params.q ?? "");
   const [q, setQ] = useState(text.trim());
   const [everywhere, setEverywhere] = useState(false);
-  // TV: the D-pad's focus on the field shows as a ring (the web draws its own, public/index.html).
-  const [ring, setRing] = useState(false);
   const phone = useWindowDimensions().width < 768;
-  // Not on a TV: the field would open the TV keyboard over the page at once; selecting the field opens it.
-  const field = useMountFocus(!isTV);
-  // A field still focused under the next page made its ScrollView spend the first tap on blurring it: Play on a
-  // title opened from here (or from a link while Search stayed open) did nothing the first time (AND-4).
-  const focused = useIsFocused();
-  useEffect(() => {
-    if (!focused) field.current?.blur();
-  }, [focused, field]);
   // Typing settles for a moment before a search goes out.
   useEffect(() => {
     const id = setTimeout(() => {
@@ -92,34 +65,7 @@ export default function Search() {
 
   return (
     <Page title={t("navSearch")} maxWidth={maxContent}>
-      {/* The field is the pill, so the keyboard focus ring (public/index.html) follows its shape; icon and clear sit on it. */}
-      {/* TV: a focus guide, so Down from the bar's search lands on the field, not on a chip under it (ATV-19). */}
-      <SearchBox autoFocus={isTV} style={styles.box}>
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          aria-label={t("searchLabel")}
-          accessibilityLabel={t("searchLabel")}
-          placeholder={t("searchLabel")}
-          placeholderTextColor={color.sand}
-          inputMode="search"
-          ref={field}
-          autoCorrect={false}
-          onSubmitEditing={submit}
-          {...(isTV && !isWeb ? { onFocus: () => setRing(true), onBlur: () => setRing(false) } : {})}
-          style={[styles.input, !phone && styles.inputDesk]}
-        />
-        {/* Over the field, not on it: a style change on a focused input made Android TV drop its padding (ATV-2). */}
-        {ring ? <View style={styles.ring} pointerEvents="none" /> : null}
-        <View style={[styles.icon, !phone && { left: space[6] }]} pointerEvents="none">
-          <Icon name="search" size={phone ? 20 : 24} tint={color.sand} />
-        </View>
-        {text ? (
-          <View style={styles.clear}>
-            <Button label={t("searchClear")} icon="close" iconOnly variant="ghost" onPress={() => setText("")} />
-          </View>
-        ) : null}
-      </SearchBox>
+      <SearchBox label={t("searchLabel")} value={text} onChange={setText} onSubmit={submit} opened large={!phone} />
       <View style={styles.bar}>
         {chips ? <ChipBar chips={chips} onChange={chipStore.set} /> : null}
         {r && r.items.length > 0 ? <Text style={type.meta}>{t("searchCount", { n: r.items.length })}</Text> : null}
@@ -189,33 +135,10 @@ export default function Search() {
   );
 }
 
-const SearchBox = (isTV && !isWeb ? TVFocusGuideView : View) as typeof TVFocusGuideView;
-
 const styles = StyleSheet.create({
-  box: { justifyContent: "center" },
   results: { gap: space[6] },
   suggest: { gap: space[3] },
   people: { flexDirection: "row", flexWrap: "wrap", gap: space[5] },
-  input: {
-    minHeight: isTV ? 72 : 48,
-    paddingLeft: 44,
-    paddingRight: 52,
-    borderRadius: radius.pill,
-    backgroundColor: color.ink3,
-    boxShadow: `inset 0 0 0 1.5px ${color.line}`,
-    color: color.cream,
-    fontFamily: font(400),
-    fontSize: isTV ? 26 : 15,
-  },
-  inputDesk: { minHeight: isTV ? size.tvButton : 60, paddingLeft: isTV ? 72 : 62, fontSize: isTV ? 26 : 20 },
-  ring: {
-    position: "absolute",
-    inset: 0,
-    borderRadius: radius.pill,
-    boxShadow: `inset 0 0 0 ${isTV ? 4 : 2}px ${color.amber}`,
-  },
-  icon: { position: "absolute", left: space[4] },
-  clear: { position: "absolute", right: space[1] },
   bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space[4] },
   hint: { alignItems: "center", gap: space[3], paddingTop: space[16], paddingHorizontal: space[8] },
   center: { textAlign: "center", maxWidth: 480 },

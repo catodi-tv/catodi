@@ -118,7 +118,7 @@ that changes `request.status`, as one conditional `UPDATE … WHERE status = ANY
 ## 4. Finding and creating
 
 - **Search** (`searchRequestable`): TMDB search in the caller's language through the product's catalog hook (§8),
-  at most 20, each with `titleId` when the library has it. Video: films and series together, a name that is the
+  the best 20 (`limit`, at most 40), each with `titleId` when the library has it. Video: films and series together, a name that is the
   query first, then by TMDB's vote count (the best known; popularity is only this week's trend). `catalogue: "unreachable"` (and no items) when the hook
   could not ask its catalogue and had nothing cached: not the same as nothing found, so a client offers to try again.
   Before that, the enabled targets of the kind whose `describe` lists it under `search` are asked (CRP `search`):

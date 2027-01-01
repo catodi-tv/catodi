@@ -1268,6 +1268,8 @@ export const it: Strings = {
   filterNoneBody: "Allenta un filtro o azzera tutto.",
   // Discover: the page, its rows and filters.
   navDiscover: "Scopri",
+  discoverSearch: "Cerca e richiedi",
+  discoverHave: "Già in libreria: {{n}}",
   discoverRowEpisodes: "Nuovi episodi",
   discoverRowAdded: "Nuovo in Catodi",
   discoverRowHome: "Ora da vedere a casa",

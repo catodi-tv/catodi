@@ -1277,6 +1277,8 @@ export const de: Strings = {
   filterNoneBody: "Lockere einen Filter oder setze alle zurück.",
   // Discover: the page, its rows and filters.
   navDiscover: "Entdecken",
+  discoverSearch: "Suchen und wünschen",
+  discoverHave: "Schon in der Mediathek: {{n}}",
   discoverRowEpisodes: "Neue Folgen",
   discoverRowAdded: "Neu in Catodi",
   discoverRowHome: "Jetzt zu Hause zu sehen",

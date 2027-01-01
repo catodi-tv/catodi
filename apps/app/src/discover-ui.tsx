@@ -198,15 +198,20 @@ export function useRequestable(q: string) {
   const targets = useTargets(canRequest(me));
   const on = q.length >= 2 && canRequest(me) && !!targets.data?.items.some((x) => x.enabled);
   const found = useQuery({
-    queryKey: [...scope, "requests", "search", q],
-    queryFn: () => call(api().GET("/api/v1/requests/search", { params: { query: { q } } })),
+    queryKey: [...scope, "requests", "search", q, "most"],
+    // Everything the catalogue finds: what the library has takes places too, and only the rest shows.
+    queryFn: () => call(api().GET("/api/v1/requests/search", { params: { query: { q, limit: 40 } } })),
     enabled: on,
     retry: false,
     placeholderData: (prev) => prev,
   });
   if (!on) return undefined;
+  const all = found.data?.items ?? [];
+  const items = all.filter((x) => !x.titleId);
   return {
-    items: (found.data?.items ?? []).filter((x) => !x.titleId),
+    items,
+    /** How many of the hits the library has. */
+    have: all.length - items.length,
     loading: found.isPending,
     down: !!found.error || found.data?.catalogue === "unreachable",
     fetching: found.isFetching,
@@ -215,44 +220,58 @@ export function useRequestable(q: string) {
 }
 
 /** Search's "Not in the library": a row under the library's hits; a card opens the title's page, where it is requested. */
-export function RequestableRow({ found }: { found: NonNullable<ReturnType<typeof useRequestable>> }) {
+export function RequestableRow({ found }: { found: Found }) {
   const width = posterWidth(useWindowDimensions().width);
   const { asked } = useMine();
-  if (found.down)
-    return (
-      <View role="status" style={styles.down}>
-        <Text style={type.meta}>{t("musicCatalogueUnreachable")}</Text>
-        <Button label={t("retry")} variant="ghost" disabled={found.fetching} onPress={found.retry} />
-      </View>
-    );
+  if (found.down) return <CatalogueDown found={found} />;
   if (!found.loading && !found.items.length) return null;
   return (
     <ContentRow title={t("personNotInLibrary")} arrows={{ back: t("rowBack"), next: t("rowNext") }}>
       {found.loading
         ? // biome-ignore lint/suspicious/noArrayIndexKey: placeholders without identity
           Array.from({ length: 7 }, (_, i) => <CardSkeleton key={i} width={width} />)
-        : found.items.map((x) => {
-            const kind = t(x.kind === "movie" ? "requestKindMovie" : "requestKindSeries");
-            const meta = [kind, x.year].filter(Boolean).join(" · ");
-            const badge = asked.has(x.subject) ? t("newRequested") : undefined;
-            return (
-              <PosterCard
-                key={x.subject}
-                title={x.name}
-                image={x.posterUrl}
-                meta={meta}
-                badge={badge}
-                badgeKind={badge ? "requested" : undefined}
-                label={[x.name, meta, badge].filter(Boolean).join(", ")}
-                width={width}
-                href={discoverHref(x)}
-                onPress={() => openDiscover(x)}
-              />
-            );
-          })}
+        : found.items.map((x) => <RequestableCard key={x.subject} x={x} width={width} asked={asked} />)}
     </ContentRow>
   );
 }
+
+type Found = NonNullable<ReturnType<typeof useRequestable>>;
+
+/** A title the library lacks, found by name; it opens its page, where it is requested. */
+export function RequestableCard({
+  x,
+  width,
+  asked,
+}: {
+  x: Found["items"][number];
+  width: number;
+  asked: ReadonlySet<string>;
+}) {
+  const kind = t(x.kind === "movie" ? "requestKindMovie" : "requestKindSeries");
+  const meta = [kind, x.year].filter(Boolean).join(" · ");
+  const badge = asked.has(x.subject) ? t("newRequested") : undefined;
+  return (
+    <PosterCard
+      title={x.name}
+      image={x.posterUrl}
+      meta={meta}
+      badge={badge}
+      badgeKind={badge ? "requested" : undefined}
+      label={[x.name, meta, badge].filter(Boolean).join(", ")}
+      width={width}
+      href={discoverHref(x)}
+      onPress={() => openDiscover(x)}
+    />
+  );
+}
+
+/** The catalogue did not answer: says so, with "Try again". */
+export const CatalogueDown = ({ found }: { found: Found }) => (
+  <View role="status" style={styles.down}>
+    <Text style={type.meta}>{t("musicCatalogueUnreachable")}</Text>
+    <Button label={t("retry")} variant="ghost" disabled={found.fetching} onPress={found.retry} />
+  </View>
+);
 
 /** My requests in short: three (a phone: one), those under way first, each opens its title; and the way to all. */
 export function MyRequests({ items }: { items: readonly Request[] }) {

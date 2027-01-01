@@ -1604,7 +1604,7 @@ export function createRequests(deps: {
     );
   }
 
-  async function search(c: Caller, q: string, kind?: Kind) {
+  async function search(c: Caller, q: string, kind?: Kind, limit = 20) {
     if (!mayRequest(c) && !manages(c)) throw new Problem(requestErrors.notAllowed);
     const cat = needCatalog();
     const found = await cat.search(q, kind, c.language);
@@ -1615,7 +1615,7 @@ export function createRequests(deps: {
     }
     const items = await Promise.all(
       found
-        .slice(0, 20)
+        .slice(0, limit)
         .map(async (x) => ({ ...x, have: x.titleId ? heldIn(await cat.have(x.subject, c.libraries), x.kind) : [] })),
     );
     return { items, catalogue: "ok" as const };

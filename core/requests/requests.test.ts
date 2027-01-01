@@ -1155,6 +1155,25 @@ test("search and find tell what the library has only from the caller's libraries
   }
 });
 
+test("search: the best twenty, or as many as the caller takes (Discover hides what the library has)", async () => {
+  const { search } = catalog;
+  catalog.search = async () =>
+    Array.from({ length: 40 }, (_, i) => ({
+      subject: `tmdb:movie:${i + 1}`,
+      kind: "movie" as const,
+      name: `Lamp ${i + 1}`,
+      year: 2019,
+      posterUrl: null,
+      titleId: null,
+    }));
+  try {
+    expect((await r.search(viewer(), "lamp")).items).toHaveLength(20);
+    expect((await r.search(viewer(), "lamp", undefined, 40)).items).toHaveLength(40);
+  } finally {
+    Object.assign(catalog, { search });
+  }
+});
+
 test("a series request whose seasons have not aired yet stays put while the title is in the library", async () => {
   await target("Sonarr DE", "series", "de");
   haves.set(SERIES, {

@@ -1238,6 +1238,8 @@ export const en = {
   filterNoneBody: "Loosen a filter or reset them all.",
   // Discover: the page, its rows and filters.
   navDiscover: "Discover",
+  discoverSearch: "Search to request",
+  discoverHave: "Already in the library: {{n}}",
   discoverRowEpisodes: "New episodes",
   discoverRowAdded: "New in Catodi",
   discoverRowHome: "Out now to watch at home",

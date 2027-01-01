@@ -124,19 +124,17 @@ export function createRequestCatalog(deps: {
         )
       ).flat();
       return Promise.all(
-        rankHits(q, hits)
-          .slice(0, 20)
-          .map(async ({ k, ...h }) => {
-            const subject = `tmdb:${k === "movie" ? "movie" : "tv"}:${h.id}`;
-            return {
-              subject,
-              kind: k,
-              name: h.title ?? h.name ?? h.original_title ?? h.original_name ?? "",
-              year: yearOf(h.release_date ?? h.first_air_date),
-              posterUrl: poster(h.poster_path),
-              titleId: await titleOf(subject),
-            };
-          }),
+        rankHits(q, hits).map(async ({ k, ...h }) => {
+          const subject = `tmdb:${k === "movie" ? "movie" : "tv"}:${h.id}`;
+          return {
+            subject,
+            kind: k,
+            name: h.title ?? h.name ?? h.original_title ?? h.original_name ?? "",
+            year: yearOf(h.release_date ?? h.first_air_date),
+            posterUrl: poster(h.poster_path),
+            titleId: await titleOf(subject),
+          };
+        }),
       );
     },
 

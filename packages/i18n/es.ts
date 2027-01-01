@@ -1263,6 +1263,8 @@ export const es: Strings = {
   filterNoneBody: "Afloja un filtro o restablece todo.",
   // Discover: the page, its rows and filters.
   navDiscover: "Descubrir",
+  discoverSearch: "Buscar y solicitar",
+  discoverHave: "Ya en la biblioteca: {{n}}",
   discoverRowEpisodes: "Episodios nuevos",
   discoverRowAdded: "Nuevo en Catodi",
   discoverRowHome: "Ya para ver en casa",

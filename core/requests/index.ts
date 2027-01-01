@@ -165,7 +165,7 @@ export const requestsModule = defineModule<OpenAPIHono, Requests>({
 
     app.openapi(contract.searchRequestable, async (x) => {
       const q = x.req.valid("query");
-      return x.json(await c().search(await me(x.req.raw), q.q, q.kind), 200);
+      return x.json(await c().search(await me(x.req.raw), q.q, q.kind, q.limit), 200);
     });
     app.openapi(contract.findRequestable, async (x) =>
       x.json(await c().find(await me(x.req.raw), x.req.valid("query").subject), 200),
