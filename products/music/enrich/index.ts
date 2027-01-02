@@ -29,7 +29,7 @@ export const ENRICH_ENABLED = defineSetting({
   default: true,
   reason: "Some households want no lookup to leave the server; most want biographies, editions and discographies.",
   effect:
-    "On: album and artist names (and the MusicBrainz IDs in the tags) are looked up on MusicBrainz, Wikipedia, Wikidata and Wikimedia Commons (artist photos), and similar artists on ListenBrainz, one call a second, in background jobs. Off: no call leaves the server. Applies at the next run.",
+    "On: album and artist names (and the MusicBrainz IDs in the tags) are looked up on MusicBrainz, Wikipedia, Wikidata and Wikimedia Commons (artist photos), and similar artists and how many people listen to each album, artist and song (by name) on ListenBrainz, one call a second, in background jobs. Off: no call leaves the server. Applies at the next run.",
 });
 
 export const ACOUSTID_KEY = defineSetting({

@@ -16,18 +16,23 @@ import {
   visible,
 } from "./sources.ts";
 
-/** How favourites are listed: newest liked, most played by this profile, newest release, or by title. */
-export type FavouriteSort = "liked" | "played" | "released" | "title";
-/** A favourite as its list sorts it: `by` is the sort's own key (plays, year or sort title; none for "liked"). */
+/** How favourites are listed: newest liked, most played by this profile, most popular with everyone, newest release,
+ * or by title. */
+export type FavouriteSort = "liked" | "played" | "popular" | "released" | "title";
+/** A favourite as its list sorts it: `by` is the sort's own key (plays, listeners, year or sort title; none for
+ * "liked"). */
 type FavRow = { id: string; at: number; by: number | string | null };
 
-/** The sort's order over rows: its key (most plays, newest year with unknown last, title A–Z), then newest liked,
+/** The sorts of a number that may be unknown. */
+const mayLack = (sort: FavouriteSort) => sort === "released" || sort === "popular";
+
+/** The sort's order over rows: its key (the highest number with unknown last, title A–Z), then newest liked,
  * then ID, so every row has one place and a cursor row finds it again. */
 function favouriteOrder(sort: FavouriteSort) {
   return (a: FavRow, b: FavRow): number => {
     let c = 0;
     if (sort === "played") c = (b.by as number) - (a.by as number);
-    else if (sort === "released")
+    else if (mayLack(sort))
       c = a.by === b.by ? 0 : a.by === null ? 1 : b.by === null ? -1 : (b.by as number) - (a.by as number);
     else if (sort === "title") c = a.by === b.by ? 0 : (a.by as string) < (b.by as string) ? -1 : 1;
     return c || b.at - a.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -46,7 +51,7 @@ function readCursor(cursor: string | undefined, sort: FavouriteSort): FavRow | n
         ? by === null
         : sort === "title"
           ? typeof by === "string"
-          : sort === "released"
+          : mayLack(sort)
             ? by === null || typeof by === "number"
             : typeof by === "number";
     return s === sort && byOk && typeof at === "number" && typeof id === "string" ? { id, at, by } : null;
@@ -170,11 +175,13 @@ export function createTaste(deps: { db: Db; now?: () => number }) {
       const by =
         sort === "played"
           ? (k?.plays ?? 0)
-          : sort === "released"
-            ? (k?.year ?? null)
-            : sort === "title"
-              ? (k?.title ?? "")
-              : null;
+          : sort === "popular"
+            ? (k?.listeners ?? null)
+            : sort === "released"
+              ? (k?.year ?? null)
+              : sort === "title"
+                ? (k?.title ?? "")
+                : null;
       return { id: r.id, at: r.at?.getTime() ?? 0, by };
     });
     return rows.sort(favouriteOrder(sort));

@@ -24,6 +24,7 @@ import { type Accounts, accountErrors, createAccounts, SCROBBLE_EVERY_MS, SCROBB
 import { createCache } from "./cache.ts";
 import { type ChartRange, type Charts, createCharts } from "./charts.ts";
 import { createDiscover, type DiscoverPage } from "./discover.ts";
+import { createPopularity, POPULARITY_JOB, type Popularity } from "./popularity.ts";
 import { createRadio, type Radio, type RadioSeed, radioErrors } from "./radio.ts";
 import * as schema from "./schema.ts";
 import { createLastfm, createListenBrainz } from "./services.ts";
@@ -36,6 +37,7 @@ export * from "./charts.ts";
 export * from "./discover.ts";
 export * from "./match.ts";
 export * from "./pick.ts";
+export * from "./popularity.ts";
 export * from "./radio.ts";
 export * from "./schema.ts";
 export * from "./services.ts";
@@ -154,6 +156,7 @@ type Discover = {
   wrapped: ReturnType<typeof createWrapped>;
   charts: Charts;
   similar: SimilarArtists;
+  popularity: Popularity;
   page: DiscoverPage;
   accounts: Accounts;
   sources: () => MusicSources;
@@ -182,7 +185,7 @@ const Input = z.object({
       "accounts",
     ])
     .describe(
-      "history: recent plays; radio: next tracks for a seed; mixes / mix: the daily mixes; wrapped: years, or one year with `year`; chart: the community Top 100; artistTop: an artist's top tracks (`local`: only what was played here); artistPlay: what the artist's Abspielen plays, Beliebt then its radio; similar: artists like this one, the library's and those it lacks (request `mbid:artist:<mbid>`); discover: the Discover page: new releases of the artists they play, like or follow (last 90 days and announced; without `album` the library lacks it: request its `subject`), artists they might like and why, and albums their most played artists made that the library lacks; forYou: ListenBrainz' playlists for them; accounts: their ListenBrainz and Last.fm state.",
+      "history: recent plays; radio: next tracks for a seed; mixes / mix: the daily mixes; wrapped: years, or one year with `year`; chart: the community Top 100; artistTop: an artist's songs in the library by how many people know them (`local`: by what was played here); artistPlay: what the artist's Abspielen plays, Beliebt then its radio; similar: artists like this one, the library's and those it lacks (request `mbid:artist:<mbid>`); discover: the Discover page: new releases of the artists they play, like or follow (last 90 days and announced; without `album` the library lacks it: request its `subject`), artists they might like and why, and albums their most played artists made that the library lacks; forYou: ListenBrainz' playlists for them; accounts: their ListenBrainz and Last.fm state.",
     ),
   seed: routes.RadioSeed.optional().describe("radio."),
   count: z.int().min(1).max(50).default(25),
@@ -280,6 +283,11 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
       everyMs: 30 * 60_000,
       run: async (_p, ctx) => started().similar.fill(ctx.signal, 5 * 60_000),
     },
+    // A song a second: a new library of 20,000 is through in half a day, then there is little to do.
+    [POPULARITY_JOB]: {
+      everyMs: 30 * 60_000,
+      run: async (_p, ctx) => started().popularity.fill(ctx.signal, 20 * 60_000),
+    },
   },
   start: (ctx) => {
     const taste = ctx.need(tasteModule);
@@ -321,12 +329,21 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
       enabled,
     });
     const radio = createRadio({ db, taste, near: similar.near });
-    const charts = createCharts({ db, cache, sources: taste.sources, listenbrainz, accounts });
+    const popularity = createPopularity({ db, listenbrainz, enabled });
+    const charts = createCharts({
+      db,
+      cache,
+      sources: taste.sources,
+      listenbrainz,
+      accounts,
+      topSongs: popularity.top,
+    });
     const d: Discover = {
       radio,
       wrapped: createWrapped({ sources: taste.sources }),
       charts,
       similar,
+      popularity,
       page: createDiscover({ sources: taste.sources, similar, refresh: ctx.need(enrichModule).weekly, enabled }),
       accounts,
       sources: taste.sources,
@@ -425,7 +442,7 @@ export const discoverModule = defineModule<OpenAPIHono, Discover>({
     {
       name: "music_discover",
       description:
-        "Discovery for the token owner (first profile): recent plays, a radio from a seed (never repeats within 100), the daily mixes, Wrapped, the ListenBrainz chart, an artist's top tracks and similar artists (with what the library lacks, to request), the Discover page, ListenBrainz playlists made for them, and their ListenBrainz and Last.fm accounts. Accounts are connected in the app, never through an agent.",
+        "Discovery for the token owner (first profile): recent plays, a radio from a seed (never repeats within 100), the daily mixes, Wrapped, the ListenBrainz chart, an artist's top tracks, similar artists (with what the library lacks, to request), the Discover page, ListenBrainz playlists made for them, and their ListenBrainz and Last.fm accounts. Accounts are connected in the app, never through an agent.",
       scope: "watch",
       input: Input,
       run: async (input: Input, tctx) => compact(await tool(input, tctx.person)),

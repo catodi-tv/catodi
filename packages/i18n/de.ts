@@ -1944,6 +1944,7 @@ export const de: Strings = {
   musicSortAdded: "Zuletzt hinzugefügt",
   musicSortTitle: "Titel",
   musicSortYear: "Jahr",
+  musicSortPopularity: "Beliebtheit",
   musicSortLiked: "Zuletzt favorisiert",
   musicSortPlayed: "Meistgespielt",
   musicSortReleased: "Neueste Veröffentlichung",

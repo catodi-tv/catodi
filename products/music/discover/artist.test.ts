@@ -83,6 +83,7 @@ beforeAll(async () => {
     sources,
     listenbrainz: { get: never } as never,
     accounts: {} as never,
+    topSongs: async () => [],
   });
   follow = createFollow({ db: k.db, sources });
 }, 180_000);

@@ -47,7 +47,6 @@ const lb = {
   sitewide: null as unknown,
   playlists: null as unknown,
   playlist: new Map<string, unknown>(),
-  artistTop: null as unknown,
 };
 const lbFetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(String(input));
@@ -61,7 +60,6 @@ const lbFetch = (async (input: string | URL | Request, init?: RequestInit) => {
   if (p === "/1/submit-listens") return Response.json({ status: "ok" }, { status: lb.submitStatus });
   if (p === "/1/stats/sitewide/recordings")
     return lb.sitewide ? Response.json(lb.sitewide) : new Response(null, { status: 204 });
-  if (p.startsWith("/1/popularity/top-recordings-for-artist/")) return Response.json(lb.artistTop ?? []);
   if (p === "/1/user/anna/playlists/createdfor") return Response.json(lb.playlists ?? { playlists: [] });
   const pl = /^\/1\/playlist\/(.+)$/.exec(p)?.[1];
   if (pl && lb.playlist.has(pl)) return Response.json(lb.playlist.get(pl));
@@ -343,6 +341,7 @@ describe("matching and charts", () => {
       sources: () => fakeSources(lib).sources,
       listenbrainz,
       accounts,
+      topSongs: async () => [],
       now: () => now,
     });
     lb.sitewide = {
@@ -372,6 +371,7 @@ describe("matching and charts", () => {
       sources: () => fakeSources(lib).sources,
       listenbrainz,
       accounts,
+      topSongs: async () => [],
       now: () => now,
     });
     lb.down = true;
@@ -389,31 +389,20 @@ describe("matching and charts", () => {
     expect((await charts.top(ADULT, "month")).stale).toBe(true);
   });
 
-  test("an artist's top: community order among its own tracks, what the library lacks, else the household's own", async () => {
-    const withMbid = lib.map((t) =>
-      t.main.includes("ar-ada") ? { ...t, artistMbids: ["aaaaaaaa-0000-4000-8000-00000000000a"] } : t,
-    );
+  test("an artist's top: the songs most people know, else the household's own", async () => {
     const charts = createCharts({
       db,
       cache: createCache({ db, log, now: () => now }),
-      sources: () => fakeSources(withMbid).sources,
+      sources: () => fakeSources(lib).sources,
       listenbrainz,
       accounts,
+      topSongs: async (artist) => (artist === "ar-ada" ? ["gone", "m1"] : []),
       now: () => now,
     });
-    lb.artistTop = [
-      { recording_name: "Swim", artist_name: "Ada Vale", total_listen_count: 9 },
-      { recording_name: "Not Here", artist_name: "Ada Vale", total_listen_count: 4 },
-      { recording_name: "Not Here", artist_name: "Ada Vale", total_listen_count: 2 },
-    ];
     const top = await charts.artist(ADULT, "ar-ada");
-    expect([top.source, top.tracks.map((t) => t.id), top.missing.map((m) => m.title)]).toEqual([
-      "community",
-      ["m1"],
-      ["Not Here"],
-    ]);
-    const local = await charts.artist(ADULT, "ar-bram"); // no MBID: the household's own
-    expect(local.source).toBe("local");
+    expect([top.source, top.tracks.map((t) => t.id)]).toEqual(["community", ["m1"]]);
+    expect((await charts.artist(ADULT, "ar-ada", { local: true })).source).toBe("local");
+    expect((await charts.artist(ADULT, "ar-bram")).source).toBe("local");
   });
 
   test("created for you: names from ListenBrainz, the newest of each kind, matched and missing; not connected: empty", async () => {
@@ -423,6 +412,7 @@ describe("matching and charts", () => {
       sources: () => fakeSources(lib).sources,
       listenbrainz,
       accounts,
+      topSongs: async () => [],
       now: () => now,
     });
     expect(await charts.forYou(ADULT)).toEqual({ connected: false, playlists: [] });

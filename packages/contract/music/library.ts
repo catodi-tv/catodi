@@ -139,7 +139,7 @@ export const listAlbums = createRoute({
   summary: "Albums, one per release unless editions is set",
   request: {
     query: pageQuery.extend({
-      sort: z.enum(["title", "artist", "year", "addedAt"]).default("title"),
+      sort: z.enum(["title", "artist", "year", "addedAt", "popularity"]).default("title"),
       order,
       artist: mid("ar").optional(),
       genre: mid("ge").optional(),
@@ -167,7 +167,7 @@ export const listArtists = createRoute({
   summary: "Album artists, or everyone with a credit (all)",
   request: {
     query: pageQuery.extend({
-      sort: z.enum(["name", "albumCount"]).default("name"),
+      sort: z.enum(["name", "albumCount", "popularity"]).default("name"),
       order,
       all: z.stringbool().optional(),
       genre: mid("ge").optional().openapi({ description: "Artists with a main credit on a track of this genre." }),
@@ -187,7 +187,7 @@ export const getArtist = createRoute({
 });
 
 const trackList = {
-  sort: z.enum(["title", "artist", "album", "duration"]).default("title"),
+  sort: z.enum(["title", "artist", "album", "duration", "popularity"]).default("title"),
   order,
   album: mid("al").optional(),
   artist: mid("ar").optional().openapi({ description: "The artist's own songs (a main credit)." }),
@@ -198,7 +198,8 @@ export const listTracks = createRoute({
   path: "/api/v1/tracks",
   operationId: "listTracks",
   tags,
-  summary: "Tracks; sort album keeps disc and track order inside each album",
+  summary:
+    "Tracks; sort album keeps disc and track order inside each album, popularity (how many people ListenBrainz has seen listen) has a song on several albums once",
   request: { query: pageQuery.extend(trackList) },
   responses: { 200: json(page(Track), "A page of tracks.") },
 });
@@ -223,8 +224,9 @@ export const getLibraryIndex = createRoute({
   request: {
     query: z.object({
       of: z.enum(["albums", "artists", "tracks", "genres"]),
-      sort: z.enum(["title", "artist", "year", "addedAt"]).default("title").openapi({
-        description: "albums: their order, title and artist going up; the other lists go by name.",
+      sort: z.enum(["title", "artist", "year", "addedAt", "popularity"]).default("title").openapi({
+        description:
+          "albums: their order, title and artist going up; artists and tracks: by name or, with popularity, by that.",
       }),
     }),
   },

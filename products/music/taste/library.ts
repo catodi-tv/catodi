@@ -327,16 +327,18 @@ export function librarySources(
       if (!want.length) return new Map();
       const plays = (on: ReturnType<typeof sql>) =>
         sql`(select count(*) from music_play p ${on} and ${ofProfile(profileId)})::int as plays`;
+      const listeners = (id: ReturnType<typeof sql>) =>
+        sql`(select listeners from music_popularity where id = ${id}) as listeners`;
       const query =
         kind === "track"
-          ? sql`select t.id, t.sort_title as title, a.year, ${plays(sql`where p.track_id = t.id`)}
+          ? sql`select t.id, t.sort_title as title, a.year, ${plays(sql`where p.track_id = t.id`)}, ${listeners(sql`t.id`)}
               from track t join album a on a.id = t.album_id where t.id = any(${ids(want)})`
           : kind === "album"
-            ? sql`select a.id, a.sort_title as title, a.year, ${plays(sql`join track t on t.id = p.track_id where t.album_id = a.id`)}
+            ? sql`select a.id, a.sort_title as title, a.year, ${plays(sql`join track t on t.id = p.track_id where t.album_id = a.id`)}, ${listeners(sql`a.id`)}
                 from album a where a.id = any(${ids(want)})`
             : sql`select r.id, r.sort_name as title, null::int as year, ${plays(
                 sql`join track_artist ta on ta.track_id = p.track_id and ta.role = 'main' where ta.artist_id = r.id`,
-              )} from artist r where r.id = any(${ids(want)})`;
+              )}, ${listeners(sql`r.id`)} from artist r where r.id = any(${ids(want)})`;
       const found = await rows<{ id: string } & SortKey>(query);
       return new Map(found.map(({ id, ...k }) => [id, k]));
     },

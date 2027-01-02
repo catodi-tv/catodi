@@ -30,6 +30,7 @@ const JOB_NAMES: Record<string, Key> = {
   "music.loudness": "jobLoudness",
   "music.scrobble": "jobScrobble",
   "music.similar": "musicSimilarArtists",
+  "music.popularity": "musicSortPopularity",
   "music.place": "jobPlace",
   "music.playlist-import": "jobPlaylistImport",
   "video.place": "jobPlace",

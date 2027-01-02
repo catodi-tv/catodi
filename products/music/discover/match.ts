@@ -44,13 +44,8 @@ const creditWords = (s: string) => ` ${normalize(s.replace(/\b(?:feat|ft|featuri
 
 /**
  * Library track IDs per recording, best candidate first (the album that came first); empty: not in the library.
- * With `artistId` the name fallback looks only at that artist's tracks and compares titles alone.
  */
-export function matchRecordings(
-  tracks: readonly TrackFact[],
-  recordings: readonly Recording[],
-  artistId?: string,
-): string[][] {
+export function matchRecordings(tracks: readonly TrackFact[], recordings: readonly Recording[]): string[][] {
   const ordered = [...tracks].sort((a, b) => a.addedAt - b.addedAt || a.id.localeCompare(b.id));
   const byMbid = new Map<string, string[]>();
   const byTitle = new Map<string, TrackFact[]>();
@@ -70,9 +65,7 @@ export function matchRecordings(
         (c) =>
           // A track that knows another recording ID is another recording (a live take, a remix).
           (!c.recordingMbid || !rec.recordingMbid || c.recordingMbid === rec.recordingMbid) &&
-          (artistId
-            ? c.main.includes(artistId) || c.featured.includes(artistId)
-            : [...c.artists, ...c.featuredNames].some((a) => normalize(a) && credit.includes(` ${normalize(a)} `))),
+          [...c.artists, ...c.featuredNames].some((a) => normalize(a) && credit.includes(` ${normalize(a)} `)),
       )
       .map((c) => c.id);
   });

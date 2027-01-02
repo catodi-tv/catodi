@@ -225,8 +225,14 @@ t("favourites sort keys: sort title, album year, this profile's plays per track,
   // A track the profile listened to (the listens test above).
   const one = byId.get((mine[0] as (typeof mine)[number]).trackId) as (typeof all)[number];
   const [album] = await src.cards("album", [one.albumId], ADULT);
+  await k.db.db.insert(discoverSchema.musicPopularity).values({ id: one.id, listeners: 12, checkedAt: new Date(NOW) });
   const track = (await src.sortKeys("track", [one.id, "tr_nope"], ADULT.profileId)).get(one.id);
-  expect(track).toEqual({ title: expect.any(String), year: one.year, plays: count((id) => id === one.id) });
+  expect(track).toEqual({
+    title: expect.any(String),
+    year: one.year,
+    plays: count((id) => id === one.id),
+    listeners: 12,
+  });
   expect((await src.sortKeys("track", [one.id], ADULT.profileId)).size).toBe(1);
   expect(await src.sortKeys("album", [one.albumId], ADULT.profileId)).toEqual(
     new Map([
@@ -236,6 +242,7 @@ t("favourites sort keys: sort title, album year, this profile's plays per track,
           title: sortKey(String(album?.title)),
           year: one.year,
           plays: count((id) => byId.get(id)?.albumId === one.albumId),
+          listeners: null,
         },
       ],
     ]),

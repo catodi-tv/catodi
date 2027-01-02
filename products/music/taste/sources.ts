@@ -90,8 +90,8 @@ export type MusicSources = {
   newAlbums(artistIds: readonly string[], since: number): Promise<string[]>;
   /** Plays with `seq` above this, oldest first (the scrobbler's cursor). */
   playsAfter(seq: number, limit: number): Promise<Play[]>;
-  /** What favourites sort by, per ID (unknown ones left out): sort title, release year, and this profile's plays (an
-   * album's or artist's: of its tracks, an artist's by main credit). */
+  /** What favourites sort by, per ID (unknown ones left out): sort title, release year, this profile's plays (an
+   * album's or artist's: of its tracks, an artist's by main credit) and everyone's listeners (music_popularity). */
   sortKeys(kind: CardKind, ids: readonly string[], profileId: string): Promise<Map<string, SortKey>>;
 };
 
@@ -109,7 +109,7 @@ export type Release = {
 /** How many listens a like stands for. */
 export const LIKE_POINTS = { track: 2, album: 5, artist: 10 } as const;
 
-export type SortKey = { title: string; year: number | null; plays: number };
+export type SortKey = { title: string; year: number | null; plays: number; listeners: number | null };
 
 /** Whose tracks `topPlayed` ranks. */
 export type TopOf = { artist: string } | { genre: string };

@@ -53,9 +53,9 @@ port (music.taste).
 ## Charts and created for you
 
 - ListenBrainz' sitewide recordings (week, month, year, all) matched to the library (recording MBID, else title and
-  artist with "feat." folded), one song once across recordings; an artist's top tracks by community popularity, what
-  the library lacks (to request), else the household's own most played. Answers kept in `music_discover_cache`
-  (6 h, artists 7 days); shown while ListenBrainz is down (`stale`), a failed refresh waits 10 minutes.
+  artist with "feat." folded), one song once across recordings; an artist's top tracks: the library's by popularity
+  (below), each song once, else the household's own most played. Answers kept in `music_discover_cache`
+  (6 h); shown while ListenBrainz is down (`stale`), a failed refresh waits 10 minutes.
 - "Created for you": the ListenBrainz playlists made for a connected profile, newest of each kind, matched and
   missing. Cached per profile; disconnecting drops them.
 
@@ -93,6 +93,21 @@ service is asked while somebody waits. `state`: `ready`, `listen` (nothing playe
 - The job `music.similar` (every 30 minutes, at most 5) asks about the library's artists in turn, most tracks first,
   and stops for that run when ListenBrainz does not answer. `enrich.enabled` off: nothing is asked, what is kept stays.
 
+## Popularity
+
+- `popularity.ts`, `music_popularity(id, mbid, listeners, checked_at)`: how many people ListenBrainz has seen listen to
+  each album, artist and song of the library (no account). Listeners, not listens: a few fans or bots play one song
+  millions of times. music.library (`sort=popularity`), favourites (`sort=popular`) and an artist's top tracks read it.
+- Albums go by their release group, artists by their MusicBrainz ID (the tag's, else enrichment's), up to 1000 a call;
+  asked again after a week. One matched to something else, or no more, loses its count.
+- A song is searched once by "artist title" (ListenBrainz' labs `recording-search`; one call for all its copies, the
+  songs of the most popular artists first) and keeps the recording with the most listeners among those with its title
+  (editions aside, a live take is another song) by one of its artists, and the one its tag names. A song not found is
+  searched again after 90 days.
+- The job `music.popularity` (every 30 minutes, at most 20; a song a second) stops for that run when ListenBrainz does
+  not answer. `enrich.enabled` off: nothing is asked, what is kept stays.
+- No ratings: MusicBrainz has votes on famous albums and next to none on songs.
+
 ## Accounts and scrobbling
 
 - `music_connection(profile, service listenbrainz|lastfm, sealed token (core.tokenbox, bound to profile:service),
@@ -112,4 +127,4 @@ service is asked while somebody waits. `state`: `ready`, `listen` (nothing playe
 
 Under `/api/v1/me/…` (history, radio, mixes, similar artists, discover, wrapped, for-you, accounts) and `/api/v1/charts…`; the admin route
 `GET /api/v1/admin/scrobbling` (`music_scrobbling`, `admin.read`). MCP `music_discover` (`watch`). Env:
-`LASTFM_API_KEY`, `LASTFM_API_SECRET`. Tests: `radio.test.ts`, `similar.test.ts`, `discover.test.ts`, `accounts.test.ts` (fake ListenBrainz and Last.fm).
+`LASTFM_API_KEY`, `LASTFM_API_SECRET`. Tests: `radio.test.ts`, `similar.test.ts`, `popularity.test.ts`, `discover.test.ts`, `accounts.test.ts` (fake ListenBrainz and Last.fm).

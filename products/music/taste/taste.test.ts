@@ -148,6 +148,7 @@ test("favourites by sort: key, then newest liked; the cursor is a row's key, so 
   const mine = createTaste({ db, now: () => clock++ });
   mine.useSources(fake.sources);
   for (const id of ["s1", "s2", "s3", "s4"]) await mine.set(OTHER, "track", id, { favourite: true });
+  fake.listeners.set("s2", 40).set("s4", 0);
   const all = async (sort: FavouriteSort) => {
     const out: string[] = [];
     let cursor: string | undefined;
@@ -161,6 +162,7 @@ test("favourites by sort: key, then newest liked; the cursor is a row's key, so 
   };
   expect(await all("liked")).toEqual(["s4", "s3", "s2", "s1"]);
   expect(await all("played")).toEqual(["s3", "s1", "s2", "s4"]);
+  expect(await all("popular")).toEqual(["s2", "s4", "s3", "s1"]);
   expect(await all("released")).toEqual(["s3", "s4", "s1", "s2"]);
   expect(await all("title")).toEqual(["s4", "s2", "s1", "s3"]);
 

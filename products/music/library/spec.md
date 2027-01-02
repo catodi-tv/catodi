@@ -11,7 +11,7 @@ visible tracks; an album or artist with none is invisible. An agent sees what it
 
 ## Routes (all signed in)
 
-`listAlbums` (sort title, artist, year, addedAt; artist, genre; one row per release unless `editions`), `getAlbum`,
+`listAlbums` (sort title, artist, year, addedAt, popularity; artist, genre; one row per release unless `editions`), `getAlbum`,
 `listArtists` (album artists, or everyone with `all`; `genre`: a main credit on a track of it), `getArtist` (albums newest first, appears on), `listTracks`,
 `lookupTracks` (up to 200 IDs, in the order asked, gone or hidden left out), `listGenres`, `searchMusic` (every word
 must start a word of the name, the last may be cut short; accents and case ignored; when nothing matches so, names
@@ -19,13 +19,17 @@ near the typed words by trigrams, closest first; `kind` pages through one kind),
 `listPersonTracks`, `listSoundtracks` (the tags' type first, then MusicBrainz'). Lists are cursor pages (`cursor` is
 an offset). Sorting uses the `C` collation over the normalised sort keys. Unknown or hidden: `404 music.not-found`.
 
+**Popularity** (`sort=popularity`, albums, artists, tracks): how many people listen to it, from music.discover's
+`music_popularity`, unknown last, then by name. Tracks have a song on several albums once then (the same recording
+there): its own album's copy, not a compilation's; the index and the `…/ids` list agree with that.
+
 **A whole list for the play queue** (`query.ts` `queueIds`): `listTrackIds` (`/tracks/ids`, the filters and order of
 `/tracks`) and `searchTrackIds` (`/search/tracks/ids`) answer the list's track IDs only, up to the queue's 5000
 (contract `TrackIds`). Of a longer list: the 5000 around `at` (the pressed row), or with `shuffle` a random 5000 of
 all of it, in the list's order. Every long song list has such a `…/ids` beside it (liked songs in music.taste,
 playlists in music.playlists, the history in music.discover). `?artist=` means the artist's own songs (a main credit).
 
-**Jumping in a list**: `getLibraryIndex` (`/library-index?of=`, albums also `sort`) gives how many rows a list has
+**Jumping in a list**: `getLibraryIndex` (`/library-index?of=&sort=`) gives how many rows a list has
 and, when it is sorted by a name, where each letter starts (`#` for digits, signs and other scripts), by the same
 filter and order as the list, so an app opens the page at that offset. Pages pick their IDs first and read the cards
 of those only, so a page far down costs as much as the first.

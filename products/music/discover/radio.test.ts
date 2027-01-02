@@ -403,6 +403,7 @@ describe("artist play", () => {
       sources: t.sources,
       listenbrainz: { get: async () => null } as never,
       accounts: { token: async () => null } as never,
+      topSongs: async () => [],
       now,
     });
     return { charts, radio: createRadio({ db, taste: t, now, random }), taste: t, sources: t.sources, random };

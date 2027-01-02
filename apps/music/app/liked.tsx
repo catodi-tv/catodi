@@ -1,5 +1,5 @@
 // Favourites (MUSIC-37): the profile's hearted songs, albums and artists as three tabs, newest liked first or by the
-// sort menu (most played, newest release, A–Z); the artists' tab also has the ones it follows, newest first. Tab and sort live in the address (`?tab=albums&sort=title`), so Home's
+// sort menu (most played, popularity, newest release, A–Z); the artists' tab also has the ones it follows, newest first. Tab and sort live in the address (`?tab=albums&sort=title`), so Home's
 // "Deine Alben · Alle zeigen" lands on the albums and a reload keeps the order.
 import { Button, type MenuAt, MenuPopover, space, type } from "@catodi/ui-core";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -13,10 +13,11 @@ import { TrackListPage } from "../src/tracklist";
 import { AlbumCard, ArtistCard, DetailSkeleton, Failed, Head, Scroll } from "../src/ui";
 
 type Tab = "songs" | "albums" | "artists";
-type Sort = "liked" | "played" | "released" | "title";
+type Sort = "liked" | "played" | "popular" | "released" | "title";
 const SORTS: [Sort, () => string][] = [
   ["liked", () => t("musicSortLiked")],
   ["played", () => t("musicSortPlayed")],
+  ["popular", () => t("musicSortPopularity")],
   ["released", () => t("musicSortReleased")],
   ["title", () => t("musicSortAZ")],
 ];

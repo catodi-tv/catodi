@@ -44,7 +44,8 @@ null = the person's first profile) and `seq` is `music_play.seq`, the arrival or
   count). Shuffle, radio, mixes and smart playlists ask it; "play this" never does.
 - Favourites are listed as library cards, as a cursor page over what the profile may see, by `sort`: `liked` (newest
   liked first, the default), `played` (most plays of this profile; an album's or artist's are its tracks', an artist's
-  by main credit), `released` (the album's year, newest first, unknown last) or `title` (sort title A–Z; artists by
+  by main credit), `popular` (most listeners at
+  ListenBrainz, unknown last), `released` (the album's year, newest first, unknown last) or `title` (sort title A–Z; artists by
   sort name). Ties go newest liked first, then by ID. The cursor is the last row's sort, key, liked time and ID
   (base64url JSON), so a like or unlike between pages moves nothing; a cursor of another sort starts over. The keys
   come from the sources port's `sortKeys(kind, ids, profileId)`.

@@ -31,7 +31,7 @@ export const texts: Record<Lang, PrivacyText> = {
       ],
       [
         "What is never done",
-        "No ads, no analytics, no tracking, nothing is sold or shared. Services outside this server, such as scrobbling or lyrics translation, receive nothing until you switch them on yourself. One exception: when you look for music to request, this server asks Tidal or MusicBrainz for your words without saying who you are, and the app loads the cover pictures straight from Tidal or the Cover Art Archive, which see your IP address. The server also looks up the library's artists and albums at MusicBrainz, Wikipedia and ListenBrainz, never who listens to them.",
+        "No ads, no analytics, no tracking, nothing is sold or shared. Services outside this server, such as scrobbling or lyrics translation, receive nothing until you switch them on yourself. One exception: when you look for music to request, this server asks Tidal or MusicBrainz for your words without saying who you are, and the app loads the cover pictures straight from Tidal or the Cover Art Archive, which see your IP address. The server also looks up the library's artists, albums and songs at MusicBrainz, Wikipedia and ListenBrainz, never who listens to them.",
       ],
       [
         "Your choices",
@@ -59,7 +59,7 @@ export const texts: Record<Lang, PrivacyText> = {
       ],
       [
         "Was nie passiert",
-        "Keine Werbung, keine Analyse, kein Tracking, nichts wird verkauft oder weitergegeben. Dienste außerhalb dieses Servers, etwa Scrobbling oder Übersetzung von Liedtexten, erhalten nichts, bis du sie selbst einschaltest. Eine Ausnahme: Wenn du Musik suchst, um sie zu wünschen, fragt dieser Server Tidal oder MusicBrainz nach deinen Worten, ohne zu sagen, wer du bist, und die App lädt die Coverbilder direkt von Tidal oder dem Cover Art Archive, die dabei deine IP-Adresse sehen. Außerdem schlägt der Server die Künstler und Alben der Mediathek bei MusicBrainz, Wikipedia und ListenBrainz nach, nie, wer sie hört.",
+        "Keine Werbung, keine Analyse, kein Tracking, nichts wird verkauft oder weitergegeben. Dienste außerhalb dieses Servers, etwa Scrobbling oder Übersetzung von Liedtexten, erhalten nichts, bis du sie selbst einschaltest. Eine Ausnahme: Wenn du Musik suchst, um sie zu wünschen, fragt dieser Server Tidal oder MusicBrainz nach deinen Worten, ohne zu sagen, wer du bist, und die App lädt die Coverbilder direkt von Tidal oder dem Cover Art Archive, die dabei deine IP-Adresse sehen. Außerdem schlägt der Server die Künstler, Alben und Lieder der Mediathek bei MusicBrainz, Wikipedia und ListenBrainz nach, nie, wer sie hört.",
       ],
       [
         "Deine Möglichkeiten",
@@ -87,7 +87,7 @@ export const texts: Record<Lang, PrivacyText> = {
       ],
       [
         "Cosa non succede mai",
-        "Niente pubblicità, niente analisi, niente tracciamento, nulla viene venduto o condiviso. I servizi esterni a questo server, come lo scrobbling o la traduzione dei testi, non ricevono nulla finché non li attivi tu. Un'eccezione: quando cerchi musica da richiedere, questo server chiede a Tidal o MusicBrainz le tue parole senza dire chi sei, e l'app carica le copertine direttamente da Tidal o dal Cover Art Archive, che vedono il tuo indirizzo IP. Il server cerca anche gli artisti e gli album della libreria su MusicBrainz, Wikipedia e ListenBrainz, mai chi li ascolta.",
+        "Niente pubblicità, niente analisi, niente tracciamento, nulla viene venduto o condiviso. I servizi esterni a questo server, come lo scrobbling o la traduzione dei testi, non ricevono nulla finché non li attivi tu. Un'eccezione: quando cerchi musica da richiedere, questo server chiede a Tidal o MusicBrainz le tue parole senza dire chi sei, e l'app carica le copertine direttamente da Tidal o dal Cover Art Archive, che vedono il tuo indirizzo IP. Il server cerca anche gli artisti, gli album e i brani della libreria su MusicBrainz, Wikipedia e ListenBrainz, mai chi li ascolta.",
       ],
       [
         "Le tue scelte",
@@ -115,7 +115,7 @@ export const texts: Record<Lang, PrivacyText> = {
       ],
       [
         "Ce qui n'arrive jamais",
-        "Pas de publicité, pas de statistiques, pas de pistage, rien n'est vendu ni partagé. Les services extérieurs à ce serveur, comme le scrobbling ou la traduction des paroles, ne reçoivent rien tant que tu ne les actives pas toi-même. Une exception : quand tu cherches de la musique à demander, ce serveur interroge Tidal ou MusicBrainz avec tes mots sans dire qui tu es, et l'app charge les pochettes directement depuis Tidal ou le Cover Art Archive, qui voient ton adresse IP. Le serveur recherche aussi les artistes et les albums de la médiathèque sur MusicBrainz, Wikipedia et ListenBrainz, jamais qui les écoute.",
+        "Pas de publicité, pas de statistiques, pas de pistage, rien n'est vendu ni partagé. Les services extérieurs à ce serveur, comme le scrobbling ou la traduction des paroles, ne reçoivent rien tant que tu ne les actives pas toi-même. Une exception : quand tu cherches de la musique à demander, ce serveur interroge Tidal ou MusicBrainz avec tes mots sans dire qui tu es, et l'app charge les pochettes directement depuis Tidal ou le Cover Art Archive, qui voient ton adresse IP. Le serveur recherche aussi les artistes, les albums et les morceaux de la médiathèque sur MusicBrainz, Wikipedia et ListenBrainz, jamais qui les écoute.",
       ],
       [
         "Tes choix",
@@ -143,7 +143,7 @@ export const texts: Record<Lang, PrivacyText> = {
       ],
       [
         "Lo que nunca se hace",
-        "Sin anuncios, sin analítica, sin rastreo, nada se vende ni se comparte. Los servicios fuera de este servidor, como el scrobbling o la traducción de letras, no reciben nada hasta que tú los activas. Una excepción: cuando buscas música para solicitarla, este servidor pregunta a Tidal o MusicBrainz por tus palabras sin decir quién eres, y la app carga las portadas directamente de Tidal o del Cover Art Archive, que ven tu dirección IP. El servidor también busca los artistas y álbumes de la biblioteca en MusicBrainz, Wikipedia y ListenBrainz, nunca quién los escucha.",
+        "Sin anuncios, sin analítica, sin rastreo, nada se vende ni se comparte. Los servicios fuera de este servidor, como el scrobbling o la traducción de letras, no reciben nada hasta que tú los activas. Una excepción: cuando buscas música para solicitarla, este servidor pregunta a Tidal o MusicBrainz por tus palabras sin decir quién eres, y la app carga las portadas directamente de Tidal o del Cover Art Archive, que ven tu dirección IP. El servidor también busca los artistas, álbumes y canciones de la biblioteca en MusicBrainz, Wikipedia y ListenBrainz, nunca quién los escucha.",
       ],
       [
         "Tus opciones",

@@ -127,6 +127,7 @@ export function library(now = Date.parse("2026-11-20T12:00:00Z")): TrackFact[] {
 export function fakeSources(tracks: TrackFact[] = library(), plays: Omit<Play, "seq">[] = []) {
   const all: Play[] = plays.map((p, i) => ({ ...p, seq: i + 1 }));
   const byId = new Map(tracks.map((t) => [t.id, t]));
+  const listeners = new Map<string, number>();
   const card = (kind: string, id: string): Card | null => {
     if (kind === "track") {
       const t = byId.get(id);
@@ -211,7 +212,12 @@ export function fakeSources(tracks: TrackFact[] = library(), plays: Omit<Play, "
           const pt = byId.get(p.trackId);
           return p.profileId === profileId && pt !== undefined && of(pt, id);
         }).length;
-        out.set(id, { title: title.toLowerCase(), year: kind === "artist" ? null : t.year, plays });
+        out.set(id, {
+          title: title.toLowerCase(),
+          year: kind === "artist" ? null : t.year,
+          plays,
+          listeners: listeners.get(id) ?? null,
+        });
       }
       return out;
     },
@@ -219,6 +225,8 @@ export function fakeSources(tracks: TrackFact[] = library(), plays: Omit<Play, "
   return {
     sources,
     plays: all,
+    /** How many people listen to a thing (music_popularity). */
+    listeners,
     play(p: Omit<Play, "seq" | "id" | "completed"> & { id?: string; completed?: boolean }) {
       all.push({ completed: true, id: `pl${all.length + 1}`, ...p, seq: all.length + 1 });
     },

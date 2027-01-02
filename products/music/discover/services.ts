@@ -60,6 +60,9 @@ export type Listen = {
   artistMbids: string[];
 };
 
+/** What ListenBrainz counts the listeners of, by MusicBrainz ID. */
+export type Counted = "recording" | "release-group" | "artist";
+
 export type ServiceOptions = { fetch?: typeof fetch; clock?: Clock; log: Logger };
 
 const lbResult = (status: number | null): SendResult =>
@@ -116,6 +119,18 @@ export function createListenBrainz(opts: ServiceOptions & { baseUrl?: string }) 
     async similarArtists(mbid: string): Promise<unknown | null> {
       const query = { artist_mbids: mbid, algorithm: LB_SIMILAR };
       const res = await request("GET", "similar-artists/json", { query, root: LB_LABS_URL });
+      return res?.status === 200 ? res.body : null;
+    },
+    /** The recordings that fit "artist title", best first (raw rows, at most 10); null when unreachable. */
+    async searchRecordings(query: string): Promise<unknown | null> {
+      const res = await request("GET", "recording-search/json", { query: { query }, root: LB_LABS_URL });
+      return res?.status === 200 ? res.body : null;
+    },
+    /** How many people listened to each of up to 1000 (raw rows); null when unreachable. */
+    async listeners(kind: Counted, mbids: string[]): Promise<unknown | null> {
+      const res = await request("POST", `popularity/${kind}`, {
+        body: { [`${kind.replace("-", "_")}_mbids`]: mbids },
+      });
       return res?.status === 200 ? res.body : null;
     },
     /** `validate-token`: the account name, "invalid", or null when ListenBrainz could not be asked. */

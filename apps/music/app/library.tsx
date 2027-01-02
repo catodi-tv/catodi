@@ -42,9 +42,31 @@ const PAGE = 60;
 /** A list this long gets the letter rail on phones (a shorter one is a few flicks). */
 const LONG = 60;
 const ALL_SONGS = { path: "/api/v1/tracks/ids" };
-type Sort = "addedAt" | "title" | "artist" | "year";
-/** Newest and year run downwards, names upwards. */
-const ORDER: Record<Sort, "asc" | "desc"> = { addedAt: "desc", year: "desc", title: "asc", artist: "asc" };
+type Sort = "addedAt" | "popularity" | "title" | "name" | "artist" | "year";
+/** Newest, most popular and year run downwards, names upwards. */
+const ORDER: Record<Sort, "asc" | "desc"> = {
+  addedAt: "desc",
+  popularity: "desc",
+  year: "desc",
+  title: "asc",
+  name: "asc",
+  artist: "asc",
+};
+const SORT_LABEL: Record<Sort, () => string> = {
+  addedAt: () => t("musicSortAdded"),
+  popularity: () => t("musicSortPopularity"),
+  title: () => t("musicSortTitle"),
+  name: () => t("musicSortAZ"),
+  artist: () => t("musicSortArtist"),
+  year: () => t("musicSortYear"),
+};
+/** Each tab's sorts, its own order first. */
+const SORTS: Record<Kind, Sort[]> = {
+  albums: ["addedAt", "popularity", "title", "artist", "year"],
+  artists: ["name", "popularity"],
+  tracks: ["title", "popularity"],
+  genres: [],
+};
 
 export default function Library() {
   const { width, fontScale } = useWindowDimensions();
@@ -53,17 +75,19 @@ export default function Library() {
   // Tab and sort live in the address (replaced, not pushed): a reload, Back from an album and a link keep them.
   const params = useLocalSearchParams<{ tab?: string; sort?: string }>();
   const kind: Kind = KINDS.includes(params.tab as Kind) ? (params.tab as Kind) : "albums";
-  const sort: Sort = params.sort && Object.hasOwn(ORDER, params.sort) ? (params.sort as Sort) : "addedAt";
+  const sorts = SORTS[kind];
+  const sort = sorts.find((s) => s === params.sort) ?? sorts[0];
   const setKind = (tab: Kind) => router.setParams({ tab: tab === "albums" ? undefined : tab });
-  const setSort = (s: Sort) => router.setParams({ sort: s === "addedAt" ? undefined : s });
+  const setSort = (s: Sort) => router.setParams({ sort: s === sorts[0] ? undefined : s });
   const [menuAt, setMenuAt] = useState<MenuAt | null>(null);
   const sortBtn = useRef<ComponentRef<typeof View>>(null);
   const player = usePlayer();
   const toast = useToast();
-  const order = kind === "albums" ? { sort, order: ORDER[sort] } : undefined;
+  const order = sort && { sort, order: ORDER[sort] };
   const index = useQuery({
     queryKey: ["library", kind, order, "index"],
-    queryFn: () => music<Index>("GET", "/api/v1/library-index", undefined, { of: kind, sort: order?.sort }),
+    queryFn: () =>
+      music<Index>("GET", "/api/v1/library-index", undefined, { of: kind, sort: sort === "name" ? undefined : sort }),
   });
   const total = index.data?.total ?? 0;
   // What is on the page, and what is asked for: the same while scrolling; on the way through the list (the rail, the
@@ -90,18 +114,12 @@ export default function Library() {
   const pageOf = (i: number) => pages[Math.floor(i / PAGE) - first];
   const tracks = kind === "tracks" ? (pages.flatMap((p) => p.data?.items ?? []) as Track[]) : [];
   const list = useRef<LongListRef>(null);
-  // The A–Z rail: for lists sorted by a name (not newest, year or genres).
+  // The A–Z rail: for lists sorted by a name (not newest, popularity, year or genres).
   const letters = index.data?.letters ?? {};
   const named = Object.keys(letters).length > 0;
   const rail = { label: t("musicAZ"), letters, onJump: (index: number) => list.current?.jump(index) };
   const row = useTrackRows(tracks, { batch: PAGE });
   const songs = { kind: "tracks" as const, id: null, title: t("musicNavLibrary") };
-  const sorts: [Sort, string][] = [
-    ["addedAt", t("musicSortAdded")],
-    ["title", t("musicSortTitle")],
-    ["artist", t("musicSortArtist")],
-    ["year", t("musicSortYear")],
-  ];
   const grid = useCardGrid(named ? LETTER_COLUMN : 0);
   const { card } = grid;
   const cols = kind === "tracks" ? 1 : grid.cols;
@@ -134,7 +152,15 @@ export default function Library() {
             cover
             playing={player.current?.id === it.id}
             onPress={() =>
-              playFrom(player, toast, ALL_SONGS, page.data.items as Track[], i % PAGE, songs, i - (i % PAGE))
+              playFrom(
+                player,
+                toast,
+                { ...ALL_SONGS, query: order },
+                page.data.items as Track[],
+                i % PAGE,
+                songs,
+                i - (i % PAGE),
+              )
             }
           />
         </View>
@@ -161,10 +187,10 @@ export default function Library() {
             { value: "genres", label: t("musicGenres") },
           ]}
         />
-        {kind === "albums" ? (
+        {sort ? (
           <View ref={sortBtn} collapsable={false}>
             <Button
-              label={sorts.find(([k]) => k === sort)?.[1] ?? ""}
+              label={SORT_LABEL[sort]()}
               icon="down"
               variant="outline"
               onPress={() =>
@@ -232,7 +258,9 @@ export default function Library() {
         label={t("musicSortBy")}
         at={menuAt}
         onClose={() => setMenuAt(null)}
-        sections={[{ items: sorts.map(([k, label]) => ({ label, selected: k === sort, onPress: () => setSort(k) })) }]}
+        sections={[
+          { items: sorts.map((s) => ({ label: SORT_LABEL[s](), selected: s === sort, onPress: () => setSort(s) })) },
+        ]}
       />
     </Scroll>
   );

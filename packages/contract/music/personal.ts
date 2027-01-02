@@ -47,9 +47,9 @@ export const lookupTaste = createRoute({
   responses: { 200: json(z.object({ items: z.array(TasteRef.extend(Taste.shape)) }), "Opinions.") },
 });
 
-export const FavouriteSort = z.enum(["liked", "played", "released", "title"]).openapi("MusicFavouriteSort", {
+export const FavouriteSort = z.enum(["liked", "played", "popular", "released", "title"]).openapi("MusicFavouriteSort", {
   description:
-    "liked: newest liked first; played: most played by this profile; released: newest release year (unknown last); title: A–Z. Ties go newest liked first.",
+    "liked: newest liked first; played: most played by this profile; popular: most listeners at ListenBrainz (unknown last); released: newest release year (unknown last); title: A–Z. Ties go newest liked first.",
 });
 
 export const listFavourites = createRoute({
@@ -477,7 +477,7 @@ export const getArtistTop = createRoute({
   path: "/api/v1/charts/artists/{id}",
   operationId: "getMusicArtistTop",
   tags,
-  summary: "An artist's top tracks: its community hits the library has, else the household's most played",
+  summary: "An artist's top tracks: the library's, by how many people listen to them, else the household's most played",
   request: {
     params: z.object({ id: LibraryId }),
     query: z.object({
@@ -488,10 +488,7 @@ export const getArtistTop = createRoute({
     }),
   },
   responses: {
-    200: json(
-      z.object({ tracks: z.array(Card), source: z.enum(["community", "local"]), missing: z.array(Missing) }),
-      "Top tracks and the hits the library lacks.",
-    ),
+    200: json(z.object({ tracks: z.array(Card), source: z.enum(["community", "local"]) }), "Top tracks."),
   },
 });
 export const getArtistScreen = createRoute({

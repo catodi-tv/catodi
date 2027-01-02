@@ -1931,6 +1931,7 @@ export const it: Strings = {
   musicSortAdded: "Aggiunti di recente",
   musicSortTitle: "Titolo",
   musicSortYear: "Anno",
+  musicSortPopularity: "Popolarità",
   musicSortLiked: "Preferiti recenti",
   musicSortPlayed: "Più ascoltati",
   musicSortReleased: "Uscite più recenti",

@@ -33,6 +33,19 @@ export const musicDiscoverCache = pgTable(
   (t) => [primaryKey({ columns: [t.owner, t.key] })],
 );
 
+/**
+ * How many people ListenBrainz has seen listen to an album, artist or track of the library (`music.popularity`).
+ * music.library and music.taste sort by it. No foreign keys: the music IDs are stable, a file that comes back keeps it.
+ */
+export const musicPopularity = pgTable("music_popularity", {
+  /** `al_…`, `ar_…` or `tr_…` */
+  id: text().primaryKey(),
+  /** What was counted: its release group, artist or recording at MusicBrainz; null: a song nobody there knows. */
+  mbid: text(),
+  listeners: integer(),
+  checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+});
+
 /** What a radio played last for a profile and seed (track IDs, newest last, at most 100). */
 export const musicRadioState = pgTable(
   "music_radio_state",

@@ -449,12 +449,15 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
         where ${where} group by g.id order by lower(g.name), g.id ${tail}`,
     );
 
+  /** How many people listen to it (music.discover's `music.popularity` job); null: not known. */
+  const listeners = (id: SQL) => sql`(select listeners from music_popularity where id = ${id})`;
   const albumSort = {
     title: sql`a.sort_title collate "C"`,
     artist: sql`(select r.sort_name collate "C" from album_artist aa join artist r on r.id = aa.artist_id
       where aa.album_id = a.id order by aa.position limit 1)`,
     year: sql`a.year`,
     addedAt: sql`a.added_at`,
+    popularity: listeners(sql`a.id`),
   };
   const trackSort = {
     title: sql`t.sort_title collate "C"`,
@@ -462,7 +465,12 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
       where ta.track_id = t.id order by ta.role <> 'main', ta.position limit 1)`,
     album: sql`a.sort_title collate "C"`,
     duration: sql`t.duration_ms`,
+    popularity: listeners(sql`t.id`),
   };
+  /** A hit on its album and three compilations would stand four times in a row: its own album's copy is the one. */
+  const oncePerSong = (where: SQL) => sql`select distinct on (coalesce(p.mbid, t.id)) t.id
+    from vt t join album a on a.id = t.album_id left join music_popularity p on p.id = t.id where ${where}
+    order by coalesce(p.mbid, t.id), a.is_compilation, a.year nulls last, t.id`;
   type TrackList = {
     sort: keyof typeof trackSort;
     order: "asc" | "desc";
@@ -483,8 +491,9 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
       p.sort === "album"
         ? sql`a.id, t.disc_number, t.track_number nulls last, t.sort_title collate "C", t.id`
         : sql`t.sort_title collate "C", t.id`;
+    const where = sql.join(w, sql` and `);
     return {
-      where: sql.join(w, sql` and `),
+      where: p.sort === "popularity" ? sql`t.id in (${oncePerSong(where)})` : where,
       order: sql`${trackSort[p.sort]} ${dir(p.order)} nulls last, ${then}`,
     };
   }
@@ -525,7 +534,7 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
 
     async artists(
       v: Viewer,
-      p: PageQ & { sort: "name" | "albumCount"; order: "asc" | "desc"; all?: boolean; genre?: string },
+      p: PageQ & { sort: "name" | "albumCount" | "popularity"; order: "asc" | "desc"; all?: boolean; genre?: string },
     ): Promise<Page<Artist>> {
       const w = [p.all ? sql`true` : albumArtists];
       // A genre's artists: main credit on a visible track of it.
@@ -535,7 +544,8 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
           and tg.genre_id = ${p.genre})`);
       const where = sql.join(w, sql` and `);
       const byCount = p.sort === "albumCount";
-      const order = sql`${byCount ? sql`"albumCount"` : sql`r.sort_name collate "C"`} ${dir(p.order)},
+      const key = byCount ? sql`"albumCount"` : p.sort === "name" ? sql`r.sort_name collate "C"` : listeners(sql`r.id`);
+      const order = sql`${key} ${dir(p.order)} nulls last,
         r.sort_name collate "C", r.id`;
       // By name the page comes first, then its counts (as for the albums).
       const onPage = sql`r.id in (select r.id from vr r where ${where} order by ${order} ${window(p)})`;
@@ -584,11 +594,14 @@ export function libraryQueries(db: Db, artUrl: (id: string) => string) {
 
     /** How long the app's list of `of` is, and at which row each letter starts (a list in a name's order). */
     async index(v: Viewer, p: { of: "albums" | "artists" | "tracks" | "genres"; sort: keyof typeof albumSort }) {
-      const named = p.of === "artists" || p.of === "tracks" || (p.of === "albums" && /^(title|artist)$/.test(p.sort));
+      const named = p.of === "albums" ? /^(title|artist)$/.test(p.sort) : p.of !== "genres" && p.sort !== "popularity";
       const [key, from] = {
         albums: [p.sort === "artist" ? albumSort.artist : albumSort.title, sql`va a where ${primaryOnly}`],
         artists: [sql`r.sort_name`, sql`vr r where ${albumArtists}`],
-        tracks: [sql`vt.sort_title`, sql`vt`],
+        tracks: [
+          sql`t.sort_title`,
+          p.sort === "popularity" ? sql`vt t where t.id in (${oncePerSong(sql`true`)})` : sql`vt t`,
+        ],
         genres: [
           sql`g.name`,
           sql`genre g where exists (select 1 from track_genre tg join vt on vt.id = tg.track_id

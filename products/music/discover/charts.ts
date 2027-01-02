@@ -9,13 +9,13 @@ import type { Card, MusicSources, TopOf, Viewer } from "../taste/sources.ts";
 import type { Accounts } from "./accounts.ts";
 import { type Cache, RETRY_MS } from "./cache.ts";
 import { matchRecordings, normalize, type Recording, recordingQuery } from "./match.ts";
+import type { Popularity } from "./popularity.ts";
 import { musicDiscoverCache } from "./schema.ts";
 import type { ListenBrainz } from "./services.ts";
 
 const HOUR = 3_600_000;
 /** ListenBrainz recomputes sitewide stats about daily. */
 export const TOP_TTL_MS = 6 * HOUR;
-export const ARTIST_TTL_MS = 7 * 24 * HOUR;
 export const LIST_TTL_MS = 6 * HOUR;
 const TOP_TRACKS = 20;
 /** Asked for the Top 100: some fold into another version, the list still fills. */
@@ -46,24 +46,6 @@ export function parseSitewide(body: unknown): Recording[] | null {
     const artist = str(r?.artist_name);
     return title && artist
       ? [{ title, artist, recordingMbid: str(r.recording_mbid), listens: int(r.listen_count) }]
-      : [];
-  });
-}
-
-/** `popularity/top-recordings-for-artist/<mbid>` → recordings, best first. */
-export function parseArtistTop(body: unknown): Recording[] | null {
-  if (!Array.isArray(body)) return null;
-  return body.flatMap((r) => {
-    const title = str(r?.recording_name);
-    return title
-      ? [
-          {
-            title,
-            artist: str(r?.artist_name) ?? "",
-            recordingMbid: str(r.recording_mbid),
-            listens: int(r.total_listen_count),
-          },
-        ]
       : [];
   });
 }
@@ -155,6 +137,8 @@ export function createCharts(deps: {
   sources: () => MusicSources;
   listenbrainz: ListenBrainz;
   accounts: Accounts;
+  /** An artist's songs by popularity (popularity.ts). */
+  topSongs: Popularity["top"];
   now?: () => number;
 }) {
   const d = deps.db.db;
@@ -203,32 +187,12 @@ export function createCharts(deps: {
 
     popular,
 
-    /** The artist's hits the library has (community popularity), what it lacks, else the household's own top. */
+    /** The artist's songs most people know (music_popularity), else the household's own top. */
     async artist(v: Viewer, artistId: string, opts: { local?: boolean } = {}) {
-      const local = () => popular(v, { artist: artistId });
-      if (opts.local) return { tracks: await local(), source: "local" as const, missing: [] };
-      const facts = await deps.sources().find({ artist: artistId }, v);
-      const own = facts.filter((t) => t.main.includes(artistId) || t.featured.includes(artistId));
-      const at = own.find((t) => t.main.includes(artistId));
-      const mbid = at?.artistMbids[at.main.indexOf(artistId)] ?? null;
-      if (!mbid) return { tracks: await local(), source: "local" as const, missing: [] };
-      const got = await kept(`charts:artist:${artistId}`, ARTIST_TTL_MS, async () =>
-        parseArtistTop(await deps.listenbrainz.get(`popularity/top-recordings-for-artist/${encodeURIComponent(mbid)}`)),
-      );
-      const matches = matchRecordings(own, got.recordings, artistId);
-      const seen = new Set<string>();
-      const tracks = (await visible(v, matches)).filter((c): c is Card => !!c && !seen.has(c.id) && !!seen.add(c.id));
-      // What the library lacks: each song once, none that it has in another version (requestable later).
-      const songs = new Set(got.recordings.filter((_, i) => matches[i]?.length).map(songKey));
-      const missing: Omit<Recording, "listens">[] = [];
-      got.recordings.forEach((r, i) => {
-        if (matches[i]?.length || songs.has(songKey(r))) return;
-        songs.add(songKey(r));
-        missing.push({ title: r.title, artist: r.artist, recordingMbid: r.recordingMbid });
-      });
-      const lacks = missing.slice(0, TOP_TRACKS);
-      if (tracks.length) return { tracks: tracks.slice(0, TOP_TRACKS), source: "community" as const, missing: lacks };
-      return { tracks: await local(), source: "local" as const, missing: lacks };
+      const ids = opts.local ? [] : await deps.topSongs(artistId, TOP_TRACKS * 2);
+      const tracks = (await deps.sources().cards("track", ids, v)).slice(0, TOP_TRACKS);
+      if (tracks.length) return { tracks, source: "community" as const };
+      return { tracks: await popular(v, { artist: artistId }), source: "local" as const };
     },
 
     /** The ListenBrainz playlists made for this profile, each with its matches; [] when not connected. */

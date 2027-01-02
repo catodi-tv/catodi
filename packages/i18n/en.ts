@@ -1896,6 +1896,7 @@ export const en = {
   musicSortAdded: "Recently added",
   musicSortTitle: "Title",
   musicSortYear: "Year",
+  musicSortPopularity: "Popularity",
   musicSortLiked: "Recently liked",
   musicSortPlayed: "Most played",
   musicSortReleased: "Newest release",
