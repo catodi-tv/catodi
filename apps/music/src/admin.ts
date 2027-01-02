@@ -41,8 +41,9 @@ export const DIFFERS = {
   explicit: "musicDupExplicit",
   version: "musicDupVersion",
   library: "musicDupLibrary",
+  edition: "musicDupEdition",
 } as const;
-const WHY: Record<string, Key> = { tags: "musicDupTags", older: "musicDupOlder" };
+const WHY: Record<string, Key> = { tags: "musicDupTags", folder: "musicDupFolder", older: "musicDupOlder" };
 
 /** Which file of a duplicate stays and why, in a few words; `stays`: the server's choice or the person's. */
 export function staysLine(

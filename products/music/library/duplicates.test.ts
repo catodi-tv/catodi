@@ -29,13 +29,15 @@ const copy = (x: Partial<Copy> = {}): Copy => ({
   mbid: false,
   picture: false,
   gain: false,
+  beside: 1,
+  ownFolder: false,
   ...x,
 });
 const flac = (x: Partial<Copy> = {}) =>
   copy({ codec: "flac", lossless: true, bitDepth: 16, bitrateKbps: 900, audioSig: `sig${n}`, ...x });
 const first = (...c: Copy[]) => group(c)[0];
 
-test("what stays: lossless, then depth and rate, then bitrate, then the tags, then the older file", () => {
+test("what stays: lossless, then depth and rate, then bitrate, then the tags, the folder, the older file", () => {
   // Each pair: the one that stays, the one that goes, why.
   const pairs: [Copy, Copy, string][] = [
     [flac({ bitrateKbps: 600 }), copy({ bitrateKbps: 2000, mbid: true, picture: true, gain: true, mtime: 1 }), "sound"],
@@ -51,7 +53,9 @@ test("what stays: lossless, then depth and rate, then bitrate, then the tags, th
     [copy(), copy({ untagged: 1, mbid: true, picture: true }), "tags"],
     [copy({ mbid: true }), copy({ picture: true, gain: true }), "tags"],
     [copy({ picture: true }), copy({ gain: true }), "tags"],
-    [copy({ gain: true }), copy({ mtime: 1 }), "tags"],
+    [copy({ gain: true }), copy({ beside: 12 }), "tags"],
+    [copy({ ownFolder: true }), copy({ beside: 2, mtime: 1 }), "folder"],
+    [copy({ beside: 12 }), copy({ mtime: 1 }), "folder"],
     [copy({ mtime: 1 }), copy({ mtime: 2 }), "older"],
   ];
   for (const [stays, goes, why] of pairs)
@@ -92,6 +96,29 @@ test("what differs is shown and never chosen", () => {
   const live = { title: "Tidewater (Live)" };
   expect(how(at("N/A/02.mp3", live), at("N/A/02 - Tidewater (Live).mp3", live))).toEqual([]);
   expect(how(at("a.flac", { audioSig: "x" }), at("a (Remix).flac", { audioSig: "x", explicit: true }))).toEqual([]);
+});
+
+test("two editions of an album: neither gets holes, a whole second copy can go", () => {
+  // The songs `numbers` of one album in the folder `name`.
+  const album = (name: string, mtime: number, ...numbers: number[]) =>
+    numbers.map((number) =>
+      copy({
+        path: `${name}/${number}.mp3`,
+        number,
+        title: `Song ${number}`,
+        mtime,
+        beside: numbers.length,
+        ownFolder: true,
+      }),
+    );
+  const how = (...files: Copy[]) => group(files).map((g) => g.differs.join());
+  expect(how(...album("2005", 1, 1, 2), ...album("2022", 2, 1, 2))).toEqual(["", ""]);
+  expect(how(...album("2005", 1, 1, 2, 3), ...album("2022", 2, 1, 2))).toEqual(["", ""]);
+  expect(how(...album("2005", 1, 1, 2, 3), ...album("2022", 2, 1, 2, 4))).toEqual(["edition", "edition"]);
+  // A song of a playlist's folder, or twice in one folder, is no edition.
+  const [one, two] = album("2005", 1, 1, 2) as [Copy, Copy];
+  expect(how(one, two, copy({ ...one, fileId: "p", path: "Hits/7.mp3", beside: 1, ownFolder: false }))).toEqual([""]);
+  expect(how(one, two, copy({ ...one, fileId: "q", path: "2005/1 (1).mp3" }))).toEqual([""]);
 });
 
 test("three files, two recordings: the double can go, the other recording is asked about", () => {

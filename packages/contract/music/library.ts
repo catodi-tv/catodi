@@ -376,7 +376,7 @@ export const HealthIssue = z
     albumId: mid("al").nullable(),
     detail: z.array(z.string()).openapi({
       description:
-        "untagged: the tags missing (title, artist, album); duplicate: why the first file stays (sound, tags, older), or how the files differ (length, explicit, version, library); playlist-entry: the playlist file (relative to its library folder), then its entries that match no track, as written.",
+        "untagged: the tags missing (title, artist, album); duplicate: why the first file stays (sound, tags, folder, older), or how the files differ (length, explicit, version, library, edition); playlist-entry: the playlist file (relative to its library folder), then its entries that match no track, as written.",
     }),
     files: z.array(
       z.object({

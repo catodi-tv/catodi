@@ -70,7 +70,7 @@ const healthInput = z.object({
 export const musicDuplicatesTool: McpTool = {
   name: "duplicates",
   description:
-    "Duplicate music files, as music_health counts them: two or more files at the same place of one album (disc, track number, title). stays names the file that stays and detail why (sound, tags, older); stays null means the files differ (detail: length, explicit, version, library), so ask the person which one stays. library_files moves the others to the trash, one group or all of them; duplicate_resolve keeps both. The same song on two albums is no duplicate and is not listed.",
+    "Duplicate music files, as music_health counts them: two or more files at the same place of one album (disc, track number, title). stays names the file that stays and detail why (sound, tags, folder, older); stays null means the files differ (detail: length, explicit, version, library, edition: two editions of the album, one would lose the song), so ask the person which one stays. library_files moves the others to the trash, one group or all of them; duplicate_resolve keeps both. The same song on two albums is no duplicate and is not listed.",
   scope: "admin.read",
   input: z.object({ cursor: z.string().optional(), limit: z.int().min(1).max(200).default(25) }),
   covers: ["listDuplicates"],

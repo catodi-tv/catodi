@@ -50,7 +50,7 @@ export const FilePlan = z
     linked: z.int().min(0).openapi({
       description: "trash: files with a second name on the disk (hardlinks): deleting them frees no space.",
     }),
-    left: z.record(z.enum(["length", "explicit", "version", "library"]), z.int()).openapi({
+    left: z.record(z.enum(["length", "explicit", "version", "library", "edition"]), z.int()).openapi({
       description: "duplicates all: how many groups stay out of it, by how their files differ.",
     }),
   })

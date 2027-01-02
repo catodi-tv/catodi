@@ -76,9 +76,12 @@ compilation) is no duplicate and not listed or counted: each album needs its own
   say and the other's path lacks. All but one can go. `stays` is that one, `detail` why.
 - **Which one stays**, the first rule that tells them apart: lossless; then bit depth and sample rate, or for lossy the
   bitrate (`sound`); then more of title, artist and album tagged, a MusicBrainz ID, a cover, ReplayGain (`tags`); then the
-  older file (`older`). A person can pick another.
-- **Files that differ** at one place are listed with how (`length`, `explicit`, `version`, or `library`: two libraries,
-  since someone may see only one of them), `stays` null: never chosen by themselves, a person picks one or keeps all.
+  one in a folder of this album alone, before a playlist's, and the one with more of its songs beside it (`folder`); then
+  the older file (`older`). A person can pick another.
+- **Files that differ** at one place are listed with how (`length`, `explicit`, `version`, `library`: two libraries,
+  since someone may see only one of them, or `edition`: the same recording in two album folders shown as one album, where
+  the folder that gives up this song would keep others; a folder that is in the other one whole can go), `stays` null:
+  never chosen by themselves, a person picks one or keeps all.
 - A pair somebody kept (`duplicate_resolve`, core.files' `duplicate_decision`) is left out.
 - `code` says why no file of a group can go now (`files.read-only`, `files.folder-unavailable`). Groups that can be
   cleaned come first.

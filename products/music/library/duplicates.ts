@@ -1,6 +1,7 @@
 // Duplicates (spec.md "Duplicates"): the files that share one place of one album (disc, track number, title). The same
 // recording twice can go down to one without leaving a hole, and the rule here says which one stays; a file that
-// differs (length, explicit, live in its name, another library) is shown beside it, never chosen by itself.
+// differs (length, explicit, live in its name, another library, two editions of the album) is shown beside it, never
+// chosen by itself.
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { access, stat } from "node:fs/promises";
@@ -37,11 +38,14 @@ export type Copy = {
   mbid: boolean;
   picture: boolean;
   gain: boolean;
+  /** How many songs of this album its folder holds, and whether it holds no other album's. */
+  beside: number;
+  ownFolder: boolean;
 };
 /** Why two files at one place are not simply the same twice. */
-export type Differs = "length" | "explicit" | "version" | "library";
-/** Why the first one stays: it sounds better, is tagged better, or was there first. */
-export type Why = "sound" | "tags" | "older";
+export type Differs = "length" | "explicit" | "version" | "library" | "edition";
+/** Why the first one stays: it sounds better, is tagged better, lies in the album's folder, or was there first. */
+export type Why = "sound" | "tags" | "folder" | "older";
 /** `copies`: the one that stays first. `differs` empty: the same recording, all but the first can go. */
 export type Group = { id: string; albumId: string; copies: Copy[]; differs: Differs[]; why: Why | null };
 
@@ -81,6 +85,8 @@ const RULES: [Why, (c: Copy) => number][] = [
   ["tags", (c) => Number(c.mbid)],
   ["tags", (c) => Number(c.picture)],
   ["tags", (c) => Number(c.gain)],
+  ["folder", (c) => Number(c.ownFolder)],
+  ["folder", (c) => c.beside],
   ["older", (c) => -c.mtime],
 ];
 /** `order` below 0: `a` stays. `why` is null for two files that only their paths tell apart. */
@@ -107,9 +113,22 @@ function places(rows: Copy[]): Copy[][] {
   });
 }
 
+const folder = (c: Copy) => `${c.albumId}|${c.root}/${c.path.slice(0, c.path.lastIndexOf("/"))}`;
+/**
+ * Two album folders that Catodi shows as one album, with songs only one of them has: cleaning would leave one edition
+ * with holes. Those groups are for a person; a folder that is in the other one whole can go.
+ */
+function editions(groups: Copy[][]): Set<Copy[]> {
+  const out = (g: Copy[]) =>
+    g.slice(1).filter((c) => c.ownFolder && g[0]?.ownFolder && folder(c) !== folder(g[0] as Copy));
+  const going = Map.groupBy(groups.flatMap(out), folder);
+  return new Set(groups.filter((g) => out(g).some((c) => (going.get(folder(c))?.length ?? 0) < c.beside)));
+}
+
 /** `kept`: two files somebody said should both stay (core.files' `duplicate_decision`). */
 export function group(rows: Copy[], kept: (a: string, b: string) => boolean = () => false): Group[] {
   const out: Group[] = [];
+  const same: Copy[][] = [];
   const add = (copies: Copy[], unlike: Differs[]) => {
     const [first, second] = copies;
     if (!first || !second) return;
@@ -133,11 +152,13 @@ export function group(rows: Copy[], kept: (a: string, b: string) => boolean = ()
       else recordings.push([c]);
     }
     for (const [head, ...rest] of recordings)
-      if (head) add([head, ...rest.filter((c) => !kept(head.fileId, c.fileId))], []);
+      if (head) same.push([head, ...rest.filter((c) => !kept(head.fileId, c.fileId))]);
     const heads = recordings.flatMap(([head]) => head ?? []);
     const open = heads.filter((h) => heads.some((o) => o !== h && !kept(o.fileId, h.fileId)));
     add(open, [...new Set(open.slice(1).flatMap((h) => differs(open[0] as Copy, h) ?? []))]);
   }
+  const apart = editions(same);
+  for (const g of same) add(g, apart.has(g) ? ["edition"] : []);
   // What can be cleaned comes first, then what a person has to look at; each by path.
   const rank = (g: Group) => `${g.differs.length ? 1 : 0}${g.copies[0]?.path}`;
   return out.sort((a, b) => (rank(a) < rank(b) ? -1 : 1));
@@ -153,6 +174,10 @@ export async function duplicates(db: Db): Promise<Group[]> {
       ),
       many as (
         select album_id, disc_number, coalesce(track_number, -1) as n from j group by 1, 2, 3 having count(*) > 1
+      ),
+      folder as (
+        select regexp_replace(path, '/[^/]*$', '') as dir, album_id, count(*)::int as songs,
+          count(*) over (partition by regexp_replace(path, '/[^/]*$', '')) = 1 as own from j group by 1, 2
       )
       select distinct on (j.id) j.file_id as "fileId", j.id as "trackId", j.library_id as "libraryId", lp.path as root,
         substr(j.path, length(lp.path) + 2) as path, j.size::float8 as size,
@@ -160,10 +185,11 @@ export async function duplicates(db: Db): Promise<Group[]> {
         j.disc_number as disc, j.track_number as number, j.duration_ms as "durationMs", j.explicit, j.codec, j.lossless,
         j.bit_depth as "bitDepth", j.sample_rate as "sampleRate", j.bitrate_kbps as "bitrateKbps", j.channels,
         j.audio_sig as "audioSig", cardinality(j.untagged) as untagged, j.mbid is not null as mbid,
-        j.has_picture as picture, j.rg_track_gain is not null as gain
+        j.has_picture as picture, j.rg_track_gain is not null as gain, d.songs as beside, d.own as "ownFolder"
       from j join many m on m.album_id = j.album_id and m.disc_number = j.disc_number
         and m.n = coalesce(j.track_number, -1)
       join album a on a.id = j.album_id
+      join folder d on d.album_id = j.album_id and d.dir = regexp_replace(j.path, '/[^/]*$', '')
       join library_path lp on lp.library_id = j.library_id and starts_with(j.path, lp.path || '/')
       order by j.id, length(lp.path) desc`)),
   ] as Copy[];

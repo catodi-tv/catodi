@@ -2088,11 +2088,13 @@ export const de: Strings = {
   musicDupStays_one: "{{stays}} bleibt, {{goes}} geht",
   musicDupPicked: "Die markierte Datei bleibt",
   musicDupTags: "Gleicher Klang: Die besser getaggte Datei bleibt",
+  musicDupFolder: "Gleicher Klang, gleiche Tags: Die Datei im Ordner des Albums bleibt",
   musicDupOlder: "Gleicher Klang, gleiche Tags: Die ältere Datei bleibt",
   musicDupLength: "Verschieden lang: vielleicht zwei Aufnahmen",
   musicDupExplicit: "Eine ist explizit, eine nicht",
   musicDupVersion: "Ein Dateiname nennt live, Remix oder eine andere Version",
   musicDupLibrary: "Die Dateien liegen in zwei Bibliotheken",
+  musicDupEdition: "Zwei Ausgaben des Albums: Einer würde das Lied fehlen",
   musicDupPick: "Wähle die Datei, die bleibt, oder behalte alle.",
   musicDupKept: "Bleibt: {{path}}",
   musicDupLeft:

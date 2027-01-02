@@ -235,7 +235,7 @@ export function createCleanup(deps: {
     // What needs a look first, then by path.
     const rows = [...w.steps.filter((s) => problems.has(s.id)), ...go];
     const offset = Number(page.cursor ?? 0) || 0;
-    const left: Record<Differs, number> = { length: 0, explicit: 0, version: 0, library: 0 };
+    const left: Record<Differs, number> = { length: 0, explicit: 0, version: 0, library: 0, edition: 0 };
     for (const g of w.left) left[g.differs[0] as Differs]++;
     return {
       id: digest(w, problems),
