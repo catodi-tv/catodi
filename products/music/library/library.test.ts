@@ -287,9 +287,9 @@ t("health: untagged files, albums without a cover, duplicates", async () => {
   await k.scan();
   const [d, ...more] = (await h.page({ kind: "duplicate", limit: 10 })).items;
   expect(more).toEqual([]);
-  // The older file first: it stays.
+  // The file in the album's folder first: it stays.
   expect(d?.files.map((f) => f.path)).toEqual(["Bo Lind/Rough Cut/01 - Loud Mouth.flac", copy]);
-  expect(d).toMatchObject({ detail: ["older"], code: null, files: [{ audio: { codec: "flac", bitDepth: 16 } }, {}] });
+  expect(d).toMatchObject({ detail: ["folder"], code: null, files: [{ audio: { codec: "flac", bitDepth: 16 } }, {}] });
   expect(d?.stays).toBe(d?.files[0]?.fileId ?? "");
   // Stable IDs across checks.
   expect((await h.page({ kind: "duplicate", limit: 10 })).items.map((i) => i.id)).toEqual([d?.id ?? ""]);

@@ -186,7 +186,7 @@ t("a duplicate goes to the trash and comes back, by an agent and over HTTP", asy
   }
   // What music_health counts, the kept file first.
   expect((await call("/api/v1/music-health")).json.counts.duplicate).toBe(1);
-  expect(dups.items[0]).toMatchObject({ detail: ["older"], files: [{}, { path: `${copy}/01 - Live Wire.mp3` }] });
+  expect(dups.items[0]).toMatchObject({ detail: ["folder"], files: [{}, { path: `${copy}/01 - Live Wire.mp3` }] });
   expect(dups.items[0]?.stays).toBe(dups.items[0]?.files[0]?.fileId ?? "");
 
   // An agent asks the person first, and its yes is bound to the plan it showed.
