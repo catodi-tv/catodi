@@ -94,13 +94,13 @@ export async function fetchJson(
 export const MB_INTERVAL_MS = 1000;
 /** Two tries per call: with the network unplugged a call gives up after one retry, so the queue stops quickly. */
 const TRIES = 2;
-/** A person waiting (an `urgent` client) gets a few more on busy answers, while the pauses stay short; its budget
- * ends it sooner.
- * MusicBrainz answers busy now and then (other servers behind the same address count), and one busy answer more
- * must not show "Couldn't reach the catalogue" when asking a second later works. */
-const URGENT_TRIES = 4;
+/** A few more on busy answers, while the pauses stay short: for a person waiting (an `urgent` client; its budget ends
+ * it sooner), and whenever MusicBrainz names the pause. An overloaded MusicBrainz turns away every second call with
+ * "Retry-After: 1" (2 Jan 2027), and asking a second later works. */
+const BUSY_TRIES = 4;
 const MAX_RETRY_WAIT_MS = 10_000;
-/** After a busy answer the whole server waits: 2 s, 4 s, … up to 5 min (with jitter), or what Retry-After says. */
+/** After a busy answer the whole server waits: 2 s, 4 s, … up to 5 min (with jitter), and at least what Retry-After
+ * says. The first `BUSY_TRIES` in a row wait only that, when it is given. */
 export const BACKOFF_START_MS = 2000;
 export const BACKOFF_CAP_MS = 5 * 60_000;
 /** A longer Retry-After (hours, days) waits only this long: the backoff lives in memory, only a restart would end it. */
@@ -170,9 +170,7 @@ export function createMusicBrainzClient(opts: MusicBrainzOptions) {
     );
 
     async function ask(): Promise<Outcome> {
-      let miss: Miss = "unreachable";
-      const tries = opts.urgent ? URGENT_TRIES : TRIES;
-      for (let attempt = 0; attempt < tries; attempt++) {
+      for (let attempt = 1; ; attempt++) {
         // Backing off: the background is busy without asking (the queue waits for `until` itself, see
         // `backoffState`); a person waiting sits out a short backoff, asking nothing meanwhile.
         if (held() > 0) {
@@ -192,21 +190,21 @@ export function createMusicBrainzClient(opts: MusicBrainzOptions) {
           backoff.until = 0;
           return res;
         }
-        miss = res.error;
+        const miss = res.error;
         if (res.error === "rate_limited") {
-          const exp = Math.min(BACKOFF_CAP_MS, BACKOFF_START_MS * 2 ** backoff.strikes++);
-          backoff.until = Math.ceil(
-            clock.now() + Math.max(exp / 2 + (random() * exp) / 2, Math.min(res.retryAfterMs ?? 0, RETRY_AFTER_CAP_MS)),
-          );
+          const told = Math.min(res.retryAfterMs ?? 0, RETRY_AFTER_CAP_MS);
+          const step = backoff.strikes++ - (told ? BUSY_TRIES : 0);
+          const exp = step < 0 ? 0 : Math.min(BACKOFF_CAP_MS, BACKOFF_START_MS * 2 ** step);
+          backoff.until = Math.ceil(clock.now() + Math.max(exp / 2 + (random() * exp) / 2, told));
           backoff.status = res.status ?? null;
         }
         // A quick retry after the backoff's step, unless MusicBrainz asked for a longer pause.
         const pause = Math.max(held(), interval);
         // The extra tries are for a busy answer only: an unreachable MusicBrainz does not come back in a second.
-        if (attempt + 1 >= (miss === "rate_limited" ? tries : TRIES) || pause > MAX_RETRY_WAIT_MS) break;
+        const tries = miss === "rate_limited" && (opts.urgent || res.retryAfterMs) ? BUSY_TRIES : TRIES;
+        if (attempt >= tries || pause > MAX_RETRY_WAIT_MS) return { error: miss };
         await clock.sleep(pause);
       }
-      return { error: miss };
     }
   }
 

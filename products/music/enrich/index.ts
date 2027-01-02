@@ -43,7 +43,7 @@ export const ACOUSTID_KEY = defineSetting({
 });
 
 let core: Enrich | undefined;
-let wake: ((at?: number) => Promise<unknown>) | undefined;
+let wake: ((next?: { at?: number; turn: 0 | 1 }) => Promise<unknown>) | undefined;
 /** What a run learned, onto the songs without a genre (music.scan writes the library's tables). */
 let fillGenres: (() => Promise<void>) | undefined;
 const s = () => {
@@ -64,11 +64,11 @@ export const enrichModule = defineModule<OpenAPIHono, Enrich>({
   jobs: {
     [ENRICH]: {
       everyMs: 3600_000,
-      run: async (_p, ctx) => {
+      run: async (p, ctx) => {
         const r = await s().core.run(ctx.signal, ctx.progress);
         await fillGenres?.();
-        // The running job holds its key: the rest goes under one of its own.
-        if (r.more) await s().wake(r.until);
+        // The running job holds its key, so the rest goes under the other of two: one chain, however many runs end early.
+        if (r.more) await s().wake({ at: r.until, turn: (p as { turn?: number } | null)?.turn === 0 ? 1 : 0 });
         return r;
       },
     },
@@ -86,7 +86,14 @@ export const enrichModule = defineModule<OpenAPIHono, Enrich>({
       musicbrainzGate: serverMusicBrainzGate,
       photoDir: join(ctx.env.CATODI_DATA ?? "/data", "artist-photos"),
     });
-    wake = (at) => jobs.enqueue(ENRICH, {}, { dedupeKey: `wake-${Date.now()}`, runAt: at ? new Date(at) : undefined });
+    wake = (next) =>
+      next
+        ? jobs.enqueue(
+            ENRICH,
+            { turn: next.turn },
+            { dedupeKey: `rest-${next.turn}`, runAt: next.at ? new Date(next.at) : undefined },
+          )
+        : jobs.enqueue(ENRICH, {}, { dedupeKey: `wake-${Date.now()}` });
     fillGenres = ctx.need(scanModule).fillGenres;
     return core;
   },

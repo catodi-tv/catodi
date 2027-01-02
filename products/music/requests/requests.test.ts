@@ -560,6 +560,34 @@ describe("search speed and etiquette (a fake MusicBrainz: slow, failing, busy)",
     expect(at.length).toBe(2);
   });
 
+  test("an overloaded MusicBrainz (every second call 503, Retry-After: 1) costs the background a second, not minutes", async () => {
+    let n = 0;
+    let down = false;
+    const { at, f } = fake(() =>
+      down || n++ % 4 < 2 ? new Response(null, { status: 503, headers: { "retry-after": "1" } }) : Response.json(hits),
+    );
+    const enrich = createMusicBrainzClient({
+      fetch: f,
+      clock,
+      baseUrl: "http://mb.test",
+      userAgent: () => "t",
+      enabled: () => true,
+      gate: createMusicBrainzGate(clock),
+    });
+    const start = now;
+    for (let i = 0; i < 10; i++) expect((await enrich.request("artist", { query: `${i}` })).error).toBeUndefined();
+    expect(at.length).toBe(20);
+    expect(now - start).toBeLessThan(25_000);
+    for (let i = 1; i < at.length; i++) expect((at[i] as number) - (at[i - 1] as number)).toBeGreaterThanOrEqual(1000);
+    // Turned away for good: the pauses grow although Retry-After stays at a second.
+    down = true;
+    for (let i = 0; i < 6; i++) {
+      await enrich.request("artist", { query: "x" });
+      now = Math.max(now, enrich.backoffState().until);
+    }
+    expect((at.at(-1) as number) - (at.at(-2) as number)).toBeGreaterThan(5000);
+  });
+
   test("music.requests and music.enrich share one line: their calls are a second apart", async () => {
     const gate = createMusicBrainzGate(clock);
     const { at, f } = fake(() => Response.json(hits));

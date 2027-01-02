@@ -12,9 +12,10 @@ music.scan (`fillGenres` after each run; scan spec "Genres"), still the one writ
   (artists, discographies grow; 7 days for those somebody plays most or follows, `weekly`, called by the Discover page)
   or ten years (tracks); "none" after 90 days; a failed item backs off doubling up to 7 days.
 - **MusicBrainz**: one call at a time, at least a second apart, server-wide, `User-Agent: CatodiMusic/<v> ( <public
-  URL> )`; 503/429 back off (Retry-After honoured); a short wait inside the run, a long one ends it, and
-  the next run starts when the wait is over. MusicBrainz turns searches away far sooner than lookups, so what needs no
-  search is looked up (an artist's known releases, IDs).
+  URL> )`; 503/429 back off (Retry-After honoured; the first four in a row wait only that long, then the pauses grow);
+  a short wait inside the run, a long one ends it, and the next run starts when the wait is over (one such run waits at
+  a time). MusicBrainz turns searches away far sooner than lookups, so what needs no search is looked up (an artist's
+  known releases, IDs).
 - **Albums**: by the release ID in the tags, else by title (`match.ts`, `pickAlbum`): first among the artist's known
   release groups (`artist_discography`, no call), then one release search, whose answers carry track counts. "(feat.
   …)" and what names an edition ("Deluxe", "Remastered", "Atmos Mix", "- Single") are left out of the comparison,
